@@ -6,7 +6,9 @@
     "inscrire": "Inscrire une décision d'architecture",
     "inscrire_aide": "Cherchez une décision d'architecture existante : elle rejoint l'ordre du jour. Absente de la liste ? Elle n'existe pas encore.",
     "creer": "Créer une décision d'architecture dans Décisions",
-    "pied": "La décision se rend sur place, dans son dossier."
+    "pied": "La décision se rend sur place, dans son dossier.",
+    "creer_aide": "Une décision absente de la liste n'existe pas encore.",
+    "lien_externe": "{libelle} ↗"
   },
   "investissement": {
     "titre": "Demandes budgétaires à arbitrer",
@@ -71,6 +73,7 @@
     "col_lien": "Page MEP",
     "sans_bascule": "Sans date de bascule",
     "col_dossier": "Documents et non-conformités",
-    "dossier": "Documents {documents} · {nc}"
+    "dossier": "Documents {documents} · {nc}",
+    "meme_soir": "! même soir"
   }
 }

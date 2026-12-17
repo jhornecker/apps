@@ -31,7 +31,8 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'nature', libelle: t('comites.investissement.col_nature') },
   { cle: 'montant', libelle: t('comites.investissement.col_montant') },
   { cle: 'exercice', libelle: t('comites.investissement.col_exercice') },
-  { cle: 'action', libelle: t('comites.investissement.col_action') },
+  { cle: 'statut', libelle: t('comites.investissement.col_statut') },
+  { cle: 'action', libelle: '' },
 ])
 const retirer = (id: string): void => { inscrites.value = inscrites.value.filter((x) => x !== id) }
 </script>
@@ -69,6 +70,7 @@ const retirer = (id: string): void => { inscrites.value = inscrites.value.filter
       v-else
       :colonnes="colonnes"
       :lignes="lignes"
+      class="compact"
       cle-ligne="id"
     >
       <template #cell-demande="{ ligne }">
@@ -79,6 +81,12 @@ const retirer = (id: string): void => { inscrites.value = inscrites.value.filter
       </template>
       <template #cell-montant="{ ligne }">
         {{ t('comites.investissement.montant', { n: ligne['montantK'] }) }}
+      </template>
+      <template #cell-statut>
+        <Pill
+          :libelle="t('comites.investissement.statut_soumise')"
+          couleur="brouillon"
+        />
       </template>
       <template #cell-action="{ ligne }">
         <button
@@ -154,4 +162,6 @@ const retirer = (id: string): void => { inscrites.value = inscrites.value.filter
 .option small { display: block; }
 .bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; }
 .bouton.principal { background: var(--couleur-accent); color: var(--surface); }
+.compact :deep(th), .compact :deep(td) { padding: 0.4rem 0.35rem; font-size: 0.8125rem; }
+.compact :deep(button) { padding: 0.2rem 0.5rem; }
 </style>

@@ -344,7 +344,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 @media (max-width: 56.25rem) { .presences { grid-template-columns: minmax(0, 1fr); } }
 .haut { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
 .haut > :last-child { margin-left: auto; }
-.bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
+.bloc { overflow-x: auto; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 h3 { margin: 0; font-size: 1.05rem; }
 .avance { white-space: nowrap; }

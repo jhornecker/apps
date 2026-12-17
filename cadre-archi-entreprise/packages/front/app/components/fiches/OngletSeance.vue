@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useApiInstances } from '~/api/instances'
+import { useApiObjets } from '~/api/objets'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId } from '~/utils/ids'
@@ -70,6 +71,22 @@ const typeInstance = computed(() => String(props.fiche.brut['typeInstance'] ?? '
 const formatArchitecture = computed(() => typeInstance.value === 'revue_architecture')
 const formatInvestissement = computed(() => typeInstance.value === 'comite_investissement')
 const formatMep = computed(() => typeInstance.value === 'comite_mep')
+/**
+ * SIMULÉ (maquette) : la recherche d'inscription du comité d'architecture ne propose que des décisions d'architecture (ADR, avis). Le serveur ne sait pas encore filtrer
+ * par type de décision à la recherche : l'écran lit les décisions d'architecture et écarte le reste.
+ */
+const idsArchitecture = ref<ReadonlySet<string> | null>(null)
+onMounted(async () => {
+  if (!formatArchitecture.value) return
+  const api = useApiObjets()
+  try {
+    const lots = await Promise.all(['adr', 'avis_architecture'].map((typeDecision) => api.listerObjets<{ id: string }>({ type: 'decision', filtres: { typeDecision } })))
+    idsArchitecture.value = new Set(lots.flat().map((d) => d.id))
+  } catch {
+    idsArchitecture.value = null
+  }
+})
+const filtreArchitecture = computed(() => (formatArchitecture.value && idsArchitecture.value !== null ? (r: Reference): boolean => idsArchitecture.value?.has(r.id) === true : undefined))
 const clePoints = computed(() => inscrits.value.map((l) => l.id).join(',') + props.fiche.statut)
 const rechercheOuverte = ref(false)
 /** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites en dernier point (`inscrireDecision` : les autres points et le statut de la séance ne bougent pas ; le serveur range le point dans son bloc). */
@@ -215,9 +232,22 @@ const clore = async (): Promise<void> => {
       :types="['decision']"
       pour="ordre_du_jour"
       :deja-pris="inscrits.map((l) => l.id)"
+      :filtre="filtreArchitecture"
       @choisi="inscrire"
       @ferme="rechercheOuverte = false"
-    />
+    >
+      <p
+        v-if="formatArchitecture"
+        class="info"
+      >
+        {{ t('comites.architecture.creer_aide') }}
+        <a
+          href="#/decisions"
+          target="_blank"
+          rel="noopener"
+        >{{ t('comites.architecture.lien_externe', { libelle: t('comites.architecture.creer') }) }}</a>
+      </p>
+    </RechercheObjet>
     <p
       v-if="nonTenue"
       class="erreur"

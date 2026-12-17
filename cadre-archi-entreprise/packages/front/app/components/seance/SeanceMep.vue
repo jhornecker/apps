@@ -8,7 +8,7 @@ import Pill from '~/components/socle/Pill.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { couleurEtatRelease, type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
+import { type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
@@ -47,14 +47,18 @@ const inscrire = async (): Promise<void> => {
   }
 }
 const releaseChoisie = computed(() => vue.value?.inscriptibles.find((r) => r.id === choix.value))
-const lienMep = (initiative: string): string => `/fiches/${initiative}?onglet=mep`
+const lienMep = (initiative: string): string => `/fiches/${initiative}?onglet=realisation`
 const colonnes = computed<readonly Colonne[]>(() => [
+  { cle: 'version', libelle: t('comites.mep.col_version') },
   { cle: 'initiative', libelle: t('comites.mep.col_initiative') },
   { cle: 'bascule', libelle: t('comites.mep.col_bascule') },
-  { cle: 'dossier', libelle: t('comites.mep.col_dossier') },
-  { cle: 'etat', libelle: t('comites.mep.col_etat') },
-  { cle: 'lien', libelle: t('comites.mep.col_lien') },
+  { cle: 'documents', libelle: t('comites.mep.col_documents') },
+  { cle: 'nc', libelle: t('comites.mep.col_nc') },
+  { cle: 'signal', libelle: '' },
+  { cle: 'lien', libelle: '' },
 ])
+/** Une autre version de la séance bascule le même jour : signal « ! même soir » (calculé ici depuis les versions servies). */
+const memeSoir = (r: ReleaseApi): boolean => r.prevue !== null && (vue.value?.releases ?? []).some((x) => x.id !== r.id && x.prevue === r.prevue)
 const rl = (l: unknown): ReleaseApi => l as ReleaseApi
 const documents = (fournis: number, total: number): string => t('comites.mep.documents', { fournis, total })
 </script>
@@ -89,23 +93,31 @@ const documents = (fournis: number, total: number): string => t('comites.mep.doc
     </p>
     <Tableau
       v-else-if="vue"
+      class="compact"
       :colonnes="colonnes"
       :lignes="vue.releases"
       cle-ligne="id"
     >
+      <template #cell-version="{ ligne }">
+        <strong>{{ rl(ligne).version }}</strong>
+      </template>
       <template #cell-initiative="{ ligne }">
-        <strong>{{ rl(ligne).version }}</strong> <span class="code">{{ rl(ligne).initiative }}</span> {{ rl(ligne).titreInitiative }}
+        <span class="code">{{ rl(ligne).initiative }}</span> {{ rl(ligne).titreInitiative }}
       </template>
       <template #cell-bascule="{ ligne }">
         {{ rl(ligne).prevue === null ? t('comites.mep.sans_bascule') : date(rl(ligne).prevue as string) }}
       </template>
-      <template #cell-dossier="{ ligne }">
-        {{ t('comites.mep.dossier', { documents: documents(rl(ligne).documents.filter((d) => d.fourni).length, rl(ligne).documents.length), nc: t('comites.mep.nc', { n: rl(ligne).ncs.filter((n) => !n.levee).length }, rl(ligne).ncs.filter((n) => !n.levee).length) }) }}
+      <template #cell-documents="{ ligne }">
+        {{ documents(rl(ligne).documents.filter((d) => d.fourni).length, rl(ligne).documents.length) }}
       </template>
-      <template #cell-etat="{ ligne }">
+      <template #cell-nc="{ ligne }">
+        {{ t('comites.mep.nc', { n: rl(ligne).ncs.filter((n) => !n.levee).length }, rl(ligne).ncs.filter((n) => !n.levee).length) }}
+      </template>
+      <template #cell-signal="{ ligne }">
         <Pill
-          :libelle="t(`mep.etat.${rl(ligne).etat}`)"
-          :couleur="couleurEtatRelease(rl(ligne).etat)"
+          v-if="memeSoir(rl(ligne))"
+          :libelle="t('comites.mep.meme_soir')"
+          couleur="attente"
         />
       </template>
       <template #cell-lien="{ ligne }">
@@ -176,4 +188,6 @@ const documents = (fournis: number, total: number): string => t('comites.mep.doc
 .option small { display: block; }
 .bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; }
 .bouton.principal { background: var(--couleur-accent); color: var(--surface); }
+.compact :deep(th), .compact :deep(td) { padding: 0.4rem 0.35rem; font-size: 0.8125rem; }
+.compact :deep(a) { white-space: nowrap; }
 </style>

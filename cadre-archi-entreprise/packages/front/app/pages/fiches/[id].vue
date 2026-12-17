@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import { useApiObjets } from '~/api/objets'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -99,6 +100,13 @@ const filVisible = computed(() => fiche.value?.type === 'capacite' && (orpheline
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
 const type = computed(() => typeDeId(id.value))
+/** Une séance de comité (architecture, investissement, MEP) garde, au-dessus de son titre, la barre de l'écran Instances : Calendrier, Liste et son comité (PNG instances-formats). */
+const barreComite = computed(() => {
+  const f = fiche.value
+  const cle = f?.type === 'instance' ? ({ revue_architecture: 'architecture', comite_investissement: 'investissement', comite_mep: 'comite' } as Record<string, string>)[String(f.brut['typeInstance'] ?? '')] : undefined
+  if (cle === undefined) return null
+  return { courant: cle, options: [{ cle: 'calendrier', libelle: t('instances.affichage.calendrier') }, { cle: 'liste', libelle: t('instances.affichage.liste') }, { cle, libelle: t(`instances.affichage.${cle}`) }] }
+})
 const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
 const onglet = useOngletUrl(id, computed(() => onglets.value.map((o) => o.cle)), computed(() => type.value === 'initiative'))
 
@@ -133,6 +141,14 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :ancetres="fiche.hierarchie?.ancetres ?? []"
       :orpheline="orpheline"
       :titre="fiche.titre"
+    />
+    <InterrupteurChoix
+      v-if="barreComite !== null"
+      :model-value="barreComite.courant"
+      :options="barreComite.options"
+      :etiquette="t('instances.affichage.etiquette')"
+      data-testid="barre-instances"
+      @update:model-value="(v) => v === 'calendrier' || v === 'liste' ? navigateTo({ path: '/instances', query: { affichage: v === 'liste' ? 'liste' : undefined } }) : undefined"
     />
     <div class="entete-ini">
       <FicheBandeau
