@@ -13,7 +13,7 @@ import { useEditeurSchema, type Selection } from '~/composables/useEditeurSchema
 import { useImportCirculation } from '~/composables/useImportCirculation'
 import { lireErreurApi } from '~/utils/actions'
 import { boitesNonRattachees, CLE_CENTRE, habillageEtat, maitresDuGraphe, miseEnPageCirculation, type Maitre, type RoleFlux } from '~/utils/donnees-maitres'
-import { contenuDe, type Calque } from '~/utils/editeur-schema'
+import { contenuDe, HAUTEUR, LARGEUR, type Calque } from '~/utils/editeur-schema'
 import type { Reference } from '~/utils/references'
 import { exporterSvg } from '~/utils/exporter-svg'
 import type { SourceApi, VueSchemaApi } from '~/utils/schemas'
@@ -96,13 +96,47 @@ const maitresServis = JSON.stringify(maitres.value)
 const maitresModifies = computed(() => JSON.stringify(maitres.value) !== maitresServis)
 const modifie = computed(() => e.modifie.value || maitresModifies.value)
 /** Le contrôle « au moins un conteneur » est celui du C2 ordinaire : une donnée n'a que sa boîte centrale au départ, le serveur fait foi. */
+/** Boîtes sans nom de la face courante : une boîte ajoutée arrive sous les autres, hors de vue ; le message la nomme et la sélectionne. */
+const sansNom = computed(() => e.courant.value.elements.filter((x) => x.nom.trim() === ''))
 const messages = computed(() => e.erreurs.value.filter((c) => c !== 'aucun_conteneur').map((c) => t(`schemas.editeur.erreur.${c}`)))
+const choisirSansNom = (cle: string): void => { choisir({ genre: 'boite', cle }) }
 const choisie = computed(() => {
   const s = e.selection.value
   return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
 })
 /** Boîte tirée du référentiel : une boîte d'application rattachée, au titre de la fiche (comme l'éditeur C1/C2). */
-const ajouterReference = (r: Reference): void => { e.ajouterBoite('application', { nom: r.titre, application: r.id }) }
+/**
+ * Emplacement libre EN VUE pour une boîte ajoutée : le premier créneau sans recouvrement, en haut du dessin (colonnes centre, gauche, droite),
+ * jamais sous toutes les autres boîtes où personne ne la verrait.
+ */
+const creneauEnVue = (): { x: number; y: number } => {
+  const boites = e.courant.value.elements
+  const libre = (x: number, y: number): boolean => boites.every((b) => x + LARGEUR + 20 <= b.x || b.x + LARGEUR + 20 <= x || y + HAUTEUR + 20 <= b.y || b.y + HAUTEUR + 20 <= y)
+  for (let y = 30; y <= 630; y += 60) for (const x of [320, 20, 620]) if (libre(x, y)) return { x, y }
+  return { x: 320, y: 30 }
+}
+/** Une boîte ajoutée est posée en vue, sélectionnée, et son champ Nom est ouvert au clavier (le nom est obligatoire à l'enregistrement). */
+const ajouterEnVue = async (type: string, patch: Partial<{ nom: string; application: string }> = {}): Promise<void> => {
+  const { x, y } = creneauEnVue()
+  const cle = e.ajouterBoite(type, { ...patch, x, y })
+  await nextTick()
+  const champ = document.getElementById(`nom-${cle}`)
+  const saisie = champ instanceof HTMLInputElement ? champ : champ?.querySelector('input')
+  if (patch.nom === undefined) saisie?.focus()
+  saisie?.scrollIntoView({ block: 'nearest' })
+}
+/**
+ * Le nom d'une boîte se retient à chaque frappe (le champ commun ne le rend qu'en le quittant : cliquer « Enregistrer » juste après avoir
+ * tapé laissait le bouton grisé un instant, et « Chaque boîte doit avoir un nom » revenait par intermittence).
+ */
+const nomEnSaisie = (ev: Event): void => {
+  const champ = ev.target
+  if (!(champ instanceof HTMLInputElement) || !champ.id.startsWith('nom-')) return
+  const cle = champ.id.slice(4)
+  const nom = champ.value.trim()
+  if (e.courant.value.elements.some((x) => x.cle === cle && x.nom !== nom)) e.majBoite(cle, { nom })
+}
+const ajouterReference = (r: Reference): void => { void ajouterEnVue('application', { nom: r.titre, application: r.id }) }
 const basculerMaitre = (cle: string): void => {
   maitres.value = maitres.value.includes(cle) ? maitres.value.filter((k) => k !== cle) : [...maitres.value, cle]
 }
@@ -168,6 +202,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
   <section
     class="circulation"
     :aria-label="t('donnees_maitres.fiche.graphe')"
+    @input="nomEnSaisie"
   >
     <div
       class="barre"
@@ -282,6 +317,18 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
       >
         {{ m }}
       </li>
+      <li
+        v-for="b in sansNom"
+        :key="b.cle"
+      >
+        <button
+          type="button"
+          class="bouton petit"
+          @click="choisirSansNom(b.cle)"
+        >
+          {{ t('donnees_maitres.fiche.boite_sans_nom', { type: t(`schemas.type.${b.type}`) }) }}
+        </button>
+      </li>
     </ul>
     <p
       v-if="erreur"
@@ -331,7 +378,7 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         :non-rattachees="nonRattachees"
         :choisie="choisie"
         :maitres="maitres"
-        @ajouter="e.ajouterBoite($event)"
+        @ajouter="(type: string) => void ajouterEnVue(type)"
         @reference="ajouterReference"
         @maitre="basculerMaitre"
       />

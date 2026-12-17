@@ -33,8 +33,8 @@ export const lireAtterrissageInitiative =
     const exercice = ouverts[0]
     const ctx: ContexteMontants | null = exercice === undefined ? null : contexteMontants(await exerciceCalcul(deps, exercice), initiative.portefeuille, initiative.equipe)
     const decisions = await tousVisibles(deps, 'decision')
-    const derniere = decisions.filter((d) => d.rallonge?.initiative === initiative.id).toSorted((a, b) => (a.id < b.id ? 1 : -1))[0]
-    const rallonge: RallongeLue | null = derniere?.rallonge == null ? null : { id: derniere.id, statut: derniere.statut, demande: derniere.rallonge }
+    const derniere = decisions.filter((d) => d.demandeBudgetaire?.motif === 'rallonge' && d.demandeBudgetaire.initiative === initiative.id).toSorted((a, b) => (a.id < b.id ? 1 : -1))[0]
+    const rallonge: RallongeLue | null = derniere?.demandeBudgetaire == null ? null : { id: derniere.id, statut: derniere.statut, demande: derniere.demandeBudgetaire }
     const lecture = lireAtterrissage(initiative, ctx, acces.valeur, deps.horloge.aujourdhui(), rallonge, lu.data.etalerJusqua)
     const noms = await nomsDes(deps, [lecture.dernierReleve?.par, lecture.rallonge?.demandePar])
     return ok(Object.keys(noms).length === 0 ? lecture : { ...lecture, noms })

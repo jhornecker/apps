@@ -85,6 +85,8 @@
 | PATCH | `/budget/initiatives/:id/arbitration-note` | commande | definirAnnotationArbitrage | architecte, decideur, porteur |
 | GET | `/budget/initiatives/:id/arbitration-preview` | lecture | previsualiserArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/arbitration-sheet` | lecture | lireFicheArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/initiatives/:id/budget-requests` | lecture | lireDemandesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/initiatives/:id/budget-requests/preview` | lecture | apercuDemande | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/initiatives/:id/cross-cutting` | commande | definirTransversesInitiative | architecte, porteur |
 | GET | `/budget/initiatives/:id/landing` | lecture | lireAtterrissageInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/modulate-quarters` | commande | modulerTrimestres | architecte, decideur, porteur |
@@ -92,6 +94,7 @@
 | POST | `/budget/initiatives/:id/record-adjustment` | commande | acterAjustement | architecte, decideur |
 | GET | `/budget/initiatives/:id/remaining-work` | lecture | previsualiserResteAFaire | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/remove-from-campaign` | commande | retirerDeCampagne | architecte, decideur |
+| POST | `/budget/initiatives/:id/request-budget` | commande | demanderBudget | architecte, decideur, porteur |
 | POST | `/budget/initiatives/:id/request-extension` | commande | demanderRallonge | architecte, decideur, porteur |
 | POST | `/budget/initiatives/:id/revise-remaining-work` | commande | reviserResteAFaire | architecte, decideur, porteur |
 | PATCH | `/budget/initiatives/:id/run` | commande | definirRunInitiative | architecte, porteur |
@@ -154,7 +157,7 @@
 | GET | `/daily-rates/valuation` | lecture | valoriserCharge | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:decision/propose-scenarios` | commande | proposerScenariosDossier | architecte, porteur |
 | POST | `/decisions/:decision/reschedule` | commande | replanifierPoint | architecte |
-| POST | `/decisions/:decision/withdraw-extension` | commande | retirerRallonge | architecte, decideur, porteur |
+| POST | `/decisions/:decision/withdraw-request` | commande | retirerDemande | architecte, decideur, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/propose-options` | commande | proposerOptionsDecision | architecte, decideur |
@@ -266,6 +269,8 @@
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |
 | GET | `/initiatives/duplicates` | lecture | doublonsInitiatives | architecte, decideur |
+| GET | `/instances/:id/budget-requests` | lecture | lireDemandesSeance | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/instances/:id/budget-requests/to-register` | lecture | lireDemandesAInscrire | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/instances/:id/seance` | lecture | lireSeanceGeste | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/instances/:revue/invitation` | lecture | lireInvitationRevue | architecte |
 | GET | `/instances/:revue/proposals` | lecture | lirePropositionsRevue | architecte, decideur |
@@ -341,11 +346,13 @@
 | POST | `/reviews/:revue/close` | commande | cloreRevue | architecte |
 | POST | `/reviews/:revue/draft-minutes` | commande | redigerCompteRendu | architecte |
 | POST | `/reviews/:revue/points/:decision` | commande | reglerPointSeance | architecte |
+| POST | `/reviews/:revue/postpone-point` | commande | reporterPoint | architecte |
 | POST | `/reviews/:revue/propose-agenda` | commande | proposerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/propose-issues` | commande | proposerIssuesDepuisTranscription | architecte |
 | POST | `/reviews/:revue/register-decision` | commande | inscrireDecision | architecte |
 | POST | `/reviews/:revue/retain-minutes` | commande | retenirCompteRendu | architecte |
 | POST | `/reviews/:revue/start` | commande | demarrerSeance | architecte |
+| POST | `/reviews/:revue/unregister-decision` | commande | desinscrireDecision | architecte |
 | POST | `/reviews/:revue/validate-agenda` | commande | validerOrdreDuJour | architecte |
 | POST | `/reviews/:revue/validate-proposals` | commande | validerPropositionsRevue | architecte |
 | POST | `/roadmap/export` | lecture | exporterRoadmap | architecte, decideur, porteur, lecteur, responsable_production |

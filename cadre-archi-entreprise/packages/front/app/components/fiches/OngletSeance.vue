@@ -66,7 +66,7 @@ const retirerInscrit = async (adr: string): Promise<void> => {
 const peutGerer = computed(() => aRole('architecte'))
 /**
  * Trois formats de séance (PNG instances-formats) selon le type de l'instance : comité d'architecture (décisions d'architecture seules), comité d'investissement
- * (demandes budgétaires seules, SIMULÉ), comité MEP (initiatives et versions). Les autres instances gardent les blocs par type de décision.
+ * (demandes budgétaires et portes, servies par le serveur), comité MEP (initiatives et versions). Les autres instances gardent les blocs par type de décision.
  */
 const typeInstance = computed(() => String(props.fiche.brut['typeInstance'] ?? ''))
 const formatArchitecture = computed(() => typeInstance.value === 'revue_architecture')
@@ -89,7 +89,7 @@ onMounted(async () => {
   }
 })
 const filtreArchitecture = computed(() => ((formatArchitecture.value || formatInvestissement.value) && idsArchitecture.value !== null ? (r: Reference): boolean => idsArchitecture.value?.has(r.id) === true : undefined))
-/** Comité d'investissement : un seul bouton « Inscrire un sujet », puis le choix entre une demande budgétaire (simulée) et une porte A ou B. */
+/** Comité d'investissement : un seul bouton « Inscrire un sujet », puis le choix entre une demande budgétaire et une porte A ou B. */
 const choixSujet = ref(false)
 const demandes = ref<InstanceType<typeof SeanceInvestissement> | null>(null)
 const choisirSujet = (quoi: 'demande' | 'porte'): void => {
@@ -326,7 +326,11 @@ const clore = async (): Promise<void> => {
       v-if="formatInvestissement"
       ref="demandes"
       sans-bouton
+      :seance="fiche.id"
+      :cle="clePoints"
       :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
+      :peut-reporter="peutGerer && fiche.statut === 'tenue'"
+      @change="emit('change')"
     />
     <BlocsDecisionsSeance
       v-if="!formatMep && !cloturee"

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { DecisionId, InstanceId, IniId, OptionId } from '../id.ts'
+import { DecisionId, ExerciceId, InstanceId, IniId, OptionId } from '../id.ts'
 import { EcartBudgetDemande, PerimetreRevue } from '../revues-engagement.ts'
 import { ArbitrageBudgetaire } from '../budget-snapshots.ts'
 import { IssueDecision } from '../liens.ts'
@@ -103,7 +103,7 @@ export type DemandeOption = z.infer<typeof DemandeOption>
 export const OPTIONS_MAX = 8
 
 /** Ce qu'une option fait, de façon que le code puisse le calculer et l'appliquer (UX-E29, LLD geste-decision-serveur § 2.1). `libre` : option en texte, sans effet automatique. */
-export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre', 'rallonge'])
+export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre', 'accorder', 'accorder_partiel'])
 export type CodeEffetOption = z.infer<typeof CodeEffetOption>
 
 export const EffetOption = z.strictObject({
@@ -114,7 +114,7 @@ export const EffetOption = z.strictObject({
   jours: z.number().int().min(1).max(100_000).nullable().default(null),
   /** Décalage ou avance, en trimestres (de 1 à 8) ; nul : arrondi supérieur de `jours` / 91. */
   trimestres: z.number().int().min(1).max(8).nullable().default(null),
-  /** `rallonge` (UX-E36) : montant accordé et sa part capex ; l'opex est le reste. Nuls pour les autres effets. */
+  /** `accorder` (UX-E36, UX-E39) : montant demandé et sa part capex ; l'opex est le reste. Nuls pour les autres effets, et pour `accorder_partiel` (le montant est fixé au rendu). */
   montant: z.number().int().min(1).max(1_000_000_000_000).nullable().optional(),
   capex: z.number().int().min(0).max(1_000_000_000_000).nullable().optional(),
 })
@@ -179,23 +179,63 @@ export const CRITERES_MAX = 12
 /** Types de décision qui portent des critères libres et le formulaire unique. */
 export const TYPES_A_CRITERES: readonly string[] = ['adr', 'arbitrage']
 
+/** Motif d'une demande budgétaire (UX-E39) : le budget d'un exercice, ou la rallonge d'un dépassement (UX-E36). */
+export const MotifDemande = z.enum(['exercice', 'rallonge'])
+export type MotifDemande = z.infer<typeof MotifDemande>
+
+/** Sens d'une demande : hausse ou baisse du budget (coût alloué) de l'initiative (Q1, 17 décembre). */
+export const SensDemande = z.enum(['hausse', 'baisse'])
+export type SensDemande = z.infer<typeof SensDemande>
+
 /**
- * Demande de rallonge posée sur une décision `arbitrage` (UX-E36, LLD consomme-decisions-serveur § 2.3) : la situation est figée à la demande,
- * pour la séance (le budget et l'atterrissage bougent ensuite). `capex + opex = montant`.
+ * Situation figée à la demande, pour la séance (le budget et l'atterrissage bougent ensuite). `budget` : coût alloué à la demande, avec sa part CAPEX et sa part OPEX
+ * quand elles sont connues ; `atterrissage` et `ecart` : rallonge seulement (nuls pour une demande d'exercice).
  */
-export const DemandeRallonge = z.strictObject({
-  initiative: IniId,
-  montant: z.number().int().min(1).max(1_000_000_000_000),
-  capex: z.number().int().min(0).max(1_000_000_000_000),
-  opex: z.number().int().min(0).max(1_000_000_000_000),
-  justification: z.string().trim().min(1).max(2000),
+export const SituationDemande = z.strictObject({
   budget: z.number().int().min(0),
-  atterrissage: z.number().int().min(0),
-  ecart: z.number().int(),
+  budgetCapex: z.number().int().min(0).nullable().default(null),
+  budgetOpex: z.number().int().min(0).nullable().default(null),
+  atterrissage: z.number().int().min(0).nullable().default(null),
+  ecart: z.number().int().nullable().default(null),
+})
+export type SituationDemande = z.infer<typeof SituationDemande>
+
+const MontantDemande = z.number().int().min(0).max(1_000_000_000_000)
+
+/** Part accordée par la séance (posée par le code au rendu). */
+export const AccordDemande = z.strictObject({ montant: MontantDemande, capex: MontantDemande, opex: MontantDemande })
+export type AccordDemande = z.infer<typeof AccordDemande>
+
+/**
+ * Demande budgétaire posée sur une décision `arbitrage` du comité d'investissement (UX-E39, LLD demandes-budgetaires § 2.1) ; la rallonge (UX-E36) en est un cas.
+ * `capex + opex = montant`. `exercice` : nul tant qu'aucun exercice budgétaire n'existe (le module marche sans) ou à saisir après la conversion d'une ancienne rallonge.
+ */
+export const DemandeBudgetaire = z.strictObject({
+  motif: MotifDemande,
+  sens: SensDemande.default('hausse'),
+  initiative: IniId,
+  exercice: ExerciceId.nullable().default(null),
+  montant: z.number().int().min(1).max(1_000_000_000_000),
+  capex: MontantDemande,
+  opex: MontantDemande,
+  justification: z.string().trim().min(1).max(2000),
+  situation: SituationDemande,
   demandeLe: DateIso,
   demandePar: Personne,
-}).refine((r) => r.capex + r.opex === r.montant, { path: ['opex'], message: 'capex_opex_incoherent' })
-export type DemandeRallonge = z.infer<typeof DemandeRallonge>
+  /** Posé par le code au rendu (accordée ou accordée partiellement) ; nul avant et si refusée. */
+  accorde: AccordDemande.nullable().default(null),
+}).superRefine((r, ctx) => {
+  if (r.capex + r.opex !== r.montant) ctx.addIssue({ code: 'custom', path: ['opex'], message: 'capex_opex_incoherent' })
+  if (r.motif === 'rallonge' && r.sens !== 'hausse') ctx.addIssue({ code: 'custom', path: ['sens'], message: 'rallonge_en_hausse' })
+  if (r.accorde !== null) {
+    if (r.accorde.capex + r.accorde.opex !== r.accorde.montant) ctx.addIssue({ code: 'custom', path: ['accorde'], message: 'capex_opex_incoherent' })
+    if (r.accorde.capex > r.capex || r.accorde.opex > r.opex) ctx.addIssue({ code: 'custom', path: ['accorde'], message: 'accorde_hors_demande' })
+  }
+})
+export type DemandeBudgetaire = z.infer<typeof DemandeBudgetaire>
+
+/** Nature affichée d'une demande, calculée (jamais stockée) : `capex`, `opex`, ou `capex_opex` quand les deux parts sont non nulles. */
+export const natureDemande = (d: Pick<DemandeBudgetaire, 'capex' | 'opex'>): 'capex' | 'opex' | 'capex_opex' => (d.capex > 0 && d.opex > 0 ? 'capex_opex' : d.opex > 0 ? 'opex' : 'capex')
 
 export const Decision = z.strictObject({
   id: DecisionId,
@@ -229,14 +269,15 @@ export const Decision = z.strictObject({
   document: DocumentDecision.nullable().default(null),
   /** Posée par `rendreDecision` ; nulle avant et pour une décision rendue autrement. */
   application: ApplicationDecision.nullable().default(null),
-  /** Demande de rallonge (UX-E36, clé budget) ; nulle sauf pour une décision créée par `demanderRallonge`. */
-  rallonge: DemandeRallonge.nullable().default(null),
+  /** Demande budgétaire (UX-E39, clé budget ; la rallonge UX-E36 en est un cas) ; nulle sauf pour une décision créée par `demanderBudget` ou `demanderRallonge`. */
+  demandeBudgetaire: DemandeBudgetaire.nullable().default(null),
   /** Critères libres (UX-E36) ; `adr` et `arbitrage` seulement ; ids `C1`… jamais réutilisés (`compteurCriteres`). */
   criteres: z.array(CritereDecision).max(CRITERES_MAX).default([]),
   compteurCriteres: z.number().int().min(0).default(0),
   ...champsCommuns,
 }).superRefine((d, ctx) => {
   if (d.criteres.length > 0 && !TYPES_A_CRITERES.includes(d.typeDecision)) ctx.addIssue({ code: 'custom', path: ['criteres'], message: 'criteres_type_non_admis' })
+  if (d.demandeBudgetaire !== null && (d.typeDecision !== 'arbitrage' || d.typeInstance !== 'comite_investissement')) ctx.addIssue({ code: 'custom', path: ['demandeBudgetaire'], message: 'demande_hors_comite_investissement' })
   if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })
 })
 export type Decision = z.infer<typeof Decision>

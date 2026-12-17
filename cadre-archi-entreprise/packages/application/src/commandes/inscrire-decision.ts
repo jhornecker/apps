@@ -1,4 +1,4 @@
-import { DecisionId, err, InstanceId, ok, seanceConvient, type Decision, type Lien, type Result } from '@cadre/domaine'
+import { DecisionId, err, InstanceId, ok, seanceConvient, sujetAdmis, sujetDeDecision, type Decision, type Lien, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { extensionsActives } from '../extensions.ts'
 import { objetVisible } from '@cadre/domaine'
@@ -46,6 +46,8 @@ export const inscrireDecision =
       if (!iniPorte.ok) return iniPorte
       const estPorte = decision.typeDecision === 'porte' && decision.liens.some((l) => l.type === 'franchit')
       if (!estPorte && !seanceConvient(decision, seance.valeur)) return err(refusSeanceNeConvientPas())
+      // Chaque comité n'accepte que ses sujets (UX-E39, LLD § 2.6) : demandes budgétaires et portes au comité d'investissement, avis et ADR en revue d'architecture, rien au comité MEP.
+      if (!sujetAdmis(seance.valeur.typeInstance, sujetDeDecision(decision))) return err(validation('decision', 'sujet_non_admis'))
       const lien: Lien = { type: 'inscrit_a', cible: seance.valeur.id, ordre: await prochainOrdre(deps, seance.valeur.id), dureeMin: e.dureeMin ?? null, issue: null }
       const preparee = await preparer(deps, { ...decision, liens: [...decision.liens, lien] }, auteur)
       if (!preparee.ok) return preparee

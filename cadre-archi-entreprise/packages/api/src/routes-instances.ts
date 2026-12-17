@@ -46,6 +46,8 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   commande(serveur, deps, 'reglerPointSeance', strict({ revue: InstanceId, decision: DecisionId, dureeMin: optionnel(z.number().int().min(1).max(1440)), ordre: optionnel(z.number().int().min(1)) }), sortieObjet, (c, e) => c.reglerPointSeance({ revue: e.revue, decision: e.decision, ...(e.dureeMin === undefined ? {} : { dureeMin: e.dureeMin }), ...(e.ordre === undefined ? {} : { ordre: e.ordre }) }))
 
   // UX-E35 : inscrire une décision à une séance (sans valider l'ordre du jour) et replanifier un point.
+  commande(serveur, deps, 'desinscrireDecision', strict({ revue: InstanceId, id: DecisionId }), sortieObjet, (c, e) => c.desinscrireDecision(e))
+  commande(serveur, deps, 'reporterPoint', strict({ revue: InstanceId, decision: DecisionId, motif: optionnel(z.string().max(500)) }), sortieObjet, (c, e) => c.reporterPoint({ revue: e.revue, decision: e.decision, ...(e.motif === undefined ? {} : { motif: e.motif }) }))
   commande(serveur, deps, 'inscrireDecision', strict({ revue: InstanceId, decision: DecisionId, dureeMin: optionnel(z.number().int().min(1).max(1440)) }), sortieObjet, (c, e) => c.inscrireDecision({ revue: e.revue, decision: e.decision, ...(e.dureeMin === undefined ? {} : { dureeMin: e.dureeMin }) }))
   commande(serveur, deps, 'replanifierPoint', strict({ decision: DecisionId, de: InstanceId, vers: InstanceId }), sortieObjet, (c, e) => c.replanifierPoint(e))
 

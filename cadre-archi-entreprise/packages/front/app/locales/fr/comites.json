@@ -2,7 +2,7 @@
   "simule": "Simulé",
   "architecture": {
     "titre": "Décisions d'architecture à examiner",
-    "aide": "Seules des décisions d'architecture existantes peuvent être inscrites à ce comité (ADR, avis, dérogation).",
+    "aide": "Seuls des avis et des décisions d'architecture existants peuvent être inscrits à ce comité.",
     "inscrire": "Inscrire une décision d'architecture",
     "inscrire_aide": "Cherchez une décision d'architecture existante : elle rejoint l'ordre du jour. Absente de la liste ? Elle n'existe pas encore.",
     "creer": "Créer une décision d'architecture dans Décisions",
@@ -25,33 +25,51 @@
     "col_statut": "Statut",
     "statut_soumise": "Soumise",
     "retirer": "Retirer",
+    "reporter": "Reporter",
+    "reporter_aria": "Reporter la demande {id}",
+    "reporter_titre": "Reporter {id}",
+    "reporter_aide": "La demande revient dans les demandes à inscrire, avec la trace du report.",
+    "reporter_motif": "Motif du report",
+    "reporter_valider": "Reporter la demande",
     "vide": "Aucune demande inscrite à ce comité.",
-    "total": "{n} inscrite(s) · total {montant} k€",
+    "total": "{n} demande inscrite · total {montant} | {n} demandes inscrites · total {montant}",
     "aucune_a_inscrire": "Aucune demande soumise à inscrire.",
     "creer": "Ouvrir l'exercice budgétaire",
     "creer_aide": "Pas de demande ? Elle se crée depuis l'exercice budgétaire ou la fiche de l'initiative.",
     "issues": "Décision attendue pour chaque demande : accordée, accordée partiellement, reportée ou refusée.",
-    "demandes": {
-      "DB-014": "Facturation électronique",
-      "DB-015": "Facturation électronique",
-      "DB-019": "Référentiel client unique",
-      "DB-021": "Refonte du portail distributeurs",
-      "DB-022": "Refonte du portail distributeurs",
-      "DB-023": "Rallonge du référentiel client unique"
-    },
     "nature": {
       "capex": "CAPEX",
       "opex": "OPEX",
-      "rallonge": "Rallonge"
+      "capex_opex": "CAPEX + OPEX"
     },
     "montant": "{n} k€",
-    "detail": "{initiative} · {montant} k€ · {nature} · {exercice}",
+    "detail": "{initiative} · {montant} · {nature} · exercice {exercice} · soumise le {soumise}",
     "lien_externe": "{libelle} ↗",
     "col_action": "Action",
     "inscrire_sujet": "Inscrire un sujet",
     "choix_aide": "Que voulez-vous inscrire à ce comité ?",
     "sujet_demande": "Une demande budgétaire",
-    "sujet_porte": "Une porte A ou B"
+    "sujet_porte": "Une porte A ou B",
+    "sens": {
+      "hausse": "hausse",
+      "baisse": "baisse"
+    },
+    "hausse_baisse": "Demande en {sens}",
+    "rallonge": "Rallonge",
+    "accorde": "accordé : {montant}",
+    "issue": {
+      "soumise": "Soumise",
+      "accordee": "Accordée",
+      "accordee_partiellement": "Accordée partiellement",
+      "refusee": "Refusée",
+      "reportee": "Reportée",
+      "retiree": "Retirée"
+    },
+    "enveloppe_dedans": "{portefeuille} : enveloppe restante {montant}",
+    "enveloppe_depasse": "{portefeuille} : enveloppe dépassée de {montant}",
+    "erreur": "Les demandes budgétaires n’ont pas pu être lues ou modifiées.",
+    "retirer_aria": "Retirer {id} de la séance",
+    "choix_demande": "Demandes soumises à inscrire"
   },
   "mep": {
     "titre": "Initiatives à passer en production",

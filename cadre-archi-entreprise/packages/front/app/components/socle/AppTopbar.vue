@@ -12,6 +12,7 @@ const { t } = useI18n()
 const { etat, deconnecter } = useSession()
 const { basculer: pleinEcran } = usePleinEcran()
 const { ouvert: tiroirOuvert, basculer: basculerTiroir } = useTiroir()
+const { ouvert: aideOuverte, basculer: basculerAide } = useAide()
 const ouvert = ref(false)
 /** Barre étroite (téléphone, ou panneau de l'assistant ouvert) : la recherche est une icône qui déroule le champ sur sa propre ligne. */
 const rechercheOuverte = ref(false)
@@ -184,6 +185,20 @@ const roleLibelle = computed(() => {
       ref="conteneur"
       class="utilisateur"
     >
+      <button
+        type="button"
+        class="bouton-aide"
+        aria-controls="aide-page"
+        :aria-expanded="aideOuverte"
+        :title="t('aide.bouton_titre')"
+        @click="basculerAide"
+      >
+        <span
+          class="point"
+          aria-hidden="true"
+        >?</span>
+        <span class="libelle-aide">{{ t('aide.bouton') }}</span>
+      </button>
       <template v-if="etat.connecte">
         <button
           type="button"
@@ -322,6 +337,14 @@ const roleLibelle = computed(() => {
   .recherche-ouverte .recherche-barre { display: block; order: 5; flex: 1 1 100%; width: 100%; }
   .barre { flex-wrap: wrap; }
   .titres { flex: 1 1 0; }
+}
+.bouton-aide { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 0.75rem 0 0.5rem; font: inherit; font-size: 0.9rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; }
+.bouton-aide:hover, .bouton-aide[aria-expanded='true'] { background: var(--surface-douce); border-color: var(--couleur-accent); }
+.bouton-aide .point { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; font-weight: 700; color: var(--couleur-sur-accent); background: var(--couleur-accent); border-radius: 50%; }
+/* Barre étroite : le « ? » seul, le libellé reste lu par le nom accessible (title) et le texte masqué. */
+@container barre (max-width: 40rem) {
+  .bouton-aide { padding: 0 0.5rem; }
+  .libelle-aide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .theme-compte { margin: 0.4rem 0; }
 </style>

@@ -91,8 +91,13 @@ const colonnes = computed((): readonly Colonne[] => {
       </span>
     </template>
     <template v-else>
-      {{ t(annuelle ? 'budget.arbitrer.bloc_annuelle' : 'budget.arbitrer.bloc_periode', { periode: court, base: k(bloc.base), retenu: formaterK(bloc.retenu) }) }}
-      {{ t('budget.symbole.point') }} <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
+      {{ ' ' }}{{ t(annuelle ? 'budget.arbitrer.bloc_annuelle' : 'budget.arbitrer.bloc_periode', { periode: court, base: k(bloc.base), retenu: formaterK(bloc.retenu) }) }}
+      <template v-if="annuelle && bloc.ecart !== null">
+        {{ t('budget.symbole.point') }} <b :class="bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ t(bloc.ecart > 0 ? 'budget.arbitrer.depassement' : 'budget.arbitrer.reste', { montant: formaterK(Math.abs(bloc.ecart)) }) }}</b>
+      </template>
+      <template v-else>
+        {{ t('budget.symbole.point') }} <b :class="bloc.ecart !== null && bloc.ecart > 0 ? 'depasse' : 'dedans'">{{ ecartK(bloc.ecart) }}</b>
+      </template>
     </template>
     <span
       v-if="signal !== null"
@@ -120,8 +125,8 @@ const colonnes = computed((): readonly Colonne[] => {
 .signal-atterrissage { display: block; margin-top: 0.15rem; color: var(--texte-attente); font-size: 0.8rem; font-weight: 600; }
 .texte-base .rouge { color: var(--texte-ecart); }
 .depasse { color: var(--grille-depasse); } .dedans { color: var(--grille-dedans); }
-.portefeuille { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; --teinte: var(--portefeuille-0); }
-.portefeuille::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--teinte); }
+.portefeuille { display: inline; white-space: nowrap; --teinte: var(--portefeuille-0); }
+.portefeuille::before { content: ''; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; vertical-align: 0.05em; border-radius: 50%; background: var(--teinte); }
 .teinte-1 { --teinte: var(--portefeuille-1); } .teinte-2 { --teinte: var(--portefeuille-2); } .teinte-3 { --teinte: var(--portefeuille-3); }
 .teinte-4 { --teinte: var(--portefeuille-4); } .teinte-5 { --teinte: var(--portefeuille-5); } .teinte-6 { --teinte: var(--portefeuille-6); }
 </style>

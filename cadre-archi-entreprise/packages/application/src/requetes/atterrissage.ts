@@ -1,4 +1,4 @@
-import { etaler, montantsInitiative, trimestresEtalables, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
+import { etaler, montantsInitiative, trimestresEtalables, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeBudgetaire, type Initiative } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleArchitecteOuPorteurDeLaSienne } from '../securite/role-initiative.ts'
 import { situationDe } from './atterrissage-calcul.ts'
@@ -50,7 +50,7 @@ const geste = (i: Initiative, u: Utilisateur, action: Action, debut: Trimestre |
 }
 
 /** Rallonge lue sur une décision (la plus récente de l'initiative). */
-export type RallongeLue = { readonly id: string; readonly statut: string; readonly demande: DemandeRallonge }
+export type RallongeLue = { readonly id: string; readonly statut: string; readonly demande: DemandeBudgetaire }
 
 export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants | null, u: Utilisateur, aujourdhui: string, rallonge: RallongeLue | null = null, etalerJusqua?: Trimestre): LectureAtterrissage => {
   const situation = situationDe(i, ctx, trimestreDeDate(aujourdhui))

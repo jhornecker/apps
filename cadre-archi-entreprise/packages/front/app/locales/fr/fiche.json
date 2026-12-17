@@ -523,6 +523,31 @@
       "mod_jusqua": "Étaler jusqu'à",
       "mod_jusqua_prevue": "la durée prévue",
       "mod_non_absorbe": "La proposition ne peut pas retirer {montant} sans passer un trimestre sous zéro : ce solde reste au-dessus du budget."
+    },
+    "demandes": {
+      "titre": "Demandes budgétaires",
+      "demander": "Demander un budget",
+      "envoyer": "Envoyer la demande",
+      "aide": "Une demande de hausse ou de baisse du budget de l’initiative passe au comité d’investissement ; accordée, elle change le budget de l’initiative, rien d’autre.",
+      "vide": "Aucune demande pour cette initiative.",
+      "retirer": "Retirer",
+      "erreur": "Les demandes budgétaires n’ont pas pu être lues ou envoyées.",
+      "titre_fenetre": "Demander un budget pour {initiative} · {titre}",
+      "actuel": "Budget actuel : {total} (CAPEX {capex}, OPEX {opex}).",
+      "refus": {
+        "demande_deja_en_cours": "une demande est déjà en cours pour cet exercice",
+        "etat": "l’initiative est close",
+        "exercice_clos": "l’exercice est clos"
+      },
+      "hausse": "Hausse du budget",
+      "baisse": "Baisse du budget",
+      "capex": "CAPEX (k€)",
+      "opex": "OPEX (k€)",
+      "total": "Total demandé : {montant}",
+      "justification": "Justification",
+      "invalide": "Indiquez un montant et une justification.",
+      "sens": "Sens de la demande",
+      "retirer_aria": "Retirer la demande {id}"
     }
   },
   "enjeu_applications": {

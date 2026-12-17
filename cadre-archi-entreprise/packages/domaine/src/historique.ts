@@ -24,7 +24,7 @@ export const ACTIONS_BUDGET: readonly string[] = [
   // Reste à faire (UX-E04-F14).
   'reviserResteAFaire',
   // Consommé réel et modulation (UX-E36).
-  'releverConsomme', 'modulerTrimestres', 'retirerRallonge',
+  'releverConsomme', 'modulerTrimestres', 'retirerRallonge', 'retirerDemande', 'reporterPoint',
   // Clôture de campagne et de l'exercice (UX-E04-F15).
   'cloturerCampagne', 'cloturerExercice',
   // Libère un exercice figé par la conversion des TJM (UX-E34).
