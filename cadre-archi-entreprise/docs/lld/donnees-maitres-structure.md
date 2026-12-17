@@ -93,7 +93,7 @@ espaces en trop retirés (zod `trim`).
 | Fonction | Règle |
 | --- | --- |
 | `referencesResolues(donnee, index)` | pour chaque ID : `{ id, titre, statut }` lus dans l'index ; donnée absente (supprimée à la main) : `{ id, titre: null, statut: null }`, jamais une erreur |
-| `referenceePar(id, donnees)` | les données qui citent celle-ci (vue Ensemble, « Lié à d'autres données maîtres ») — **seulement si Q1 est tranchée oui**, § 8 |
+| `referenceePar(id, donnees)` | les données qui citent celle-ci, actives d'abord puis retirées, par ID (vue Ensemble, Q1 tranchée oui le 17 décembre) |
 | `comptesStructure` | `{ attributs, valueObjects, references }` pour la liste et la vue Ensemble (« 4 Value objects ») |
 
 Les deux premières vivent dans la requête (elles lisent l'index), la troisième dans le domaine.
@@ -135,7 +135,7 @@ VueStructure = {
   revision, attributs: string[],
   valueObjects: { cle, nom, cardinalite, attributs: string[] }[],
   references: { id: DmId, titre: string | null, statut: 'active' | 'retiree' | null }[],
-  referenceePar: { id, titre }[],          // seulement si Q1 = oui ; sinon champ absent
+  referenceePar: { id, titre, statut }[],  // calculé (Q1), lecture seule
 }
 FicheDonneeMaitre += { structure: VueStructure, gestes.enregistrerStructure: GesteDonneeMaitre }
 LigneDonneeMaitre += { valueObjects: number }
@@ -198,11 +198,13 @@ fichier front et peuvent commencer avant ; T4 attend ce versement. Un seul trava
 
 ## 8. Questions au porteur (une à la fois)
 
-**Q1 (posée le 17 décembre) — Montrer aussi « référencée par » ?** Exemple : Client cite Commande. Faut-il que la vue Ensemble de **Commande**
+**Q1 — Montrer aussi « référencée par » ? TRANCHÉE le 17 décembre (porteur) : oui, calculé par le serveur.** Exemple : Client cite Commande. Faut-il que la vue Ensemble de **Commande**
 montre aussi « référencée par Client », calculé par le serveur, en lecture seule ? Proposé : **oui**, calculé (rien de saisi en double), affiché en
 bas de la vue Ensemble à côté des références, avec un style distinct. Sans cela, une donnée ne voit pas qui dépend d'elle.
 
-Questions suivantes, à poser après Q1 seulement si le porteur veut aller plus loin (sinon les choix proposés s'appliquent) :
+Le front l'affiche en bas de la vue Ensemble, avec un style distinct des références sortantes, sans geste.
+
+Questions suivantes, à poser seulement si le porteur veut aller plus loin (sinon les choix proposés s'appliquent ; la LLD est close) :
 
 - Q2 — Attributs : libellé libre en V1 (proposé), ou une case « clé » à part ?
 - Q3 — Structure de départ d'une donnée nouvelle : brouillon proposé par le front, non enregistré (proposé), ou structure vide sans aide ?

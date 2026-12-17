@@ -16,7 +16,7 @@ En tant qu'utilisateur de Cadre, je veux voir la structure d'une donnée maître
 | RG-DMS-08 | Le geste `enregistrerStructure` est servi (refus `role`, `retiree`) ; le front n'affiche « Modifier la structure » que s'il est permis. |
 | RG-DMS-09 | Le front ne calcule rien : pétales, références et applications viennent de la fiche. |
 | RG-DMS-10 | Structure vide : le front propose un brouillon de départ en édition, rien n'est écrit avant « Enregistrer ». |
-| RG-DMS-11 | Si Q1 = oui : « référencée par » calculé par le serveur, en lecture seule, dans la vue Ensemble. |
+| RG-DMS-11 | Q1 tranchée oui (17 décembre) : « référencée par » calculé par le serveur, en lecture seule, dans la vue Ensemble. |
 
 ## Critères d'acceptation
 

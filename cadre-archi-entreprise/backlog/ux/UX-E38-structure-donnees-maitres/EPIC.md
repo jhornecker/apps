@@ -4,7 +4,7 @@
 
 **Termes figés par le porteur** : « Agrégat » et « Value object ».
 
-**Principe** : la structure est un champ de la donnée maître (comme sa circulation), écrite par une seule commande avec contrôle de version, servie par la fiche. Les références visent une autre donnée maître par son ID. Rien n'est saisi en double : « référencée par » se calcule (si Q1 = oui). Données fictives seulement.
+**Principe** : la structure est un champ de la donnée maître (comme sa circulation), écrite par une seule commande avec contrôle de version, servie par la fiche. Les références visent une autre donnée maître par son ID. Rien n'est saisi en double : « référencée par » se calcule (Q1 tranchée oui). Données fictives seulement.
 
 ## Features
 
@@ -30,7 +30,7 @@
 
 ## Questions au porteur (une à la fois, LLD § 8)
 
-Q1 « référencée par » dans la vue Ensemble : **posée le 17 décembre**, en attente. Q2 (attribut « clé » à part) et Q3 (brouillon de départ) : à poser seulement si le porteur veut aller plus loin, sinon les choix proposés s'appliquent.
+Q1 « référencée par » dans la vue Ensemble : **tranchée le 17 décembre, oui, calculé par le serveur**. **LLD close.** Q2 (attribut « clé » à part) et Q3 (brouillon de départ) : à poser seulement si le porteur veut aller plus loin, sinon les choix proposés s'appliquent.
 
 ## Règles de travail
 
