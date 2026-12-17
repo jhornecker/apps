@@ -96,7 +96,7 @@
   "signal": {
     "meme_application": "Même application",
     "decommission_croisee": "Décommissionnement croisé",
-    "meme_gap": "Même gap",
+    "meme_gap": "Même écart",
     "meme_regle_en_ecart": "Même règle en écart",
     "meme_capacite": "Même capacité",
     "meme_equipe": "Même équipe"
@@ -132,7 +132,7 @@
   "filtre_priorites": "Priorités",
   "score_titre": "ⓘ À quoi correspond ce score ?",
   "score_texte_1_titre": "Une dépendance est une suggestion de l'appli.",
-  "score_texte_1": "Ces deux initiatives touchent les mêmes éléments (application, gap, règle, capacité, équipe), sans qu'aucun lien n'ait été déclaré entre elles.",
+  "score_texte_1": "Ces deux initiatives touchent les mêmes éléments (application, écart, règle, capacité, équipe), sans qu'aucun lien n'ait été déclaré entre elles.",
   "score_texte_2": "Le score additionne le poids de chaque signal détecté ; au-dessus du seuil ({seuil}), on vous demande si elles se marchent dessus. Rien n'est enregistré tant que vous n'avez pas répondu.",
   "action_assistant": "✦ Demander à l'assistant",
   "action_ignorer": "Ignorer la dépendance",

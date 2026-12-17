@@ -16,7 +16,7 @@
     "initiative": "Initiatives",
     "enjeu": "Enjeux",
     "capacite": "Capacités",
-    "gap": "Gaps"
+    "gap": "Écarts"
   },
   "avertissement": "Les {n} objets actuels seront supprimés. Aucune fusion. {rejetes} fichier(s) rejeté(s) par les schémas.",
   "sauvegarde": "Exporter l'existant avant",

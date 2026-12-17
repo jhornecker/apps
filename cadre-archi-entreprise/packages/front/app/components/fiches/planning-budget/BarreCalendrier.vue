@@ -40,10 +40,17 @@ const proposer = async (s: SaisieCalendrierApi): Promise<void> => {
   const r = await calculer(s)
   if (r !== null) emit('changer', s)
 }
-const choisirDebut = (v: string | null): void => { if (v !== null) emit('changer', { mode: 'debut', debut: v, duree: dureeDefaut.value }) }
+/** Vrai quand le premier choix du début a posé la durée par défaut (1 trimestre) : on le dit, au lieu de laisser la durée changer en silence (M3). */
+const dureePosee = ref(false)
+const choisirDebut = (v: string | null): void => {
+  if (v === null) return
+  dureePosee.value = props.calendrier?.debut == null && dureeEnAttente.value === null && (props.calendrier?.duree ?? 1) === 1
+  emit('changer', { mode: 'debut', debut: v, duree: dureeDefaut.value })
+}
 const saisirDuree = (v: number | string | null): void => {
   if (v === null || Number(v) < 1) return
   const n = Number(v)
+  dureePosee.value = false
   if (mode.value === 'debut') {
     if (demarrage.value !== null) emit('changer', { mode: 'debut', debut: demarrage.value, duree: n })
     else dureeEnAttente.value = n
@@ -69,7 +76,26 @@ const changerMode = (m: 'debut' | 'fin'): void => {
     data-testid="barre-calendrier"
   >
     <strong>{{ t('fiche.planning_budget.calendrier') }}</strong>
-    <span aria-hidden="true">·</span>
+    <span
+      v-if="modifiable"
+      class="dater-par"
+    >{{ t('fiche.planning_budget.dater_par') }}</span>
+    <span
+      v-if="modifiable"
+      class="modes"
+      data-testid="dater-par"
+      role="group"
+      :aria-label="t('fiche.planning_budget.dater_par')"
+    >
+      <button
+        v-for="m in (['debut', 'fin'] as const)"
+        :key="m"
+        type="button"
+        class="mode"
+        :aria-pressed="mode === m"
+        @click="changerMode(m)"
+      >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
+    </span>
     <span class="champ">
       <template v-if="mode === 'debut' || !modifiable">
         {{ t('fiche.planning_budget.debut') }}
@@ -125,21 +151,6 @@ const changerMode = (m: 'debut' | 'fin'): void => {
       </template>
       <span class="calculee">{{ t('fiche.planning_budget.calculee') }}</span>
     </span>
-    <span
-      v-if="modifiable"
-      class="modes"
-      role="group"
-      :aria-label="t('edition.mode.etiquette')"
-    >
-      <button
-        v-for="m in (['debut', 'fin'] as const)"
-        :key="m"
-        type="button"
-        class="mode"
-        :aria-pressed="mode === m"
-        @click="changerMode(m)"
-      >{{ t(`fiche.planning_budget.mode_${m}`) }}</button>
-    </span>
     <p
       v-if="calendrier?.provisoire === true && calendrier.debut !== null"
       class="manque"
@@ -159,6 +170,14 @@ const changerMode = (m: 'debut' | 'fin'): void => {
       </button>
     </p>
     <p
+      v-if="dureePosee && refus === ''"
+      class="manque"
+      role="status"
+      data-testid="duree-posee"
+    >
+      {{ t('fiche.planning_budget.duree_posee') }}
+    </p>
+    <p
       v-if="refus !== ''"
       class="manque"
       role="status"
@@ -173,10 +192,10 @@ const changerMode = (m: 'debut' | 'fin'): void => {
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; padding: 0.6rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .champ { display: inline-flex; align-items: center; gap: 0.4rem; }
 .calculee { font-size: 0.78rem; padding: 0.05rem 0.5rem; border-radius: 999px; color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); }
-.modes { margin-left: auto; }
+.dater-par { color: var(--texte-secondaire); font-size: 0.85rem; }
 .modes { display: inline-flex; gap: 0.3rem; }
 .mode { font: inherit; font-size: 0.8rem; padding: 0.15rem 0.6rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte-secondaire); cursor: pointer; }
-.mode[aria-pressed='true'] { color: var(--texte); border-color: var(--couleur-accent); }
+.mode[aria-pressed='true'] { color: #fff; background: var(--couleur-accent); border-color: var(--couleur-accent); }
 .provisoire { font-size: 0.78rem; padding: 0.05rem 0.5rem; border-radius: 999px; color: var(--texte-attente); background: color-mix(in srgb, var(--texte-attente) 14%, var(--surface)); font-weight: 600; }
 .manque { flex-basis: 100%; margin: 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 </style>

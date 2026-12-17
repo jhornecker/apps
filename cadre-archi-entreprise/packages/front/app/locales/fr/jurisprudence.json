@@ -28,7 +28,7 @@
     "applique": "Applique"
   },
   "comparables_titre": "Décisions comparables",
-  "comparables_aide": "Classées par score : règle en écart commune, application, gap, catégorie.",
+  "comparables_aide": "Classées par score : règle en écart commune, application, écart, catégorie.",
   "comparables_vide": "Aucune décision comparable trouvée.",
   "proposer": "Proposer avec l'assistant",
   "en_cours": "Analyse en cours…",

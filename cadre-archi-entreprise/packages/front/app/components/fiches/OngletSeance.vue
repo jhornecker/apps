@@ -30,6 +30,11 @@ const message = ref('')
 const occupe = ref(false)
 const inscrits = computed(() => props.fiche.sections.find((s) => s.cle === 'entrant_inscrit_a_decision')?.lignes ?? [])
 const cloturee = computed(() => props.fiche.statut === 'close')
+/** E22 : une séance encore à tenir dont la date est passée est « non tenue » : on le dit, avec les deux issues (valider l'ordre du jour puis la clore, ou la replanifier). */
+const nonTenue = computed(() => {
+  const jour = String(props.fiche.brut['date'] ?? '').slice(0, 10)
+  return (props.fiche.statut === 'planifiee' || props.fiche.statut === 'ordre_du_jour_valide') && jour !== '' && jour < new Date().toISOString().slice(0, 10)
+})
 /** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
 const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
 const lignesInscrits = computed(() =>
@@ -202,6 +207,14 @@ const clore = async (): Promise<void> => {
       @choisi="inscrire"
       @ferme="rechercheOuverte = false"
     />
+    <p
+      v-if="nonTenue"
+      class="erreur"
+      role="status"
+      data-testid="seance-non-tenue"
+    >
+      <strong>{{ t('seance.non_tenue') }}</strong> {{ t('seance.non_tenue_aide') }}
+    </p>
     <BlocsDecisionsSeance
       v-if="!cloturee"
       :revue="fiche.id"

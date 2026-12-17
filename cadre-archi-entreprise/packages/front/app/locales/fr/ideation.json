@@ -105,7 +105,7 @@
     "titre_idee": "Titre de l'idée",
     "description": "Description",
     "enjeux": "Enjeux visés (cinq au plus)",
-    "gains_texte": "Gain attendu",
+    "gains_texte": "Gain attendu, en quelques mots",
     "gains_montant": "Gain annuel estimé (€)",
     "visuel": "Visuel (facultatif)",
     "visuel_choisi": "Visuel retenu : {nom}",

@@ -130,6 +130,12 @@ const enregistrer = async (): Promise<void> => {
 
 // --- Fenêtres ---
 const fenetre = ref<'modulation' | 'rallonge' | null>(null)
+/** Pour la carte « Répartition dans le temps » : ouvrir cette même fenêtre, et savoir si le prévu a été modulé à la main. */
+defineExpose({
+  ouvrirModulation: (): void => { fenetre.value = 'modulation' },
+  modulee: computed(() => (lecture.value?.trimestres ?? []).some((x) => x.module !== null)),
+  modulable: computed(() => peut('moduler') && restants.value.length > 0),
+})
 const moduler = async (nouveaux: Record<string, number>): Promise<void> => {
   // Seuls les trimestres réellement changés (au k€ affiché) partent : un simple « Valider » ne fige rien à une valeur arrondie.
   const changes = Object.entries(nouveaux).filter(([lib, montant]) => {

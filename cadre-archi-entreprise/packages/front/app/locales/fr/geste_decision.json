@@ -116,6 +116,8 @@
     "issue_refuser": "Refuser",
     "issue_ajourner": "Ajourner",
     "trancher": "Trancher pour l'option {option}",
+    "recap": "Vous allez enregistrer : {issue}, sans action à la main. | Vous allez enregistrer : {issue}, avec {suites} action à la main. | Vous allez enregistrer : {issue}, avec {suites} actions à la main.",
+    "recap_vide": "Choisissez l'issue de la décision pour pouvoir la confirmer.",
     "motif_issue": "Commentaire ou réserves (obligatoire pour « avec réserves » et « refuser »)",
     "reserves_requises": "Le commentaire est obligatoire pour accepter avec réserves ou refuser.",
     "adr_statut": "passe {id} en « Acceptée » et la date du jour",
