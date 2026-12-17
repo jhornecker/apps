@@ -88,7 +88,14 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   }), sortieInitiative, (c, e) => c.reviserResteAFaire(e))
   // Consommé réel et modulation des trimestres restants (UX-E36).
   commande(serveur, deps, 'releverConsomme', strict({ id: IniId, empreinte, trimestre: Trimestre, euros: z.number().int().min(0).nullable(), jours: optionnel(nul(z.number().min(0).max(100_000))) }), sortieInitiative, (c, e) => c.releverConsomme(e))
-  commande(serveur, deps, 'modulerTrimestres', strict({ id: IniId, empreinte, trimestres: z.array(z.strictObject({ trimestre: Trimestre, montant: z.number().int().min(0).nullable() })).min(1).max(40) }), sortieInitiative, (c, e) => c.modulerTrimestres(e))
+  // Les descriptions sont lues par l'assistant (chercher_operation) : il peut proposer une répartition par trimestre donnée par l'utilisateur (carte puis confirmation).
+  commande(serveur, deps, 'modulerTrimestres', strict({
+    id: IniId, empreinte,
+    trimestres: z.array(z.strictObject({
+      trimestre: Trimestre.describe('Trimestre au format AAAA-Tn, par exemple 2027-T2. Un trimestre déjà relevé (consommé saisi) ou passé est refusé.'),
+      montant: z.number().int().min(0).nullable().describe('Nouveau prévu du trimestre, en euros entiers (1 365 k€ = 1365000). null remet le prévu d\'origine.'),
+    })).min(1).max(40).describe('Répartition du prévu par trimestre restant. Ne change pas le budget de l\'initiative : un total au-dessus devient un dépassement projeté ; pour augmenter le budget, demanderRallonge.'),
+  }), sortieInitiative, (c, e) => c.modulerTrimestres(e))
   commande(serveur, deps, 'demanderRallonge', strict({
     id: IniId, empreinte, montant: z.number().int().min(1), capex: z.number().int().min(0), justification: z.string().min(1).max(2000), decideur: nul(z.string().max(120)),
   }), sortieDecision, (c, e) => c.demanderRallonge(e))

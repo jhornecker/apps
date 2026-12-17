@@ -16025,7 +16025,7 @@
                       "type": "string"
                     },
                     "complements": {
-                      "$ref": "#/components/schemas/S_ce0b6b3e7754b9ef"
+                      "$ref": "#/components/schemas/S_df25b6f6c2f44664"
                     }
                   },
                   "required": [
@@ -16603,7 +16603,7 @@
                           "type": "string"
                         },
                         "complements": {
-                          "$ref": "#/components/schemas/S_ce0b6b3e7754b9ef"
+                          "$ref": "#/components/schemas/S_df25b6f6c2f44664"
                         }
                       },
                       "required": [
@@ -17082,7 +17082,7 @@
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
                   "type": "object",
                   "properties": {
-                    "$ref": "#/components/schemas/S_99b46e0d7e04cdef"
+                    "$ref": "#/components/schemas/S_95a81e4281cc9b05"
                   },
                   "required": [
                     "budget",
@@ -17100,6 +17100,7 @@
                     "enDepassement",
                     "totalPrevu",
                     "restantProjete",
+                    "projeteExercice",
                     "trimestreCourant",
                     "nonRetenue",
                     "rallonge",
@@ -17166,8 +17167,9 @@
                     "maxItems": 40,
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/S_cadb151db044"
-                    }
+                      "$ref": "#/components/schemas/S_7b774bd7df9d"
+                    },
+                    "description": "Répartition du prévu par trimestre restant. Ne change pas le budget de l'initiative : un total au-dessus devient un dépassement projeté ; pour augmenter le budget, demanderRallonge."
                   }
                 },
                 "required": [
@@ -67887,6 +67889,35 @@
         "minimum": 0,
         "maximum": 2000
       },
+      "S_115b8957c0ece4e2": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_95a81e4281cc9b05"
+        },
+        "required": [
+          "budget",
+          "consomme",
+          "atterrissage",
+          "ecart",
+          "releves",
+          "restants",
+          "trimestres",
+          "finProjetee",
+          "dernierReleve",
+          "etaler",
+          "jusquaPossibles",
+          "empreinte",
+          "enDepassement",
+          "totalPrevu",
+          "restantProjete",
+          "projeteExercice",
+          "trimestreCourant",
+          "nonRetenue",
+          "rallonge",
+          "gestes"
+        ],
+        "additionalProperties": false
+      },
       "S_11b791344478fffc": {
         "type": "object",
         "properties": {
@@ -81865,6 +81896,32 @@
         "type": "string",
         "pattern": "^F[1-9]$"
       },
+      "S_7b774bd7df9d": {
+        "type": "object",
+        "properties": {
+          "trimestre": {
+            "type": "string",
+            "pattern": "^\\d{4}-T[1-4]$",
+            "description": "Trimestre au format AAAA-Tn, par exemple 2027-T2. Un trimestre déjà relevé (consommé saisi) ou passé est refusé."
+          },
+          "montant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_01606e04ce54"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nouveau prévu du trimestre, en euros entiers (1 365 k€ = 1365000). null remet le prévu d'origine."
+          }
+        },
+        "required": [
+          "trimestre",
+          "montant"
+        ],
+        "additionalProperties": false
+      },
       "S_7b827288782c9a95": {
         "anyOf": [
           {
@@ -82450,34 +82507,6 @@
           "completude",
           "satisfaction",
           "contournements"
-        ],
-        "additionalProperties": false
-      },
-      "S_836010c2266f8a2a": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_99b46e0d7e04cdef"
-        },
-        "required": [
-          "budget",
-          "consomme",
-          "atterrissage",
-          "ecart",
-          "releves",
-          "restants",
-          "trimestres",
-          "finProjetee",
-          "dernierReleve",
-          "etaler",
-          "jusquaPossibles",
-          "empreinte",
-          "enDepassement",
-          "totalPrevu",
-          "restantProjete",
-          "trimestreCourant",
-          "nonRetenue",
-          "rallonge",
-          "gestes"
         ],
         "additionalProperties": false
       },
@@ -84769,266 +84798,6 @@
           "membre"
         ]
       },
-      "S_8fbb82fa1adc21b7": {
-        "tj": {
-          "type": "number"
-        },
-        "tjOrigine": {
-          "type": "string",
-          "enum": [
-            "equipe",
-            "portefeuille",
-            "global"
-          ]
-        },
-        "tjTransverse": {
-          "type": "number"
-        },
-        "joursProductifsTrimestre": {
-          "type": "number"
-        },
-        "accompagnementPct": {
-          "type": "number"
-        },
-        "composition": {
-          "type": "object",
-          "properties": {
-            "interne": {
-              "type": "number"
-            },
-            "externe": {
-              "type": "number"
-            },
-            "accompagnement": {
-              "type": "number"
-            },
-            "capex": {
-              "type": "number"
-            },
-            "opex": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "interne",
-            "externe",
-            "accompagnement",
-            "capex",
-            "opex"
-          ],
-          "additionalProperties": false
-        },
-        "partsExercice": {
-          "type": "object",
-          "properties": {
-            "sousEnveloppes": {
-              "type": "array",
-              "items": {
-                "type": "number"
-              }
-            },
-            "accompagnement": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "sousEnveloppes",
-            "accompagnement"
-          ],
-          "additionalProperties": false
-        },
-        "tableau": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "ligne": {
-                "type": "string",
-                "enum": [
-                  "capex",
-                  "opex",
-                  "total_nature",
-                  "interne",
-                  "externe",
-                  "total_realisation",
-                  "accompagnement"
-                ]
-              },
-              "total": {
-                "type": "number"
-              },
-              "anterieur": {
-                "type": "number"
-              },
-              "exercice": {
-                "type": "number"
-              },
-              "report": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "ligne",
-              "total",
-              "anterieur",
-              "exercice",
-              "report"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "chargeInterne": {
-          "type": "object",
-          "properties": {
-            "euros": {
-              "type": "number"
-            },
-            "jh": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "euros",
-            "jh"
-          ],
-          "additionalProperties": false
-        },
-        "transverses": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "$ref": "#/components/schemas/S_41bdc14b81a8"
-              },
-              "pourcentage": {
-                "type": "number"
-              },
-              "surcharge": {
-                "type": "boolean"
-              },
-              "euros": {
-                "type": "number"
-              },
-              "jh": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "code",
-              "pourcentage",
-              "surcharge",
-              "euros",
-              "jh"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "transversesAffichees": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "codes": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/S_41bdc14b81a8"
-                }
-              },
-              "pourcentage": {
-                "type": "number"
-              },
-              "surcharge": {
-                "type": "boolean"
-              },
-              "euros": {
-                "type": "number"
-              },
-              "jh": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "codes",
-              "pourcentage",
-              "surcharge",
-              "euros",
-              "jh"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "totalTransverses": {
-          "type": "object",
-          "properties": {
-            "pourcentage": {
-              "type": "number"
-            },
-            "euros": {
-              "type": "number"
-            },
-            "jh": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "pourcentage",
-            "euros",
-            "jh"
-          ],
-          "additionalProperties": false
-        },
-        "phasage": {
-          "$ref": "#/components/schemas/S_a4eb13a9c6a67e94"
-        },
-        "chargeExercice": {
-          "type": "object",
-          "properties": {
-            "jh": {
-              "type": "number"
-            },
-            "pic": {
-              "type": "object",
-              "properties": {
-                "jh": {
-                  "type": "number"
-                },
-                "etp": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "jh"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "required": [
-            "jh",
-            "pic"
-          ],
-          "additionalProperties": false
-        },
-        "droits": {
-          "type": "object",
-          "properties": {
-            "chiffrer": {
-              "type": "boolean"
-            },
-            "statuer": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "chiffrer",
-            "statuer"
-          ],
-          "additionalProperties": false
-        },
-        "atterrissage": {
-          "$ref": "#/components/schemas/S_836010c2266f8a2a"
-        }
-      },
       "S_8fd192000690": {
         "default": [],
         "type": "array",
@@ -86269,6 +86038,231 @@
         ],
         "additionalProperties": false
       },
+      "S_95a81e4281cc9b05": {
+        "budget": {
+          "type": "number"
+        },
+        "consomme": {
+          "type": "number"
+        },
+        "atterrissage": {
+          "type": "number"
+        },
+        "ecart": {
+          "type": "number"
+        },
+        "releves": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "restants": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "trimestres": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "trimestre": {
+                "$ref": "#/components/schemas/S_5609e847848e"
+              },
+              "prevu": {
+                "type": "number"
+              },
+              "module": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "consomme": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ecart": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "etat": {
+                "type": "string",
+                "enum": [
+                  "clos",
+                  "en_cours",
+                  "a_venir"
+                ]
+              }
+            },
+            "required": [
+              "trimestre",
+              "prevu",
+              "module",
+              "consomme",
+              "ecart",
+              "etat"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "finProjetee": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_5609e847848e"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dernierReleve": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "trimestre": {
+                  "$ref": "#/components/schemas/S_5609e847848e"
+                },
+                "euros": {
+                  "type": "number"
+                },
+                "le": {
+                  "type": "string"
+                },
+                "par": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "trimestre",
+                "euros",
+                "le",
+                "par"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "etaler": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "proposition": {
+                  "type": "object",
+                  "propertyNames": {
+                    "$ref": "#/components/schemas/S_5609e847848e"
+                  },
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "nonAbsorbe": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "proposition",
+                "nonAbsorbe"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jusquaPossibles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_5609e847848e"
+          }
+        },
+        "empreinte": {
+          "type": "string"
+        },
+        "enDepassement": {
+          "type": "boolean"
+        },
+        "totalPrevu": {
+          "type": "number"
+        },
+        "restantProjete": {
+          "type": "number"
+        },
+        "projeteExercice": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "trimestreCourant": {
+          "$ref": "#/components/schemas/S_5609e847848e"
+        },
+        "nonRetenue": {
+          "type": "boolean"
+        },
+        "rallonge": {
+          "$ref": "#/components/schemas/S_4f964c5e6edeec58"
+        },
+        "noms": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "nom": {
+                "type": "string"
+              },
+              "direction": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "nom",
+              "direction"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gestes": {
+          "type": "object",
+          "properties": {
+            "relever": {
+              "$ref": "#/components/schemas/S_4771fe72d18d"
+            },
+            "moduler": {
+              "$ref": "#/components/schemas/S_4771fe72d18d"
+            },
+            "demanderRallonge": {
+              "$ref": "#/components/schemas/S_4771fe72d18d"
+            },
+            "retirerRallonge": {
+              "$ref": "#/components/schemas/S_4771fe72d18d"
+            }
+          },
+          "required": [
+            "relever",
+            "moduler",
+            "demanderRallonge",
+            "retirerRallonge"
+          ],
+          "additionalProperties": false
+        }
+      },
       "S_95e937ceb83a": {
         "type": "object",
         "properties": {
@@ -86825,225 +86819,6 @@
           "revue"
         ],
         "additionalProperties": false
-      },
-      "S_99b46e0d7e04cdef": {
-        "budget": {
-          "type": "number"
-        },
-        "consomme": {
-          "type": "number"
-        },
-        "atterrissage": {
-          "type": "number"
-        },
-        "ecart": {
-          "type": "number"
-        },
-        "releves": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "restants": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
-        },
-        "trimestres": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "trimestre": {
-                "$ref": "#/components/schemas/S_5609e847848e"
-              },
-              "prevu": {
-                "type": "number"
-              },
-              "module": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "consomme": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "ecart": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "etat": {
-                "type": "string",
-                "enum": [
-                  "clos",
-                  "en_cours",
-                  "a_venir"
-                ]
-              }
-            },
-            "required": [
-              "trimestre",
-              "prevu",
-              "module",
-              "consomme",
-              "ecart",
-              "etat"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "finProjetee": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_5609e847848e"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "dernierReleve": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "trimestre": {
-                  "$ref": "#/components/schemas/S_5609e847848e"
-                },
-                "euros": {
-                  "type": "number"
-                },
-                "le": {
-                  "type": "string"
-                },
-                "par": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "trimestre",
-                "euros",
-                "le",
-                "par"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "etaler": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "proposition": {
-                  "type": "object",
-                  "propertyNames": {
-                    "$ref": "#/components/schemas/S_5609e847848e"
-                  },
-                  "additionalProperties": {
-                    "type": "number"
-                  }
-                },
-                "nonAbsorbe": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "proposition",
-                "nonAbsorbe"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "jusquaPossibles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_5609e847848e"
-          }
-        },
-        "empreinte": {
-          "type": "string"
-        },
-        "enDepassement": {
-          "type": "boolean"
-        },
-        "totalPrevu": {
-          "type": "number"
-        },
-        "restantProjete": {
-          "type": "number"
-        },
-        "trimestreCourant": {
-          "$ref": "#/components/schemas/S_5609e847848e"
-        },
-        "nonRetenue": {
-          "type": "boolean"
-        },
-        "rallonge": {
-          "$ref": "#/components/schemas/S_4f964c5e6edeec58"
-        },
-        "noms": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "nom": {
-                "type": "string"
-              },
-              "direction": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "nom",
-              "direction"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "gestes": {
-          "type": "object",
-          "properties": {
-            "relever": {
-              "$ref": "#/components/schemas/S_4771fe72d18d"
-            },
-            "moduler": {
-              "$ref": "#/components/schemas/S_4771fe72d18d"
-            },
-            "demanderRallonge": {
-              "$ref": "#/components/schemas/S_4771fe72d18d"
-            },
-            "retirerRallonge": {
-              "$ref": "#/components/schemas/S_4771fe72d18d"
-            }
-          },
-          "required": [
-            "relever",
-            "moduler",
-            "demanderRallonge",
-            "retirerRallonge"
-          ],
-          "additionalProperties": false
-        }
       },
       "S_9a07b21360abd8eb": {
         "type": "array",
@@ -92637,32 +92412,6 @@
           }
         ]
       },
-      "S_cadb151db044": {
-        "type": "object",
-        "properties": {
-          "trimestre": {
-            "type": "string",
-            "pattern": "^\\d{4}-T[1-4]$"
-          },
-          "montant": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "trimestre",
-          "montant"
-        ],
-        "additionalProperties": false
-      },
       "S_cb0ee6dc3fb81a2b": {
         "type": "object",
         "properties": {
@@ -92921,31 +92670,6 @@
           "note",
           "par",
           "le"
-        ],
-        "additionalProperties": false
-      },
-      "S_ce0b6b3e7754b9ef": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_8fbb82fa1adc21b7"
-        },
-        "required": [
-          "tj",
-          "tjOrigine",
-          "tjTransverse",
-          "joursProductifsTrimestre",
-          "accompagnementPct",
-          "composition",
-          "partsExercice",
-          "tableau",
-          "chargeInterne",
-          "transverses",
-          "transversesAffichees",
-          "totalTransverses",
-          "phasage",
-          "chargeExercice",
-          "droits",
-          "atterrissage"
         ],
         "additionalProperties": false
       },
@@ -93304,6 +93028,266 @@
         "type": "number",
         "minimum": 0,
         "maximum": 100000
+      },
+      "S_d367ca053639152f": {
+        "tj": {
+          "type": "number"
+        },
+        "tjOrigine": {
+          "type": "string",
+          "enum": [
+            "equipe",
+            "portefeuille",
+            "global"
+          ]
+        },
+        "tjTransverse": {
+          "type": "number"
+        },
+        "joursProductifsTrimestre": {
+          "type": "number"
+        },
+        "accompagnementPct": {
+          "type": "number"
+        },
+        "composition": {
+          "type": "object",
+          "properties": {
+            "interne": {
+              "type": "number"
+            },
+            "externe": {
+              "type": "number"
+            },
+            "accompagnement": {
+              "type": "number"
+            },
+            "capex": {
+              "type": "number"
+            },
+            "opex": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "interne",
+            "externe",
+            "accompagnement",
+            "capex",
+            "opex"
+          ],
+          "additionalProperties": false
+        },
+        "partsExercice": {
+          "type": "object",
+          "properties": {
+            "sousEnveloppes": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "accompagnement": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "sousEnveloppes",
+            "accompagnement"
+          ],
+          "additionalProperties": false
+        },
+        "tableau": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ligne": {
+                "type": "string",
+                "enum": [
+                  "capex",
+                  "opex",
+                  "total_nature",
+                  "interne",
+                  "externe",
+                  "total_realisation",
+                  "accompagnement"
+                ]
+              },
+              "total": {
+                "type": "number"
+              },
+              "anterieur": {
+                "type": "number"
+              },
+              "exercice": {
+                "type": "number"
+              },
+              "report": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "ligne",
+              "total",
+              "anterieur",
+              "exercice",
+              "report"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "chargeInterne": {
+          "type": "object",
+          "properties": {
+            "euros": {
+              "type": "number"
+            },
+            "jh": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "euros",
+            "jh"
+          ],
+          "additionalProperties": false
+        },
+        "transverses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/S_41bdc14b81a8"
+              },
+              "pourcentage": {
+                "type": "number"
+              },
+              "surcharge": {
+                "type": "boolean"
+              },
+              "euros": {
+                "type": "number"
+              },
+              "jh": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "pourcentage",
+              "surcharge",
+              "euros",
+              "jh"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "transversesAffichees": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "codes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S_41bdc14b81a8"
+                }
+              },
+              "pourcentage": {
+                "type": "number"
+              },
+              "surcharge": {
+                "type": "boolean"
+              },
+              "euros": {
+                "type": "number"
+              },
+              "jh": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "codes",
+              "pourcentage",
+              "surcharge",
+              "euros",
+              "jh"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "totalTransverses": {
+          "type": "object",
+          "properties": {
+            "pourcentage": {
+              "type": "number"
+            },
+            "euros": {
+              "type": "number"
+            },
+            "jh": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "pourcentage",
+            "euros",
+            "jh"
+          ],
+          "additionalProperties": false
+        },
+        "phasage": {
+          "$ref": "#/components/schemas/S_a4eb13a9c6a67e94"
+        },
+        "chargeExercice": {
+          "type": "object",
+          "properties": {
+            "jh": {
+              "type": "number"
+            },
+            "pic": {
+              "type": "object",
+              "properties": {
+                "jh": {
+                  "type": "number"
+                },
+                "etp": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "jh"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "jh",
+            "pic"
+          ],
+          "additionalProperties": false
+        },
+        "droits": {
+          "type": "object",
+          "properties": {
+            "chiffrer": {
+              "type": "boolean"
+            },
+            "statuer": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "chiffrer",
+            "statuer"
+          ],
+          "additionalProperties": false
+        },
+        "atterrissage": {
+          "$ref": "#/components/schemas/S_115b8957c0ece4e2"
+        }
       },
       "S_d393cd3521ef": {
         "type": "string",
@@ -95234,6 +95218,31 @@
       "S_df161a0bbe92": {
         "type": "string",
         "maxLength": 31
+      },
+      "S_df25b6f6c2f44664": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_d367ca053639152f"
+        },
+        "required": [
+          "tj",
+          "tjOrigine",
+          "tjTransverse",
+          "joursProductifsTrimestre",
+          "accompagnementPct",
+          "composition",
+          "partsExercice",
+          "tableau",
+          "chargeInterne",
+          "transverses",
+          "transversesAffichees",
+          "totalTransverses",
+          "phasage",
+          "chargeExercice",
+          "droits",
+          "atterrissage"
+        ],
+        "additionalProperties": false
       },
       "S_df44803e2704": {
         "type": "string",
