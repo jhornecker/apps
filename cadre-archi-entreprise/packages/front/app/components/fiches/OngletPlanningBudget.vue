@@ -185,6 +185,8 @@ const repartition = computed(() => {
   return { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
 })
 const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
+/** Bloc « Consommé et atterrissage » : sa fenêtre de modulation sert aussi au lien de la carte Répartition. */
+const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
 </script>
 
 <template>
@@ -283,7 +285,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                 class="phrases"
               >
                 <i18n-t
-                  keypath="fiche.planning_budget.repartition_lineaire"
+                  :keypath="consomme?.modulee ? 'fiche.planning_budget.repartition_modulee' : 'fiche.planning_budget.repartition_lineaire'"
                   tag="span"
                 >
                   <template #montant>
@@ -301,6 +303,19 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                 class="aide"
               >
                 {{ t('fiche.planning_budget.repartition_vide') }}
+              </p>
+              <p
+                v-if="repartition && consomme?.modulable"
+                class="aide"
+              >
+                <button
+                  type="button"
+                  class="lien"
+                  data-testid="moduler-repartition"
+                  @click="consomme?.ouvrirModulation()"
+                >
+                  {{ t('fiche.planning_budget.moduler_repartition') }}
+                </button>
               </p>
             </Carte>
             <Carte :titre="t('fiche.planning_budget.charge_titre')">
@@ -364,6 +379,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
       <ConsommeAtterrissage
         v-if="budget"
         :id="id"
+        ref="consomme"
         :titre="String(objet['titre'] ?? '')"
         @change="emit('change')"
       />
