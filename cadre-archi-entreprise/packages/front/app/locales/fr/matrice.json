@@ -44,5 +44,12 @@
   "affichage_liste": "Liste",
   "affichage_matrice": "Matrice",
   "liste_aucune": "aucune initiative",
-  "liste_rattacher": "+ Rattacher une initiative"
+  "liste_rattacher": "+ Rattacher une initiative",
+  "rattacher_titre": "Rattacher une initiative à l'écart {gap}",
+  "rattacher_recherche": "Rechercher une initiative",
+  "rattacher_placeholder": "Nom ou identifiant (ex. INI-004)",
+  "rattacher_resultats": "Initiatives trouvées",
+  "rattacher_aucun": "Aucune initiative ne correspond.",
+  "rattacher_erreur": "Les initiatives n'ont pas pu être chargées.",
+  "rattacher_annuler": "Annuler"
 }

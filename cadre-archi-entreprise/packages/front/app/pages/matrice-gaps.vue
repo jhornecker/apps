@@ -5,6 +5,7 @@ import { useApiEnjeux } from '~/api/enjeux'
 import BandeauGaps from '~/components/gaps/BandeauGaps.vue'
 import FiltresGaps from '~/components/gaps/FiltresGaps.vue'
 import GrilleGaps from '~/components/gaps/GrilleGaps.vue'
+import RattacherInitiative from '~/components/gaps/RattacherInitiative.vue'
 import ListeEcarts from '~/components/gaps/ListeEcarts.vue'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import LegendeGaps from '~/components/gaps/LegendeGaps.vue'
@@ -36,8 +37,15 @@ const criteres = computed(() => ({ colonnes: colonnes.value, portee: portee.valu
 const affichage = ref<'liste' | 'matrice'>(route.query['affichage'] === 'matrice' ? 'matrice' : 'liste')
 const optionsAffichage = computed(() => [{ cle: 'liste', libelle: t('matrice.affichage_liste') }, { cle: 'matrice', libelle: t('matrice.affichage_matrice') }])
 watch(affichage, (a) => { void navigateTo({ query: { ...route.query, affichage: a === 'matrice' ? 'matrice' : undefined } }, { replace: true }) })
-/** « + Rattacher une initiative » : on passe à la matrice avec toutes les initiatives en colonnes, où l'on pose le lien sur la ligne de l'écart. */
-const rattacher = (): void => { colonnes.value = 'toutes'; affichage.value = 'matrice' }
+/** « + Rattacher une initiative » : un formulaire direct (recherche par nom ou identifiant) ; le choix ouvre la commande habituelle, qui demande le niveau. */
+const gapARattacher = ref<string | undefined>(undefined)
+const infosGap = computed(() => matrice.value?.groupes.flatMap((g) => g.gaps).find((g) => g.id === gapARattacher.value))
+const rattacher = (gap: string): void => { gapARattacher.value = gap }
+const initiativeChoisie = (initiative: string): void => {
+  const gap = gapARattacher.value
+  gapARattacher.value = undefined
+  if (gap !== undefined) cliquer(initiative, gap, undefined)
+}
 const filtresOuverts = ref(false)
 const idFiltres = useId()
 const nbFiltres = computed(() => compterFiltres(criteres.value))
@@ -212,6 +220,14 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
         </template>
       </template>
     </Carte>
+    <RattacherInitiative
+      v-if="gapARattacher !== undefined && infosGap"
+      :gap="gapARattacher"
+      :titre-gap="infosGap.titre"
+      :deja-liees="Object.keys(infosGap.cellules)"
+      @choisir="initiativeChoisie"
+      @ferme="gapARattacher = undefined"
+    />
     <FormulaireCommande
       v-if="action"
       :action="action.config"

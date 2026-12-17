@@ -201,7 +201,7 @@ describe('page Écarts aux enjeux', () => {
     // Les choix viennent du serveur, avant tout filtre
     expect(w.findAll('fieldset')[0]?.findAll('input')).toHaveLength(2)
   })
-  it('s\'ouvre en liste : chaque écart avec ses initiatives, l\'écart sans initiative propose « + Rattacher une initiative » qui bascule vers la matrice', async () => {
+  it('s\'ouvre en liste : chaque écart avec ses initiatives, l\'écart sans initiative propose « + Rattacher une initiative » qui ouvre un formulaire de recherche', async () => {
     requeteUrl = {}
     lire.mockResolvedValue(matrice())
     const w = page()
@@ -212,8 +212,9 @@ describe('page Écarts aux enjeux', () => {
     expect(w.find('li[data-gap="G-11"]').text()).toContain('aucune initiative')
     await w.find('[data-testid="rattacher-G-11"]').trigger('click')
     await flushPromises()
-    expect(w.find('table').exists()).toBe(true)
-    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=toutes')
+    // Formulaire direct : recherche par nom ou identifiant, puis la commande habituelle demande le niveau.
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('[data-testid="rattacher-recherche"]').exists()).toBe(true)
   })
   it('aucune colonne : le message propose « Tout voir » ; avec filtres actifs il parle des filtres', async () => {
     lire.mockResolvedValue(matrice({ initiatives: [] }))
