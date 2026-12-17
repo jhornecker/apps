@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   bloqueePar, documentsManquants, DocumentsGouvernance, erreursCoherence, erreursReleases, etatRelease, idReleaseSuivant, Initiative, Nc, ncDocumentsManquantsOuverte,
-  DECISIONS_COMITE, Instance, Passage, Release, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, versionDejaUtilisee,
+  DECISIONS_COMITE, Instance, Passage, Release, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, verifierReserves, versionDejaUtilisee,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
 
@@ -155,5 +155,24 @@ describe('UX-E37 : documents, verdict, passage et release étendus', () => {
     expect(actions.parse([base])[0]).toMatchObject({ release: null })
     expect(actions.parse([{ ...base, release: 'INI-001-R1' }])[0]).toMatchObject({ release: 'INI-001-R1' })
     expect(actions.safeParse([{ ...base, release: 'INI-001' }]).success).toBe(false)
+  })
+})
+
+describe('verdict sous réserve et verdict refait (UX-E37)', () => {
+  const reserve = { libelle: 'Fournir le formulaire', responsable: 'p.morel', echeance: '2027-01-23' }
+  it('acceptée sous réserve exige au moins une réserve valide ; les autres verdicts n\'en acceptent aucune', () => {
+    expect(verifierReserves('validee_sous_reserve', undefined)).toMatchObject({ ok: false, erreur: { detail: 'reserve_obligatoire' } })
+    expect(verifierReserves('validee_sous_reserve', [])).toMatchObject({ ok: false, erreur: { detail: 'reserve_obligatoire' } })
+    expect(verifierReserves('validee_sous_reserve', [reserve])).toMatchObject({ ok: true, valeur: [reserve] })
+    expect(verifierReserves('validee_sous_reserve', [{ ...reserve, libelle: 'x'.repeat(301) }]).ok).toBe(false)
+    expect(verifierReserves('validee_sous_reserve', [{ ...reserve, responsable: { annuaire: 'u-ines' } }]).ok).toBe(true)
+    expect(verifierReserves('validee', [reserve])).toMatchObject({ ok: false, erreur: { detail: 'inattendues' } })
+    expect(verifierReserves('reportee', undefined)).toEqual({ ok: true, valeur: [] })
+  })
+  it('un passage déjà jugé de la séance se rejuge ; celui d\'une autre séance non', () => {
+    const jugee = Release.parse({ id: 'INI-009-R1', version: 'v1', passages: [{ seance: 'INS-01', inscritPar: 'a', inscritLe: '2027-01-01', decision: 'validee', decidePar: 'a', decideLe: '2027-01-02' }] })
+    expect(verifierDecision(jugee, 'reportee', undefined).ok).toBe(false)
+    expect(verifierDecision(jugee, 'reportee', undefined, 'INS-01' as never).ok).toBe(true)
+    expect(verifierDecision(jugee, 'reportee', undefined, 'INS-02' as never).ok).toBe(false)
   })
 })

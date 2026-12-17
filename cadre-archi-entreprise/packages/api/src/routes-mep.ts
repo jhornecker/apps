@@ -45,6 +45,7 @@ export const enregistrerRoutesMep = (serveur: FastifyInstance, deps: DepsRoutes)
   commande(serveur, deps, 'deciderRelease', strict({
     release: RelIniId, seance: InstanceId, decision: DecisionComite,
     nc: strict({ intitule: z.string().max(200), description: z.string().max(2000).optional(), bloquante: z.boolean() }).optional(),
+    reserves: z.array(strict({ libelle: z.string().max(300), responsable: PersonneDesignee, echeance: z.string().max(10) })).max(20).optional(),
   }), Objet, (c, e) => c.deciderRelease(e))
   commande(serveur, deps, 'requalifierNc', strict({ nc: NcId, bloquante: z.boolean() }), Objet, (c, e) => c.requalifierNc(e))
   commande(serveur, deps, 'ouvrirNcComite', strict({ initiative: IniId, release: RelIniId.optional(), intitule: z.string().max(200), description: z.string().max(2000).optional(), bloquante: z.boolean() }), Objet, (c, e) => c.ouvrirNcComite(e))

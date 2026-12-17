@@ -55396,6 +55396,13 @@
                       "bloquante"
                     ],
                     "additionalProperties": false
+                  },
+                  "reserves": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_aba2ef8438f1"
+                    }
                   }
                 },
                 "required": [
@@ -88425,6 +88432,47 @@
             "type": "null"
           }
         ]
+      },
+      "S_aba2ef8438f1": {
+        "type": "object",
+        "properties": {
+          "libelle": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "responsable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "annuaire": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._@-]*$"
+                  }
+                },
+                "required": [
+                  "annuaire"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "echeance": {
+            "type": "string",
+            "maxLength": 10
+          }
+        },
+        "required": [
+          "libelle",
+          "responsable",
+          "echeance"
+        ],
+        "additionalProperties": false
       },
       "S_abcbb1ad9e30": {
         "type": "string",

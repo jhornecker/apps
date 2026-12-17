@@ -7,7 +7,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
 import EnteteVersion from '~/components/mep/EnteteVersion.vue'
 import FichePassage from '~/components/mep/FichePassage.vue'
-import DialogueDecision from '~/components/mep/DialogueDecision.vue'
+import VerdictPassage from '~/components/mep/VerdictPassage.vue'
 import DialogueNcComite from '~/components/mep/DialogueNcComite.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import type { ReleaseApi, VueSeanceApi } from '~/utils/mep'
@@ -25,7 +25,6 @@ const seances = ref<{ id: string; date: string }[]>([])
 const choisie = ref('')
 const vue = ref<VueSeanceApi | undefined>(undefined)
 const aInscrire = ref('')
-const decidant = ref<ReleaseApi | null>(null)
 const ouvrantNc = ref<ReleaseApi | null>(null)
 const erreur = ref('')
 
@@ -72,10 +71,6 @@ const inscrire = async (): Promise<void> => {
 }
 const apresNc = async (): Promise<void> => {
   ouvrantNc.value = null
-  await chargerSeance()
-}
-const apresDecision = async (): Promise<void> => {
-  decidant.value = null
   await chargerSeance()
 }
 </script>
@@ -185,37 +180,19 @@ const apresDecision = async (): Promise<void> => {
                 <span class="aide">{{ t(n.levee ? 'mep.onglet.nc_levee' : n.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }} · {{ t('mep.onglet.nc_version', { version: r.version, release: r.id }) }}</span>
               </li>
             </ul>
-            <p class="gestes">
-              <button
-                v-if="vue.gestes.decider && r.decidable"
-                type="button"
-                class="bouton"
-                :aria-label="t('mep.comite.decider_release', { version: r.version, initiative: r.initiative })"
-                @click="decidant = r"
-              >
-                {{ t('mep.comite.decider') }}
-              </button>
-              <button
-                v-if="vue.gestes.decider"
-                type="button"
-                class="bouton"
-                :aria-label="t('mep.comite.nc_ouvrir_release', { version: r.version, initiative: r.initiative })"
-                @click="ouvrantNc = r"
-              >
-                {{ t('mep.comite.ouvrir_nc_version') }}
-              </button>
-            </p>
+            <VerdictPassage
+              :key="`${r.id}-${r.decision ?? ''}-${r.fiche?.reserves.length ?? 0}`"
+              :release="r"
+              :seance="choisie"
+              :peut-decider="vue.gestes.decider"
+              :noms="vue.noms"
+              @change="chargerSeance"
+              @ouvrir-nc="ouvrantNc = r"
+            />
           </div>
         </li>
       </ul>
     </Carte>
-    <DialogueDecision
-      v-if="decidant"
-      :seance="choisie"
-      :release="decidant"
-      @ferme="decidant = null"
-      @decide="apresDecision"
-    />
     <DialogueNcComite
       v-if="ouvrantNc"
       :release="ouvrantNc"
@@ -236,5 +213,4 @@ select { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; color: var(--tex
 .version { display: grid; gap: 0.75rem; padding: 0.75rem 0; border-block-start: 1px solid var(--bordure); }
 .corps { display: grid; gap: 0.75rem; }
 .ncs { margin: 0; padding-inline-start: 1.1rem; }
-.gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
 </style>

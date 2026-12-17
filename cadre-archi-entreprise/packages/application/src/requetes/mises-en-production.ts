@@ -102,8 +102,8 @@ const vueRelease = (i: Initiative, r: Release, ctx: { readonly seances: Readonly
     // Dans la vue d'une séance passée, l'état est celui de ce passage ; sinon celui de la release.
     etat: ctx.passage === undefined || ctx.passage === dernier ? etatRelease(r) : etatRelease({ passages: montre }),
     inscriptible: releaseInscriptible(r, ctx.bloquee),
-    // Le verdict se refait tant que la séance n'est pas close (UX-E37) : décidable = le passage est le dernier et la séance n'est pas close.
-    decidable: passage === undefined || passage !== dernier ? false : ctx.passage === undefined ? releaseDecidable(r) : ctx.seances.get(passage.seance)?.statut !== 'close',
+    // Dans la vue d'une séance, le verdict se refait tant qu'elle n'est pas close (UX-E37) ; dans l'onglet de l'initiative, décidable = devant le comité sans verdict.
+    decidable: ctx.passage === undefined ? releaseDecidable(r) : passage !== undefined && passage === dernier && ctx.seances.get(passage.seance)?.statut !== 'close',
     retirable: r.passages.length === 0,
     passages: r.passages.length,
   }

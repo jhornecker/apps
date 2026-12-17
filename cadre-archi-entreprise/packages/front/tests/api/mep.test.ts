@@ -39,3 +39,19 @@ describe('client mises en production', () => {
     ])
   })
 })
+
+describe('client fiche de passage (UX-E37)', () => {
+  it('envoie les gestes de la fiche et le verdict avec réserves tels quels', async () => {
+    const t = transportMemoire()
+    const api = creerApiMep(t)
+    await api.marquerPointPassage({ release: 'INI-001-R1', seance: 'INS-22', point: 'perimetre_version', etat: 'fait', note: 'ok' })
+    await api.ajouterEntreePassage({ release: 'INI-001-R1', seance: 'INS-22', rubrique: 'exploitation', libelle: 'Prévenir le support' })
+    await api.retirerEntreePassage({ release: 'INI-001-R1', seance: 'INS-22', entree: 'aj_1' })
+    await api.deciderRelease({ release: 'INI-001-R1', seance: 'INS-22', decision: 'validee_sous_reserve', reserves: [{ libelle: 'x', responsable: 'p.morel', echeance: '2027-01-23' }] })
+    await api.ouvrirNcComite({ initiative: 'INI-001', release: 'INI-001-R1', intitule: 'x', bloquante: true })
+    expect(t.appels.map((a) => [a.methode, a.chemin])).toEqual([
+      ['POST', 'commandes/marquerPointPassage'], ['POST', 'commandes/ajouterEntreePassage'], ['POST', 'commandes/retirerEntreePassage'], ['POST', 'commandes/deciderRelease'], ['POST', 'commandes/ouvrirNcComite'],
+    ])
+    expect(t.appels[3]?.corps).toMatchObject({ decision: 'validee_sous_reserve', reserves: [{ responsable: 'p.morel' }] })
+  })
+})

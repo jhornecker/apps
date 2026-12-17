@@ -155,3 +155,14 @@ describe('écriture des fichiers', () => {
     expect(sortie.releases[0]?.passages[0]?.reponses).toHaveLength(1)
   })
 })
+
+describe('réponse sur une ligne de document (UX-E37)', () => {
+  it('une réponse sur `<id>.<document>` ne touche que cette ligne ; sur l\'id, toutes', () => {
+    const rep = (point: string) => ({ point, etat: 'fait' as const, note: '', par: 'a.durand', le: '2027-01-20' })
+    const f1 = ficheDePassage(MODELE_CADRE, ini(), rel, { ...vide, reponses: [rep('cadre_avis_securite_conformite.securite')] }, ctx())
+    expect(ligne(f1, 'cadre_avis_securite_conformite.securite')).toMatchObject({ etat: 'fait', marqueEnSeance: true })
+    expect(ligne(f1, 'cadre_avis_securite_conformite.conformite')).toMatchObject({ etat: 'manque', marqueEnSeance: false })
+    const f2 = ficheDePassage(MODELE_CADRE, ini(), rel, { ...vide, reponses: [rep('cadre_avis_securite_conformite')] }, ctx())
+    expect(ligne(f2, 'cadre_avis_securite_conformite.conformite')?.etat).toBe('fait')
+  })
+})

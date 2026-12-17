@@ -8,9 +8,9 @@ export const TYPES_DOCUMENT = ['hld', 'securite', 'conformite'] as const
 /** Documents de gouvernance d'une initiative : la note de cadrage (porte B) s'ajoute aux trois du comité. */
 export const TYPES_DOCUMENT_GOUVERNANCE = ['cadrage', 'hld', 'securite', 'conformite', 'pv_recette', 'retour_arriere'] as const
 /** Verdicts du comité (UX-E37) : les quatre boutons du bloc Verdict, dans l'ordre de la maquette. `validee` s'affiche « Acceptée ». */
-export const DECISIONS_COMITE = ['validee', 'rejetee', 'reportee'] as const
+export const DECISIONS_COMITE = ['validee', 'validee_sous_reserve', 'reportee', 'rejetee'] as const
 export type TypeDocument = (typeof TYPES_DOCUMENT_GOUVERNANCE)[number]
-export type DecisionComite = (typeof DECISIONS_COMITE)[number] | 'validee_sous_reserve'
+export type DecisionComite = (typeof DECISIONS_COMITE)[number]
 /** État d'une release devant le comité, **calculé par le serveur** (RG-MEP-023). */
 export type EtatRelease = 'pas_inscrite' | 'a_valider' | DecisionComite
 

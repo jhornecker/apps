@@ -130,7 +130,7 @@ describe('comité (RG-MEP-031 à 034)', () => {
     const p = (await ini(m)).releases[0]?.passages[0]
     expect(p).toMatchObject({ decision: 'validee', decidePar: 'p.lambert', inscritPar: 'a.durand' })
   })
-  it('reporter rend la release inscriptible à une autre séance ; valider ou rejeter la ferme', async () => {
+  it('reporter rend la release inscriptible à une autre séance ; valider ou rejeter la ferme tant que la séance n\'est pas close', async () => {
     const m = await avecRelease()
     const prod = comme(m, ['responsable_production'], 'p.lambert')
     await inscrireRelease(m.deps)({ release: R(1), seance: S1 })
@@ -139,7 +139,9 @@ describe('comité (RG-MEP-031 à 034)', () => {
     expect((await ini(m)).releases[0]?.passages).toHaveLength(2)
     await deciderRelease(prod)({ release: R(1), seance: S2, decision: 'validee' })
     expect((await inscrireRelease(m.deps)({ release: R(1), seance: S2 })).ok).toBe(false)
-    expect(await deciderRelease(prod)({ release: R(1), seance: S2, decision: 'rejetee', nc: { intitule: 'x', bloquante: true } })).toMatchObject({ ok: false })
+    // Le verdict se refait tant que la séance n'est pas close (UX-E37) ; le passage d'une séance précédente reste figé.
+    expect((await deciderRelease(prod)({ release: R(1), seance: S2, decision: 'rejetee', nc: { intitule: 'x', bloquante: true } })).ok).toBe(true)
+    expect(await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })).toMatchObject({ ok: false, erreur: { detail: 'release_hors_seance' } })
   })
   it('décider une release hors de cette séance est refusé', async () => {
     const m = await avecRelease()
@@ -217,42 +219,21 @@ describe('non-conformités du comité (RG-MEP-041 à 045)', () => {
     expect(await leverNcComite(prod)({ nc: 'NC-001' as NcId })).toMatchObject({ ok: false, erreur: { detail: 'nc_hors_comite_mep' } })
     expect(await requalifierNc(prod)({ nc: 'NC-001' as NcId, bloquante: true })).toMatchObject({ ok: false })
   })
-  it('valider sans les documents crée une seule NC non bloquante « Documents de gouvernance manquants »', async () => {
+  it('valider sans les documents ne crée plus de NC (Q1, UX-E37) : l\'alerte non bloquante de l\'onglet reste', async () => {
     const { m, prod } = await prete(false)
     expect((await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })).ok).toBe(true)
-    let liste = await ncs(m)
-    expect(liste).toHaveLength(1)
-    expect(liste[0]).toMatchObject({ titre: 'Documents de gouvernance manquants', motif: 'documents_manquants', bloquante: false, gravite: 'moyenne', release: R(1) })
-    expect(liste[0]?.corps).toContain('HLD')
-    expect((await ini(m)).releases[0]?.passages[0]?.nc).toBe(liste[0]?.id)
-    // Une seconde validation met la description à jour sans créer de seconde NC (rien ne bloque l'inscription).
-    await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url: LIEN })
-    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(true)
-    await deciderRelease(prod)({ release: R(2), seance: S2, decision: 'validee' })
-    liste = await ncs(m)
-    expect(liste).toHaveLength(1)
-    expect(liste[0]?.corps).not.toContain('HLD')
-    expect(liste[0]?.corps).toContain('sécurité')
+    expect(await ncs(m)).toHaveLength(0)
+    expect((await ini(m)).releases[0]?.passages[0]?.nc).toBeNull()
+    const vue = await lireMisesEnProduction(m.deps)({ initiative: INI })
+    expect(vue.ok && vue.valeur.alertes).toEqual(['documents_gouvernance_manquants'])
   })
-  it('validation sans documents : si l\'écriture de l\'initiative échoue, la NC « documents manquants » déjà ouverte reprend son texte', async () => {
+  it('une NC « documents manquants » déjà ouverte n\'est ni mise à jour ni créée de nouveau', async () => {
     const { m, prod } = await prete(false)
+    await m.poser(objets.nc({ id: 'NC-009', source: 'comite_mep', motif: 'documents_manquants', corps: 'ancien texte', liens: [{ type: 'concerne', cible: INI }] }))
     await deciderRelease(prod)({ release: R(1), seance: S1, decision: 'validee' })
-    const avant = (await ncs(m))[0]?.corps
-    await definirDocumentGouvernance(m.deps)({ initiative: INI, type: 'hld', url: LIEN })
-    expect((await inscrireRelease(m.deps)({ release: R(2), seance: S2 })).ok).toBe(true)
-    const ecrire = m.depot.ecrire.bind(m.depot)
-    const enPanne = (o: Objet, auteur: string, note?: Parameters<typeof ecrire>[2]) => (o.type === 'initiative' ? Promise.resolve(err({ code: 'fichier_invalide' as const, id: o.id, detail: 'panne' })) : ecrire(o, auteur, note))
-    const depot = new Proxy(m.depot, {
-      get: (cible, cle) => {
-        if (cle === 'ecrire') return enPanne
-        const v: unknown = Reflect.get(cible, cle)
-        return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(cible) : v
-      },
-    })
-    expect(await deciderRelease({ ...prod, depot })({ release: R(2), seance: S2, decision: 'validee' })).toMatchObject({ ok: false })
     const liste = await ncs(m)
     expect(liste).toHaveLength(1)
-    expect(liste[0]?.corps).toBe(avant)
+    expect(liste[0]?.corps).toBe('ancien texte')
   })
   it('valider avec les trois documents ne crée aucune NC', async () => {
     const { m, prod } = await prete()
