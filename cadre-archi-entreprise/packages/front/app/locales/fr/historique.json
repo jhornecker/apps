@@ -145,6 +145,7 @@
     "creerDonneeMaitre": "création d'une donnée maître",
     "modifierDonneeMaitre": "modification d'une donnée maître",
     "enregistrerCirculation": "enregistrement du graphe de circulation",
+    "enregistrerStructure": "enregistrement de la structure",
     "retirerCibleCirculation": "retrait de la cible de circulation",
     "retirerDonneeMaitre": "retrait d'une donnée maître",
     "restaurerDonneeMaitre": "restauration d'une donnée maître",

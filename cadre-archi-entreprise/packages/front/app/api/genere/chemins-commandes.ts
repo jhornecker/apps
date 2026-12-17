@@ -87,6 +87,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   enregistrerCirculation: ['PATCH', 'master-data/{id}/circulation'],
   enregistrerSchema: ['PATCH', 'initiatives/{initiative}/schemas/{niveau}'],
   enregistrerSchemaApplication: ['PATCH', 'applications/{id}/schemas/{niveau}'],
+  enregistrerStructure: ['PATCH', 'master-data/{id}/structure'],
   enregistrerVersion: ['POST', 'technologies/{id}/versions'],
   envoyerAlertes: ['POST', 'notifications/send-alerts'],
   evaluerRegle: ['POST', 'initiatives/{id}/rule-evaluations'],

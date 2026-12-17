@@ -8,7 +8,8 @@ import EditeurCirculation from '~/components/donnees-maitres/EditeurCirculation.
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
 import StructureDonnee from '~/components/donnees-maitres/StructureDonnee.vue'
 import VueEnsemble from '~/components/donnees-maitres/VueEnsemble.vue'
-import { structureDe, type Structure } from '~/utils/donnees-maitres-structure'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { depuisServeur, pourEnvoi, type Structure } from '~/utils/donnees-maitres-structure'
 import { lireErreurApi } from '~/utils/actions'
 import { etatSelon, type Maitre } from '~/utils/donnees-maitres'
 
@@ -26,12 +27,31 @@ watch(id, () => { faceCourante.value = 'actuel' })
 const etatPage = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargement')
 const fiche = ref<FicheDonneeMaitreApi | null>(null)
 const enregistre = ref(false)
-/** Vue du graphe : le flux (éditeur de circulation), la structure (agrégat et Value objects) ou l'ensemble (cœur, pétales, dépendances). Structure et ensemble : maquette, structure simulée. */
+/** Vue du graphe : le flux (éditeur de circulation), la structure (agrégat et Value objects) ou l'ensemble (cœur, pétales, dépendances). La structure est servie et enregistrée par le serveur (UX-E38). */
 type VueGraphe = 'flux' | 'structure' | 'ensemble'
 const VUES: readonly VueGraphe[] = ['flux', 'structure', 'ensemble']
 const vue = ref<VueGraphe>('flux')
-const structure = ref<Structure>({ attributs: [], valueObjects: [], references: [] })
-const titresAutres = ref<string[]>([])
+const structure = computed<Structure>(() => (fiche.value ? depuisServeur(fiche.value.structure) : { attributs: [], valueObjects: [], references: [] }))
+/** Données actives qu'on peut référencer : les autres que celle-ci. */
+const autres = ref<{ id: string; titre: string }[]>([])
+const envoiStructure = useEnvoi()
+const { traduire } = envoiStructure
+const erreurStructure = ref('')
+const enregistrerStructure = async (saisie: Structure): Promise<void> => {
+  const f = fiche.value
+  const s = pourEnvoi(saisie)
+  if (!f || envoiStructure.envoi.value) return
+  envoiStructure.envoi.value = true
+  erreurStructure.value = ''
+  try {
+    await api.enregistrerStructure({ id: f.id, revision: f.structure.revision, attributs: s.attributs, valueObjects: s.valueObjects, references: s.references })
+    await charger()
+  } catch (echec) {
+    erreurStructure.value = lireErreurApi(echec).code === 'conflit_version' ? t('donnees_maitres.fiche.conflit') : traduire(echec)
+  } finally {
+    envoiStructure.envoi.value = false
+  }
+}
 /** Un pétale cliqué dans l'ensemble ouvre la structure sur ce Value object. */
 const focusVo = ref<string | null>(null)
 const ouvrirVo = (cle: string): void => { focusVo.value = cle; vue.value = 'structure' }
@@ -46,9 +66,9 @@ const charger = async (): Promise<void> => {
   try {
     const lu = await api.lireDonneeMaitre({ id: id.value })
     if (moi !== numero) return
-    if (fiche.value?.id !== lu.id) { structure.value = structureDe(lu.titre); vue.value = 'flux' }
+    if (fiche.value?.id !== lu.id) { vue.value = 'flux'; erreurStructure.value = '' }
     fiche.value = lu
-    if (titresAutres.value.length === 0) void api.listerDonneesMaitres({ requete: '' }).then((l) => { titresAutres.value = l.lignes.map((x) => x.titre) }).catch(() => undefined)
+    void api.listerDonneesMaitres({ requete: '' }).then((l) => { autres.value = l.lignes.filter((x) => x.id !== lu.id).map((x) => ({ id: x.id, titre: x.titre })) }).catch(() => undefined)
     maitres.value = depuisFiche(lu)
     etatPage.value = 'pret'
   } catch (e) {
@@ -192,15 +212,19 @@ const modifiee = (): void => {
     </div>
     <StructureDonnee
       v-if="vue === 'structure'"
-      v-model:structure="structure"
+      :structure="structure"
       :titre="fiche.titre"
-      :autres="titresAutres"
+      :autres="autres"
+      :refs="fiche.structure.references"
+      :peut-modifier="fiche.gestes.enregistrerStructure.permis"
+      :envoi="envoiStructure.envoi.value"
+      :erreur="erreurStructure"
       :focus="focusVo"
+      @enregistrer="enregistrerStructure"
     />
     <VueEnsemble
       v-else-if="vue === 'ensemble'"
       :fiche="fiche"
-      :structure="structure"
       @ouvrir-vo="ouvrirVo"
     />
     <EditeurCirculation

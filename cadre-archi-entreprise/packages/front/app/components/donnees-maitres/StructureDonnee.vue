@@ -2,17 +2,25 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BarreZoom from '~/components/donnees-maitres/BarreZoom.vue'
+import type { RefDonneeApi } from '~/api/donnees-maitres.types'
 import {
-  ajouterReference, ajouterValueObject, CARDINALITES, modifierValueObject, retirerReference, retirerValueObject, type Cardinalite, type Structure,
+  ajouterReference, ajouterValueObject, CARDINALITES, estVide, modifierValueObject, retirerReference, retirerValueObject, structureDepart, type Cardinalite, type Structure,
 } from '~/utils/donnees-maitres-structure'
 
 /**
- * Vue « Structure » de la fiche d'une donnée maître (maquette, 17 déc.) : l'agrégat (racine) et ses Value objects, avec les références vers d'autres
- * données maîtres. SIMULÉ côté front (`utils/donnees-maitres-structure.ts`) : le serveur ne sert pas encore cette structure ; « Enregistrer » ne garde
- * la modification que pour la session. Consultation d'abord, comme le flux : « Modifier la structure » passe en édition.
+ * Vue « Structure » de la fiche d'une donnée maître (UX-E38) : l'agrégat (racine) et ses Value objects, avec les références vers d'autres
+ * données maîtres, par ID. La structure vient du serveur ; « Enregistrer » émet la structure au parent, qui l'envoie (contrôle de version) et dit
+ * `envoi` puis `erreur`. Consultation d'abord, comme le flux : « Modifier la structure » passe en édition (brouillon de départ proposé si vide).
  */
-const props = defineProps<{ titre: string; structure: Structure; autres: readonly string[]; focus?: string | null }>()
-const emit = defineEmits<{ 'update:structure': [Structure] }>()
+const props = defineProps<{
+  titre: string; structure: Structure
+  /** Données actives qu'on peut référencer (hors la donnée elle-même). */
+  autres: readonly { id: string; titre: string }[]
+  /** Références servies (titre et statut résolus par le serveur). */
+  refs: readonly RefDonneeApi[]
+  peutModifier: boolean; envoi?: boolean; erreur?: string | null; focus?: string | null
+}>()
+const emit = defineEmits<{ enregistrer: [Structure] }>()
 const { t } = useI18n()
 const copie = (x: Structure): Structure => JSON.parse(JSON.stringify(x)) as Structure
 const servie = computed(() => props.structure)
@@ -23,7 +31,10 @@ const selection = ref<string | null>(props.focus ?? null)
 const courante = computed(() => (edition.value ? brouillon.value : servie.value))
 const choisie = computed(() => courante.value.valueObjects.find((v) => v.cle === selection.value) ?? null)
 const modifie = computed(() => JSON.stringify(brouillon.value) !== JSON.stringify(servie.value))
-const libresPourReference = computed(() => props.autres.filter((a) => a !== props.titre && !brouillon.value.references.includes(a)))
+const libresPourReference = computed(() => props.autres.filter((a) => !brouillon.value.references.includes(a.id)))
+/** Titre d'une référence : servi, sinon celui d'une donnée proposée, sinon l'ID ; une donnée retirée ou disparue est dite telle. */
+const nomRef = (id: string): string => props.refs.find((r) => r.id === id)?.titre ?? props.autres.find((a) => a.id === id)?.titre ?? id
+const statutRef = (id: string): 'active' | 'retiree' | 'disparue' => props.refs.find((r) => r.id === id)?.statut ?? (props.autres.some((a) => a.id === id) ? 'active' : props.refs.some((r) => r.id === id) ? 'disparue' : 'active')
 const reference = ref('')
 /** Zoom et plein écran (même instance : rien n'est perdu en ouvrant en grand). */
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
@@ -43,9 +54,14 @@ const miseEnPage = (): void => {
 }
 watch(() => props.focus, (f) => { if (f) selection.value = f })
 
-const modifier = (): void => { brouillon.value = copie(servie.value); passe.value = []; edition.value = true; enregistre.value = false }
+const modifier = (): void => {
+  brouillon.value = estVide(servie.value) ? structureDepart(t('donnees_maitres.structure.depart_cle', { nom: props.titre.toLowerCase() }), t('donnees_maitres.structure.depart_statut'), t('donnees_maitres.structure.depart_identite')) : copie(servie.value)
+  passe.value = []; edition.value = true; enregistre.value = false
+}
 const fermer = (): void => { edition.value = false; selection.value = null }
-const garder = (): void => { emit('update:structure', copie(brouillon.value)); enregistre.value = true; fermer() }
+const garder = (): void => { emit('enregistrer', copie(brouillon.value)) }
+/** Le parent a fini l'envoi : sans erreur, la structure servie est celle qu'on a envoyée ; avec une erreur, on reste en édition. */
+watch(() => props.envoi, (e, avant) => { if (avant === true && e !== true && !props.erreur) { enregistre.value = true; fermer() } })
 const choisir = (cle: string): void => { selection.value = selection.value === cle && !edition.value ? null : cle }
 const ajouterVo = (): void => {
   marquer()
@@ -80,7 +96,7 @@ const deposer = (e: DragEvent): void => {
 }
 const poserReference = (): void => {
   marquer()
-  const cible = reference.value !== '' ? reference.value : libresPourReference.value[0]
+  const cible = reference.value !== '' ? reference.value : libresPourReference.value[0]?.id
   if (cible !== undefined) brouillon.value = ajouterReference(brouillon.value, cible)
   reference.value = ''
 }
@@ -121,14 +137,14 @@ const poserReference = (): void => {
         {{ t('donnees_maitres.structure.annuler') }}
       </button>
       <button
-        v-if="!edition"
+        v-if="!edition && peutModifier"
         type="button"
         class="bouton petit"
         @click="modifier"
       >
         {{ t('donnees_maitres.structure.modifier') }}
       </button>
-      <template v-else>
+      <template v-else-if="edition">
         <button
           type="button"
           class="bouton petit"
@@ -139,7 +155,7 @@ const poserReference = (): void => {
         <button
           type="button"
           class="bouton petit principal"
-          :disabled="!modifie"
+          :disabled="!modifie || envoi"
           @click="garder"
         >
           {{ t('donnees_maitres.structure.enregistrer') }}
@@ -147,10 +163,11 @@ const poserReference = (): void => {
       </template>
     </div>
     <p
-      class="note"
-      role="note"
+      v-if="erreur"
+      class="note erreur"
+      role="alert"
     >
-      {{ t('donnees_maitres.structure.simule') }}
+      {{ erreur }}
     </p>
     <p
       v-if="enregistre && !edition"
@@ -182,9 +199,9 @@ const poserReference = (): void => {
             </option>
             <option
               v-for="a in libresPourReference"
-              :key="a"
-              :value="a"
-            >{{ a }}</option>
+              :key="a.id"
+              :value="a.id"
+            >{{ a.titre }}</option>
           </select>
         </label>
         <button
@@ -276,12 +293,16 @@ const poserReference = (): void => {
                   v-for="r in courante.references"
                   :key="r"
                 >
-                  <b>{{ r }}</b>
+                  <b :class="{ retiree: statutRef(r) !== 'active' }">{{ nomRef(r) }}</b>
+                  <span
+                    v-if="statutRef(r) !== 'active'"
+                    class="tag"
+                  >{{ t(`donnees_maitres.structure.${statutRef(r)}`) }}</span>
                   <button
                     v-if="edition"
                     type="button"
                     class="retirer"
-                    :aria-label="t('donnees_maitres.structure.retirer_reference', { nom: r })"
+                    :aria-label="t('donnees_maitres.structure.retirer_reference', { nom: nomRef(r) })"
                     @click="marquer(); brouillon = retirerReference(brouillon, r)"
                   >
                     {{ t('donnees_maitres.structure.croix') }}
@@ -345,6 +366,7 @@ const poserReference = (): void => {
                         :aria-label="t('donnees_maitres.structure.retirer_attribut', { nom: a })"
                         @click.stop="retirerAttribut(v.cle, i)"
                         @keydown.enter.stop="retirerAttribut(v.cle, i)"
+                        @keydown.space.stop.prevent="retirerAttribut(v.cle, i)"
                       >{{ t('donnees_maitres.structure.croix') }}</span>
                     </template>
                     <template v-else>
@@ -374,6 +396,8 @@ const poserReference = (): void => {
 </template>
 
 <style scoped>
+.retiree { color: var(--texte-secondaire); text-decoration: line-through; }
+.erreur { color: var(--texte-ecart); }
 .structure { display: grid; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--bordure); }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; max-width: 52rem; }

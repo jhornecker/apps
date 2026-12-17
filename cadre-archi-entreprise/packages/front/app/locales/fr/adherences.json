@@ -67,11 +67,10 @@
   "classement_aucune": "Aucune dépendance non qualifiée",
   "score": "score {n}",
   "legende": "Légende",
-  "legende_obligatoire": "prérequis obligatoire",
-  "legende_souhaitable": "prérequis souhaitable",
-  "legende_conflit": "prérequis moins prioritaire que le projet (conflit)",
-  "legende_a_traiter": "dépendance à traiter (score)",
-  "legende_ignoree": "dépendance qualifiée ou ignorée",
+  "legende_obligatoire": "dépendance bloquante",
+  "legende_souhaitable": "dépendance non bloquante",
+  "legende_conflit": "fond rose : à traiter (prérequis trop tard ou moins prioritaire)",
+  "legende_a_traiter": "suggestion de Cadre, sans dépendance posée (score)",
   "conflit_infobulle": "Prérequis obligatoire moins prioritaire que le projet",
   "non_tenue_infobulle": "Dépendance non tenue dans les périodes",
   "arbitrage_bloc_titre": "Arbitrage en cours :",
@@ -172,5 +171,7 @@
   "poser_type": "Type",
   "poser_motif": "Motif (facultatif)",
   "poser_valider": "Poser",
-  "action_ignorer_signal": "Ignorer"
+  "action_ignorer_signal": "Ignorer",
+  "explication_score": "Le chiffre (score) compte ce que deux initiatives ont en commun sans lien déclaré : même application, même capacité, même équipe, même règle. Dès que le seuil est atteint, la case s'allume : y a-t-il une dépendance ? Un clic montre les points communs.",
+  "explication_conflit": "Un fond rose signale un conflit de priorité (un projet prioritaire dépend d'un prérequis moins prioritaire) ou une dépendance non tenue (le prérequis arrive après le démarrage du projet)."
 }

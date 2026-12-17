@@ -566,6 +566,8 @@ export const PERMISSIONS = {
   creerDonneeMaitre: ARCHITECTE,
   modifierDonneeMaitre: ARCHITECTE,
   enregistrerCirculation: ARCHITECTE,
+  // Structure (UX-E38) : écriture par l'architecte seulement ; la lecture passe par la fiche.
+  enregistrerStructure: ARCHITECTE,
   retirerCibleCirculation: ARCHITECTE,
   proposerMiseEnPageCirculation: ARCHITECTE,
   // Refaire la circulation depuis une image ou une diapositive : propose un graphe, n'écrit rien
