@@ -54,8 +54,12 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   await planifier({ typeInstance: 'revue_architecture', organe: 'revue_technique', date: '2026-12-02', dureeMin: 60, titre: 'Instance technique du 2026-12-02' })
   await planifier({ typeInstance: 'comite_dsi', date: '2026-12-04', dureeMin: 90, titre: 'Comité DSI de décembre' })
   await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'data', date: '2026-12-08', dureeMin: 60, titre: 'Comité du portefeuille Data de décembre' })
-  await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-12-17', dureeMin: 60, titre: 'Design Authority du 2026-12-17' })
+  const designAuthority = await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-12-17', dureeMin: 60, titre: 'Design Authority du 2026-12-17' })
   await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'data', date: '2026-12-22', dureeMin: 60, titre: 'Comité du portefeuille Data de fin d\'année' })
+
+  // Le Design Authority du 17 décembre examine deux ADR à trancher, déplacés ici depuis les séances du jeu de base
+  await appeler('replanifierPoint', { decision: 'ADR-002', de: 'REV-2026-09', vers: designAuthority })
+  await appeler('replanifierPoint', { decision: 'ADR-006', de: 'REV-2027-01', vers: designAuthority })
 
   // Décisions soumises : chacune s'inscrit d'elle-même à la prochaine séance de son instance
   jour('2026-11-26')

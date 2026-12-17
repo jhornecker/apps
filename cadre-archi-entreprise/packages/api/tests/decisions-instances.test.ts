@@ -47,7 +47,7 @@ describe('registre des décisions et instances (API)', () => {
     expect(soumise.json()).toMatchObject({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'INS-01' }] })
     const agenda = await get('/agenda?typeInstance=comite_portefeuille', 'lecteur')
     expect(agenda.statusCode).toBe(200)
-    expect(agenda.json()).toEqual([{ typeInstance: 'comite_portefeuille', portefeuille: 'digital', prochaine: 'INS-01', seances: [{ id: 'INS-01', titre: 'Comité de portefeuille du 10/12/2026', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 1 }] }])
+    expect(agenda.json()).toEqual([{ typeInstance: 'comite_portefeuille', portefeuille: 'digital', prochaine: 'INS-01', seances: [{ id: 'INS-01', titre: 'Comité de portefeuille du 10/12/2026', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 1, pleine: false }] }])
     expect((await get('/decisions/DEC-001/alertes', 'lecteur')).json()).toEqual({ alertes: [] })
   })
 
@@ -62,7 +62,7 @@ describe('registre des décisions et instances (API)', () => {
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({
       aujourdhui: '2026-11-30', jusquau: '2026-12-30', horizonJours: 30,
-      seances: [{ id: 'INS-01', titre: 'Comité de portefeuille du 10/12/2026', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, typeInstance: 'comite_portefeuille', portefeuille: 'digital', decisions: [{ id: 'DEC-001', titre: 'Arbitrer', statut: 'soumise' }] }],
+      seances: [{ id: 'INS-01', titre: 'Comité de portefeuille du 10/12/2026', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, pleine: false, typeInstance: 'comite_portefeuille', portefeuille: 'digital', decisions: [{ id: 'DEC-001', titre: 'Arbitrer', statut: 'soumise' }] }],
     })
     expect((await get('/agenda/echeances', 'inconnu' as never)).statusCode).toBe(401)
   })

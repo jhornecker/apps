@@ -308,6 +308,7 @@ export const SortieMatriceAdherences = z.object({
   dependances: z.array(z.object({
     source: z.string(), sourceInitiative: IniId, cible: z.string(), cibleResolue: z.string().nullable(), cibleInitiative: IniId, criticite: z.enum(CRITICITES_DEPENDANCE), nature: z.enum(NATURES_DEPENDANCE),
     etat: z.enum(ETATS_DEPENDANCE), nonTenue: z.boolean(), conflitPriorite: z.boolean(),
+    justification: z.string().nullable(), livrableAttendu: z.string().nullable(), aConfirmer: z.boolean(),
   })),
   conflitsPriorite: z.array(z.object({ source: IniId, cible: IniId, prioriteSource: Priorite, prioriteCible: Priorite })),
   arbitragesOuverts: z.array(z.object({ decision: z.string(), initiatives: z.array(IniId) })),

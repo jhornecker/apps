@@ -45,7 +45,7 @@ const { erreur: message, dire } = useEnvoi()
 const plan = creerPlanning(() => props.id, () => emit('change'), { get titre(): string { return String(objet.value['titre'] ?? '') } })
 // Les lots se créent et se règlent dans Réalisation : le graphique est en lecture ; seule « + Dépendance » reste (le mode « lier » ne dépend pas de `modifiable`).
 fournirPlanning({ ...plan, modifiable: computed(() => false) } as typeof plan)
-const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, rechercherCible, annulerLien, apresFormulaire, identifiant, nbNonTenues } = plan
+const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, rechercherCible, annulerLien, apresFormulaire, identifiant, nbNonTenues, charger: chargerPlan } = plan
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
@@ -131,7 +131,8 @@ const ecrireCalendrierMaintenant = async (saisie: SaisieCalendrierApi): Promise<
   } finally {
     occupe.value = false
   }
-  try { await lire() } catch { etat.value = 'erreur' }
+  // Le planning (barres, dépendances non tenues) se relit tout de suite : changer la durée ou le début le déplace sans autre clic.
+  try { await Promise.all([lire(), chargerPlan()]) } catch { etat.value = 'erreur' }
   emit('change')
 }
 /** « Poser ce démarrage » : le trimestre souhaité devient le démarrage de l'initiative, qui entre alors dans la frise de la Roadmap (`definirDemarrage`). */
@@ -146,7 +147,7 @@ const poserDemarrageMaintenant = async (debut: string, duree: number): Promise<v
   } finally {
     occupe.value = false
   }
-  try { await lire() } catch { etat.value = 'erreur' }
+  try { await Promise.all([lire(), chargerPlan()]) } catch { etat.value = 'erreur' }
   emit('change')
 }
 /** Change à chaque refus : les listes en cours de saisie repartent de ce que le serveur a gardé. */

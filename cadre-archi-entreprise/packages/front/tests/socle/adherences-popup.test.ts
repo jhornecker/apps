@@ -43,8 +43,8 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.findAll('ul.initiatives li').map((x) => x.text())).toEqual(['INI-001 Portail', 'INI-002 ERP'])
     expect(w.text()).toContain('Score 4 (seuil 4)')
     expect(w.text()).toContain('À traiter')
-    expect(w.find('details.info summary').text()).toBe('ⓘ À quoi correspond ce score ?')
-    expect(w.find('.note').text()).toContain('Une dépendance est une suggestion de l\'appli.')
+    expect(w.find('details.info summary').text()).toBe('ⓘ À quoi correspond ce chiffre ?')
+    expect(w.find('.note').text()).toContain('Une suggestion de Cadre, pas encore une dépendance.')
     expect(w.find('.note').text()).toContain('au-dessus du seuil (4)')
     expect(w.text()).toContain('Signaux détectés')
     expect(w.text()).toContain('Même application')
@@ -92,13 +92,13 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(emis).toHaveLength(3)
   })
 
-  it('« Ignorer la dépendance » qualifie en voisinage et relit la matrice', async () => {
+  it('« Ignorer » (la suggestion) qualifie en voisinage et relit la matrice', async () => {
     ecrire.mockResolvedValue({})
     const w = panneau()
     await bouton(w, 'Ignorer')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'voisinage' })
-    expect(w.text()).toContain('Dépendance ignorée')
+    expect(w.text()).toContain('Suggestion ignorée')
     expect(w.emitted('change')).toHaveLength(1)
   })
 
@@ -190,7 +190,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
 
   it('note bleue : première phrase en gras ; titres sans troncature ; largeur de 26 rem au plus ; filet au-dessus du pied', () => {
     const w = panneau()
-    expect(w.find('.note p b').text()).toBe('Une dépendance est une suggestion de l\'appli.')
+    expect(w.find('.note p b').text()).toBe('Une suggestion de Cadre, pas encore une dépendance.')
     const src = readFileSync(resolve(__dirname, '../../app/components/adherences/PanneauAdherence.vue'), 'utf8')
     expect(src).toContain('width: min(26rem,')
     expect(src).not.toContain('text-overflow')
@@ -236,15 +236,31 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
 
   it('case remplie : change le type ou supprime la dépendance', async () => {
     ecrire.mockResolvedValue({})
-    const dep = { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: 'INI-002', cibleInitiative: 'INI-002', criticite: 'bloquante' as const, nature: 'fin_debut', etat: 'ok', nonTenue: false, conflitPriorite: false }
+    const dep = { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: 'INI-002', cibleInitiative: 'INI-002', criticite: 'bloquante' as const, nature: 'fin_debut', etat: 'ok', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false }
     const w = panneau(adh(), { matrice: matrice({ dependances: [dep] }) })
     expect(w.find('form.poser').exists()).toBe(false)
     expect(w.find('.existante .type').classes()).toContain('plein')
     await bouton(w, 'Rendre non bloquante')?.trigger('click')
     await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/declarerDependance', 'POST', { source: 'INI-001', cible: 'INI-002', nature: 'fin_debut', criticite: 'souhaitable' })
+    expect(ecrire).toHaveBeenCalledWith('commandes/declarerDependance', 'POST', { source: 'INI-001', cible: 'INI-002', nature: 'fin_debut', criticite: 'souhaitable', justification: null, livrableAttendu: null, aConfirmer: false })
     await bouton(w, 'Supprimer la dépendance')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/retirerDependance', 'POST', { source: 'INI-001', cible: 'INI-002' })
+  })
+
+  it('changer le type d\'une dépendance « livrable » garde le livrable, le motif et la confirmation', async () => {
+    ecrire.mockResolvedValue({})
+    const dep = { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: 'INI-002', cibleInitiative: 'INI-002', criticite: 'bloquante' as const, nature: 'livrable', etat: 'ok', nonTenue: false, conflitPriorite: false, justification: 'API de paiement', livrableAttendu: 'Spécification v2', aConfirmer: true }
+    const w = panneau(adh(), { matrice: matrice({ dependances: [dep] }) })
+    await bouton(w, 'Rendre non bloquante')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/declarerDependance', 'POST', { source: 'INI-001', cible: 'INI-002', nature: 'livrable', criticite: 'souhaitable', justification: 'API de paiement', livrableAttendu: 'Spécification v2', aConfirmer: true })
+  })
+
+  it('explique un conflit de priorité et une dépendance non tenue avec l\'action à mener', () => {
+    const dep = { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: 'INI-002', cibleInitiative: 'INI-002', criticite: 'bloquante' as const, nature: 'fin_debut', etat: 'ok', nonTenue: true, conflitPriorite: true, justification: null, livrableAttendu: null, aConfirmer: false }
+    const w = panneau(adh(), { matrice: matrice({ dependances: [dep] }) })
+    expect(w.find('[data-test="explication-conflit"]').text()).toContain('à arbitrer')
+    expect(w.find('[data-test="explication-non-tenue"]').text()).toContain('à replanifier')
   })
 })

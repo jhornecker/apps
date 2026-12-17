@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -27,6 +27,8 @@ const props = defineProps<{
   /** Créations proposées sous les résultats (« Créer : Nouvelle non-conformité ») : on crée l'objet puis on l'ajoute. */
   creations?: readonly { libelle: string }[]
   choixEnPlace?: boolean
+  /** Écarte des suggestions (filtre côté écran, quand le serveur ne sait pas encore filtrer). */
+  filtre?: ((r: Reference) => boolean) | undefined
 }>()
 const emit = defineEmits<{ choisi: [objet: Reference]; creer: [index: number]; ferme: [] }>()
 const { t } = useI18n()
@@ -42,6 +44,7 @@ onMounted(() => {
   champ.value?.focus()
 })
 onBeforeUnmount(arreter)
+const visibles = computed(() => (props.filtre === undefined ? suggestions.value : suggestions.value.filter(props.filtre)))
 const pris = (id: string): boolean => props.dejaPris.includes(id) || ajoutes.value.includes(id)
 const ajouter = (r: Reference): void => {
   if (pris(r.id)) return
@@ -89,14 +92,14 @@ const ajouter = (r: Reference): void => {
       class="visuel-cache"
       role="status"
     >
-      {{ t('reference.nb_suggestions', { n: suggestions.length }, suggestions.length) }}
+      {{ t('reference.nb_suggestions', { n: visibles.length }, visibles.length) }}
     </p>
     <ul
-      v-if="suggestions.length > 0"
+      v-if="visibles.length > 0"
       class="resultats"
     >
       <li
-        v-for="r in suggestions"
+        v-for="r in visibles"
         :key="r.id"
       >
         <IdLink

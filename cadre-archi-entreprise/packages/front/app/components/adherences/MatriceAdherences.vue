@@ -5,11 +5,11 @@ import { affichageCellule, cellule, celluleVide, groupes, nomPortefeuille, type 
 
 /**
  * Matrice des dépendances et des adhérences (maquette 17) : lignes et colonnes dans le même ordre, groupées par portefeuille, diagonale en
- * aplat. Ligne = projet, colonne = prérequis. Disque : dépendance obligatoire ; anneau : souhaitable ; case rosée : conflit de priorité
- * ou dépendance non tenue ; puce : adhérence à traiter (son score) ; cercle gris : adhérence qualifiée ou ignorée.
+ * aplat. Ligne = projet, colonne = prérequis. UN SEUL signe par case : disque (dépendance bloquante) ; anneau (non bloquante) ; rouge sur fond rosé quand elle
+ * est à traiter (conflit de priorité ou non tenue) ; sinon puce bleue : suggestion de Cadre (son score). Une suggestion qualifiée ou ignorée ne se dessine plus.
  * Présentation seulement : tout vient du serveur.
  */
-const props = defineProps<{ matrice: MatriceAdherencesApi; unites: readonly Unite[]; mode: Mode; filtres: Filtres; selection: { ligne: string; colonne: string } | null }>()
+const props = defineProps<{ matrice: MatriceAdherencesApi; unites: readonly Unite[]; mode: Mode; filtres: Filtres; selection: { ligne: string; colonne: string } | null; toutVoir?: boolean }>()
 const emit = defineEmits<{ choisir: [ligne: Unite, colonne: Unite, ancre: HTMLElement] }>()
 const { t } = useI18n()
 
@@ -37,7 +37,7 @@ const libelleDe = (u: Unite): string => `${u.id} ${u.titre}`
 const cellules = (ligne: Unite) =>
   props.unites.map((colonne) => {
     const c = cellule(props.matrice, ligne, colonne, props.mode, props.filtres)
-    return { colonne, c, vue: affichageCellule(c), diagonale: ligne.id === colonne.id }
+    return { colonne, c, vue: affichageCellule(c, props.toutVoir === true), diagonale: ligne.id === colonne.id }
   })
 const infobulle = (c: Cellule): string | undefined => {
   if (c.fleche?.nonTenue) return t('adherences.non_tenue_infobulle')
@@ -160,13 +160,13 @@ defineExpose({ trouverCase })
                 <span
                   v-if="x.vue.dependance === 'obligatoire'"
                   class="disque"
-                  :class="{ rouge: x.vue.nonTenue }"
+                  :class="{ rouge: x.vue.aTraiter }"
                   aria-hidden="true"
                 />
                 <span
                   v-else-if="x.vue.dependance === 'souhaitable'"
                   class="anneau"
-                  :class="{ rouge: x.vue.nonTenue }"
+                  :class="{ rouge: x.vue.aTraiter }"
                   aria-hidden="true"
                 />
                 <span

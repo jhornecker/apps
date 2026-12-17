@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-/** Légende sur une ligne : les cinq symboles de la maquette 17. */
+/** Légende : les quatre signes (PNG 02 du 17 déc.), puis l'explication du chiffre (score) et du fond rose (conflit). */
+withDefaults(defineProps<{ toutVoir?: boolean }>(), { toutVoir: false })
 const { t } = useI18n()
 </script>
 
@@ -12,10 +13,16 @@ const { t } = useI18n()
   >
     <li><i class="disque" /> {{ t('adherences.legende_obligatoire') }}</li>
     <li><i class="anneau" /> {{ t('adherences.legende_souhaitable') }}</li>
-    <li><i class="echantillon" /> {{ t('adherences.legende_conflit') }}</li>
+    <li><i class="echantillon"><i class="disque rouge" /></i> {{ t('adherences.legende_conflit') }}</li>
     <li><i class="puce">{{ t('adherences.exemple_score') }}</i> {{ t('adherences.legende_a_traiter') }}</li>
-    <li><i class="cercle" /> {{ t('adherences.legende_ignoree') }}</li>
+    <li v-if="toutVoir">
+      <i class="cercle" /> {{ t('adherences.legende_ignoree') }}
+    </li>
   </ul>
+  <div class="explications">
+    <p>{{ t('adherences.explication_score') }}</p>
+    <p>{{ t('adherences.explication_conflit') }}</p>
+  </div>
 </template>
 
 <style scoped>
@@ -26,6 +33,9 @@ i { display: inline-block; flex: none; font-style: normal; }
 .disque { width: 0.8rem; height: 0.8rem; background: var(--symbole); }
 .anneau { width: 0.8rem; height: 0.8rem; border: 2px solid var(--symbole); }
 .cercle { width: 0.9rem; height: 0.9rem; border: 2px solid var(--statut-brouillon); }
-.echantillon { width: 1.1rem; height: 0.9rem; border-radius: 3px; background: color-mix(in srgb, var(--statut-ecart) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 35%, var(--surface)); }
+.disque.rouge { background: var(--statut-ecart); }
+.explications { margin: 0.6rem 0 0; display: grid; gap: 0.3rem; font-size: 0.84rem; color: var(--texte-secondaire); max-width: 60rem; }
+.explications p { margin: 0; }
+.echantillon { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.3rem; border-radius: 3px; background: color-mix(in srgb, var(--statut-ecart) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-ecart) 35%, var(--surface)); }
 .puce { min-width: 1.9rem; padding: 0.12rem 0.4rem; border-radius: 999px; text-align: center; font-weight: 700; font-size: 0.8rem; color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 14%, var(--surface)); }
 </style>
