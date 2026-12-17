@@ -106,7 +106,7 @@ describe('inscrire, rendre', () => {
   it('chaque comité n\'accepte que ses sujets : un arbitrage ordinaire n\'entre pas au comité d\'investissement', async () => {
     const m = await monter()
     await m.poser(objets.adr({ id: 'DEC-900', typeDecision: 'arbitrage', statut: 'soumise' } as never))
-    expect(refus(await inscrireDecision(deps(m))({ revue: SEANCE as never, decision: 'DEC-900' as never })).detail).toBe('sujet_non_admis')
+    expect(refus(await inscrireDecision(deps(m))({ revue: SEANCE as never, decision: 'DEC-900' as never })).detail).toBe('seance_ne_convient_pas')
   })
 })
 

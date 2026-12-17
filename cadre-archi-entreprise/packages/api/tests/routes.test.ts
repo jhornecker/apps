@@ -145,7 +145,7 @@ describe('aucune logique métier dans les routes', () => {
     const fichiers = (await readdir(dossier)).filter((f) => /^routes(-[\w-]+)?\.ts$/.test(f))
     expect(fichiers.length).toBeGreaterThan(10)
     const permis = (i: string): boolean =>
-      ['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './catalogue.ts', './chemins.ts', './erreurs.ts', './limite.ts', './sorties.ts', './sorties-budget.ts', './chat.ts'].includes(i) || /^\.\/routes(-[\w-]+)?\.ts$/.test(i)
+      ['@cadre/application', '@cadre/domaine', 'fastify', 'zod', './catalogue.ts', './chemins.ts', './erreurs.ts', './limite.ts', './sorties.ts', './sorties-budget.ts', './sorties-demandes.ts', './chat.ts'].includes(i) || /^\.\/routes(-[\w-]+)?\.ts$/.test(i)
     for (const f of fichiers) {
       const source = await readFile(new URL(f, dossier), 'utf8')
       const imports = [...source.matchAll(/from '([^']+)'/g)].map((m) => m[1] ?? '')
