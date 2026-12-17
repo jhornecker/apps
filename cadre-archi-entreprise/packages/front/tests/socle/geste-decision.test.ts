@@ -88,8 +88,18 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     expect(w.get('[data-testid="colonne-O2"]').classes()).toContain('choisie')
   })
 
+  it('N1 : aucune issue d\'avance, « Confirmer » grisé jusqu\'au choix, récapitulatif avant de confirmer', async () => {
+    const w = await monter(['decideur'])
+    expect(w.get('[data-testid="rendre-valider"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="rendre-recap"]').text()).toContain('Choisissez l\'issue')
+    await w.get('[data-testid="issue-trancher"]').trigger('click')
+    expect(w.get('[data-testid="rendre-valider"]').attributes('disabled')).toBeUndefined()
+    expect(w.get('[data-testid="rendre-recap"]').text()).toContain('Vous allez enregistrer')
+  })
+
   it('rend la décision par la commande serveur, avec l\'option retenue', async () => {
     const w = await monter(['decideur'])
+    await w.get('[data-testid="issue-trancher"]').trigger('click')
     await w.get('[data-testid="rendre-valider"]').trigger('click')
     await flushPromises()
     const appels = ecrire.mock.calls as unknown as [string, string, { id?: string; optionRetenue?: string }][]
@@ -112,6 +122,7 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     await ouvrirComparaison(w)
     await w.get('[data-testid="colonne-O3"] button').trigger('click')
     await w.get('[data-testid="etape-2-continuer"]').trigger('click')
+    await w.get('[data-testid="issue-trancher"]').trigger('click')
     await w.get('[data-testid="rendre-valider"]').trigger('click')
     await flushPromises()
     expect(ecrire.mock.calls.some((a) => (a as unknown as string[])[0] === 'commandes/rendreDecision')).toBe(false)
