@@ -17,7 +17,7 @@
 
 ## Questions au porteur (une à la fois, LLD § 6)
 
-Q1 NC automatique « documents manquants » : RETIRÉE (17 déc.) ; Q2 comité élargi (architecte, resp. production, animateur ; Paramétrage : architecte + resp. production), tranchée 17 déc. ; Q3 « Aucune NC ouverte » = toutes les NC de l'initiative, tranchée 17 déc. ; Q4 le porteur prépare ses points depuis sa fiche.
+Q1 NC automatique « documents manquants » : RETIRÉE (17 déc.) ; Q2 comité élargi (architecte, resp. production, animateur ; Paramétrage : architecte + resp. production), tranchée 17 déc. ; Q3 « Aucune NC ouverte » = toutes les NC de l'initiative, tranchée 17 déc. ; Q4 le porteur prépare ses points depuis sa fiche, tranchée 17 déc. **LLD close.**
 
 ## Règles de travail
 

@@ -194,8 +194,12 @@ Un seul travail serveur à la fois ; tests ciblés (Vitest depuis `cadre-archi-e
   Paramétrage (`modifierChecklistMep`, `reinitialiserChecklistMep`) : architecte et responsable de la production. Matrice du § 3 confirmée.
 - **Q3 — « Aucune NC ouverte »** : **tranchée le 17 décembre 2026, toutes les NC** non levées qui `concerne` l'initiative, quelle que soit leur
   source (architecture, audit, comité). Le point reste non bloquant.
-- **Q4 — Préparation par le porteur** : proposé, le porteur remplit ses points (avec une note courte) depuis l'onglet Mises en production de sa fiche
-  dès l'inscription ; tout reste modifiable en séance.
+- **Q4 — Préparation par le porteur** : **tranchée le 17 décembre 2026, oui** : le porteur remplit ses points (avec une note courte) depuis
+  l'onglet Mises en production de sa fiche dès l'inscription ; tout reste modifiable en séance. L'onglet affiche donc la fiche de passage du
+  passage courant (même lecture, gestes servis), étape S3.
+
+**LLD close le 17 décembre 2026** : les quatre questions sont tranchées. Développement (S1 à S5, Sonnet ; relecture finale Opus) après le feu vert
+du coordinateur, un seul travail serveur à la fois.
 
 Choix pris sans question (réversibles) : codes de verdict gardés (`validee` = « Acceptée ») ; réserves = actions de la séance ; verdict modifiable
 jusqu'à la clôture ; versions sans verdict reportées à la clôture ; un point « documents » donne une ligne par document.
