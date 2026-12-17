@@ -7,7 +7,16 @@
     "simple": "Simple",
     "detaillee": "Détaillée",
     "dependances": "Dépendances",
-    "capacitaire": "Charge des équipes"
+    "capacitaire": "Charge des équipes",
+    "autres": "Autres vues",
+    "question_simple": "Quand livre-t-on ?",
+    "question_detaillee": "Que contient chaque initiative ?",
+    "question_dependances": "Qu'est-ce qui bloque ?",
+    "question_capacitaire": "A-t-on le monde ?",
+    "aide_simple": "Les initiatives sur la frise, par portefeuille",
+    "aide_detaillee": "Les lots et le détail de chaque initiative",
+    "aide_dependances": "Les liens entre initiatives, et ce qui retarde",
+    "aide_capacitaire": "La charge par équipe, trimestre par trimestre"
   },
   "exercice": "Exercice",
   "annee": "Fenêtre de 24 mois",
@@ -120,5 +129,6 @@
   },
   "bande": {
     "aria": "Bande du portefeuille {portefeuille}"
-  }
+  },
+  "par_portefeuille": "par portefeuille"
 }

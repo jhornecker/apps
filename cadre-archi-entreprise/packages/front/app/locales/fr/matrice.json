@@ -17,7 +17,7 @@
   "vide_titre": "Aucun écart",
   "vide_texte": "Créez des écarts et reliez-les à des enjeux pour construire la trajectoire.",
   "sous_titre": "Chaque écart à combler a-t-il une initiative qui s'en occupe ?",
-  "carte_titre": "Écarts et initiatives qui les réduisent",
+  "carte_titre": "Chaque écart a-t-il une initiative ?",
   "sans_initiative_aller": "Afficher seulement les écarts sans initiative",
   "sans_initiative_retour": "Afficher tous les écarts",
   "seulement_non_traites": "Seuls les écarts non traités sont affichés.",
@@ -39,5 +39,10 @@
   "aucune_colonne_filtres": "Aucune initiative ne correspond aux filtres. Élargissez les filtres ou réinitialisez-les.",
   "vide_non_traites_titre": "Aucun écart non traité",
   "vide_non_traites_texte": "Chaque écart a au moins une initiative, ou est déjà résorbé.",
-  "priorite": "Priorité"
+  "priorite": "Priorité",
+  "affichage": "Présentation",
+  "affichage_liste": "Liste",
+  "affichage_matrice": "Matrice",
+  "liste_aucune": "aucune initiative",
+  "liste_rattacher": "+ Rattacher une initiative"
 }

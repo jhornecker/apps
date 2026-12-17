@@ -62,7 +62,10 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
             class="point"
             aria-hidden="true"
           />
-          {{ nomBande(bandeDe(index)) }}
+          <span
+            class="texte-bande"
+            :title="nomBande(bandeDe(index))"
+          >{{ nomBande(bandeDe(index)) }}</span>
           <button
             v-if="bandeDe(index).genre === 'portefeuille' && bandeDe(index).code !== null && ecarts !== undefined && trimestreEcart !== undefined"
             type="button"
@@ -164,6 +167,9 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 .ligne-etiquette :deep(.ref.en-ligne) { flex-wrap: nowrap; align-items: center; min-width: 0; overflow: hidden; }
 .ligne-etiquette :deep(.ref.en-ligne .id-libelle) { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nom-bande { --c: var(--portefeuille-0); font-size: 0.875rem; }
+/* Nom du portefeuille sur une seule ligne, tronqué ; le nom entier est dans l'infobulle. */
+.nom-bande { min-width: 0; flex-wrap: nowrap; }
+.texte-bande { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .teinte-1 { --c: var(--portefeuille-1); }
 .teinte-2 { --c: var(--portefeuille-2); }
 .teinte-3 { --c: var(--portefeuille-3); }
@@ -171,7 +177,7 @@ const etiquetteBarre = (titre: string, debut: string, fin: string, situation: st
 .teinte-5 { --c: var(--portefeuille-5); }
 .teinte-6 { --c: var(--portefeuille-6); }
 .point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--c); flex: none; }
-.ouvrir-equipes { display: block; margin-top: -0.1rem; font: inherit; font-size: 0.72rem; border: 0; background: none; padding: 0; cursor: pointer; }
+.ouvrir-equipes { flex: none; display: block; margin-top: -0.1rem; font: inherit; font-size: 0.72rem; border: 0; background: none; padding: 0; cursor: pointer; }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.15rem; height: 1.15rem; border-radius: 999px; background: var(--statut-ecart); color: var(--couleur-sur-statut); font-size: 0.7rem; font-weight: 700; }
 .barre {
   --c: var(--portefeuille-0); z-index: 1; min-width: 0; margin: 0.25rem 0.1rem; padding: 0 0.45rem; display: flex; align-items: center; overflow: hidden; white-space: nowrap;

@@ -136,7 +136,7 @@ describe('page Écarts aux enjeux', () => {
   beforeEach(() => {
     lire.mockReset()
     naviguer.mockReset()
-    requeteUrl = {}
+    requeteUrl = { affichage: 'matrice' }
     architecte = true
     vi.stubGlobal('useRoute', () => ({ query: requeteUrl }))
     vi.stubGlobal('navigateTo', naviguer)
@@ -155,8 +155,8 @@ describe('page Écarts aux enjeux', () => {
     expect(w.findAll('section.carte')).toHaveLength(1)
     expect(w.find('h1').text()).toBe('Écarts aux enjeux')
     expect(w.find('table').exists()).toBe(true)
-    expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(["Réduit l'écart", 'Y contribue', 'Aucun lien'])
-    const groupe = w.find('[role="radiogroup"]')
+    expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(['Réduit l\'écart', 'Y contribue', 'Aucun lien'])
+    const groupe = w.findAll('[role="radiogroup"]')[1]!
     expect(groupe.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Celles qui visent un écart', 'Tout voir'])
     expect(groupe.find('[aria-checked="true"]').text()).toBe('Celles qui visent un écart')
     expect(w.find('[role="status"]').text()).toBe('3 initiatives affichées sur 5')
@@ -184,7 +184,7 @@ describe('page Écarts aux enjeux', () => {
     expect(w.find('[data-test="note-portee"]').exists()).toBe(false)
   })
   it('critères lus dans l\'URL : le même lien rouvre la même vue', async () => {
-    requeteUrl = { colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital', statuts: 'brouillon', priorites: 'p1' }
+    requeteUrl = { affichage: 'matrice', colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital', statuts: 'brouillon', priorites: 'p1' }
     lire.mockResolvedValue(matrice())
     const w = page()
     await flushPromises()
@@ -201,6 +201,20 @@ describe('page Écarts aux enjeux', () => {
     // Les choix viennent du serveur, avant tout filtre
     expect(w.findAll('fieldset')[0]?.findAll('input')).toHaveLength(2)
   })
+  it('s\'ouvre en liste : chaque écart avec ses initiatives, l\'écart sans initiative propose « + Rattacher une initiative » qui bascule vers la matrice', async () => {
+    requeteUrl = {}
+    lire.mockResolvedValue(matrice())
+    const w = page()
+    await flushPromises()
+    expect(w.find('[data-testid="liste-ecarts"]').exists()).toBe(true)
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('li[data-gap="G-01"]').text()).toContain('INI-001')
+    expect(w.find('li[data-gap="G-11"]').text()).toContain('aucune initiative')
+    await w.find('[data-testid="rattacher-G-11"]').trigger('click')
+    await flushPromises()
+    expect(w.find('table').exists()).toBe(true)
+    expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=toutes')
+  })
   it('aucune colonne : le message propose « Tout voir » ; avec filtres actifs il parle des filtres', async () => {
     lire.mockResolvedValue(matrice({ initiatives: [] }))
     const w = page()
@@ -212,7 +226,7 @@ describe('page Écarts aux enjeux', () => {
     expect(w.find('[data-test="aucune-colonne"] button').exists()).toBe(false)
   })
   it('aucun gap non traité : message dédié et retour à tous les gaps', async () => {
-    requeteUrl = { portee: 'non_traites' }
+    requeteUrl = { affichage: 'matrice', portee: 'non_traites' }
     lire.mockResolvedValue(matrice({ groupes: [], alertes: { gapsSansInitiative: [], initiativesSansGap: [], gapsSurcharges: [] } }))
     const w = page()
     await flushPromises()
@@ -230,7 +244,7 @@ describe('page Écarts aux enjeux', () => {
     lire.mockResolvedValue(matrice({ initiatives: [] }))
     const w = page()
     await flushPromises()
-    expect(w.find('[role="radiogroup"]').exists()).toBe(false)
+    expect(w.findAll('[role="radiogroup"]')).toHaveLength(1)
     expect(w.text()).not.toContain('Tout voir')
     const vide = w.find('[data-test="aucune-colonne"]')
     expect(vide.text()).toContain('Aucune initiative ne vise les écarts affichés pour le moment.')

@@ -5,6 +5,7 @@ import { useApiEnjeux } from '~/api/enjeux'
 import BandeauGaps from '~/components/gaps/BandeauGaps.vue'
 import FiltresGaps from '~/components/gaps/FiltresGaps.vue'
 import GrilleGaps from '~/components/gaps/GrilleGaps.vue'
+import ListeEcarts from '~/components/gaps/ListeEcarts.vue'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import LegendeGaps from '~/components/gaps/LegendeGaps.vue'
 import type { ActionConfig } from '~/utils/actions'
@@ -31,6 +32,12 @@ const portefeuilles = ref<string[]>(initiaux.portefeuilles)
 const statuts = ref<string[]>(initiaux.statuts)
 const priorites = ref<string[]>(initiaux.priorites)
 const criteres = computed(() => ({ colonnes: colonnes.value, portee: portee.value, portefeuilles: portefeuilles.value, statuts: statuts.value, priorites: priorites.value }))
+/** Écarts aux enjeux s'ouvre en liste (E26) ; la matrice reste en second (`?affichage=matrice`). */
+const affichage = ref<'liste' | 'matrice'>(route.query['affichage'] === 'matrice' ? 'matrice' : 'liste')
+const optionsAffichage = computed(() => [{ cle: 'liste', libelle: t('matrice.affichage_liste') }, { cle: 'matrice', libelle: t('matrice.affichage_matrice') }])
+watch(affichage, (a) => { void navigateTo({ query: { ...route.query, affichage: a === 'matrice' ? 'matrice' : undefined } }, { replace: true }) })
+/** « + Rattacher une initiative » : on passe à la matrice avec toutes les initiatives en colonnes, où l'on pose le lien sur la ligne de l'écart. */
+const rattacher = (): void => { colonnes.value = 'toutes'; affichage.value = 'matrice' }
 const filtresOuverts = ref(false)
 const idFiltres = useId()
 const nbFiltres = computed(() => compterFiltres(criteres.value))
@@ -119,7 +126,14 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
       </p>
       <div class="colonnes">
         <InterrupteurChoix
-          v-if="peutLier"
+          v-model="affichage"
+          class="portee"
+          :options="optionsAffichage"
+          :etiquette="t('matrice.affichage')"
+          pastilles
+        />
+        <InterrupteurChoix
+          v-if="peutLier && affichage === 'matrice'"
           v-model="colonnes"
           class="portee"
           :options="optionsColonnes"
@@ -164,7 +178,7 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
       </EtatVide>
       <template v-else>
         <EtatVide
-          v-if="matrice.initiatives.length === 0"
+          v-if="affichage === 'matrice' && matrice.initiatives.length === 0"
           :titre="t('matrice.aucune_colonne_titre')"
           :texte="nbFiltres > 0 ? t('matrice.aucune_colonne_filtres') : peutLier ? t('matrice.aucune_colonne_texte') : t('matrice.aucune_colonne_lecture')"
           data-test="aucune-colonne"
@@ -182,12 +196,20 @@ const nbGaps = computed(() => matrice.value?.groupes.reduce((n, g) => n + g.gaps
             </button>
           </template>
         </EtatVide>
-        <GrilleGaps
+        <ListeEcarts
+          v-if="affichage === 'liste'"
           :matrice="matrice"
           :peut-lier="peutLier"
-          @choisir="cliquer"
+          @rattacher="rattacher"
         />
-        <LegendeGaps />
+        <template v-else>
+          <GrilleGaps
+            :matrice="matrice"
+            :peut-lier="peutLier"
+            @choisir="cliquer"
+          />
+          <LegendeGaps />
+        </template>
       </template>
     </Carte>
     <FormulaireCommande
