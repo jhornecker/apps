@@ -5,7 +5,7 @@ import type { Reference } from '~/utils/references'
 
 export const REFERENCES_DELAI_MS = 200
 
-export type CibleReferences = { readonly types: readonly TypeObjet[]; readonly statuts?: readonly string[] | undefined; readonly pour?: 'ordre_du_jour' | undefined; readonly niveaux?: readonly string[] | undefined }
+export type CibleReferences = { readonly types: readonly TypeObjet[]; readonly statuts?: readonly string[] | undefined; readonly pour?: 'ordre_du_jour' | undefined; readonly niveaux?: readonly string[] | undefined; readonly limite?: number | undefined }
 
 /**
  * Suggestions d'un champ de recherche d'objet lié. Saisie temporisée ; la réponse d'une frappe périmée est ignorée ;
@@ -23,7 +23,7 @@ export const useReferences = (lister: (e: EntreeListerReferences) => Promise<Ref
 
   const chercher = async (saisie: string): Promise<void> => {
     const numero = ++courante
-    const { types, statuts, pour, niveaux } = cible()
+    const { types, statuts, pour, niveaux, limite } = cible()
     const texte = saisie.trim()
     const cle = `${types.join(',')}|${(statuts ?? []).join(',')}|${pour ?? ''}|${(niveaux ?? []).join(',')}|${texte.toLowerCase()}`
     actif.value = -1
@@ -35,7 +35,7 @@ export const useReferences = (lister: (e: EntreeListerReferences) => Promise<Ref
     }
     etat.value = 'chargement'
     try {
-      const r = await lister({ texte, types, statuts, pour, niveaux })
+      const r = await lister({ texte, types, statuts, pour, niveaux, limite })
       if (numero !== courante) return
       cache.set(cle, r)
       suggestions.value = r

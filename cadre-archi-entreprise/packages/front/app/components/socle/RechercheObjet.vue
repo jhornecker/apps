@@ -37,7 +37,7 @@ const champ = ref<HTMLInputElement | null>(null)
 const saisie = ref('')
 const ajoutes = ref<readonly string[]>([])
 const retenu = ref('')
-const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApiObjets().listerReferences, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
+const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApiObjets().listerReferences, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux, limite: props.filtre === undefined ? undefined : 20 }))
 
 onMounted(() => {
   void chercher('')

@@ -78,16 +78,17 @@ const formatMep = computed(() => typeInstance.value === 'comite_mep')
  */
 const idsArchitecture = ref<ReadonlySet<string> | null>(null)
 onMounted(async () => {
-  if (!formatArchitecture.value) return
+  if (!formatArchitecture.value && !formatInvestissement.value) return
   const api = useApiObjets()
   try {
-    const lots = await Promise.all(['adr', 'avis_architecture'].map((typeDecision) => api.listerObjets<{ id: string }>({ type: 'decision', filtres: { typeDecision } })))
+    const types = formatArchitecture.value ? ['adr', 'avis_architecture'] : ['porte']
+    const lots = await Promise.all(types.map((typeDecision) => api.listerObjets<{ id: string }>({ type: 'decision', filtres: { typeDecision } })))
     idsArchitecture.value = new Set(lots.flat().map((d) => d.id))
   } catch {
     idsArchitecture.value = null
   }
 })
-const filtreArchitecture = computed(() => (formatArchitecture.value && idsArchitecture.value !== null ? (r: Reference): boolean => idsArchitecture.value?.has(r.id) === true : undefined))
+const filtreArchitecture = computed(() => ((formatArchitecture.value || formatInvestissement.value) && idsArchitecture.value !== null ? (r: Reference): boolean => idsArchitecture.value?.has(r.id) === true : undefined))
 /** Comité d'investissement : un seul bouton « Inscrire un sujet », puis le choix entre une demande budgétaire (simulée) et une porte A ou B. */
 const choixSujet = ref(false)
 const demandes = ref<InstanceType<typeof SeanceInvestissement> | null>(null)
