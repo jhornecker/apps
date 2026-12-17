@@ -114,3 +114,4 @@
   .wz .pied{position:sticky;bottom:0;background:var(--surface,#fff);z-index:2;padding:.6rem .8rem;box-shadow:0 -4px 8px rgb(0 0 0/.06)}
   .wz .pied .btn.p{flex:1 1 auto;min-height:2.6rem}
 }
+.tiroir .wz .carte{border:0;border-radius:0;background:transparent}

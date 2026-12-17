@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
+import { useApiEnjeux } from '~/api/enjeux'
+import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -13,13 +15,14 @@ import { AXES_VALEUR, type AxeValeur } from '~/utils/valeur'
 /**
  * « Créer une opportunité » (UX-E40, maquette `wizards-porteur/maquettes/index.html`) : cinq étapes (quoi, pourquoi, combien et quand, qualification, récapitulatif) qui remplacent
  * le formulaire à deux champs. Rien n'est écrit avant « Créer l'initiative » ; la création enchaîne des commandes qui existent déjà : `creerInitiative`, `noterValeur` (notes, taille,
- * valeur attendue), `repondreQualification` (une par réponse). Pas encore : application et objectifs touchés (se rattachent depuis la fiche), schéma. Entrées « idée » et « document » : à venir.
+ * valeur attendue), `repondreQualification` (une par réponse). Objectifs servis : lien direct vers l'enjeu opérationnel (`gererLien`). Pas encore : applications touchées, schéma. Entrées « idée » et « document » : à venir.
  */
 const emit = defineEmits<{ ferme: []; cree: [id: string] }>()
 const { t } = useI18n()
 const { nombre } = useFormat()
 const objets = useApiObjets()
 const parametrageApi = useApiParametrage()
+const enjeuxApi = useApiEnjeux()
 const { erreur, executer, envoi } = useEnvoi({ generique: 'preparation.creation.erreur' })
 const { etat: session } = useSession()
 
@@ -40,8 +43,16 @@ const nsp = ref<Record<string, boolean>>({})
 const portefeuilles = ref<readonly { id: string; libelle?: string; nom?: string }[]>([])
 const sponsors = ref<readonly string[]>([])
 const cree = ref<{ id: string } | null>(null)
+/** Objectifs servis : les enjeux opérationnels actifs de l'arbre (codes O1.1… servis par le serveur), un ou deux choisis ; liés à la création par `gererLien` (lien direct `sert`). */
+const objectifs = ref<readonly { id: string; code: string; titre: string }[]>([])
+const choisis = ref<string[]>([])
+const basculerObjectif = (id: string): void => { choisis.value = choisis.value.includes(id) ? choisis.value.filter((x) => x !== id) : [...choisis.value, id] }
 
 onMounted(async () => {
+  try {
+    const a = await enjeuxApi.lireArbreEnjeux()
+    objectifs.value = a.strategiques.flatMap((st) => st.operationnels.filter((o) => o.statut !== 'abandonne').map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
+  } catch { objectifs.value = [] }
   try { portefeuilles.value = (await parametrageApi.lirePortefeuilles()).portefeuilles as never } catch { portefeuilles.value = [] }
   try {
     const l = await objets.listerObjets<{ sponsor?: string }>({ type: 'initiative' })
@@ -65,6 +76,7 @@ const nbReponses = computed(() => QUESTIONS_QUALIFICATION.filter((q) => DEDUITES
 const restantes = computed(() => QUESTIONS_QUALIFICATION.filter((q) => DEDUITES[q] === undefined && (reponses.value[q] ?? '').trim() === '').length)
 const manque = computed(() => {
   const m: string[] = []
+  if (choisis.value.length === 0) m.push(t('preparation.creation.reste_objectifs'))
   const n = 4 - Object.keys(notes.value).length
   if (n > 0) m.push(t('preparation.creation.reste_valeur', { n }))
   if (taille.value === null) m.push(t('preparation.creation.reste_taille'))
@@ -79,6 +91,7 @@ const lignes = computed(() => [
   [t('preparation.creation.ligne_portefeuille'), portefeuille.value === '' ? '—' : nomPortefeuille(portefeuille.value)],
   [t('preparation.creation.ligne_sponsor'), sponsor.value || '—'],
   [t('preparation.creation.ligne_porteur'), t('preparation.creation.vous', { nom: session.value.nom ?? '—' })],
+  [t('preparation.creation.objectifs'), choisis.value.length === 0 ? '—' : objectifs.value.filter((o) => choisis.value.includes(o.id)).map((o) => `${o.code} · ${o.titre}`).join(' ; ')],
   [t('preparation.creation.ligne_valeur'), niveau.value === null ? '—' : `${nombre(niveau.value)} / 5`],
   [t('preparation.creation.ligne_taille'), taille.value === null ? '—' : `${t(`preparation.chiffrage.tailles.${taille.value}`)} (${t(`preparation.chiffrage.fourchettes.${taille.value}`)})`],
   [t('preparation.creation.ligne_demarrage'), `${demarrage.value === '' ? t('preparation.creation.a_dater') : libelleTrimestre(demarrage.value)} · ${duree.value === '' ? t('preparation.creation.duree_precisee') : t('preparation.creation.trimestre', { n: Number(duree.value) }, Number(duree.value))}`],
@@ -95,6 +108,7 @@ const suivant = async (): Promise<void> => {
       ...(description.value.trim() === '' ? {} : { corps: description.value.trim() }),
     })
     cree.value = { id: r.id }
+    for (const e of choisis.value) await objets.gererLien(corpsLienEnjeu(r.id, e, 'ajouter'))
     if (Object.keys(notes.value).length > 0 || taille.value !== null || valeurAttendue.value.trim() !== '') {
       await objets.noterValeur({ id: r.id, ...notes.value, taille: taille.value, valeurAttendue: valeurAttendue.value.trim() === '' ? null : valeurAttendue.value.trim() })
     }
@@ -111,8 +125,10 @@ const suivant = async (): Promise<void> => {
 <template>
   <Dialogue
     :titre="t('preparation.creation.titre')"
-    variante="simple"
+    variante="tiroir"
     largeur="plein"
+    voile
+    croix
     @ferme="emit('ferme')"
   >
     <div
@@ -124,6 +140,7 @@ const suivant = async (): Promise<void> => {
         style="border: 0"
       >
         <header style="border: 0; padding-left: 0">
+          <h2>{{ t('preparation.creation.titre') }}</h2>
           <span class="pill">{{ t('preparation.creation.saisie') }}</span>
           <ol
             class="etapes"
@@ -257,6 +274,22 @@ const suivant = async (): Promise<void> => {
           <div>
             <span class="k">{{ t('preparation.creation.objectifs') }}</span><div class="aide">
               {{ t('preparation.creation.objectifs_aide') }}
+            </div>
+            <div class="puces">
+              <button
+                v-for="o in objectifs"
+                :key="o.id"
+                type="button"
+                class="puce"
+                :aria-pressed="choisis.includes(o.id)"
+                @click="basculerObjectif(o.id)"
+              >
+                {{ o.code }} · {{ o.titre }}
+              </button>
+              <span
+                v-if="objectifs.length === 0"
+                class="m petit"
+              >{{ t('preparation.creation.objectifs_aucun') }}</span>
             </div>
           </div>
           <div>

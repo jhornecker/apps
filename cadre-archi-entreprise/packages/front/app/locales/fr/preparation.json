@@ -1,4 +1,5 @@
 {
+  "panneau": "Préparation de la porte",
   "porte_a": "Préparer la porte A · Opportunité",
   "porte_b": "Préparer la porte B · Lancement",
   "nom_porte": "Porte {porte}",
@@ -250,7 +251,9 @@
     "applis": "Applications touchées (facultatif)",
     "applis_aide": "Elles se rattachent depuis la fiche, une fois l'initiative créée.",
     "objectifs": "Objectifs servis",
-    "objectifs_aide": "Rattachés depuis la fiche (« Ce que touche l'initiative ») une fois l'initiative créée : le stratégique suit.",
+    "objectifs_aide": "Choisissez un ou deux objectifs opérationnels. Le stratégique suit.",
+    "objectifs_aucun": "Aucun objectif opérationnel défini dans les enjeux.",
+    "reste_objectifs": "Objectifs servis",
     "valeur": "Valeur, sur 5 (facultatif, mais attendue à la porte A)",
     "niveau": "Niveau de valeur",
     "niveau_vide": "Aucune note pour l'instant.",

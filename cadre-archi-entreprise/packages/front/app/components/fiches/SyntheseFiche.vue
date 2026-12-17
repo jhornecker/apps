@@ -3,6 +3,7 @@ import ApplicationsDeLEnjeu from '~/components/fiches/ApplicationsDeLEnjeu.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
@@ -89,15 +90,24 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :ouvert="preparation.ouverte.value"
       @ouvrir="emit('ouvrir', $event)"
     />
-    <PreparationPorte
+    <Dialogue
       v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"
-      :fiche="fiche"
-      :porte="preparation.porte.value"
-      :etape="preparation.etape.value"
-      :avec-budget="budget"
-      @change="emit('change')"
-      @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
-    />
+      :titre="t('preparation.panneau')"
+      variante="tiroir"
+      largeur="plein"
+      voile
+      croix
+      @ferme="preparation.fermer()"
+    >
+      <PreparationPorte
+        :fiche="fiche"
+        :porte="preparation.porte.value"
+        :etape="preparation.etape.value"
+        :avec-budget="budget"
+        @change="emit('change')"
+        @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
+      />
+    </Dialogue>
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
