@@ -65,6 +65,37 @@ describe('enregistrerStructure', () => {
     expect(await poser(m, { revision: 1, attributs: ['Nouveau'], references: ['DM-02'] })).toEqual({ ok: true, valeur: { revision: 2 } })
   })
 
+  it('course : structure changée entre la lecture hors verrou et le verrou, une référence retirée ne passe pas sans contrôle', async () => {
+    const m = monde()
+    await deuxDonnees(m)
+    await poser(m, { references: ['DM-02'] })
+    const perime = await m.depot.lire('DM-01' as ObjetId)
+    await retirerDonneeMaitre(m.deps)({ id: 'DM-02' })
+    await poser(m, { revision: 1, references: [] })
+    // Le premier `lire` de DM-01 (hors verrou) rend la version d'avant : DM-02 y paraît « déjà citée ».
+    let premier = true
+    const depot = Object.create(m.depot) as typeof m.depot
+    depot.lire = async (id) => {
+      if (id === 'DM-01' && premier) { premier = false; return perime }
+      return m.depot.lire(id)
+    }
+    expect(await enregistrerStructure({ ...m.deps, depot })({ id: 'DM-01', revision: 2, attributs: [], valueObjects: [], references: ['DM-02'] }))
+      .toMatchObject({ ok: false, erreur: { code: 'conflit_version', revision: 2 } })
+    expect((await lire(m)).structure.references).toEqual([])
+  })
+
+  it('référence vers un objet d’un autre type refusée ; disparue à la lecture : titre et statut nuls', async () => {
+    const m = monde()
+    await deuxDonnees(m)
+    expect(await poser(m, { references: ['DM-03'] })).toMatchObject({ ok: false, erreur: { detail: 'reference_inconnue' } })
+    await poser(m, { references: ['DM-02'] })
+    const sansDm02 = Object.create(m.index) as typeof m.index
+    sansDm02.lister = async (type, filtre) => (await m.index.lister(type, filtre)).filter((r) => r.id !== 'DM-02')
+    sansDm02.lire = async (id) => (id === 'DM-02' ? undefined : m.index.lire(id))
+    const fiche = await lireDonneeMaitre({ ...m.deps, index: sansDm02 })({ id: 'DM-01' })
+    expect(fiche.ok && fiche.valeur.structure.references).toEqual([{ id: 'DM-02', titre: null, statut: null }])
+  })
+
   it('valide les bornes ; donnée retirée, rôle et extension refusés', async () => {
     const m = monde()
     await deuxDonnees(m)
