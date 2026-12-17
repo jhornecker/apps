@@ -66,7 +66,7 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
         <span
           v-if="detail !== ''"
           class="detail"
-        > {{ detail }}</span>
+        >{{ detail }}</span>
         <span class="etat-texte">{{ t(`mep.fiche.etat_${ligne.etat}`) }}</span>
       </span>
       <span
@@ -141,7 +141,7 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
 .point { list-style: none; padding: 0.15rem 0; }
 .ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.6rem; }
 .icone { inline-size: 1rem; font-weight: 700; text-align: center; }
-.texte { min-width: 0; overflow-wrap: anywhere; }
+.texte { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .etat-texte { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .etat-fait { color: color-mix(in srgb, var(--statut-conforme) 55%, var(--texte)); }
 .etat-manque { color: color-mix(in srgb, var(--statut-ecart) 55%, var(--texte)); }
@@ -155,5 +155,6 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
 .etat:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 .note { display: flex; gap: 0.4rem; margin: 0.25rem 0 0.25rem 1.6rem; }
 .note input { flex: 1; min-width: 0; padding: 0.3rem 0.5rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
-.detail { font-size: 0.9rem; }
+.detail { font-size: 0.875rem; color: var(--texte-secondaire); }
+.detail::before { content: '\00a0·\00a0'; }
 </style>
