@@ -85,4 +85,12 @@ describe('reinitialiserChecklistMep', () => {
     expect(v.points).toEqual(MODELE_CADRE.points)
     expect(v.version).toBeGreaterThanOrEqual(2)
   })
+  it('refuse le porteur, le décideur et le lecteur, journalise, n\'écrit rien', async () => {
+    const w = mondeChecklist()
+    for (const r of ['porteur', 'decideur', 'lecteur'] as const) {
+      expect(await w.cas(r).reinitialiserChecklistMep()).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    }
+    expect(w.journal.refus_.filter((x) => x.usecase === 'reinitialiserChecklistMep')).toHaveLength(3)
+    expect((await w.parametrage.lire()).source).toBe('defaut')
+  })
 })

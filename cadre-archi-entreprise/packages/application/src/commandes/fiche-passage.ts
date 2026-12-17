@@ -48,7 +48,7 @@ const modifierPassage = async (
       deps.journal.refus({ utilisateur: u.id, usecase: action, raison: 'role_insuffisant', objet: rel.data })
       return err({ code: 'non_autorise', usecase: action })
     }
-    if (!fichemodifiable(passage, seance.valeur)) return err({ code: 'etat_incompatible', id: release.id, statut: seance.valeur.statut })
+    if (!fichemodifiable(lue.valeur, passage, seance.valeur)) return err({ code: 'etat_incompatible', id: release.id, statut: seance.valeur.statut })
     const modifie = await transformer(c, u.id)
     if (!modifie.ok) return modifie
     let nouveau: Passage = { ...passage, ...modifie.valeur }

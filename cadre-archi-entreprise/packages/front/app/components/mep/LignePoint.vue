@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
 import { ETATS_POINT, type EtatPointApi, type LigneFicheApi } from '~/utils/mep'
@@ -14,6 +14,15 @@ const emit = defineEmits<{ marquer: [etat: EtatPointApi | null, note: string | u
 const { t } = useI18n()
 const noteOuverte = ref(false)
 const brouillon = ref(props.ligne.note)
+const idNote = `note-${useId()}`
+const champNote = ref<HTMLInputElement | null>(null)
+const boutonNote = ref<HTMLButtonElement | null>(null)
+/** Ouvrir la note place le focus dans le champ ; la fermer le rend au bouton. */
+const basculerNote = async (): Promise<void> => {
+  noteOuverte.value = !noteOuverte.value
+  await nextTick()
+  ;(noteOuverte.value ? champNote.value : boutonNote.value)?.focus()
+}
 
 const modeleDocument = computed(() => props.ligne.document !== null && props.ligne.cle.includes('.'))
 /** Un point à plusieurs documents : une ligne par document, libellée du nom du document ; un point à un seul document garde le libellé du point. */
@@ -45,7 +54,7 @@ const icone = computed(() => t(`mep.fiche.icone_${props.ligne.etat}`))
 const poser = (etat: EtatPointApi): void => emit('marquer', etat === props.ligne.etat && props.ligne.marqueEnSeance ? null : etat, undefined)
 const enregistrerNote = (): void => {
   emit('marquer', props.ligne.marqueEnSeance && props.ligne.etat !== 'signal' ? props.ligne.etat : 'manque', brouillon.value)
-  noteOuverte.value = false
+  void basculerNote()
 }
 const peutNoter = computed(() => props.ligne.marquable && props.ligne.source === 'manuel')
 </script>
@@ -105,10 +114,12 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
         >{{ t(`mep.fiche.bouton_${e}`) }}</button>
         <button
           v-if="peutNoter"
+          ref="boutonNote"
           type="button"
           class="etat"
           :aria-expanded="noteOuverte"
-          @click="noteOuverte = !noteOuverte"
+          :aria-controls="noteOuverte ? idNote : undefined"
+          @click="basculerNote"
         >{{ t('mep.fiche.bouton_note') }}</button>
         <button
           v-if="ligne.source === 'ajout'"
@@ -122,9 +133,11 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
     </span>
     <span
       v-if="noteOuverte"
+      :id="idNote"
       class="note"
     >
       <input
+        ref="champNote"
         v-model="brouillon"
         type="text"
         maxlength="200"

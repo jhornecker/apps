@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bloqueePar, documentsManquants, DocumentsGouvernance, erreursCoherence, erreursReleases, etatRelease, idReleaseSuivant, Initiative, Nc, ncDocumentsManquantsOuverte,
+  bloqueePar, documentsManquants, DocumentsGouvernance, erreursCoherence, erreursReleases, etatRelease, idReleaseSuivant, Initiative, Nc,
   DECISIONS_COMITE, Instance, Passage, Release, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, verifierReserves, versionDejaUtilisee,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
@@ -89,10 +89,6 @@ describe('NC du comité (RG-MEP-042, 045)', () => {
     expect(bloqueePar([nc('NC-001'), nc('NC-002', { bloquante: true })])).toBe('NC-002')
     expect(bloqueePar([nc('NC-002', { bloquante: true, statut: 'levee' })])).toBeNull()
     expect(bloqueePar([nc('NC-003', { bloquante: true, source: 'audit' })])).toBeNull()
-  })
-  it('repère la NC « documents manquants » ouverte', () => {
-    expect(ncDocumentsManquantsOuverte([nc('NC-001', { motif: 'documents_manquants' })])).toBe('NC-001')
-    expect(ncDocumentsManquantsOuverte([nc('NC-001', { motif: 'documents_manquants', statut: 'levee' })])).toBeNull()
   })
 })
 

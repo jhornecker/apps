@@ -9,8 +9,10 @@ export const QUI_REMPLIT = ['porteur', 'responsable_production', 'architecte'] a
 export const idPointDepuisLibelle = (libelle: string, existants: readonly string[]): string => {
   const base = libelle.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 34).replace(/_+$/, '') || 'point'
   const pris = new Set(existants)
-  let id = base.startsWith('cadre_') ? `p_${base}`.slice(0, 40) : base
-  for (let n = 2; pris.has(id); n++) id = `${base.slice(0, 36)}_${n}`
+  // Le préfixe `cadre_` est réservé aux points Cadre, y compris pour les suffixes de doublon.
+  const racine = base.startsWith('cadre_') ? `p_${base}`.slice(0, 40) : base
+  let id = racine
+  for (let n = 2; pris.has(id); n++) id = `${racine.slice(0, 36)}_${n}`
   return id
 }
 

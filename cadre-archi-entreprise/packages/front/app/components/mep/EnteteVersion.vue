@@ -6,7 +6,7 @@ import { couleurEtatRelease, heureCourte, type ReleaseApi } from '~/utils/mep'
 
 /**
  * En-tête d'une version de la séance (UX-E37) : ▾ / ▸, version, identifiant et titre de l'initiative, bascule prévue, pastille de la checklist (servie : « Checklist 8 sur 13 · 1 N/A »)
- * et pastille du verdict. Le bouton de dépliage porte `aria-expanded`.
+ * et pastille du verdict. Le bouton de dépliage porte `aria-expanded` et, dépliée, `aria-controls` (le corps n'existe qu'ouvert).
  */
 const props = defineProps<{ release: ReleaseApi; ouverte: boolean; controle: string }>()
 const emit = defineEmits<{ bascule: [] }>()
@@ -31,7 +31,7 @@ const bascule = computed(() => {
       type="button"
       class="bascule"
       :aria-expanded="ouverte"
-      :aria-controls="controle"
+      :aria-controls="ouverte ? controle : undefined"
       :aria-label="t(ouverte ? 'mep.fiche.replier' : 'mep.fiche.deplier', { version: release.version, initiative: release.initiative })"
       :data-testid="`deplier-${release.id}`"
       @click="emit('bascule')"

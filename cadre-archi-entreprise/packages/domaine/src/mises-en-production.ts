@@ -127,7 +127,7 @@ export const versionDejaUtilisee = (releases: readonly Pick<Release, 'id' | 'ver
 
 // --- NC du comité (RG-MEP-041 à 045) ---
 
-type NcDuComite = { readonly id: NcId; readonly source: string; readonly bloquante: boolean; readonly statut: string; readonly motif?: string | null }
+type NcDuComite = { readonly id: NcId; readonly source: string; readonly bloquante: boolean; readonly statut: string }
 
 /** Une NC du comité compte tant qu'elle n'est pas levée. */
 export const ncComiteOuverte = (nc: Pick<NcDuComite, 'source' | 'statut'>): boolean => nc.source === 'comite_mep' && nc.statut !== 'levee'
@@ -137,10 +137,6 @@ export const ncComiteOuverte = (nc: Pick<NcDuComite, 'source' | 'statut'>): bool
  * déjà filtrées par le lien `concerne`). `null` : rien ne bloque.
  */
 export const bloqueePar = (ncsDeLInitiative: readonly NcDuComite[]): NcId | null => ncsDeLInitiative.find((n) => ncComiteOuverte(n) && n.bloquante)?.id ?? null
-
-/** NC « documents manquants » ouverte (une seule par initiative, RG-MEP-045). */
-export const ncDocumentsManquantsOuverte = (ncsDeLInitiative: readonly NcDuComite[]): NcId | null =>
-  ncsDeLInitiative.find((n) => ncComiteOuverte(n) && n.motif === 'documents_manquants')?.id ?? null
 
 /** Gravité d'une NC du comité : elle suit `bloquante` (majeure) ; sinon moyenne. */
 export const graviteNcComite = (bloquante: boolean): 'majeure' | 'moyenne' => (bloquante ? 'majeure' : 'moyenne')

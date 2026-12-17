@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiMep } from '~/api/mep'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -22,6 +22,16 @@ const envoi = ref(false)
 const ajout = ref(false)
 const rubrique = ref<RubriqueMepApi>('exploitation')
 const libelle = ref('')
+// Le bouton et le champ sont dans la boucle des blocs : on les retrouve sous la racine de la fiche.
+const racine = ref<HTMLElement | null>(null)
+const boutonAjout = (): HTMLElement | null => racine.value?.querySelector<HTMLElement>('[data-testid="ajouter-entree"]') ?? null
+const champAjout = (): HTMLElement | null => racine.value?.querySelector<HTMLElement>('.formulaire input') ?? null
+/** Focus : dans le champ à l'ouverture du formulaire, sur « + Ajouter une entrée » à sa fermeture ou après le retrait d'une entrée. */
+const ouvrirAjout = async (ouvert: boolean): Promise<void> => {
+  ajout.value = ouvert
+  await nextTick()
+  ;(ouvert ? champAjout() : boutonAjout())?.focus()
+}
 
 const blocs = computed(() => BLOCS_FICHE.map((b) => ({ cle: b.cle, lignes: props.fiche.lignes.filter((l) => (b.rubriques as readonly string[]).includes(l.rubrique)) })))
 const entree = props.release
@@ -41,18 +51,22 @@ const agir = async (commande: () => Promise<unknown>): Promise<void> => {
 }
 const marquer = (point: string, etat: EtatPointApi | null, note: string | undefined): Promise<void> =>
   agir(() => api.marquerPointPassage({ release: entree, seance: props.seance, point, etat, ...(note === undefined ? {} : { note }) }))
-const retirer = (id: string): Promise<void> => agir(() => api.retirerEntreePassage({ release: entree, seance: props.seance, entree: id }))
+const retirer = async (id: string): Promise<void> => {
+  await agir(() => api.retirerEntreePassage({ release: entree, seance: props.seance, entree: id }))
+  if (erreur.value === '') boutonAjout()?.focus()
+}
 const ajouter = async (): Promise<void> => {
   await agir(() => api.ajouterEntreePassage({ release: entree, seance: props.seance, rubrique: rubrique.value, libelle: libelle.value.trim() }))
   if (erreur.value === '') {
     libelle.value = ''
-    ajout.value = false
+    await ouvrirAjout(false)
   }
 }
 </script>
 
 <template>
   <section
+    ref="racine"
     class="fiche"
     :data-testid="`fiche-${release}`"
   >
@@ -102,7 +116,7 @@ const ajouter = async (): Promise<void> => {
             class="bouton"
             :aria-expanded="false"
             data-testid="ajouter-entree"
-            @click="ajout = true"
+            @click="ouvrirAjout(true)"
           >
             {{ t('mep.fiche.ajouter') }}
           </button>
@@ -132,7 +146,7 @@ const ajouter = async (): Promise<void> => {
               <button
                 type="button"
                 class="bouton"
-                @click="ajout = false"
+                @click="ouvrirAjout(false)"
               >{{ t('mep.fiche.ajout_annuler') }}</button>
               <button
                 type="submit"

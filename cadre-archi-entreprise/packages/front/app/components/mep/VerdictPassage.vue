@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiMep } from '~/api/mep'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
@@ -11,7 +11,7 @@ import { decoderPersonne, encoderPersonne, libellePersonne, type NomsApi } from 
 /**
  * Bloc « Verdict » d'une version (UX-E37) : Acceptée, Acceptée sous réserve, Reportée, Rejetée. La checklist éclaire, elle ne bloque pas. Acceptée et Reportée s'enregistrent
  * d'un clic ; « sous réserve » ouvre les réserves (chacune devient une action suivie de la séance), « Rejetée » la non-conformité obligatoire. Le verdict se refait tant que la séance
- * n'est pas close : le serveur dit s'il est permis (`gestes`, `decidable`) et refuse le reste.
+ * n'est pas close : le serveur dit s'il est permis (`gestes`, `decidable`) et refuse le reste. « Modifier les réserves » place le focus sur la première réserve.
  */
 const props = defineProps<{ release: ReleaseApi; seance: string; peutDecider: boolean; noms: NomsApi }>()
 const emit = defineEmits<{ change: []; 'ouvrir-nc': [] }>()
@@ -53,8 +53,11 @@ const choisir = async (d: DecisionComite): Promise<void> => {
   // Les deux verdicts sans saisie complémentaire s'enregistrent d'un clic.
   if (d === 'validee' || d === 'reportee') await envoyer()
 }
-const retirer = (i: number): void => {
-  reserves.value.splice(i, 1)
+const formulaire = ref<HTMLFormElement | null>(null)
+const modifier = async (): Promise<void> => {
+  modification.value = true
+  await nextTick()
+  formulaire.value?.querySelector('input')?.focus()
 }
 const complet = computed(() => reserves.value.length > 0 && reserves.value.every((r) => r.libelle.trim() !== '' && r.responsable.trim() !== '' && r.echeance !== ''))
 const saisieNc = computed(() => intitule.value.trim() !== '')
@@ -121,13 +124,14 @@ const editable = computed(() => permis.value && (choix.value === 'validee_sous_r
           type="button"
           class="bouton"
           data-testid="modifier-reserves"
-          @click="modification = true"
+          @click="modifier"
         >
           {{ t('mep.comite.verdict.reserves_modifier') }}
         </button>
       </p>
       <form
         v-else-if="editable"
+        ref="formulaire"
         data-testid="formulaire-reserves"
         @submit.prevent="envoyer"
       >
@@ -162,7 +166,7 @@ const editable = computed(() => permis.value && (choix.value === 'validee_sous_r
             type="button"
             class="bouton petit"
             :aria-label="t('mep.comite.verdict.reserve_retirer', { n: i + 1 })"
-            @click="retirer(i)"
+            @click="reserves.splice(i, 1)"
           >
             {{ t('mep.fiche.icone_manque') }}
           </button>

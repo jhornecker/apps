@@ -249,8 +249,8 @@ export const retirerInscription =
     })
   }
 
-const construireNc = (id: string, initiative: Initiative, auteur: string, aujourdhui: string, c: { titre: string; corps: string; bloquante: boolean; motif: 'documents_manquants' | null; release: RelIniId | null }): object => ({
-  id, type: 'nc', statut: 'ouverte', titre: c.titre, gravite: graviteNcComite(c.bloquante), source: 'comite_mep', bloquante: c.bloquante, motif: c.motif, release: c.release,
+const construireNc = (id: string, initiative: Initiative, auteur: string, aujourdhui: string, c: { titre: string; corps: string; bloquante: boolean; release: RelIniId | null }): object => ({
+  id, type: 'nc', statut: 'ouverte', titre: c.titre, gravite: graviteNcComite(c.bloquante), source: 'comite_mep', bloquante: c.bloquante, motif: null, release: c.release,
   responsable: null, echeance: null, corps: c.corps, liens: [{ type: 'concerne', cible: initiative.id }], creeLe: aujourdhui, creePar: auteur,
 })
 
@@ -264,7 +264,7 @@ export type EntreeDeciderRelease = {
 /** Crée la NC d'un rejet. Une NC née d'un rejet n'est jamais supprimée si le verdict change : elle se lève par le geste habituel. */
 const creerNcDuRejet = async (deps: DepsEcriture, ini: Initiative, release: Release, rejet: NcDuRejet, auteur: string, aujourdhui: string): Promise<Result<NcId, ErreurCommande>> => {
   const id = await prochainId(deps.depot, 'nc')
-  const ecrite = await creerAvecId(deps, id, construireNc(id, ini, auteur, aujourdhui, { titre: rejet.intitule, corps: rejet.description, bloquante: rejet.bloquante, motif: null, release: release.id }), auteur)
+  const ecrite = await creerAvecId(deps, id, construireNc(id, ini, auteur, aujourdhui, { titre: rejet.intitule, corps: rejet.description, bloquante: rejet.bloquante, release: release.id }), auteur)
   return ecrite.ok ? ok(ecrite.valeur.id as NcId) : ecrite
 }
 
@@ -419,7 +419,7 @@ export const ouvrirNcComite =
         release = r.data
       }
       const id = await prochainId(deps.depot, 'nc')
-      const ecrite = await creerAvecId(deps, id, construireNc(id, ini.valeur, u.id, deps.horloge.aujourdhui(), { titre: saisie.data.intitule, corps: saisie.data.description, bloquante: saisie.data.bloquante, motif: null, release }), u.id)
+      const ecrite = await creerAvecId(deps, id, construireNc(id, ini.valeur, u.id, deps.horloge.aujourdhui(), { titre: saisie.data.intitule, corps: saisie.data.description, bloquante: saisie.data.bloquante, release }), u.id)
       return ecrite.ok ? ok(ecrite.valeur as Nc) : ecrite
     })
   }

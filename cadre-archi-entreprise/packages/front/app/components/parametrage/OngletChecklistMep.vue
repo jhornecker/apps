@@ -3,14 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiChecklistMep } from '~/api/checklist-mep'
 import Carte from '~/components/socle/Carte.vue'
-import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { deplacer, idPointDepuisLibelle, type PointChecklistApi, type QuiRemplitApi, type RubriqueMepApi, type VueChecklistMepApi } from '~/utils/checklist-mep'
 import FenetrePointChecklist from './FenetrePointChecklist.vue'
+import ReinitialiserChecklistMep from './ReinitialiserChecklistMep.vue'
 
 /**
  * Paramétrage › Comité de mise en production (UX-E37, LLD seance-mep § 2.1) : le modèle de checklist propre au client. Le serveur sert le modèle, les points Cadre
@@ -24,8 +23,6 @@ const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const vue = ref<VueChecklistMepApi | null>(null)
 const message = ref('')
 const fenetre = ref<'ajout' | PointChecklistApi | null>(null)
-const reinit = ref(false)
-const dialogueReinit = ref<InstanceType<typeof Dialogue> | null>(null)
 const fenetrePoint = ref<InstanceType<typeof FenetrePointChecklist> | null>(null)
 
 const charger = async (): Promise<void> => {
@@ -84,16 +81,9 @@ const valider = async (v: { libelle: string; rubrique: RubriqueMepApi; qui: QuiR
   }
   if (await enregistrer(suivants)) fenetrePoint.value?.fermer()
 }
-const reinitialiser = async (): Promise<void> => {
-  message.value = ''
-  const ok = await executer(async () => {
-    const modele = await api.reinitialiserChecklistMep()
-    if (vue.value !== null) vue.value = { ...vue.value, source: 'fichier', modele }
-  })
-  if (ok) {
-    message.value = t('checklist_mep.enregistre')
-    dialogueReinit.value?.fermer()
-  }
+const reinitialise = (modele: VueChecklistMepApi['modele']): void => {
+  if (vue.value !== null) vue.value = { ...vue.value, source: 'fichier', modele }
+  message.value = t('checklist_mep.enregistre')
 }
 </script>
 
@@ -128,14 +118,10 @@ const reinitialiser = async (): Promise<void> => {
         v-if="modifiable"
         class="gestes"
       >
-        <button
-          type="button"
-          class="bouton"
-          :disabled="envoi"
-          @click="reinit = true"
-        >
-          {{ t('checklist_mep.reinitialiser') }}
-        </button>
+        <ReinitialiserChecklistMep
+          :desactive="envoi"
+          @reinitialise="reinitialise"
+        />
         <button
           type="button"
           class="bouton principal"
@@ -240,24 +226,6 @@ const reinitialiser = async (): Promise<void> => {
       @valide="valider"
       @ferme="fenetre = null"
     />
-    <Dialogue
-      v-if="reinit"
-      ref="dialogueReinit"
-      :titre="t('checklist_mep.reinitialiser')"
-      variante="simple"
-      soumettre
-      @ferme="reinit = false"
-      @soumet="reinitialiser"
-    >
-      <p>{{ t('checklist_mep.reinitialiser_confirme') }}</p>
-      <template #pied>
-        <PiedDialogue
-          :valider="t('checklist_mep.reinitialiser_valider')"
-          :envoi="envoi"
-          @annule="dialogueReinit?.fermer()"
-        />
-      </template>
-    </Dialogue>
   </div>
 </template>
 

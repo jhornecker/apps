@@ -37,6 +37,7 @@ describe('utilitaires', () => {
     expect(idPointDepuisLibelle('Plan de communication été', [])).toBe('plan_de_communication_ete')
     expect(idPointDepuisLibelle('Astreinte', ['astreinte'])).toBe('astreinte_2')
     expect(idPointDepuisLibelle('Cadre : vérif', [])).toBe('p_cadre_verif')
+    expect(idPointDepuisLibelle('Cadre : vérif', ['p_cadre_verif'])).toBe('p_cadre_verif_2')
     expect(idPointDepuisLibelle('!!!', [])).toBe('point')
   })
   it('déplacer : échange, bornes inchangées', () => {

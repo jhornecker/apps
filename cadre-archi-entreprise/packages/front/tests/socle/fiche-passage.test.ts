@@ -144,6 +144,23 @@ describe('séance du comité : liste dépliable', () => {
     expect(w.find('[data-testid="deplier-INI-001-R1"]').attributes('aria-expanded')).toBe('false')
     expect(w.find('[data-testid="deplier-INI-002-R1"]').attributes('aria-expanded')).toBe('true')
     expect(w.find('[data-testid="fiche-INI-001-R1"]').exists()).toBe(false)
+    // `aria-controls` ne désigne que le corps présent (dépliée).
+    expect(w.find('[data-testid="deplier-INI-001-R1"]').attributes('aria-controls')).toBeUndefined()
+    const controle = w.find('[data-testid="deplier-INI-002-R1"]').attributes('aria-controls')
+    expect(controle !== undefined && w.find(`#${controle}`).exists()).toBe(true)
+    w.unmount()
+  })
+  it('focus : dans le champ à l\'ouverture de « + Ajouter une entrée », rendu au bouton à l\'annulation', async () => {
+    stubs((c) => (c.startsWith('agenda') ? agenda : seance()))
+    const w = mount(ComiteMep, { global, attachTo: document.body })
+    await flushPromises()
+    await w.find('[data-testid="deplier-INI-001-R1"]').trigger('click')
+    await w.find('[data-testid="ajouter-entree"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('.formulaire input').element)
+    await w.find('.formulaire button[type="button"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(w.find('[data-testid="ajouter-entree"]').element)
     w.unmount()
   })
   it('quatre blocs, états, mentions, lien https en nouvel onglet', async () => {

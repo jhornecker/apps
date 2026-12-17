@@ -137,6 +137,36 @@ describe('marquer un point (droits Q2)', () => {
   })
 })
 
+describe('gestes servis = contrôle des commandes (Q2)', () => {
+  const marquables = (f: Awaited<ReturnType<typeof fiche>>) => f.lignes.filter((l) => l.marquable).map((l) => l.cle)
+  it('avant la séance, le porteur a le geste sur ses points « porteur » et les entrées, rien sur les points Cadre ni ceux du responsable de la production', async () => {
+    const m = await pret()
+    const f = await fiche(m, comme(m, ['porteur'], 'm.martin'))
+    expect(marquables(f)).toEqual(['perimetre_version', 'date_heure_bascule', 'criticite_interruption', 'communication_utilisateurs'])
+    expect(f.gestes).toEqual({ marquer: true, ajouterEntree: true })
+    expect((await fiche(m, comme(m, ['porteur'], 'x.autre'))).gestes).toEqual({ marquer: false, ajouterEntree: false })
+  })
+  it('un animateur sans rôle de la matrice n\'a pas le geste, et la commande le refuse ; une initiative clôturée n\'a plus de geste', async () => {
+    const m = await pret({ statut: 'tenue', animateur: 'z.anim' })
+    const decideur = comme(m, ['decideur'], 'z.anim')
+    expect((await fiche(m, decideur)).gestes).toEqual({ marquer: false, ajouterEntree: false })
+    expect(await marquerPointPassage(decideur)({ release: R(1), seance: S1, point: 'perimetre_version', etat: 'fait' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    const lue = await m.depot.lire(INI)
+    if (!lue.ok || lue.valeur.type !== 'initiative') throw new Error('initiative absente')
+    await m.poser({ ...lue.valeur, statut: 'cloturee' })
+    expect((await fiche(m)).gestes).toEqual({ marquer: false, ajouterEntree: false })
+    expect(await marquerPointPassage(m.deps)({ release: R(1), seance: S1, point: 'perimetre_version', etat: 'fait' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
+  })
+  it('le porteur ne retire pas une entrée d\'une initiative qui n\'est pas la sienne, ni en séance', async () => {
+    const m = await pret()
+    await ajouterEntreePassage(m.deps)({ release: R(1), seance: S1, rubrique: 'risques', libelle: 'Gel' })
+    expect(await retirerEntreePassage(comme(m, ['porteur'], 'x.autre'))({ release: R(1), seance: S1, entree: 'aj_1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    await m.poser(comite(S1, { statut: 'tenue' }))
+    expect(await retirerEntreePassage(comme(m, ['porteur'], 'm.martin'))({ release: R(1), seance: S1, entree: 'aj_1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect(m.journal.refus_.at(-1)).toMatchObject({ usecase: 'retirerEntreePassage', raison: 'role_insuffisant' })
+  })
+})
+
 describe('entrées ajoutées en séance', () => {
   it('ajoute, marque et retire une entrée de ce passage ; ids jamais réutilisés ; le porteur ajoute avant la séance', async () => {
     const m = await pret()

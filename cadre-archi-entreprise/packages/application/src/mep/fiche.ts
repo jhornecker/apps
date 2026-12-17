@@ -9,6 +9,7 @@ import type { Index } from '../ports/index-objets.ts'
 import type { ParametrageChecklistMep } from '../ports/parametrage-checklist-mep.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { tous } from '../requetes/commun.ts'
+import { PERMISSIONS } from '../securite/permissions.ts'
 
 // Fiche de passage d'une version devant le comité de mise en production (UX-E37, LLD `docs/lld/seance-mep.md`) : le serveur lit le modèle du client, le contexte
 // (NC ouvertes, autres versions du même soir), calcule les lignes par `ficheDePassage` (domaine) et sert les gestes avec la même fonction que le contrôle des commandes.
@@ -71,14 +72,20 @@ const estPorteurDe = (i: Pick<Initiative, 'porteur' | 'creePar'>, u: Utilisateur
  * partout ; le porteur de l'initiative pour ses points `porteur` et ses entrées.
  */
 export const peutMarquer = (u: Utilisateur, ini: Pick<Initiative, 'porteur' | 'creePar'>, seance: Pick<Instance, 'statut' | 'animateur' | 'creePar'>, qui: QuiRemplit | 'cadre' | null): boolean => {
+  // Le rôle de la matrice (les trois commandes de la fiche partagent les mêmes rôles) : un animateur sans l'un de ces rôles n'a pas le geste, comme `autoriser` le refuse.
+  if (!u.roles.some((r) => (PERMISSIONS.marquerPointPassage as readonly string[]).includes(r))) return false
   if (seance.statut === 'close') return false
   if (u.roles.includes('architecte') || u.roles.includes('responsable_production')) return true
   if (seance.statut === 'tenue') return estAnimateur(seance, u)
   return estPorteurDe(ini, u) && (qui === 'porteur' || qui === null)
 }
 
-/** Le verdict rendu fige la fiche : on la modifie encore tant que la séance est en cours (le verdict se refait), plus avant. */
-export const fichemodifiable = (passage: Pick<Passage, 'figee'>, seance: Pick<Instance, 'statut'>): boolean => seance.statut !== 'close' && (passage.figee === null || seance.statut === 'tenue')
+/**
+ * Le verdict rendu fige la fiche : on la modifie encore tant que la séance est en cours (le verdict se refait), plus avant. Une initiative clôturée ou abandonnée
+ * ne se modifie plus (même règle que `refuserSiFinal` dans les commandes).
+ */
+export const fichemodifiable = (ini: Pick<Initiative, 'statut'>, passage: Pick<Passage, 'figee'>, seance: Pick<Instance, 'statut'>): boolean =>
+  ini.statut !== 'cloturee' && ini.statut !== 'abandonnee' && seance.statut !== 'close' && (passage.figee === null || seance.statut === 'tenue')
 
 /** Qui remplit la ligne, d'après le modèle (`cle` : id du point, `<id>.<document>`, ou `aj_N`). */
 const quiDeLigne = (modele: ModeleChecklistMep, l: Pick<LigneChecklist, 'cle' | 'source'>): QuiRemplit | 'cadre' | null => {
@@ -113,7 +120,7 @@ export const reservesDe = (seance: Pick<Instance, 'actions'> | undefined, releas
 /** La fiche d'un passage, pour l'utilisateur : lignes calculées (ou figées), compteurs, réserves de la séance, gestes permis. */
 export const ficheVue = (ref: ReferenceFiche, u: Utilisateur, ini: Initiative, release: Release, passage: Passage, seance: Instance | undefined): FicheVue => {
   const fiche = ficheDePassage(ref.modele, ini, release, passage, contexteFiche(ref, ini, release))
-  const droit = seance !== undefined && fichemodifiable(passage, seance)
+  const droit = seance !== undefined && fichemodifiable(ini, passage, seance)
   const lignes = fiche.lignes.map((l) => ({ ...l, marquable: droit && peutMarquer(u, ini, seance, quiDeLigne(ref.modele, l)) }))
   return {
     lignes, compteurs: fiche.compteurs, versionModele: fiche.versionModele, figee: fiche.figee, anterieure: !fiche.figee && passage.decision !== null,
