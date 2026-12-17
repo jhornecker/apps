@@ -56,7 +56,7 @@ const proposer = async (): Promise<void> => {
     const r = await apiInstances.proposerSuitesDecision({ id: props.fiche.id, option: o.id })
     if (props.option?.id !== o.id) return
     actions.value = r.actions.map((a) => ({
-      id: `P-${suivant++}`, libelle: a.libelle, responsable: a.responsable ?? decideurId.value, echeance: ajouterJours(aujourdhui, a.delaiJours ?? 30), garde: true, proposee: true,
+      id: `P-${suivant++}`, libelle: a.libelle, responsable: a.responsable ?? decideurId.value, echeance: ajouterJours(aujourdhui, a.delaiJours ?? 30), garde: false, proposee: true,
     }))
   } catch { actions.value = [] }
 }
@@ -70,6 +70,9 @@ const aLaMain = computed<Action[]>(() => [
   ...decochees.value.map((k) => ({ id: `auto-${k}`, libelle: t(`geste_decision.auto.${k}`), responsable: decideurId.value, echeance: ajouterJours(aujourdhui, 30), garde: true, proposee: false })),
   ...actions.value.filter((a) => a.garde),
 ])
+/** N7 : les actions proposées par l'assistant sont des propositions à cocher (aucune n'est créée sans que la personne l'ait cochée) ; les lignes décochées de Cadre et les phrases ajoutées sont gardées. */
+const lignesMain = computed<Action[]>(() => [...aLaMain.value.filter((a) => a.id.startsWith('auto-')), ...actions.value])
+const basculerAction = (id: string): void => { actions.value = actions.value.map((a) => (a.id === id ? { ...a, garde: !a.garde } : a)) }
 const retirerAction = (id: string): void => { actions.value = actions.value.filter((a) => a.id !== id) }
 const nouvelle = ref('')
 const ajouter = async (): Promise<void> => {
@@ -264,11 +267,19 @@ const retirerSeance = async (): Promise<void> => {
           /></span>
         <ul class="actions">
           <li
-            v-for="a in aLaMain"
+            v-for="a in lignesMain"
             :key="a.id"
             :class="{ ia: a.proposee }"
             :data-testid="`action-${a.id}`"
           >
+            <input
+              v-if="a.proposee"
+              type="checkbox"
+              :checked="a.garde"
+              :aria-label="a.libelle"
+              :data-testid="`garder-${a.id}`"
+              @change="basculerAction(a.id)"
+            >
             <span class="lib">{{ a.libelle }}</span>
             <span class="qui">{{ nom(a.responsable) }}</span>
             <span class="quand">{{ formaterDate(a.echeance) }}</span>
@@ -362,6 +373,7 @@ h3 { margin: 0.3rem 0 0; font-size: 0.9375rem; }
 @media (max-width: 56.25rem) { .actions { grid-template-columns: minmax(0, 1fr); } }
 .actions li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.6rem; align-items: baseline; padding: 0.2rem 0; border-bottom: 1px dashed var(--bordure); }
 .actions li.ia .qui { color: var(--statut-nuance); }
+.actions li.ia { grid-template-columns: auto 1fr auto auto auto; }
 .qui, .quand { white-space: nowrap; font-size: 0.875rem; }
 .ajout { display: flex; gap: 0.4rem; }
 .alerte { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }

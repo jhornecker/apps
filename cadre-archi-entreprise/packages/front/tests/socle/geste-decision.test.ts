@@ -97,6 +97,19 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
     expect(w.get('[data-testid="rendre-recap"]').text()).toContain('Vous allez enregistrer')
   })
 
+  it('N7 : une action proposée par l\'assistant n\'est créée que si on la coche', async () => {
+    ecrire.mockImplementation(async (cmd: string) => (cmd === 'commandes/proposerSuitesDecision' ? { actions: [{ libelle: 'Informer le comité', delaiJours: 7 }], degrade: false } : {}))
+    const w = await monter(['decideur'])
+    await flushPromises()
+    expect(w.find('[data-testid="garder-P-0"]').exists()).toBe(true)
+    await w.get('[data-testid="issue-trancher"]').trigger('click')
+    await w.get('[data-testid="rendre-valider"]').trigger('click')
+    await flushPromises()
+    const rendue = (ecrire.mock.calls as unknown as [string, string, { taches?: unknown[] }][]).find((a) => a[0] === 'commandes/rendreDecision')
+    expect(rendue?.[2].taches).toEqual([])
+    ecrire.mockImplementation(async () => ({}))
+  })
+
   it('rend la décision par la commande serveur, avec l\'option retenue', async () => {
     const w = await monter(['decideur'])
     await w.get('[data-testid="issue-trancher"]').trigger('click')

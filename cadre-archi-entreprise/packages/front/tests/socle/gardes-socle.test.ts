@@ -124,3 +124,25 @@ describe('parité des thèmes', () => {
     expect([...lues].filter((v) => !clair.has(v) && !locales.has(v)).sort()).toEqual([])
   })
 })
+
+describe('messages d\'erreur de repli (N5)', () => {
+  const sources = (d: string): string[] => readdirSync(d).flatMap((n) => {
+    const c = join(d, n)
+    if (statSync(c).isDirectory()) return n === 'node_modules' || n === '.nuxt' || n === '.output' || n === 'locales' ? [] : sources(c)
+    return /\.(vue|ts)$/.test(n) ? [c] : []
+  })
+  const locale = (ns: string): Record<string, unknown> => JSON.parse(readFileSync(join(racine, 'locales/fr', `${ns}.json`), 'utf8')) as Record<string, unknown>
+  it('toute clé `generique` donnée à useEnvoi existe en français : jamais de clé brute à l\'écran', () => {
+    const manquantes: string[] = []
+    for (const f of sources(racine)) {
+      for (const m of readFileSync(f, 'utf8').matchAll(/generique: '([a-z_]+(?:\.[a-z_0-9]+)+)'/g)) {
+        const [ns, ...reste] = (m[1] as string).split('.')
+        let v: unknown
+        try { v = locale(ns as string) } catch { v = undefined }
+        for (const p of reste) v = (v as Record<string, unknown> | undefined)?.[p]
+        if (typeof v !== 'string') manquantes.push(m[1] as string)
+      }
+    }
+    expect([...new Set(manquantes)]).toEqual([])
+  })
+})
