@@ -13,8 +13,8 @@ En tant que décideur, je veux accorder une demande en tout ou en partie, ou la 
 | --- | --- |
 | RG-DBU-20 | « Accorder partiellement » exige un montant accordé par nature, > 0, inférieur au demandé, chaque nature ≤ demandée. |
 | RG-DBU-21 | L'accordé est posé par le code dans la demande. |
-| RG-DBU-22 | Effet (selon Q1) : exercice → retenue dans la campagne et « engagée », build plafonné si partiel ; rallonge → enveloppe relevée de l'accordé. Refusée : rien sur l'initiative. |
-| RG-DBU-23 | La ligne « relève le budget » reste décochable (elle devient une tâche). Exercice clos : refus. |
+| RG-DBU-22 | Effet (Q1, 17 déc.) : l'accord augmente (sous-enveloppes « Demande DEC-NNN » + coût alloué) ou baisse (règle d'ajustement) le budget de l'initiative du montant accordé, et rien d'autre (ni retenue, ni statut). Refusée : rien. |
+| RG-DBU-23 | La ligne « relève le budget » reste décochable (elle devient une tâche). Baisse sous zéro : refus. |
 
 ## Critères d'acceptation
 

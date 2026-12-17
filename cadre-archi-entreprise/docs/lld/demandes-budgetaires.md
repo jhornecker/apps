@@ -33,7 +33,7 @@ du budget qui existent. Le serveur calcule tout (montant proposé, total, envelo
 | Rendre la décision | `rendreDecision` (architecte, décideur ; animateur au nom du décideur en séance) : option retenue ou `aucune`, issue `accepte` ou `refuse` | `commandes/rendre-decision.ts` | Ni montant accordé, ni « reportée » |
 | Report | Issue `reporte` sur l'inscription : seulement pour un ADR (`deciderAdr`) | `commandes/decisions.ts` | Pas pour une demande |
 | Catégorie d'un point | `design_authority`, `porte_a`, `porte_b`, `autres` (calculée) | `domaine/src/geste-decision.ts` (`categoriePoint`) | Pas de catégorie « demande budgétaire » |
-| Budget de l'initiative | Sous-enveloppes CAPEX/OPEX (demandé), `coutTotalAlloue`, `statutBudget` (`entrant_roadmap`, `qualifiee`, `engagee`, `non_retenue`), `campagneRetenue`, `etalement` (build plafonné sur un exercice) ; build de l'exercice par nature (`compositionExercice`) | `domaine/src/budget.ts`, `budget-montants.ts` | Rien à ajouter : une demande accordée s'écrit avec ces champs (§ 2.4) |
+| Budget de l'initiative | Sous-enveloppes CAPEX/OPEX (demandé), `coutTotalAlloue`, `statutBudget` (`entrant_roadmap`, `qualifiee`, `engagee`, `non_retenue`), `campagneRetenue`, `etalement` (build plafonné sur un exercice) ; build de l'exercice par nature (`compositionExercice`) | `domaine/src/budget.ts`, `budget-montants.ts` | Rien à ajouter : une demande accordée relève ou baisse le budget avec ces champs (sous-enveloppes, coût alloué ; § 2.4) |
 | Enveloppe restante d'un portefeuille | Disponible par portefeuille et par nature, calculé | `budget-ventilation.ts`, `requetes/synthese-portefeuilles.ts` | Le PNG l'affiche sous la liste : à servir dans la lecture de la séance |
 | Instance par défaut | `arbitrage` → `comite_portefeuille` (type retiré de l'usage le 17 décembre) ; la rallonge force `comite_investissement` | `domaine/src/decisions.ts` | La demande force aussi `comite_investissement` |
 
@@ -50,11 +50,13 @@ MotifDemande = z.enum(['exercice', 'rallonge'])          // budget d'un exercice
 
 DemandeBudgetaire = z.strictObject({
   motif: MotifDemande,
+  /** Hausse ou baisse du budget de l'initiative (Q1). */
+  sens: z.enum(['hausse', 'baisse']),
   initiative: IniId,
   exercice: ExerciceId,                                   // EXE-2027 ; rallonge : l'exercice ouvert au moment de la demande
   montant: MontantEuros, capex: MontantEuros, opex: MontantEuros,   // capex + opex = montant (refine)
   justification: z.string().trim().min(1).max(2000),
-  /** Situation figée à la demande, pour la séance : build de l'exercice par nature (exercice) ; budget, atterrissage, écart (rallonge). */
+  /** Situation figée à la demande, pour la séance : budget de l'initiative (coût alloué) par nature ; rallonge : plus atterrissage et écart. */
   situation: SituationDemande,                            // union discriminée sur motif
   demandeLe: DateIso, demandePar: Personne,
   /** Posé par le code au rendu ; nul avant. */
@@ -70,8 +72,8 @@ Règles du schéma (`superRefine` de la décision) : un bloc `demandeBudgetaire`
 
 **Identifiant** : une demande est une décision, donc `DEC-NNN` (registre unique, fiche, historique). Le `DB-NNN` du PNG n'est pas repris. Voir Q3.
 
-**Montant proposé** (motif `exercice`) : le build de l'initiative sur l'exercice, par nature (`compositionExercice`), moins ce qui est déjà
-accordé ou demandé en cours pour le même exercice (`montantProposeDemande`, fonction pure). Modifiable par le demandeur avant envoi.
+**Montant demandé** : un écart au budget actuel de l'initiative (hausse ou baisse), saisi par le demandeur, par nature. Le serveur rend le budget
+actuel par nature pour aider la saisie (`apercuDemande`) ; il ne propose aucun montant (Q1 : la demande change le budget, rien d'autre).
 
 ### 2.2 Options calculées par le code
 
@@ -95,15 +97,19 @@ accordé ou demandé en cours pour le même exercice (`montantProposeDemande`, f
 retour arrière déjà en place pour les effets du geste de décision. La ligne « relève le budget » apparaît dans `application` comme aujourd'hui
 (`releve_budget`), et reste décochable (elle devient alors une tâche).
 
-### 2.4 Ce qu'une demande accordée écrit sur l'initiative (voir Q1)
+### 2.4 Ce qu'une demande accordée écrit sur l'initiative (Q1 tranchée le 17 décembre)
 
-| Motif | Accordée | Accordée partiellement | Refusée |
+Règle du porteur : **l'accord change automatiquement le budget de l'initiative, et rien d'autre.** Il l'augmente du montant accordé, ou le baisse.
+Aucune retenue, aucun statut budget, aucun arbitrage n'est touché : retenir reste le travail de l'Arbitrage.
+
+| Sens | Accordée | Accordée partiellement | Refusée |
 |---|---|---|---|
-| `exercice` | Initiative **retenue** dans la campagne de l'exercice où tombe son build (`retenir`, RG-RET-02, même règle que l'Arbitrage) et `statutBudget: engagee` | Idem, plus `etalement: { exercice, build: accordé }` (le build de l'exercice est plafonné, le reste passe en report : règle F06 existante) | Rien sur l'initiative |
-| `rallonge` | `releverEnveloppe(montant)` (inchangé, Q1 de UX-E36) | `releverEnveloppe(accordé)` | Rien (le projet module ses trimestres) |
+| `hausse` | Budget relevé du montant demandé : sous-enveloppes « Demande DEC-NNN » par nature et coût alloué relevé (`releverEnveloppe`, la règle de la rallonge, Q1 de UX-E36) | Idem, du montant accordé | Rien |
+| `baisse` | Coût alloué baissé du montant demandé, par la règle d'ajustement existante (`appliquerAjustement`, RG-AJU-01) ; le coût demandé et les sous-enveloppes ne bougent pas | Idem, du montant accordé | Rien |
 
-Aucune nouvelle règle de calcul du budget : on appelle `retenir`, `appliquerEtalement` et `releverEnveloppe`, qui existent et sont testées.
-Exercice clos au moment du rendu : refus `exercice_clos` (rien n'est écrit).
+Même règle pour les deux motifs : une rallonge est une demande en hausse. Sans exercice budgétaire ouvert, le coût alloué est relevé ou baissé
+directement (comme la rallonge aujourd'hui). Une baisse qui mènerait le coût alloué sous zéro est refusée à la demande et au rendu
+(`baisse_hors_budget`). Aucune nouvelle règle de calcul : on appelle `releverEnveloppe` et `appliquerAjustement`, qui existent et sont testées.
 
 ### 2.5 Reportée, retirée de la séance, retirée par le demandeur
 
@@ -128,7 +134,7 @@ Exercice clos au moment du rendu : refus `exercice_clos` (rien n'est écrit).
 | `lireDemandesSeance(seance)` | `GET /instances/:id/demandes-budgetaires` | Lignes (décision, initiative et titre, nature, montant, exercice, statut, issue, accordé), total, **enveloppe restante par portefeuille concerné** (disponible de l'exercice, par nature), portes A/B inscrites (renvoi vers leur bloc), gestes `inscrire`, `retirer`, `rendre`, `reporter` |
 | `lireDemandesAInscrire(seance)` | `GET /instances/:id/demandes-budgetaires/a-inscrire` | Demandes `soumises`, sans inscription ouverte, visibles de l'utilisateur, avec « soumise le » ; portes A/B inscriptibles |
 | `lireDemandesInitiative(id)` | `GET /objets/:id/demandes-budgetaires` | Demandes de l'initiative (toutes), montant proposé pour l'exercice ouvert, geste `demander` |
-| `apercuDemande(id, exercice)` | `GET /objets/:id/demandes-budgetaires/apercu?exercice=` | Montant proposé par nature, déjà accordé, déjà demandé en cours, refus éventuel |
+| `apercuDemande(id, exercice)` | `GET /objets/:id/demandes-budgetaires/apercu?exercice=` | Budget actuel par nature, demandes en cours, refus éventuel |
 
 Montants en euros entiers ; le front formate en k€. Le total et l'enveloppe restante sont **calculés par le serveur**.
 
@@ -136,13 +142,13 @@ Montants en euros entiers ; le front formate en k€. Le total et l'enveloppe re
 
 | Commande | Rôles | Refus principaux |
 |---|---|---|
-| `demanderBudget` (`id`, `exercice`, `capex`, `opex`, `justification`, `empreinte`) | porteur de **son** initiative, architecte, décideur | `extension_inactive` (Budget), `etat_incompatible` (initiative close ou abandonnée), `exercice_clos`, `demande_deja_en_cours` (même initiative, même exercice, même motif, non rendue), `montant_nul`, `conflit_modification` |
+| `demanderBudget` (`id`, `exercice`, `sens`, `capex`, `opex`, `justification`, `empreinte`) | porteur de **son** initiative, architecte, décideur | `extension_inactive` (Budget), `etat_incompatible` (initiative close ou abandonnée), `exercice_clos`, `demande_deja_en_cours` (même initiative, même exercice, même motif, non rendue), `montant_nul`, `baisse_hors_budget`, `conflit_modification` |
 | `demanderRallonge` (existe) | inchangé | devient un appel de la même fabrique, motif `rallonge` |
 | `retirerDemande` (ex-`retirerRallonge`) | idem demandeur | `etat_incompatible` si rendue |
 | `inscrireDecision` (existe) | architecte | + `sujet_non_admis` |
 | `desinscrireDecision` (généralise `desinscrireAdr`) | architecte | `lien_decision_prise`, séance tenue ou close |
 | `reporterPoint` (`revue`, `decision`, `motif`) | architecte, animateur de la séance | séance non tenue, point déjà réglé |
-| `rendreDecision` (existe) | inchangé | + `accorde_non_attendu`, `accorde_hors_demande`, `exercice_clos` |
+| `rendreDecision` (existe) | inchangé | + `accorde_non_attendu`, `accorde_hors_demande`, `baisse_hors_budget` |
 
 ## 3. Droits côté serveur
 
@@ -174,7 +180,7 @@ Montants en euros entiers ; le front formate en k€. Le total et l'enveloppe re
 
 | Étape | Contenu | Tests ciblés |
 |---|---|---|
-| D1 Domaine | `DemandeBudgetaire`, `MotifDemande`, effets `accorder` et `accorder_partiel`, `montantProposeDemande`, `natureDemande`, `sujetsAdmis`, catégorie `demande_budgetaire`, contrôles de l'accordé | `packages/domaine/tests/demandes-budgetaires.test.ts` |
+| D1 Domaine | `DemandeBudgetaire`, `MotifDemande`, sens, effets `accorder` et `accorder_partiel`, `natureDemande`, `sujetsAdmis`, catégorie `demande_budgetaire`, contrôles de l'accordé | `packages/domaine/tests/demandes-budgetaires.test.ts` |
 | D2 Conversion | Étape `demandes_budgetaires`, lecture tolérante, jeu de la maquette et seeds | tests de migration et de format (fichiers) |
 | D3 Commandes | `demanderBudget` (et `demanderRallonge` dessus), `retirerDemande`, `desinscrireDecision`, `reporterPoint`, `inscrireDecision` (sujets), `rendreDecision` (accordé, effets § 2.4), permissions | un test par commande, adaptateurs en mémoire ; rallonge existante rejouée |
 | D4 Lectures et routes | Les quatre lectures, routes, clients d'API front, test de concordance maquette | tests des requêtes, des routes, concordance |
@@ -184,9 +190,8 @@ Suite complète seulement à la remontée vers `develop-cadre`, par lots.
 
 ## 6. Questions au porteur (une à la fois)
 
-1. **Q1 Effet d'une demande d'exercice accordée.** Proposé : l'initiative est retenue dans la campagne de l'exercice et passe « engagée » ; en
-   partiel, son build de l'exercice est plafonné au montant accordé (le reste passe en report). Refusée : rien ne change sur l'initiative.
-   Autre choix : la séance ne fait que tracer l'accord, le budget reste réglé dans l'Arbitrage.
+1. **Q1 Effet d'une demande accordée.** TRANCHÉE (17 déc., porteur) : l'accord augmente ou baisse automatiquement le budget de l'initiative,
+   c'est tout. Ni retenue, ni statut, ni arbitrage (§ 2.4).
 2. **Q2 Une nature par demande ?** Proposé : une demande porte une part CAPEX et une part OPEX (l'une peut être nulle), affichée « CAPEX »,
    « OPEX » ou « CAPEX + OPEX » ; la rallonge marche déjà ainsi. Autre choix : une demande par nature (comme les lignes du PNG).
 3. **Q3 Identifiant.** Proposé : `DEC-NNN` (une demande est une décision du registre), au lieu de `DB-NNN` du PNG.
