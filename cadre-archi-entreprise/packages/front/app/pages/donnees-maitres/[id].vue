@@ -6,6 +6,9 @@ import type { FicheDonneeMaitreApi } from '~/api/donnees-maitres.types'
 import DialogueDonneeMaitre from '~/components/donnees-maitres/DialogueDonneeMaitre.vue'
 import EditeurCirculation from '~/components/donnees-maitres/EditeurCirculation.vue'
 import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
+import StructureDonnee from '~/components/donnees-maitres/StructureDonnee.vue'
+import VueEnsemble from '~/components/donnees-maitres/VueEnsemble.vue'
+import { structureDe, type Structure } from '~/utils/donnees-maitres-structure'
 import { lireErreurApi } from '~/utils/actions'
 import { etatSelon, type Maitre } from '~/utils/donnees-maitres'
 
@@ -23,6 +26,15 @@ watch(id, () => { faceCourante.value = 'actuel' })
 const etatPage = ref<'chargement' | 'erreur' | 'introuvable' | 'pret'>('chargement')
 const fiche = ref<FicheDonneeMaitreApi | null>(null)
 const enregistre = ref(false)
+/** Vue du graphe : le flux (éditeur de circulation), la structure (agrégat et Value objects) ou l'ensemble (cœur, pétales, dépendances). Structure et ensemble : maquette, structure simulée. */
+type VueGraphe = 'flux' | 'structure' | 'ensemble'
+const VUES: readonly VueGraphe[] = ['flux', 'structure', 'ensemble']
+const vue = ref<VueGraphe>('flux')
+const structure = ref<Structure>({ attributs: [], valueObjects: [], references: [] })
+const titresAutres = ref<string[]>([])
+/** Un pétale cliqué dans l'ensemble ouvre la structure sur ce Value object. */
+const focusVo = ref<string | null>(null)
+const ouvrirVo = (cle: string): void => { focusVo.value = cle; vue.value = 'structure' }
 const modification = ref(false)
 const depuisFiche = (f: FicheDonneeMaitreApi): Maitre[] => f.maitres.map((m) => ({ cle: m.application ?? m.titre ?? '', nom: m.titre ?? m.application ?? '', application: m.application, nonRattachee: m.application === null }))
 /** Les maîtres suivent les cases cochées dans l'éditeur, avant même l'enregistrement. */
@@ -34,7 +46,9 @@ const charger = async (): Promise<void> => {
   try {
     const lu = await api.lireDonneeMaitre({ id: id.value })
     if (moi !== numero) return
+    if (fiche.value?.id !== lu.id) { structure.value = structureDe(lu.titre); vue.value = 'flux' }
     fiche.value = lu
+    if (titresAutres.value.length === 0) void api.listerDonneesMaitres({ requete: '' }).then((l) => { titresAutres.value = l.lignes.map((x) => x.titre) }).catch(() => undefined)
     maitres.value = depuisFiche(lu)
     etatPage.value = 'pret'
   } catch (e) {
@@ -160,7 +174,37 @@ const modifiee = (): void => {
     >
       {{ t('donnees_maitres.fiche.alerte_plusieurs', { n: maitres.length, nom: fiche.titre }) }}
     </p>
+    <div
+      class="vues"
+      role="group"
+      :aria-label="t('donnees_maitres.vue.groupe')"
+    >
+      <button
+        v-for="v in VUES"
+        :key="v"
+        type="button"
+        :aria-pressed="vue === v"
+        :data-testid="`vue-${v}`"
+        @click="focusVo = null; vue = v"
+      >
+        {{ t(`donnees_maitres.vue.${v}`) }}
+      </button>
+    </div>
+    <StructureDonnee
+      v-if="vue === 'structure'"
+      v-model:structure="structure"
+      :titre="fiche.titre"
+      :autres="titresAutres"
+      :focus="focusVo"
+    />
+    <VueEnsemble
+      v-else-if="vue === 'ensemble'"
+      :fiche="fiche"
+      :structure="structure"
+      @ouvrir-vo="ouvrirVo"
+    />
     <EditeurCirculation
+      v-show="vue === 'flux'"
       :key="cleEditeur"
       :fiche="fiche"
       :enregistre="enregistre"
@@ -207,6 +251,9 @@ const modifiee = (): void => {
 .point.unique { background: var(--statut-conforme); }
 .point.plusieurs { background: var(--statut-attente); }
 .alerte { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
+.vues { display: inline-flex; justify-self: start; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); overflow: hidden; }
+.vues button { font: inherit; font-size: 0.875rem; padding: 0.3rem 0.9rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
+.vues button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .stylo { margin-inline-start: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); font: inherit; text-transform: none; letter-spacing: normal; cursor: pointer; }
 .stylo:hover { border-color: var(--couleur-accent); }
 @media (max-width: 760px) { .bandeau { grid-template-columns: 1fr; } }
