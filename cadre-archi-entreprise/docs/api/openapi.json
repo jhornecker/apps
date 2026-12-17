@@ -54460,6 +54460,43 @@
                         "additionalProperties": false
                       }
                     },
+                    "enDifficulte": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "application": {
+                            "$ref": "#/components/schemas/S_b24c4783b479"
+                          },
+                          "titre": {
+                            "$ref": "#/components/schemas/S_5b1cd5713a37"
+                          },
+                          "criticite": {
+                            "$ref": "#/components/schemas/S_c47f1720a598"
+                          },
+                          "motifs": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "fin_support_atteinte",
+                                "fin_support_proche",
+                                "eliminer",
+                                "migrer_critique",
+                                "refonte_haute"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "application",
+                          "titre",
+                          "criticite",
+                          "motifs"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "ecarts": {
                       "type": "array",
                       "items": {
@@ -54622,6 +54659,7 @@
                     "priorites",
                     "nonPlacees",
                     "aRevoir",
+                    "enDifficulte",
                     "ecarts",
                     "legende",
                     "filtres",

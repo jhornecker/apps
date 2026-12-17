@@ -55,7 +55,7 @@ dt { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transfor
 dd { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; color: var(--texte); }
 dd small { font-size: 0.9rem; font-weight: 500; color: var(--texte-secondaire); }
 .precision { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.82rem; }
-.alerte { margin: 0.2rem 0 0; color: var(--statut-ecart); font-size: 0.82rem; font-weight: 600; }
+.alerte { margin: 0.2rem 0 0; color: var(--texte-ecart); font-size: 0.82rem; font-weight: 600; }
 /* Bande : pas de carte par chiffre, un filet vertical entre eux ; la carte est celle de l'en-tête qui l'accueille. */
 .en-bande dl { display: flex; flex-wrap: wrap; gap: 0.5rem 0; }
 .en-bande .chiffre { padding: 0 1.1rem; background: none; border: 0; border-left: 1px solid var(--bordure); border-radius: 0; flex: 0 1 auto; }

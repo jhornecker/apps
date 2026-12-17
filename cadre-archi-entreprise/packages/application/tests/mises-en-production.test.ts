@@ -291,7 +291,8 @@ describe('refus du comité : journalisés, sans rien révéler ni écrire (UX-E1
     const { m, prod } = await prete()
     await ouvrirNcComite(prod)({ initiative: INI, intitule: 'x', bloquante: true })
     const nc = (await ncs(m))[0]?.id as NcId
-    expect(await modifierObjet(m.deps)({ id: nc, champs: { source: 'audit' } })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'modifierObjet' } })
+    expect(await modifierObjet(m.deps)({ id: nc, champs: { source: 'audit' } })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
+    expect(await modifierObjet(m.deps)({ id: nc, champs: { gravite: 'mineure' } })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
     expect(await gererLien(m.deps)({ id: nc, action: 'retirer', lien: { type: 'concerne', cible: INI } })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'gererLien' } })
     expect(m.journal.refus_.at(-1)).toMatchObject({ usecase: 'gererLien', objet: nc })
     expect((await ncs(m))[0]).toMatchObject({ source: 'comite_mep', bloquante: true, liens: [{ type: 'concerne', cible: INI }] })
@@ -299,6 +300,13 @@ describe('refus du comité : journalisés, sans rien révéler ni écrire (UX-E1
     await m.poser(objets.nc({ id: 'NC-050' }))
     expect(await modifierObjet(m.deps)({ id: 'NC-050' as NcId, champs: { source: 'comite_mep' } })).toMatchObject({ ok: false, erreur: { detail: 'source_reservee_au_comite' } })
     expect(await inscrireRelease(m.deps)({ release: R(1), seance: S2 })).toMatchObject({ ok: false })
+  })
+  it('5e passe Haiku, C11 : l\'architecte fixe le suivi d\'une NC du comité (responsable, échéance), rien d\'autre', async () => {
+    const { m, prod } = await prete()
+    await ouvrirNcComite(prod)({ initiative: INI, intitule: 'x', bloquante: true })
+    const nc = (await ncs(m))[0]?.id as NcId
+    expect(await modifierObjet(m.deps)({ id: nc, champs: { responsable: 'p.martin', echeance: '2027-02-15' } })).toMatchObject({ ok: true })
+    expect((await ncs(m))[0]).toMatchObject({ responsable: 'p.martin', echeance: '2027-02-15', source: 'comite_mep', bloquante: true })
   })
   it('rejet : si l\'écriture de l\'initiative échoue, la NC créée est retirée (aucune NC orpheline)', async () => {
     const { m, prod } = await prete()

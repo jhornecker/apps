@@ -8,7 +8,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { tous, type DepsRequete } from './commun.ts'
 import { etatSeuils, notationDe, type DepsSeuilsNotation } from './notation.ts'
-import type { CarteTime, Geste, LigneParc, NotationParc, PointCarte, SignalEcran } from './notation-ecrans-sorties.ts'
+import type { CarteTime, Geste, MotifDifficulte, LigneParc, NotationParc, PointCarte, SignalEcran } from './notation-ecrans-sorties.ts'
 import { signauxEcran } from './notation-signaux.ts'
 import { assistantAxes, gesteAssistant, nombreEnAttente, type AssistantAxe } from './propositions-notation.ts'
 
@@ -98,6 +98,21 @@ export const lireNotationParc =
   }
 
 const MAX_PRIORITES = 5
+const MAX_DIFFICULTE = 8
+const RANG_CRITICITE: Readonly<Record<string, number>> = { haute: 0, moyenne: 1, basse: 2 }
+
+/** Motifs de difficulté d'une application (scan du 17 déc. : la carte TIME fait ressortir à côté les applications en difficulté). */
+const motifsDifficulte = (criticite: string, n: NotationApplication, aujourdhui: string): MotifDifficulte[] => {
+  const motifs: MotifDifficulte[] = []
+  const fin = n.finDeSupport
+  if (fin?.atteinte === true) motifs.push('fin_support_atteinte')
+  else if (trancheFin(fin, aujourdhui) === 'proche') motifs.push('fin_support_proche')
+  const time = n.time.decide ?? n.time.propose
+  if (time === 'eliminate') motifs.push('eliminer')
+  if (time === 'migrate' && criticite === 'haute') motifs.push('migrer_critique')
+  if (n.prioriteRefonte === 'haute') motifs.push('refonte_haute')
+  return motifs
+}
 
 /** Carte TIME en bulles (RG-VPC-05 à 10) : position par les notes retenues (N9-1), taille, tranches, marques, panneaux. Tout rôle reconnu. */
 export const lireCarteTime =
@@ -134,6 +149,10 @@ export const lireCarteTime =
       application: app.id, titre: app.titre, utilisateurs: n.nombreUtilisateurs?.valeur ?? null, adequation: n.adequation.retenue, priorite: n.prioriteRefonte, propose: n.time.propose,
     }])).toSorted((a, b) => comparerParc({ priorite: a.priorite, utilisateurs: a.utilisateurs }, { priorite: b.priorite, utilisateurs: b.utilisateurs }) || a.application.localeCompare(b.application))
     const aRevoir = parc.flatMap(({ app, signaux }) => (signaux[0] === undefined ? [] : [{ application: app.id, titre: app.titre, motif: signaux[0] }]))
+    const enDifficulte = parc.flatMap(({ app, n }) => {
+      const motifs = motifsDifficulte(app.criticite, n, aujourdhui)
+      return motifs.length === 0 ? [] : [{ application: app.id, titre: app.titre, criticite: app.criticite, motifs }]
+    }).toSorted((a, b) => b.motifs.length - a.motifs.length || (RANG_CRITICITE[a.criticite] ?? 3) - (RANG_CRITICITE[b.criticite] ?? 3) || a.application.localeCompare(b.application))
     const ecarts = parc.flatMap(({ app, n }) => (n.time.ecart && n.time.propose !== null && n.time.decide !== null
       ? [{ application: app.id, titre: app.titre, propose: n.time.propose, decide: n.time.decide, justification: n.time.justification }] : []))
     return ok({
@@ -142,6 +161,7 @@ export const lireCarteTime =
       priorites: priorites.slice(0, MAX_PRIORITES),
       nonPlacees,
       aRevoir,
+      enDifficulte: enDifficulte.slice(0, MAX_DIFFICULTE),
       ecarts,
       legende: { tailles: LEGENDE_TAILLES.map((u) => ({ utilisateurs: u, rayon: rayonBulle(u) ?? 0 })), tranches: bornesTranches(aujourdhui) },
       filtres: {
