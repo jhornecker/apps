@@ -263,14 +263,14 @@ const clore = async (): Promise<void> => {
       :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
     />
     <SeanceInvestissement
-      v-else-if="formatInvestissement"
+      v-if="formatInvestissement"
       :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
     />
     <BlocsDecisionsSeance
-      v-else-if="!cloturee"
+      v-if="!formatMep && !cloturee"
       :revue="fiche.id"
       :cle="clePoints"
-      :categories="formatArchitecture ? ['design_authority'] : undefined"
+      :categories="formatArchitecture ? ['design_authority'] : formatInvestissement ? ['porte_a', 'porte_b'] : undefined"
       :aide="formatArchitecture ? t('comites.architecture.pied') : undefined"
       :retrait="peutGerer && fiche.statut !== 'tenue'"
       :occupe="occupe"
