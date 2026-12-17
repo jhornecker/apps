@@ -1,8 +1,19 @@
 ## À quoi sert cette page
 
-Les portefeuilles : le découpage de l'organisation auquel sont rattachées les initiatives, les applications et les équipes.
+Les portefeuilles regroupent les initiatives : chaque initiative appartient à un seul portefeuille.
 
-## Comment l'utiliser
+## Comment la lire
 
-- Ouvrez un portefeuille pour voir son responsable, ses initiatives et ses équipes.
-- Les droits d'accès suivent les portefeuilles : chacun ne voit que ceux auxquels il est rattaché.
+- **Code** : identifiant stable, jamais réutilisé pour un autre sens.
+- **Propriétaire** : la personne qui répond du portefeuille.
+- **Instance** : le comité qui le suit.
+- **Plafond de P1** : le nombre maximum d'initiatives en priorité 1.
+
+## Ce que vous pouvez faire
+
+- **Créer** un portefeuille avec le bouton **+**.
+- **Modifier** un portefeuille avec le stylo.
+
+## Bon à savoir
+
+Les droits d'accès suivent les portefeuilles : chacun ne voit que ceux auxquels il est rattaché. Les équipes et leur coût se règlent dans Paramétrage.

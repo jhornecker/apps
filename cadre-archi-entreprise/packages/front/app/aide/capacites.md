@@ -1,9 +1,16 @@
 ## À quoi sert cette page
 
-La carte des capacités métier et leur couverture par les applications.
+La carte des capacités métier : ce que l'entreprise sait faire, rangé en zones, quartiers, îlots et capacités, et les applications qui servent chaque capacité.
 
-## Comment l'utiliser
+## Comment la lire
 
-- Dépliez une capacité pour voir ses sous-capacités et les applications qui la servent.
-- Une capacité grisée « couverte » est déjà servie ; les autres sont des trous à traiter.
-- Ouvrez une capacité pour la fiche et ses écarts.
+- « **Colorer par** » change ce que montrent les couleurs : couverture applicative, classement TIME ou écarts ouverts.
+- En couverture applicative : **couverte** (vert), **partielle** (orange), **sans application** (rouge), **redondante** (violet, plusieurs applications pour la même chose).
+- Chaque case indique son état et son nombre d'applications.
+
+## Ce que vous pouvez faire
+
+- **Ouvrir** une capacité pour sa fiche ; le bouton **+** en ajoute une.
+- **Exporter en slide**.
+- Sous la carte, les **capacités orphelines** (leur parent a été supprimé) se rattachent ou se suppriment.
+- Les encadrés du bas résument les trous : sans application, redondances, criticité à risque.

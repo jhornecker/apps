@@ -1,10 +1,15 @@
 ## À quoi sert cette page
 
-L'exercice budgétaire est un fil en quatre étapes : choisir ou créer la campagne, fixer les enveloppes, arbitrer, puis suivre.
+L'exercice budgétaire se mène en **quatre étapes**, montrées par la frise du haut : Campagnes, Enveloppes, Arbitrage, Clôture et suivi. Vous pouvez passer d'une étape à l'autre à tout moment en cliquant sur la frise.
 
-## Comment l'utiliser
+## Les étapes
 
-- Choisissez la campagne en haut ; l'étape en cours est repérée dans la frise.
-- Les enveloppes se fixent par portefeuille, ventilées si besoin en CAPEX et OPEX.
-- Un feu vert ou rouge compare l'enveloppe à la capacité des équipes : c'est un signal, jamais un blocage.
-- Passez à l'arbitrage quand les enveloppes sont posées.
+1. **Campagnes** : la campagne annuelle et les campagnes trimestrielles, avec leurs portefeuilles et leur période. « Créer une campagne » en ajoute une ; le stylo en modifie les paramètres ; « Ouvrir » y entre.
+2. **Enveloppes** : le montant accordé à chaque portefeuille, ventilé si besoin en CAPEX et OPEX.
+3. **Arbitrage** : on retient, planifie ou écarte chaque initiative dans l'enveloppe.
+4. **Clôture et suivi** : le consommé, l'atterrissage et les écarts une fois la campagne lancée.
+
+## Bon à savoir
+
+- Le bouton **Lecture / Édition** en haut à droite protège des modifications involontaires.
+- Tout est facultatif au départ : une campagne vide s'ouvre.

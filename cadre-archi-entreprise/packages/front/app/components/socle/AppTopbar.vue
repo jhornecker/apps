@@ -127,20 +127,6 @@ const roleLibelle = computed(() => {
         v-if="sousTitre"
         class="sous-titre"
       >{{ sousTitre }}</span>
-      <button
-        type="button"
-        class="bouton-aide"
-        aria-controls="aide-page"
-        :aria-expanded="aideOuverte"
-        :title="t('aide.bouton_titre')"
-        @click="basculerAide"
-      >
-        <span
-          class="point"
-          aria-hidden="true"
-        >?</span>
-        <span class="libelle-aide">{{ t('aide.bouton') }}</span>
-      </button>
     </div>
     <!-- Pas de recherche globale pour une personne sans rôle : elle ne lit que les idées (LLD ideation § 3.1) -->
     <RechercheGlobale
@@ -199,6 +185,20 @@ const roleLibelle = computed(() => {
       ref="conteneur"
       class="utilisateur"
     >
+      <button
+        type="button"
+        class="bouton-aide"
+        aria-controls="aide-page"
+        :aria-expanded="aideOuverte"
+        :title="t('aide.bouton_titre')"
+        @click="basculerAide"
+      >
+        <span
+          class="point"
+          aria-hidden="true"
+        >?</span>
+        <span class="libelle-aide">{{ t('aide.bouton') }}</span>
+      </button>
       <template v-if="etat.connecte">
         <button
           type="button"

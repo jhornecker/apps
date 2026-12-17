@@ -1,9 +1,19 @@
 ## À quoi sert cette page
 
-Les données maîtres : les référentiels partagés (objets métier, flux) et les applications qui en sont la source.
+Les données maîtres : les 8 à 10 données de référence de l'entreprise (client, commande, produit…), avec pour chacune le système qui fait référence et les applications qui l'échangent.
 
-## Comment l'utiliser
+## Comment la lire
 
-- Choisissez un référentiel pour voir ses objets et leur application de référence.
-- L'éditeur de schéma dessine les flux entre applications ; ajoutez une boîte, nommez-la, reliez-la.
-- L'import permet de charger un référentiel depuis un fichier.
+- **Maître unique** (vert) : un seul système fait référence, c'est la situation saine.
+- **Plusieurs maîtres** (orange) : un signal à regarder, jamais un blocage.
+- La colonne **Applications** compte celles qui utilisent la donnée.
+
+## Ce que vous pouvez faire
+
+- **Rechercher** une donnée.
+- « **+ Ajouter une donnée maître** » : nom, description, domaine, système maître.
+- « **Circulation** » montre comment la donnée passe d'une application à l'autre.
+
+## Bon à savoir
+
+Deux domaines disjoints font deux données distinctes : « Client » des ventes et « Client » du support peuvent être deux lignes.

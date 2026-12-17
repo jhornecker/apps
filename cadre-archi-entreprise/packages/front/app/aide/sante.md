@@ -1,8 +1,18 @@
 ## À quoi sert cette page
 
-La santé de l'outil : état du serveur, des services et des tâches de fond. Réservée aux architectes.
+La santé de l'outil, pour l'administrateur : Cadre répond-il bien, et qu'est-ce qui échoue ?
 
-## Comment l'utiliser
+## Comment la lire
 
-- Un voyant rouge indique un service à vérifier ; ouvrez-le pour le détail.
-- Aucun réglage n'est modifiable ici : c'est un tableau de contrôle.
+- **État général** : normal, dégradé ou en alerte, avec la raison.
+- **Activité de l'API** : nombre de requêtes, erreurs et temps de réponse (médiane, 95e centile), puis les routes les plus lentes.
+- **Assistant** : appels, échecs et consommation. « Assistant inactif » veut dire qu'aucun fournisseur n'est configuré, pas que l'assistant est en panne.
+- **Génération de documents**, **Index** et **Erreurs** : les traitements de fond et leurs échecs.
+
+## Ce que vous pouvez faire
+
+Choisir la **période**, puis « **Actualiser** ».
+
+## Bon à savoir
+
+Les mesures repartent de zéro à chaque redémarrage du serveur. Rien n'est modifiable ici.

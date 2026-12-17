@@ -6,7 +6,7 @@ import Onglets from '~/components/socle/Onglets.vue'
 import PanneauAide from '~/components/socle/PanneauAide.vue'
 import { creerI18n } from '~/i18n/options'
 import { RUBRIQUES } from '~/utils/menu'
-import { clesAide, texteAide } from '~/utils/aide'
+import { cleAide, clesAide, texteAide } from '~/utils/aide'
 
 const ouvert = ref(true)
 const chemin = ref('/roadmap')
@@ -29,6 +29,12 @@ describe('aide « ? »', () => {
     const sans = RUBRIQUES.filter((r) => !clesAide().includes(r.cle)).map((r) => r.cle)
     expect(sans).toEqual([])
     for (const r of RUBRIQUES) expect(texteAide(r.cle)).not.toBe(texteAide('inconnue'))
+  })
+
+  it('l\'étape Arbitrage de l\'exercice budgétaire garde son propre mode d\'emploi', () => {
+    expect(cleAide('/budget', 'arbitrage')).toBe('arbitrage')
+    expect(cleAide('/budget', 'enveloppes')).toBe('budget')
+    expect(cleAide('/fiches/INI-001', undefined)).toBeUndefined()
   })
 
   it('une page sans rubrique reçoit le texte par défaut', () => {

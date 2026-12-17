@@ -1,6 +1,10 @@
-## À quoi sert cette page
+## Cette page
 
-Cette page n'a pas encore de mode d'emploi dédié. Le menu à gauche vous ramène aux écrans principaux ; la recherche en haut retrouve n'importe quel objet par son nom ou son identifiant.
+Cette page n'a pas encore de mode d'emploi dédié.
 
-- Le **ⓘ** à côté d'un chiffre ou d'un libellé donne sa définition et la façon dont il est calculé.
-- L'onglet **Assistant** de ce panneau prépare une question sur la page ; rien n'est envoyé tant que vous n'avez pas validé.
+## Pour vous repérer
+
+- Le **menu de gauche** mène aux grands écrans : pilotage, décisions et enjeux, architecture, administration.
+- La **recherche** en haut retrouve n'importe quel objet par son titre ou son identifiant (INI-001, APP-003, DEC-012…).
+- Un identifiant souligné ouvre la fiche de l'objet.
+- Le **ⓘ** placé à côté d'un chiffre en donne la définition et le calcul.

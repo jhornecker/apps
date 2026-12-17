@@ -1,10 +1,24 @@
 ## À quoi sert cette page
 
-L'arbitrage tranche, initiative par initiative, ce qui est retenu, planifié ou non retenu dans la campagne.
+L'arbitrage est l'étape 3 de l'exercice budgétaire : décider, initiative par initiative, ce qui entre dans le budget de l'année.
 
-## Comment l'utiliser
+## Comment lire le bandeau
 
-- Le bandeau du haut montre l'enveloppe, ce qui est retenu et ce qui reste ; il passe au rouge en cas de dépassement.
-- Cliquez sur la pastille d'une initiative pour la retenir, la planifier ou la laisser de côté.
-- Le **ⓘ** donne le lexique : retenue, planifiée, reliquat, atterrissage.
-- Chaque choix est conservé dans l'historique de la fiche.
+- **Budget de l'exercice** : le total, avec sa part CAPEX et OPEX.
+- **Retenus** : ce qui est déjà accordé (engagé et projeté).
+- **Reste à affecter** : budget moins retenus, ce que l'arbitrage peut encore donner.
+- **Atterrissage annuel** : ce que chaque portefeuille aura consommé d'ici décembre ; il passe en **rouge** en cas de dépassement.
+
+## Ce que vous pouvez faire
+
+- Choisir la **campagne** (annuelle ou trimestrielle) et la **vue** : Tableau ou Planning ; présentation Classique ou Par portefeuille.
+- Cocher une initiative pour la **retenir**. Le statut se lit dans la première colonne :
+  - **retenue** : compte dans le budget de l'année ;
+  - **planifiée T1, T2…** : retenue et placée dans un trimestre ;
+  - **reliquat** : engagée sur une année précédente, hors cumul ;
+  - **non retenue** : en attente, sous la ligne « Disponible de l'exercice ».
+- Ouvrir « Détail du calcul », les initiatives « hors campagne », ou la vue « Coût × valeur ».
+
+## Bon à savoir
+
+Un triangle rouge à côté d'une initiative signale un point à vérifier (dépendance, dépassement) : survolez-le pour le détail.

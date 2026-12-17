@@ -1,9 +1,14 @@
 ## À quoi sert cette page
 
-Les lots d'écriture préparés par l'assistant ou un connecteur : des modifications proposées, à valider avant d'être appliquées.
+Les écritures préparées par vos agents (l'assistant Cadre, Claude, Copilot) à travers le serveur MCP. Elles sont regroupées en lots : rien n'est écrit dans Cadre tant que vous n'avez pas validé le lot.
 
-## Comment l'utiliser
+## Comment faire
 
-- Ouvrez un lot pour voir, ligne par ligne, ce qui changerait.
-- Simulez d'abord, puis appliquez ; un lot appliqué reste annulable d'un clic.
-- Chacun ne valide que les lots préparés pour lui.
+1. Repérez les lots « **À valider** ».
+2. « **Ouvrir** » montre, ligne par ligne, ce qui serait créé ou modifié.
+3. Validez le lot s'il vous convient ; sinon, ne le validez pas : rien n'est écrit.
+
+## Bon à savoir
+
+- Chacun ne voit et ne valide que les lots préparés pour lui.
+- Les droits appliqués sont les vôtres : un lot ne peut pas écrire ce que vous ne pourriez pas écrire vous-même.

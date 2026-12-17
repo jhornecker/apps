@@ -1,10 +1,16 @@
 ## À quoi sert cette page
 
-La liste de toutes les initiatives (projets) que vous avez le droit de voir, avec leur statut, leur portefeuille et leur budget.
+La liste de toutes les initiatives que vous avez le droit de voir : leur portefeuille, leur origine, les enjeux qu'elles servent, leur nature (obligatoire ou opportunité), leur programme et leur impact.
 
-## Comment l'utiliser
+## Ce que vous pouvez faire
 
-- Filtrez et triez avec la barre au-dessus de la liste ; les filtres actifs sont rappelés et se retirent d'un clic.
-- Cliquez sur une ligne pour ouvrir la fiche : description, lots, budget, enjeux servis, décisions, historique.
-- Le bouton **+** crée une initiative ; le statut se change depuis la fiche.
-- L'export de la liste respecte les filtres en cours.
+- **Changer de vue** : « Initiatives » ou « Lots » en haut à gauche, puis « Liste » ou « Portefeuilles » pour regrouper.
+- **Filtrer** : déroulez « Filtres » pour combiner portefeuille, origine, statut… ; le champ « Filtrer… » cherche dans le titre.
+- **Choisir les colonnes** avec « Colonnes », et **exporter** la liste telle qu'elle est filtrée.
+- **Créer** une initiative avec le bouton **+**.
+- **Ouvrir une fiche** en cliquant sur la ligne : budget, lots, enjeux servis, décisions, historique.
+
+## Bon à savoir
+
+- La colonne **Enjeux servis** dit si l'initiative sert l'enjeu directement ou « via un écart ».
+- Quand Cadre soupçonne que deux initiatives sont la même sous deux noms, un bandeau propose de les **examiner** : vous répondez en deux clics, Cadre garde la décision.

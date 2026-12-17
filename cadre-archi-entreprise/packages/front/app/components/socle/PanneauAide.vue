@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { rubriqueDeRoute } from '~/utils/menu'
-import { texteAide } from '~/utils/aide'
+import { cleAide, texteAide } from '~/utils/aide'
 
 /**
  * Aide « ? » : panneau à droite avec le mode d'emploi propre à la page (fichier texte `app/aide/<rubrique>.md`) et, en second onglet, un raccourci vers
@@ -15,7 +14,7 @@ const chat = useChat()
 const ecran = useEcran()
 const onglet = ref('mode_emploi')
 const racine = ref<HTMLElement | null>(null)
-const texte = computed(() => texteAide(rubriqueDeRoute(route.path)?.cle))
+const texte = computed(() => texteAide(cleAide(route.path, route.query?.['etape'])))
 const page = computed(() => ecran.value.titre ?? '')
 const onglets = computed(() => [
   { cle: 'mode_emploi', libelle: t('aide.mode_emploi') },
