@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- objets lus du dépôt, relus par propriétés dans les assertions */
 import { describe, expect, it } from 'vitest'
 import type { DecisionId, IniId, ObjetId, Result } from '@cadre/domaine'
-import { demanderRallonge, lireMontantsInitiative, ParametragePortefeuillesMemoire, releverConsomme, retirerRallonge } from '../src/index.ts'
+import { demanderRallonge, lireMontantsInitiative, ParametragePortefeuillesMemoire, releverConsomme, retirerDemande } from '../src/index.ts'
 import { rendreDecision } from '../src/commandes/rendre-decision.ts'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import { definirOptionsDecision } from '../src/commandes/revues-options.ts'
@@ -39,8 +39,8 @@ describe('demanderRallonge', () => {
     await enDepassement(m)
     const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 10_000, justification: 'Lot 2 plus lourd' }))
     expect(d).toMatchObject({ typeDecision: 'arbitrage', statut: 'soumise', typeInstance: 'comite_investissement' })
-    expect(d.rallonge).toMatchObject({ initiative: I, montant: 15_000, capex: 10_000, opex: 5_000, budget: 100_000, atterrissage: 115_000, ecart: 15_000 })
-    expect(d.options.map((o) => [o.id, o.effet?.code, o.origine])).toEqual([['O1', 'rallonge', 'calcul'], ['O2', 'libre', 'calcul']])
+    expect(d.demandeBudgetaire).toMatchObject({ motif: 'rallonge', sens: 'hausse', initiative: I, montant: 15_000, capex: 10_000, opex: 5_000, situation: { budget: 100_000, atterrissage: 115_000, ecart: 15_000 } })
+    expect(d.options.map((o) => [o.id, o.effet?.code, o.origine])).toEqual([['O1', 'accorder', 'calcul'], ['O2', 'libre', 'calcul']])
     expect(d.liens).toMatchObject([{ type: 'decide_pour', cible: I, bloquant: false }])
     const l = await lecture(m)
     expect(l.rallonge).toMatchObject({ decision: d.id, statut: 'soumise', montant: 15_000, budgetSiAccordee: 115_000 })
@@ -98,7 +98,7 @@ describe('rallonge accordée', () => {
     await m.poser(ini({ coutTotalAlloue: 100_000 }))
     ok(await releverConsomme(deps(m))({ id: I, trimestre: '2026-T3', euros: 40_000 }))
     const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
-    expect(d.rallonge).toMatchObject({ budget: 100_000, atterrissage: 115_000, ecart: 15_000 })
+    expect(d.demandeBudgetaire?.situation).toMatchObject({ budget: 100_000, atterrissage: 115_000, ecart: 15_000 })
     ok(await rendre(m, d.id, 'O1'))
     const i = await lu(m, I)
     expect(i.coutTotalAlloue).toBe(115_000)
@@ -106,12 +106,12 @@ describe('rallonge accordée', () => {
   })
 })
 
-describe('retirerRallonge', () => {
+describe('retirerDemande', () => {
   it('une demande non rendue passe dépréciée avec le motif « Demande retirée »', async () => {
     const m = await monter()
     await enDepassement(m)
     const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
-    ok(await retirerRallonge(deps(m))({ decision: d.id }))
+    ok(await retirerDemande(deps(m))({ decision: d.id }))
     expect((await lu(m, d.id)).statut).toBe('depreciee')
     expect((await lecture(m)).gestes.demanderRallonge.permis).toBe(true)
   })
@@ -124,8 +124,8 @@ describe('garde-fous de la relecture (UX-E36)', () => {
     const m = await monter(['architecte', 'decideur'], [ini({ porteur: { annuaire: 'm.martin' }, statut: 'en_realisation' })])
     await enDepassement(m)
     const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
-    expect(await retirerRallonge(comme(m, 'x.etranger', 'porteur'))({ decision: d.id })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
-    ok(await retirerRallonge(comme(m, 'm.martin', 'porteur'))({ decision: d.id }))
+    expect(await retirerDemande(comme(m, 'x.etranger', 'porteur'))({ decision: d.id })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    ok(await retirerDemande(comme(m, 'm.martin', 'porteur'))({ decision: d.id }))
     expect((await lu(m, d.id)).statut).toBe('depreciee')
   })
 
@@ -140,8 +140,8 @@ describe('garde-fous de la relecture (UX-E36)', () => {
     const m = await monter()
     await enDepassement(m)
     const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
-    const options = [{ id: 'O1', titre: 'a', effet: { code: 'rallonge', initiative: I, jours: null, trimestres: null, montant: 999_999, capex: 0 } }, { titre: 'b' }]
-    expect(await definirOptionsDecision(deps(m) as never)({ decision: d.id, options } as never)).toMatchObject({ ok: false, erreur: { detail: 'options_de_rallonge_figees' } })
+    const options = [{ id: 'O1', titre: 'a', effet: { code: 'accorder', initiative: I, jours: null, trimestres: null, montant: 999_999, capex: 0 } }, { titre: 'b' }]
+    expect(await definirOptionsDecision(deps(m) as never)({ decision: d.id, options } as never)).toMatchObject({ ok: false, erreur: { detail: 'options_de_demande_figees' } })
   })
 
   it('une rallonge accordée ne se rouvre pas (l\'enveloppe monterait deux fois)', async () => {
@@ -149,6 +149,6 @@ describe('garde-fous de la relecture (UX-E36)', () => {
     await enDepassement(m)
     const d = ok(await demanderRallonge(deps(m))({ id: I, montant: 15_000, capex: 15_000, justification: 'x' }))
     ok(await rendre(m, d.id, 'O1'))
-    expect(await rouvrirDecision(deps(m))({ decision: d.id, motif: 'Encore' })).toMatchObject({ ok: false, erreur: { detail: 'rallonge_non_reouvrable' } })
+    expect(await rouvrirDecision(deps(m))({ decision: d.id, motif: 'Encore' })).toMatchObject({ ok: false, erreur: { detail: 'demande_non_reouvrable' } })
   })
 })

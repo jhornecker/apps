@@ -2,7 +2,7 @@ import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
 import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
-import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
+import { deciderAdr, desinscrireAdr, desinscrireDecision, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
 import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
 import { inscrireDecision } from './commandes/inscrire-decision.ts'
 import { replanifierPoint } from './commandes/replanifier-point.ts'
@@ -67,7 +67,9 @@ import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
-import { demanderRallonge, retirerRallonge } from './commandes/rallonge.ts'
+import { demanderRallonge, retirerDemande } from './commandes/rallonge.ts'
+import { demanderBudget, reporterPoint } from './commandes/demandes-budgetaires.ts'
+import { apercuDemande, lireDemandesAInscrire, lireDemandesInitiative, lireDemandesSeance } from './requetes/demandes-budgetaires.ts'
 import { previsualiserResteAFaire } from './requetes/reste-a-faire.ts'
 import { listerSynthesesCampagnes, lireSyntheseCampagne } from './requetes/synthese-campagnes.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
@@ -375,7 +377,13 @@ const composerBase = (deps: DepsApplication) => {
     releverConsomme: releverConsomme(deps),
     modulerTrimestres: modulerTrimestres(deps),
     demanderRallonge: demanderRallonge(deps),
-    retirerRallonge: retirerRallonge(deps),
+    retirerDemande: retirerDemande(deps),
+    demanderBudget: demanderBudget(deps),
+    reporterPoint: reporterPoint(deps),
+    lireDemandesSeance: lireDemandesSeance(deps),
+    lireDemandesAInscrire: lireDemandesAInscrire(deps),
+    lireDemandesInitiative: lireDemandesInitiative(deps),
+    apercuDemande: apercuDemande(deps),
     previsualiserResteAFaire: previsualiserResteAFaire(deps),
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
@@ -498,6 +506,7 @@ const composerBase = (deps: DepsApplication) => {
     soumettreDecision: soumettreDecision(deps),
     inscrireAdrARevue: inscrireAdrARevue(deps),
     desinscrireAdr: desinscrireAdr(deps),
+    desinscrireDecision: desinscrireDecision(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
     proposerArbitrage: proposerArbitrage(deps),

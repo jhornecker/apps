@@ -1,4 +1,4 @@
-import { DecisionId, err, InstanceId, ok, seanceConvient, type Decision, type Lien, type Result } from '@cadre/domaine'
+import { DecisionId, err, InstanceId, ok, seanceConvient, sujetAdmis, sujetDeDecision, type Decision, type Lien, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { extensionsActives } from '../extensions.ts'
 import { objetVisible } from '@cadre/domaine'
@@ -42,6 +42,8 @@ export const inscrireDecision =
       if (!objetVisible({ type: decision.type, typeDecision: decision.typeDecision }, extensionsActives(deps))) return err({ code: 'objet_introuvable', id: decision.id })
       if (!DECISION_EN_COURS(decision)) return err({ code: 'etat_incompatible', id: decision.id, statut: decision.statut })
       if (inscriptionOuverte(decision) !== undefined) return err(validation('decision', 'deja_inscrite'))
+      // Chaque comité n'accepte que ses sujets (UX-E39, LLD § 2.6) : demandes budgétaires et portes au comité d'investissement, avis et ADR en revue d'architecture, rien au comité MEP.
+      if (!sujetAdmis(seance.valeur.typeInstance, sujetDeDecision(decision))) return err(validation('decision', 'sujet_non_admis'))
       const iniPorte = await suivreSeanceDeLaPorte(deps, decision, seance.valeur, auteur)
       if (!iniPorte.ok) return iniPorte
       const estPorte = decision.typeDecision === 'porte' && decision.liens.some((l) => l.type === 'franchit')

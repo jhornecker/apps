@@ -271,10 +271,10 @@ const SEANCES_OUVERTES: readonly string[] = ['planifiee', 'ordre_du_jour_valide'
 
 const A_CRITERES = ['adr', 'arbitrage']
 const gestesDe = (d: Decision, u: Utilisateur, autres: readonly Decision[], initiatives: readonly Initiative[]): GesteDecisionVue['gestes'] => {
-  const avecCriteres = A_CRITERES.includes(d.typeDecision) && d.rallonge === null
+  const avecCriteres = A_CRITERES.includes(d.typeDecision) && d.demandeBudgetaire === null
   const ouverte = d.statut === 'brouillon' || d.statut === 'soumise'
   const criteres: GesteDecisionVue['gestes']['definirCriteres'] = { permis: false, raison: null, max: 12 }
-  if (!A_CRITERES.includes(d.typeDecision) || d.rallonge !== null) criteres.raison = 'type'
+  if (!A_CRITERES.includes(d.typeDecision) || d.demandeBudgetaire !== null) criteres.raison = 'type'
   else if (!u.roles.includes('architecte')) criteres.raison = 'role'
   else if (!ouverte) criteres.raison = 'etat'
   else criteres.permis = true

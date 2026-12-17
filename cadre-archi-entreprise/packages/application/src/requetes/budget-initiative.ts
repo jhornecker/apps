@@ -188,9 +188,9 @@ export const lireMontantsInitiative =
     const initiative = await deps.index.lire(entree.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const decisions = await tousVisibles(deps, 'decision')
-    const rallonges = decisions.filter((d) => d.rallonge?.initiative === initiative.id).toSorted((a, b) => (a.id < b.id ? 1 : -1))
+    const rallonges = decisions.filter((d) => d.demandeBudgetaire?.motif === 'rallonge' && d.demandeBudgetaire.initiative === initiative.id).toSorted((a, b) => (a.id < b.id ? 1 : -1))
     const derniere = rallonges[0]
-    const lue: RallongeLue | null = derniere?.rallonge == null ? null : { id: derniere.id, statut: derniere.statut, demande: derniere.rallonge }
+    const lue: RallongeLue | null = derniere?.demandeBudgetaire == null ? null : { id: derniere.id, statut: derniere.statut, demande: derniere.demandeBudgetaire }
     return ok(lectureMontants(deps, initiative, await exerciceCalcul(deps, exercice.valeur), acces.valeur, lue))
   }
 
