@@ -328,6 +328,7 @@ const clore = async (): Promise<void> => {
       :seance="fiche.id"
       :cle="clePoints"
       :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
+      :peut-reporter="peutGerer && fiche.statut === 'tenue'"
       @change="emit('change')"
     />
     <BlocsDecisionsSeance

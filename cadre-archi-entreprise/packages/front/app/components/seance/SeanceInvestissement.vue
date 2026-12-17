@@ -17,7 +17,7 @@ import type { CouleurPastille } from '~/utils/statuts'
  * Comité d'investissement : les demandes budgétaires du comité (PNG instances-formats/invest-01 et 02). Tout vient du serveur (UX-E39) : les lignes, le total, l'enveloppe restante
  * par portefeuille, les issues et les gestes permis ; l'écran n'additionne rien. Inscrire et retirer écrivent pour de bon ; la demande se rend sur sa fiche (montant accordé compris).
  */
-const props = defineProps<{ seance: string; peutGerer: boolean; sansBouton?: boolean; /** Change quand les points de la séance changent : relit les demandes. */ cle?: string }>()
+const props = defineProps<{ seance: string; peutGerer: boolean; sansBouton?: boolean; /** Séance tenue : permet de reporter une demande sans issue (elle revient « à inscrire »). */ peutReporter?: boolean; /** Change quand les points de la séance changent : relit les demandes. */ cle?: string }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
@@ -54,6 +54,17 @@ const inscrire = async (): Promise<void> => {
 const retirer = async (decision: string): Promise<void> => {
   const ok = await executer(() => api.desinscrireDecision({ revue: props.seance, id: decision }))
   if (ok) emit('change')
+}
+const aReporter = ref('')
+const motif = ref('')
+const reporter = async (): Promise<void> => {
+  if (motif.value.trim() === '') return
+  const ok = await executer(() => api.reporterPoint({ revue: props.seance, decision: aReporter.value, motif: motif.value.trim() }))
+  if (ok) {
+    aReporter.value = ''
+    motif.value = ''
+    emit('change')
+  }
 }
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'demande', libelle: t('comites.investissement.col_demande') },
@@ -138,6 +149,15 @@ const libelleEnveloppe = (e: DemandesSeanceApi['enveloppes'][number]): string =>
         >
           {{ t('comites.investissement.retirer') }}
         </button>
+        <button
+          v-if="peutReporter === true && lecture?.gestes.reporter === true && (ligne as unknown as LigneDemandeApi).issue === null"
+          type="button"
+          class="bouton"
+          :aria-label="t('comites.investissement.reporter_aria', { id: String(ligne['decision']) })"
+          @click="aReporter = String(ligne['decision']); motif = ''"
+        >
+          {{ t('comites.investissement.reporter') }}
+        </button>
       </template>
     </Tableau>
     <p
@@ -163,6 +183,32 @@ const libelleEnveloppe = (e: DemandesSeanceApi['enveloppes'][number]): string =>
     <p class="aide">
       {{ t('comites.investissement.issues') }}
     </p>
+    <Dialogue
+      v-if="aReporter !== ''"
+      :titre="t('comites.investissement.reporter_titre', { id: aReporter })"
+      variante="simple"
+      soumettre
+      @ferme="aReporter = ''"
+      @soumet="reporter"
+    >
+      <p class="aide">
+        {{ t('comites.investissement.reporter_aide') }}
+      </p>
+      <label for="motif-report">{{ t('comites.investissement.reporter_motif') }}</label>
+      <textarea
+        id="motif-report"
+        v-model="motif"
+        rows="3"
+        maxlength="500"
+        required
+      />
+      <template #pied>
+        <PiedDialogue
+          :valider="t('comites.investissement.reporter_valider')"
+          @annule="aReporter = ''"
+        />
+      </template>
+    </Dialogue>
     <Dialogue
       v-if="ouvert"
       :titre="t('comites.investissement.inscrire_titre')"
