@@ -3,9 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SaisieCalendrierApi } from '~/api/objets.types'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
-import ChampSaisie from '~/components/socle/ChampSaisie.vue'
 import { useApercuCalendrier } from '~/composables/useApercuCalendrier'
-import { trimestresDemarrage } from '~/utils/budget'
+import { dureesProposees, trimestresDemarrage } from '~/utils/budget'
 import type { CalendrierApi } from '~/utils/fiches/types'
 import { lireTrimestre } from '~/utils/trimestres'
 
@@ -128,15 +127,16 @@ const changerMode = (m: 'debut' | 'fin'): void => {
     </span>
     <span class="champ">
       {{ t('fiche.planning_budget.duree') }}
-      <ChampSaisie
-        :model-value="duree"
+      <span data-testid="duree-choix"><PastilleValeur
+        :valeur="duree === null ? null : String(duree)"
+        :options="dureesProposees(duree)"
+        :libelles="(n) => t('fiche.planning_budget.duree_valeur', { n: Number(n) }, Number(n))"
+        :vide="t('fiche.planning_budget.duree_vide')"
+        :etiquette="t('fiche.planning_budget.changer_duree', { valeur: duree === null ? t('fiche.planning_budget.duree_vide') : t('fiche.planning_budget.duree_valeur', { n: duree }, duree) })"
+        :menu="t('fiche.planning_budget.menu_duree')"
         :modifiable="modifiable"
-        :etiquette="t('fiche.planning_budget.duree')"
-        :repli="t('socle.cellule.vide')"
-        :largeur="3"
-        @valider="saisirDuree"
-      />
-      {{ t('fiche.planning_budget.trimestres') }}
+        @choisi="saisirDuree"
+      /></span>
     </span>
     <span
       class="champ"

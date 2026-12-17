@@ -41,6 +41,17 @@ describe('onglet Planning et budget : barre du calendrier', () => {
     const w = monter(BarreCalendrier, props)
     expect(texte(w.get('[data-testid="fin-calculee"]'))).toBe('T2 2028')
   })
+  it('la durée se choisit dans une liste : le choix est annoncé tout de suite, sans autre clic, avec le début actuel', async () => {
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
+    const w = monter(BarreCalendrier, props)
+    const pastille = w.get('[data-testid="duree-choix"]')
+    expect(pastille.get('button').attributes('aria-label')).toBe('Changer la durée : 4 trimestres')
+    await pastille.get('button').trigger('click')
+    const choix = w.findAll('[role="menuitem"]').find((m) => m.html().includes('6 trimestres'))
+    expect(choix).toBeDefined()
+    await choix?.trigger('click')
+    expect(w.emitted('changer')?.at(-1)).toEqual([{ mode: 'debut', debut: '2027-T3', duree: 6 }])
+  })
   it('E27 : « Dater par : le début | la fin » vient juste après le titre, avant les champs', () => {
     vi.stubGlobal('useApi', () => ({ lire: vi.fn(), ecrire: vi.fn() }))
     const w = monter(BarreCalendrier, props)
