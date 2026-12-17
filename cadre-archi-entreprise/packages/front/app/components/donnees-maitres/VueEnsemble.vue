@@ -53,10 +53,12 @@ const reste = computed(() => Math.max(0, props.fiche.structure.valueObjects.leng
 const PW = 160
 const PG = 14
 const pX = (i: number): number => CX - (petales.value.length * PW + (petales.value.length - 1) * PG) / 2 + i * (PW + PG)
-const refs = computed(() => props.fiche.structure.references.slice(0, 4).map((r) => ({ id: r.id, nom: r.titre ?? r.id, retiree: r.statut !== 'active' })))
+/** Référence servie : une donnée retirée est dite « retirée », une donnée disparue (titre et statut nuls) « introuvable ». */
+const refs = computed(() => props.fiche.structure.references.slice(0, 4).map((r) => ({ id: r.id, nom: r.titre ?? r.id, etat: r.statut === null ? 'disparue' : r.statut })))
 const RW = 180
 const rX = (i: number): number => CX - (refs.value.length * RW + (refs.value.length - 1) * 30) / 2 + i * (RW + 30)
-const couleur = (r: RoleFluxApi): string => (r === 'cree' ? 'var(--role-cree, #0f766e)' : r === 'modifie' ? 'var(--role-modifie, #c27803)' : 'var(--role-lit, #2f55d4)')
+/** Couleurs des rôles : jetons du thème, les mêmes que la palette et l'éditeur de circulation. */
+const couleur = (r: RoleFluxApi): string => (r === 'cree' ? 'var(--statut-nuance)' : r === 'modifie' ? 'var(--statut-attente)' : 'var(--couleur-accent)')
 const marqueur = (r: RoleFluxApi): string => `url(#fleche-${r})`
 const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 </script>
@@ -83,7 +85,7 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
         :class="['dessin', { grand: plein }]"
         :style="{ width: `${String(ZOOMS[rang]! * 100)}%` }"
         :viewBox="`0 0 ${L} ${H}`"
-        role="img"
+        role="group"
         :aria-label="t('donnees_maitres.ensemble.titre')"
       >
         <defs>
@@ -114,6 +116,7 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
           :aria-label="p.nom"
           @click="emit('ouvrir-vo', p.cle)"
           @keydown.enter="emit('ouvrir-vo', p.cle)"
+          @keydown.space.prevent="emit('ouvrir-vo', p.cle)"
         >
           <title>{{ p.nom }}</title>
           <line
@@ -249,7 +252,7 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
             :x="rX(i) + RW / 2"
             y="553"
             class="boite-id"
-          >{{ r.retiree ? t('donnees_maitres.ensemble.reference_retiree', { id: r.id }) : r.id }}</text>
+          >{{ r.etat === 'active' ? r.id : t(`donnees_maitres.ensemble.reference_${r.etat}`, { id: r.id }) }}</text>
         </g>
         <text
           v-if="refs.length > 0"

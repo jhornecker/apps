@@ -9,7 +9,7 @@ import PastilleMaitre from '~/components/donnees-maitres/PastilleMaitre.vue'
 import StructureDonnee from '~/components/donnees-maitres/StructureDonnee.vue'
 import VueEnsemble from '~/components/donnees-maitres/VueEnsemble.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { depuisServeur, type Structure } from '~/utils/donnees-maitres-structure'
+import { depuisServeur, pourEnvoi, type Structure } from '~/utils/donnees-maitres-structure'
 import { lireErreurApi } from '~/utils/actions'
 import { etatSelon, type Maitre } from '~/utils/donnees-maitres'
 
@@ -37,8 +37,9 @@ const autres = ref<{ id: string; titre: string }[]>([])
 const envoiStructure = useEnvoi()
 const { traduire } = envoiStructure
 const erreurStructure = ref('')
-const enregistrerStructure = async (s: Structure): Promise<void> => {
+const enregistrerStructure = async (saisie: Structure): Promise<void> => {
   const f = fiche.value
+  const s = pourEnvoi(saisie)
   if (!f || envoiStructure.envoi.value) return
   envoiStructure.envoi.value = true
   erreurStructure.value = ''

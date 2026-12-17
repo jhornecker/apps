@@ -5,7 +5,7 @@ import type { FicheDonneeMaitreApi } from '~/api/donnees-maitres.types'
 import StructureDonnee from '~/components/donnees-maitres/StructureDonnee.vue'
 import VueEnsemble from '~/components/donnees-maitres/VueEnsemble.vue'
 import { messages } from '~/i18n/messages'
-import { ajouterReference, ajouterValueObject, depuisServeur, modifierValueObject, retirerReference, retirerValueObject, structureDepart, type Structure } from '~/utils/donnees-maitres-structure'
+import { ajouterReference, ajouterValueObject, depuisServeur, modifierValueObject, pourEnvoi, retirerReference, retirerValueObject, structureDepart, type Structure } from '~/utils/donnees-maitres-structure'
 
 const bouton = (w: ReturnType<typeof mount>, texte: string) => {
   const b = w.findAll('button').find((x) => x.text().includes(texte))
@@ -60,6 +60,11 @@ describe('vue Structure', () => {
   it('sans droit d\'écriture servi, aucun bouton « Modifier la structure »', () => {
     const w = mount(StructureDonnee, { global: { plugins: [i18n] }, props: props({ peutModifier: false }) })
     expect(w.findAll('button').some((b) => b.text().includes('Modifier la structure'))).toBe(false)
+    expect(w.findAll('button').some((b) => b.text().includes('Enregistrer') || b.text().includes('Fermer'))).toBe(false)
+  })
+  it('à l\'envoi, les libellés sont rognés et les attributs vides retirés', () => {
+    const s: Structure = { attributs: [' Statut ', '  '], valueObjects: [{ cle: 'a', nom: ' Adresse ', cardinalite: 'un', attributs: ['', 'Rue'] }], references: ['DM-02'] }
+    expect(pourEnvoi(s)).toEqual({ attributs: ['Statut'], valueObjects: [{ cle: 'a', nom: 'Adresse', cardinalite: 'un', attributs: ['Rue'] }], references: ['DM-02'] })
   })
   it('en édition, ajoute un Value object et n\'émet qu\'à « Enregistrer »', async () => {
     const w = mount(StructureDonnee, { global: { plugins: [i18n] }, props: props() })
@@ -120,6 +125,15 @@ describe('vue Ensemble', () => {
     expect(t).toContain('DM-03 · retirée')
     expect(w.findAll('.petale')).toHaveLength(4)
     expect(w.find('[data-testid="referencee-par"]').text()).toContain('Facture')
+  })
+  it('une référence disparue est dite introuvable ; un pétale s\'ouvre au clavier (Entrée, Espace)', async () => {
+    const w = monter({ ...fiche, structure: { ...SERVIE, references: [{ id: 'DM-09', titre: null, statut: null }] } } as FicheDonneeMaitreApi)
+    expect(w.text()).toContain('DM-09 · introuvable')
+    const petale = w.find('g[role="button"]')
+    await petale.trigger('keydown', { key: ' ' })
+    await petale.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('ouvrir-vo')).toEqual([['identite'], ['identite']])
+    expect(w.find('svg').attributes('role')).toBe('group')
   })
   it('dit qu\'aucune autre donnée ne la cite', () => {
     const w = monter({ ...fiche, structure: { ...SERVIE, referenceePar: [] } } as FicheDonneeMaitreApi)

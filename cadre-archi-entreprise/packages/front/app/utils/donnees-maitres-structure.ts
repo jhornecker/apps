@@ -12,6 +12,11 @@ export type Structure = { attributs: string[]; valueObjects: ValueObject[]; refe
 export const depuisServeur = (s: { attributs: readonly string[]; valueObjects: readonly ValueObject[]; references: readonly { id: string }[] }): Structure => ({
   attributs: [...s.attributs], valueObjects: s.valueObjects.map((v) => ({ ...v, attributs: [...v.attributs] })), references: s.references.map((r) => r.id),
 })
+/** Structure à envoyer : libellés sans espaces autour, attributs laissés vides retirés (le serveur refuse un libellé vide). */
+export const pourEnvoi = (s: Structure): Structure => {
+  const propres = (l: readonly string[]): string[] => l.map((a) => a.trim()).filter((a) => a !== '')
+  return { attributs: propres(s.attributs), valueObjects: s.valueObjects.map((v) => ({ ...v, nom: v.nom.trim(), attributs: propres(v.attributs) })), references: [...s.references] }
+}
 export const estVide = (s: Structure): boolean => s.attributs.length + s.valueObjects.length + s.references.length === 0
 
 /** Brouillon de départ proposé en édition quand la structure est vide : jamais écrit avant « Enregistrer » (Q3 de la LLD). */

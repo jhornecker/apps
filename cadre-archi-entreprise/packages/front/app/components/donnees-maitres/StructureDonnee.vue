@@ -144,7 +144,7 @@ const poserReference = (): void => {
       >
         {{ t('donnees_maitres.structure.modifier') }}
       </button>
-      <template v-else>
+      <template v-else-if="edition">
         <button
           type="button"
           class="bouton petit"
@@ -366,6 +366,7 @@ const poserReference = (): void => {
                         :aria-label="t('donnees_maitres.structure.retirer_attribut', { nom: a })"
                         @click.stop="retirerAttribut(v.cle, i)"
                         @keydown.enter.stop="retirerAttribut(v.cle, i)"
+                        @keydown.space.stop.prevent="retirerAttribut(v.cle, i)"
                       >{{ t('donnees_maitres.structure.croix') }}</span>
                     </template>
                     <template v-else>
@@ -396,7 +397,7 @@ const poserReference = (): void => {
 
 <style scoped>
 .retiree { color: var(--texte-secondaire); text-decoration: line-through; }
-.erreur { color: var(--statut-ecart); }
+.erreur { color: var(--texte-ecart); }
 .structure { display: grid; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--bordure); }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; max-width: 52rem; }
