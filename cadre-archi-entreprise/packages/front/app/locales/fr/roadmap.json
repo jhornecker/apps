@@ -13,10 +13,10 @@
     "question_detaillee": "Que contient chaque initiative ?",
     "question_dependances": "Qu'est-ce qui bloque ?",
     "question_capacitaire": "A-t-on le monde ?",
-    "aide_simple": "Les initiatives sur la frise, par portefeuille",
-    "aide_detaillee": "Les lots et le détail de chaque initiative",
-    "aide_dependances": "Les liens entre initiatives, et ce qui retarde",
-    "aide_capacitaire": "La charge par équipe, trimestre par trimestre"
+    "aide_simple": "une barre par initiative, par portefeuille (vue par défaut)",
+    "aide_detaillee": "une barre par lot",
+    "aide_dependances": "les flèches de dépendance",
+    "aide_capacitaire": "la charge des équipes par trimestre"
   },
   "exercice": "Exercice",
   "annee": "Fenêtre de 24 mois",

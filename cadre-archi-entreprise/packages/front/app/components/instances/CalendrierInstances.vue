@@ -30,6 +30,8 @@ const titre = computed(() =>
 const aller = (sens: -1 | 1): void => emit('update:date', decalerPeriode(props.vue, props.date, sens))
 const libelleType = (code: string): string => (te(`code.type_instance.${code}`) ? t(`code.type_instance.${code}`) : code)
 const enTete = (s: SeanceCalendrier): string => (s.portefeuille === null ? libelleType(s.typeInstance) : `${libelleType(s.typeInstance)} · ${libellePortefeuille(s.portefeuille)}`)
+/** Infobulle d'une séance : tout le détail (titre, type et portefeuille, statut, durée, décisions) ; la case ne montre que le type et la durée (E12). */
+const detail = (s: SeanceCalendrier): string => `${s.id} · ${s.titre} · ${enTete(s)} · ${libelleStatut('instance', s.statut)} · ${t('instances.calendrier.duree', { n: nombre(s.dureeMin) })} · ${t('instances.decisions_inscrites', s.decisions)}`
 const nombreSeances = (iso: string): number => parDate.value.get(iso)?.length ?? 0
 /** Mois affiché sans aucune séance : le message se dit une fois pour la période (étroit, les jours vides sont masqués). */
 const moisSansSeance = computed(() => props.vue === 'mois' && !mois.value.some((sem) => sem.some((c) => c.dansMois && nombreSeances(c.iso) > 0)))
@@ -111,13 +113,14 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
               :key="s.id"
               class="seance"
               :class="`type-${s.typeInstance}`"
+              :title="detail(s)"
             >
               <IdLink
                 :id="s.id"
                 :titre="s.titre"
               />
-              <span class="meta">{{ enTete(s) }}</span>
-              <span class="meta">{{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
+              <span class="meta">{{ libelleType(s.typeInstance) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }}</span>
+              <span class="meta detail">{{ enTete(s) }} · {{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
             </li>
           </ul>
           <p
@@ -180,13 +183,14 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
                 :key="s.id"
                 class="seance"
                 :class="`type-${s.typeInstance}`"
+                :title="detail(s)"
               >
                 <IdLink
                   :id="s.id"
                   :titre="s.titre"
                 />
-                <span class="meta">{{ enTete(s) }}</span>
-                <span class="meta">{{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
+                <span class="meta">{{ libelleType(s.typeInstance) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }}</span>
+                <span class="meta detail">{{ enTete(s) }} · {{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
               </li>
             </ul>
             <p
@@ -203,6 +207,9 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 </template>
 
 <style scoped>
+.seance .detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Pas de survol au doigt : sous 40 rem les jours sont empilés, il y a la place, le détail reste visible. */
+@media (max-width: 40rem) { .seance .detail { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-bottom: 0.9rem; }
 .navigation { display: inline-flex; gap: 0.3rem; }
 .fleche.precedent::before { content: '\2039'; }

@@ -83,6 +83,7 @@ const bascule = (cle: string): void => {
 const classeColonne = (c: Colonne, i: number): Record<string, boolean> => ({
   droite: c.aligne === 'droite',
   [`carte-${roleCarte(c, i)}`]: enCartes.value,
+  'col-titre': roleCarte(c, i) === 'titre',
   secondaire: c.secondaire === true,
   affichee: c.secondaire === true && montrees.value.includes(c.cle),
 })
@@ -371,6 +372,8 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
 </template>
 
 <style scoped>
+/* Pliable et petite tablette (en dessous de 70 rem, au-dessus des cartes) : la colonne du titre garde une largeur minimale lisible, le reste défile ou se masque (E13). */
+@media (min-width: 40.01rem) and (max-width: 70rem) { :deep(.col-titre) { min-width: 14rem; } }
 /* Écran étroit : un tableau plus large que son conteneur défile dans la carte au lieu de la déborder. */
 .tableau { overflow-x: auto; }
 .tableau.deborde { overflow-x: auto; }

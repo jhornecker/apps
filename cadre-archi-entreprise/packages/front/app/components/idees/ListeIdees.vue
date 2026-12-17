@@ -207,6 +207,9 @@ const soutenir = async (l: LigneIdee): Promise<void> => {
 </template>
 
 <style scoped>
+/* « Déposée par » : l'avatar et le nom restent sur une seule ligne (nom tronqué si besoin), la direction dessous (E15). */
+:deep(.auteur .nom) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:deep(.auteur .texte) { min-width: 9rem; }
 @media (max-width: 56.25rem) { .liste-idees { grid-template-columns: minmax(0, 1fr); } }
 .liste-idees { display: grid; gap: 1rem; }
 .barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }

@@ -288,6 +288,8 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
 @media (max-width: 56.25rem) { .synthese { grid-template-columns: minmax(0, 1fr); } }
 .lien-historique { margin: 0; }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
+/* Sous 56 rem : les tuiles passent à la ligne et chaque rangée est pleine (pas de tuile seule à moitié de largeur). */
+@media (max-width: 56.25rem) { .tuiles { display: flex; flex-wrap: wrap; } .tuiles > * { flex: 1 1 11rem; min-width: 0; } }
 .bloc { display: grid; gap: 1.25rem; }
 @media (max-width: 56.25rem) { .bloc { grid-template-columns: minmax(0, 1fr); } }
 .deuxcol { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }

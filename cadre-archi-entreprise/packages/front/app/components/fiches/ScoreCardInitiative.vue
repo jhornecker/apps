@@ -91,5 +91,5 @@ const valeur = computed(() => (niveau.value === null || niveau.value.valeur === 
 .tuile--alerte { border-color: var(--statut-attente); }
 .legende { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .valeur { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
-@media (max-width: 900px) { .scorecard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .scorecard { display: flex; flex-wrap: wrap; } .scorecard > .tuile { flex: 1 1 11rem; } }
 </style>
