@@ -18,7 +18,9 @@
     "etiquette": "Affichage des instances",
     "calendrier": "Calendrier",
     "liste": "Liste",
-    "comite": "Comité de mise en production"
+    "comite": "Comité de mise en production",
+    "architecture": "Comité d'architecture",
+    "investissement": "Comité d'investissement"
   },
   "calendrier": {
     "titre": "Calendrier des instances",
