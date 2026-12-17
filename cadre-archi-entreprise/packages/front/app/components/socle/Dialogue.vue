@@ -160,7 +160,7 @@ h2, h3 { overflow-wrap: anywhere; }
 @media (max-width: 56.25rem) { .tiroir[open] { grid-template-columns: minmax(0, 1fr); } }
 .tiroir .contenu, .tiroir .corps { display: contents; }
 .tiroir.voile { width: min(42rem, 100vw); }
-.tiroir.voile.largeur-plein { width: min(62rem, 100vw); }
+.tiroir.voile.largeur-plein { width: min(44rem, 100vw); }
 .tiroir.voile::backdrop { background: color-mix(in srgb, var(--texte) 35%, transparent); }
 .tiroir .entete-voile { display: flex; justify-content: flex-end; }
 .tiroir .entete-voile .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; }

@@ -141,6 +141,11 @@ const preparerEtape = (): void => {
   notes.value = { ...b.notes }
   notesDeDepart.value = { ...b.notes }
   valeurAttendue.value = b.valeurAttendue
+  // Note de cadrage : préremplie avec ce qui est déjà saisi (Qualification, valeur attendue) ; la personne corrige.
+  const qualif = (props.fiche.brut['qualification'] ?? {}) as Readonly<Record<string, { reponse?: string | null } | undefined>>
+  const rep = (q: string): string => (qualif[q]?.reponse ?? '').trim()
+  if (perimetre.value === '') perimetre.value = rep('perimetre')
+  if (objectif.value === '') objectif.value = b.valeurAttendue.trim() !== '' ? b.valeurAttendue.trim() : rep('enjeu')
   origine.value = String(props.fiche.brut['origine'] ?? '')
   proposee.value = null
   build.value = sommeBuild.value > 0 ? String(Math.round(sommeBuild.value / 1000)) : ''
