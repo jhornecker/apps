@@ -96,7 +96,10 @@ const maitresServis = JSON.stringify(maitres.value)
 const maitresModifies = computed(() => JSON.stringify(maitres.value) !== maitresServis)
 const modifie = computed(() => e.modifie.value || maitresModifies.value)
 /** Le contrôle « au moins un conteneur » est celui du C2 ordinaire : une donnée n'a que sa boîte centrale au départ, le serveur fait foi. */
+/** Boîtes sans nom de la face courante : une boîte ajoutée arrive sous les autres, hors de vue ; le message la nomme et la sélectionne. */
+const sansNom = computed(() => e.courant.value.elements.filter((x) => x.nom.trim() === ''))
 const messages = computed(() => e.erreurs.value.filter((c) => c !== 'aucun_conteneur').map((c) => t(`schemas.editeur.erreur.${c}`)))
+const choisirSansNom = (cle: string): void => { choisir({ genre: 'boite', cle }) }
 const choisie = computed(() => {
   const s = e.selection.value
   return s?.genre === 'boite' && s.cle !== CLE_CENTRE && e.face.value === 'actuel' ? e.actuel.value.elements.find((x) => x.cle === s.cle) ?? null : null
@@ -281,6 +284,18 @@ const ajoutes = computed(() => new Set(surCible.value?.boitesAjoutees.map((b) =>
         :key="m"
       >
         {{ m }}
+      </li>
+      <li
+        v-for="b in sansNom"
+        :key="b.cle"
+      >
+        <button
+          type="button"
+          class="bouton petit"
+          @click="choisirSansNom(b.cle)"
+        >
+          {{ t('donnees_maitres.fiche.boite_sans_nom', { type: t(`schemas.type.${b.type}`) }) }}
+        </button>
       </li>
     </ul>
     <p

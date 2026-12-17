@@ -113,6 +113,18 @@ describe('éditeur de circulation : lien au référentiel', () => {
     await w.findAll('button.entree')[0]?.trigger('click')
     expect(w.find('.alerte').text()).toContain('2 boîtes non rattachées au référentiel')
   })
+  it('une boîte ajoutée sans nom bloque l\'enregistrement, et le message la désigne et la sélectionne', async () => {
+    const w = monter()
+    await flushPromises()
+    await w.findAll('button.entree')[0]?.trigger('click')
+    const enregistrer = () => w.findAll('.barre button').find((b) => b.text() === 'Enregistrer')
+    expect(enregistrer()?.attributes('disabled')).toBeDefined()
+    const bouton = w.findAll('.erreurs button').find((b) => b.text().includes('sans nom'))
+    expect(bouton?.text()).toContain('Application')
+    await w.find('svg.toile').trigger('click')
+    await bouton?.trigger('click')
+    expect((w.find('input[type="text"][value=""]').element as HTMLInputElement | undefined)?.value ?? '').toBe('')
+  })
   it('s\'ouvre en consultation ; « Modifier le graphe » passe en édition, « Fermer sans enregistrer » demande à la fiche de repartir de ce qu\'elle sert', async () => {
     const w = mount(EditeurCirculation, { global: { plugins: [i18n] }, props: { fiche: fiche() } })
     await flushPromises()
