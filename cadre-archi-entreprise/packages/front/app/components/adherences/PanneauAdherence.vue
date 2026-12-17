@@ -122,7 +122,7 @@ const poser = (): Promise<void> =>
   }, t('adherences.dependance_posee', { a: sens.value === 'a_depend_de_b' ? props.a : props.b, b: sens.value === 'a_depend_de_b' ? props.b : props.a }))
 /** Change le type d'une dépendance existante (même source, cible et nature). */
 const rendre = (d: DependanceMatriceApi, valeur: 'bloquante' | 'souhaitable'): Promise<void> =>
-  agir(async () => { await api.declarerDependance({ source: d.source, cible: d.cible, nature: d.nature, criticite: valeur }) }, t('adherences.dependance_modifiee'))
+  agir(async () => { await api.declarerDependance({ source: d.source, cible: d.cible, nature: d.nature, criticite: valeur, justification: d.justification, livrableAttendu: d.livrableAttendu, aConfirmer: d.aConfirmer }) }, t('adherences.dependance_modifiee'))
 const supprimer = (d: DependanceMatriceApi): Promise<void> =>
   agir(async () => { await api.retirerDependance({ source: d.source, cible: d.cible }) }, t('adherences.dependance_supprimee'))
 
@@ -344,6 +344,22 @@ onBeforeUnmount(() => {
             :class="d.criticite === 'bloquante' ? 'plein' : 'contour'"
           >{{ t(`adherences.type.${d.criticite}`) }}</span>
         </p>
+        <p
+          v-if="d.conflitPriorite"
+          class="a-traiter"
+          data-test="explication-conflit"
+        >
+          <b>{{ t('adherences.conflit_titre') }}</b> {{ t('adherences.conflit_texte', { a: d.sourceInitiative, b: d.cibleInitiative }) }}
+          <small>{{ t('adherences.conflit_action') }}</small>
+        </p>
+        <p
+          v-if="d.nonTenue"
+          class="a-traiter"
+          data-test="explication-non-tenue"
+        >
+          <b>{{ t('adherences.non_tenue_titre') }}</b> {{ t('adherences.non_tenue_texte', { a: d.sourceInitiative, b: d.cibleInitiative }) }}
+          <small>{{ t('adherences.non_tenue_action') }}</small>
+        </p>
         <div
           v-if="peutQualifier"
           class="boutons"
@@ -487,6 +503,8 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .lien { position: absolute; right: 0.7rem; top: 0.5rem; background: none; border: 0; cursor: pointer; font-size: 1.3rem; line-height: 1; color: var(--texte-secondaire); }
 .existante { margin-top: 0.6rem; }
+.existante .a-traiter { display: block; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); }
+.existante .a-traiter small { display: block; color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .existante p { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.2rem 0 0.5rem; font-size: 0.9rem; }
 .existante .boutons button, .poser .actions button { padding: 0.4rem 0.6rem; font: inherit; font-size: 0.85rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .existante .boutons button.danger { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); border-color: color-mix(in srgb, var(--statut-ecart) 45%, var(--surface)); }

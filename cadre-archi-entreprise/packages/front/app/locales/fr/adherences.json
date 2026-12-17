@@ -159,6 +159,12 @@
   "dependance_supprimee": "Dépendance supprimée. Vous pouvez en poser une autre.",
   "dependance_posee_titre": "Dépendance posée",
   "depend_de": "dépend de",
+  "conflit_titre": "Conflit de priorité :",
+  "conflit_texte": "{a} dépend de {b}, moins prioritaire. Le prérequis risque d'arriver après le projet.",
+  "conflit_action": "→ à arbitrer : relever la priorité du prérequis ou assouplir la dépendance.",
+  "non_tenue_titre": "Dépendance non tenue :",
+  "non_tenue_texte": "{a} dépend de {b}, mais {b} se termine après le démarrage de {a}.",
+  "non_tenue_action": "→ à replanifier.",
   "type": {
     "bloquante": "Bloquante",
     "souhaitable": "Non bloquante"
