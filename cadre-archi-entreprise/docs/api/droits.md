@@ -330,6 +330,9 @@
 | DELETE | `/releases/:release` | commande | retirerRelease | architecte, porteur |
 | PATCH | `/releases/:release` | commande | modifierRelease | architecte, porteur |
 | POST | `/releases/:release/cancel-registration` | commande | retirerInscription | architecte, responsable_production |
+| POST | `/releases/:release/checklist/entries` | commande | ajouterEntreePassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/checklist/entries/remove` | commande | retirerEntreePassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/checklist/mark` | commande | marquerPointPassage | architecte, porteur, responsable_production |
 | POST | `/releases/:release/decide` | commande | deciderRelease | architecte, responsable_production |
 | POST | `/releases/:release/register` | commande | inscrireRelease | architecte, responsable_production |
 | POST | `/reviews` | commande | planifierRevue | architecte |

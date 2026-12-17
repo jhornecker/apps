@@ -86,9 +86,9 @@ export const definirDocumentGouvernance =
 
 // --- Releases (RG-MEP-021 à 024) ---
 
-type ChampsRelease = { version?: string | undefined; lot?: string | null | undefined; prevue?: string | null | undefined; reelle?: string | null | undefined; commentaire?: string | undefined }
+type ChampsRelease = { version?: string | undefined; lot?: string | null | undefined; prevue?: string | null | undefined; reelle?: string | null | undefined; heureBascule?: string | null | undefined; commentaire?: string | undefined }
 
-type ChampsLus = Partial<Pick<Release, 'version' | 'lot' | 'prevue' | 'reelle' | 'commentaire'>>
+type ChampsLus = Partial<Pick<Release, 'version' | 'lot' | 'prevue' | 'reelle' | 'heureBascule' | 'commentaire'>>
 
 const lireVersion = (version: string): Result<string, ErreurCommande> => {
   const v = version.trim()
@@ -126,6 +126,14 @@ const lireChamps = (c: ChampsRelease, lotsDeLInitiative: readonly { id: string }
     if (!d.ok) return d
     out[cle] = d.valeur
   }
+  if (c.heureBascule !== undefined) {
+    if (c.heureBascule === null || c.heureBascule === '') out.heureBascule = null
+    else {
+      const h = Release.shape.heureBascule.safeParse(c.heureBascule)
+      if (!h.success) return err(validation('heureBascule', 'heure_invalide'))
+      out.heureBascule = h.data
+    }
+  }
   if (c.commentaire !== undefined) {
     const t = c.commentaire.trim()
     if (t.length > 500) return err(validation('commentaire', 'trop_long'))
@@ -144,7 +152,7 @@ export const ajouterRelease =
       const champs = lireChamps(entree, i.lots)
       if (!champs.ok) return champs
       if (versionDejaUtilisee(i.releases, champs.valeur.version ?? '')) return err({ code: 'version_deja_utilisee', initiative: i.id })
-      const release: Release = Release.parse({ id: idReleaseSuivant(i), version: champs.valeur.version, lot: champs.valeur.lot ?? null, prevue: champs.valeur.prevue ?? null, reelle: champs.valeur.reelle ?? null, commentaire: champs.valeur.commentaire ?? '' })
+      const release: Release = Release.parse({ id: idReleaseSuivant(i), version: champs.valeur.version, lot: champs.valeur.lot ?? null, prevue: champs.valeur.prevue ?? null, reelle: champs.valeur.reelle ?? null, heureBascule: champs.valeur.heureBascule ?? null, commentaire: champs.valeur.commentaire ?? '' })
       return ok({ ...i, releases: [...i.releases, release], compteurReleases: i.compteurReleases + 1 })
     })
 
@@ -159,7 +167,7 @@ export const modifierRelease =
   async (entree: EntreeModifierRelease): Promise<Result<Initiative, ErreurCommande>> => {
     const ini = initiativeDeLaRelease(entree.release)
     if (!ini.ok) return ini
-    if (entree.version === undefined && entree.lot === undefined && entree.prevue === undefined && entree.reelle === undefined && entree.commentaire === undefined) return err(validation('', 'aucun_champ'))
+    if (entree.version === undefined && entree.lot === undefined && entree.prevue === undefined && entree.reelle === undefined && entree.heureBascule === undefined && entree.commentaire === undefined) return err(validation('', 'aucun_champ'))
     return modifierInitiative(deps, 'modifierRelease', ini.valeur, 'initiative', (i) => {
       const r = releaseDe(i, entree.release)
       if (!r.ok) return r
@@ -369,9 +377,9 @@ export const requalifierNc =
     })
   }
 
-export type EntreeOuvrirNcComite = { initiative: IniId; intitule: string; description?: string | undefined; bloquante: boolean }
+export type EntreeOuvrirNcComite = { initiative: IniId; intitule: string; description?: string | undefined; bloquante: boolean; /** La version dépliée de la séance (UX-E37) : une release de cette initiative ; sans elle, la NC vise l'initiative. */ release?: RelIniId | undefined }
 
-/** Ouvre une NC du comité sans rejet de release (RG-MEP-044). */
+/** Ouvre une NC du comité sans rejet de release (RG-MEP-044), à tout moment ; `release` : la version concernée (une release de l'initiative). */
 export const ouvrirNcComite =
   (deps: DepsEcriture) =>
   async (entree: EntreeOuvrirNcComite): Promise<Result<Nc, ErreurCommande>> => {
@@ -385,8 +393,14 @@ export const ouvrirNcComite =
       if (!ini.ok) return ini
       const final = refuserSiFinal(ini.valeur, FINALS)
       if (!final.ok) return final
+      let release: RelIniId | null = null
+      if (entree.release !== undefined) {
+        const r = RelIniId.safeParse(entree.release)
+        if (!r.success || !ini.valeur.releases.some((x) => x.id === r.data)) return err(validation('release', 'release_inconnue'))
+        release = r.data
+      }
       const id = await prochainId(deps.depot, 'nc')
-      const ecrite = await creerAvecId(deps, id, construireNc(id, ini.valeur, u.id, deps.horloge.aujourdhui(), { titre: saisie.data.intitule, corps: saisie.data.description, bloquante: saisie.data.bloquante, motif: null, release: null }), u.id)
+      const ecrite = await creerAvecId(deps, id, construireNc(id, ini.valeur, u.id, deps.horloge.aujourdhui(), { titre: saisie.data.intitule, corps: saisie.data.description, bloquante: saisie.data.bloquante, motif: null, release }), u.id)
       return ecrite.ok ? ok(ecrite.valeur as Nc) : ecrite
     })
   }

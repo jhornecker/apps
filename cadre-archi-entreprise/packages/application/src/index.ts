@@ -387,3 +387,5 @@ export { EntreePreparerRevue, EntreeModifierRevue, EntreeRetirerRevue } from './
 export { EntreeRenseignerAttenduRevue, EntreeForcerAttendu, EntreeDemanderAvisRevue } from './commandes/revues-attendus.ts'
 export { EntreeProposerDecisionRevue, EntreeRendreDecisionRevue } from './commandes/revues-decision.ts'
 export { EntreeDefinirOptionsDecision, EntreeDefinirDocumentDecision, EntreeDefinirCriteresDecision } from './commandes/revues-options.ts'
+export * from './commandes/fiche-passage.ts'
+export * from './mep/fiche.ts'

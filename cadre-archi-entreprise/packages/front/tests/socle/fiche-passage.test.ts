@@ -1,0 +1,155 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import ComiteMep from '~/components/mep/ComiteMep.vue'
+import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
+import IdLink from '~/components/socle/IdLink.vue'
+import { creerI18n } from '~/i18n/options'
+import type { FicheApi, LigneFicheApi, ReleaseApi, VueInitiativeMepApi, VueSeanceApi } from '~/utils/mep'
+
+/** UX-E37 : la fiche de passage n'affiche que ce que le serveur sert (lignes, états, mentions, gestes) ; aucun calcul côté front. */
+const NuxtLink = defineComponent({ props: { to: { type: String, required: true } }, setup: (p, { slots }) => () => h('a', { href: p.to }, slots['default']?.()) })
+const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { IdLink } }
+
+const ligne = (l: Partial<LigneFicheApi> & Pick<LigneFicheApi, 'cle' | 'libelle'>): LigneFicheApi => ({
+  rubrique: 'contenu', etat: 'manque', note: '', source: 'manuel', marqueEnSeance: false, document: null, lien: null, detail: [], nonLisibles: 0, par: null, le: null, marquable: true, ...l,
+})
+const fiche = (f: Partial<FicheApi> = {}): FicheApi => ({
+  // Compteurs volontairement incohérents avec les lignes : le front les affiche tels quels.
+  lignes: [
+    ligne({ cle: 'perimetre', libelle: 'Périmètre de la version', etat: 'fait', note: 'commande en ligne', marqueEnSeance: true }),
+    ligne({ cle: 'reprise', libelle: 'Reprise de données', etat: 'na', marqueEnSeance: true }),
+    ligne({ cle: 'cadre_recette', libelle: 'Recette validée', rubrique: 'pret', etat: 'fait', source: 'cadre', document: 'pv_recette', lien: { url: 'https://doc.exemple.fr/pv', libelle: 'PV de recette' } }),
+    ligne({ cle: 'cadre_nc', libelle: 'Aucune non-conformité ouverte', rubrique: 'pret', etat: 'manque', source: 'cadre', detail: ['NC-004', 'NC-005'], marquable: false }),
+    ligne({ cle: 'cadre_soir', libelle: 'Autres versions le même soir', rubrique: 'risques', etat: 'signal', source: 'cadre', detail: ['INI-002 v2.3'], nonLisibles: 1, marquable: false }),
+    ligne({ cle: 'astreinte', libelle: 'Astreinte nommée', rubrique: 'exploitation', marquable: false }),
+    ligne({ cle: 'aj_1', libelle: "Prévenir le centre d'appels", rubrique: 'exploitation', source: 'ajout', marqueEnSeance: true }),
+  ],
+  compteurs: { faits: 8, total: 13, na: 1 }, versionModele: 1, figee: false, anterieure: false, reserves: [], gestes: { marquer: true, ajouterEntree: true }, ...f,
+})
+const release = (r: Partial<ReleaseApi> = {}): ReleaseApi => ({
+  id: 'INI-001-R1', initiative: 'INI-001', titreInitiative: 'Portail self-service distributeurs', lot: null, titreLot: null, version: 'v1.0', prevue: '2027-01-26', reelle: null, seance: 'INS-22',
+  dateSeance: '2026-12-16', decision: null, commentaire: '', heureBascule: '21:00', fiche: fiche(), ncs: [], documents: [], nc: null, etat: 'a_valider', inscriptible: false, decidable: true, retirable: false, passages: 1, ...r,
+})
+const seance = (): VueSeanceApi => ({
+  seance: { id: 'INS-22', date: '2026-12-16' }, releases: [release(), release({ id: 'INI-002-R1', initiative: 'INI-002', version: 'v2.3', fiche: fiche({ lignes: [], compteurs: { faits: 12, total: 12, na: 0 } }), etat: 'validee', decision: 'validee' })],
+  inscriptibles: [], gestes: { inscrire: true, decider: true }, compteurs: { inscrites: 2, jugees: 1 }, noms: {},
+})
+const agenda = [{ typeInstance: 'comite_mep', portefeuille: null, prochaine: 'INS-22', seances: [{ id: 'INS-22', titre: 'Décembre', date: '2026-12-16', statut: 'tenue', dureeMin: 60, decisions: 0 }] }]
+
+let ecrire: ReturnType<typeof vi.fn>
+const stubs = (lire: (c: string) => unknown): void => {
+  ecrire = vi.fn(async () => ({ ok: true }))
+  vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
+  vi.stubGlobal('useApi', () => ({ lire: async (c: string) => lire(c), ecrire }))
+  vi.stubGlobal('createError', (e: unknown) => e)
+}
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+})
+afterEach(() => { vi.unstubAllGlobals() })
+
+const ouvrir = async () => {
+  stubs((c) => (c.startsWith('agenda') ? agenda : seance()))
+  const w = mount(ComiteMep, { global })
+  await flushPromises()
+  await w.find('[data-testid="deplier-INI-001-R1"]').trigger('click')
+  return w
+}
+
+describe('séance du comité : liste dépliable', () => {
+  it('en-tête de version : version, initiative, bascule, pastilles servies, sans calcul local', async () => {
+    const w = await ouvrir()
+    const t = w.find('[data-testid="version-INI-001-R1"]').text()
+    expect(t).toContain('v1.0')
+    expect(t).toContain('INI-001')
+    expect(t).toContain('Portail self-service distributeurs')
+    expect(t).toContain('bascule prévue 2027-01-26 · 21:00')
+    expect(t).toContain('Checklist 8 sur 13 · 1 N/A')
+    expect(t).toContain('À valider')
+    expect(w.find('[data-testid="version-INI-002-R1"]').text()).toContain('Checklist 12 sur 12')
+    expect(w.text()).toContain('2 inscrites · 1 jugée')
+    w.unmount()
+  })
+  it('une version dépliée à la fois, aria-expanded', async () => {
+    const w = await ouvrir()
+    expect(w.find('[data-testid="deplier-INI-001-R1"]').attributes('aria-expanded')).toBe('true')
+    await w.find('[data-testid="deplier-INI-002-R1"]').trigger('click')
+    expect(w.find('[data-testid="deplier-INI-001-R1"]').attributes('aria-expanded')).toBe('false')
+    expect(w.find('[data-testid="deplier-INI-002-R1"]').attributes('aria-expanded')).toBe('true')
+    expect(w.find('[data-testid="fiche-INI-001-R1"]').exists()).toBe(false)
+    w.unmount()
+  })
+  it('quatre blocs, états, mentions, lien https en nouvel onglet', async () => {
+    const w = await ouvrir()
+    const blocs = w.findAll('.bloc h4').map((h) => h.text())
+    expect(blocs).toEqual(['Contenu', 'Prêt', 'Risques et impacts', 'Retour arrière et exploitation'])
+    expect(w.find('[data-testid="point-perimetre"]').text()).toContain('Périmètre de la version : commande en ligne')
+    expect(w.find('[data-testid="point-perimetre"]').text()).toContain('marqué en séance')
+    expect(w.find('[data-testid="point-reprise"]').text()).toContain('N/A · Reprise de données')
+    expect(w.find('[data-testid="point-cadre_recette"]').text()).toContain('Cadre · document de gouvernance')
+    const lien = w.find('[data-testid="point-cadre_recette"] a')
+    expect(lien.attributes('href')).toBe('https://doc.exemple.fr/pv')
+    expect(lien.attributes('rel')).toBe('noopener noreferrer')
+    expect(w.find('[data-testid="point-cadre_nc"]').text()).toContain('2 non-conformités ouvertes : NC-004, NC-005')
+    expect(w.find('[data-testid="point-cadre_soir"]').text()).toContain('2 autres versions le même soir : INI-002 v2.3')
+    expect(w.find('[data-testid="point-aj_1"]').text()).toContain('ajouté en séance')
+    w.unmount()
+  })
+  it('boutons d\'état seulement sur les lignes marquables, aria-pressed ; un clic marque, un second clic sur l\'état marqué retire', async () => {
+    const w = await ouvrir()
+    expect(w.find('[data-testid="marquer-astreinte-fait"]').exists()).toBe(false)
+    expect(w.find('[data-testid="marquer-cadre_nc-fait"]').exists()).toBe(false)
+    expect(w.find('[data-testid="marquer-perimetre-fait"]').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-testid="marquer-perimetre-manque"]').attributes('aria-pressed')).toBe('false')
+    await w.find('[data-testid="marquer-perimetre-manque"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/marquerPointPassage', 'POST', { release: 'INI-001-R1', seance: 'INS-22', point: 'perimetre', etat: 'manque' })
+    await w.find('[data-testid="marquer-perimetre-fait"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/marquerPointPassage', 'POST', { release: 'INI-001-R1', seance: 'INS-22', point: 'perimetre', etat: null })
+    w.unmount()
+  })
+  it('« + Ajouter une entrée » envoie la rubrique et le libellé ; absent sans geste servi', async () => {
+    const w = await ouvrir()
+    await w.find('[data-testid="ajouter-entree"]').trigger('click')
+    await w.find('.formulaire input').setValue('Prévenir le support')
+    await w.find('.formulaire').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenLastCalledWith('commandes/ajouterEntreePassage', 'POST', { release: 'INI-001-R1', seance: 'INS-22', rubrique: 'exploitation', libelle: 'Prévenir le support' })
+    w.unmount()
+    stubs((c) => (c.startsWith('agenda') ? agenda : { ...seance(), releases: [release({ fiche: fiche({ gestes: { marquer: false, ajouterEntree: false }, lignes: [ligne({ cle: 'x', libelle: 'X', marquable: false })] }) })] }))
+    const w2 = mount(ComiteMep, { global })
+    await flushPromises()
+    await w2.find('[data-testid="deplier-INI-001-R1"]').trigger('click')
+    expect(w2.find('[data-testid="ajouter-entree"]').exists()).toBe(false)
+    expect(w2.findAll('button.etat')).toHaveLength(0)
+    w2.unmount()
+  })
+  it('mentions d\'un passage antérieur ou figé', async () => {
+    stubs((c) => (c.startsWith('agenda') ? agenda : { ...seance(), releases: [release({ fiche: fiche({ anterieure: true }) })] }))
+    const w = mount(ComiteMep, { global })
+    await flushPromises()
+    await w.find('[data-testid="deplier-INI-001-R1"]').trigger('click')
+    expect(w.text()).toContain('Checklist non figée (passage antérieur)')
+    w.unmount()
+  })
+})
+
+describe('onglet Mises en production : préparation par le porteur', () => {
+  it('montre la fiche des versions inscrites non jugées, avec les gestes servis', async () => {
+    const vue: VueInitiativeMepApi = {
+      documents: [], releases: [release(), release({ id: 'INI-001-R2', version: 'v1.1', fiche: null, seance: null, etat: 'pas_inscrite' })], ncs: [], lots: [], seances: [], bloqueePar: null, alertes: [],
+      gestes: { documents: false, releases: false, inscrire: false, ncs: false },
+    }
+    stubs(() => vue)
+    const w = mount(OngletMisesEnProduction, { props: { id: 'INI-001' }, global })
+    await flushPromises()
+    expect(w.findAll('[data-testid="preparation-passages"] article')).toHaveLength(1)
+    await w.find('[data-testid="marquer-perimetre-na"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/marquerPointPassage', 'POST', expect.objectContaining({ release: 'INI-001-R1', point: 'perimetre', etat: 'na' }))
+    w.unmount()
+  })
+})

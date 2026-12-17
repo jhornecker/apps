@@ -6,6 +6,7 @@ import Pill from '~/components/socle/Pill.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import DialogueRelease from './DialogueRelease.vue'
+import PreparationPassages from './PreparationPassages.vue'
 import { couleurEtatRelease, type NcApi, type ReleaseApi, type VueInitiativeMepApi } from '~/utils/mep'
 import { lienFiche } from '~/utils/ids'
 import { texteErreurMep } from '~/utils/mep-erreur'
@@ -45,6 +46,7 @@ const lignes = computed(() => (vue.value?.releases ?? []).map((r) => ({ ...r }))
 const courtLot = (lot: string): string => (lot.startsWith(`${props.id}-`) ? lot.slice(props.id.length + 1) : lot)
 const rel = (ligne: unknown): ReleaseApi => ligne as ReleaseApi
 const ncDe = (r: ReleaseApi): NcApi | undefined => (vue.value?.ncs ?? []).find((n) => n.id === r.nc)
+const versionDe = (release: string): string => (vue.value?.releases ?? []).find((r) => r.id === release)?.version ?? release
 const ouvertes = computed(() => (vue.value?.ncs ?? []).filter((n) => !n.levee))
 const agir = async (commande: () => Promise<unknown>): Promise<void> => {
   try {
@@ -77,6 +79,10 @@ const apres = async (): Promise<void> => {
       >
         <b>{{ t(n.bloquante ? 'mep.onglet.nc_ouverte_bloquante' : 'mep.onglet.nc_ouverte_non_bloquante') }}</b>
         {{ t('mep.onglet.point') }} <IdLink :id="n.id" /> {{ n.intitule }}
+        <span
+          v-if="n.release"
+          class="aide"
+        >{{ t('mep.onglet.nc_version', { version: versionDe(n.release), release: n.release }) }}</span>
         <span
           v-if="n.description"
           class="aide bloc"
@@ -197,6 +203,10 @@ const apres = async (): Promise<void> => {
         </button>
       </p>
     </section>
+    <PreparationPassages
+      :releases="vue?.releases ?? []"
+      @change="charger"
+    />
     <DialogueRelease
       v-if="edition !== null && vue"
       :initiative="id"

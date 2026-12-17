@@ -40,6 +40,7 @@ import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
+import { ajouterEntreePassage, marquerPointPassage, retirerEntreePassage } from './commandes/fiche-passage.ts'
 import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
 import { lireChecklistMep } from './requetes/checklist-mep.ts'
 import { modifierChecklistMep } from './commandes/modifier-checklist-mep.ts'
@@ -433,6 +434,9 @@ const composerBase = (deps: DepsApplication) => {
     inscrireRelease: inscrireRelease(deps),
     retirerInscription: retirerInscription(deps),
     deciderRelease: deciderRelease(deps),
+    marquerPointPassage: marquerPointPassage(deps),
+    ajouterEntreePassage: ajouterEntreePassage(deps),
+    retirerEntreePassage: retirerEntreePassage(deps),
     requalifierNc: requalifierNc(deps),
     ouvrirNcComite: ouvrirNcComite(deps),
     leverNcComite: leverNcComite(deps),

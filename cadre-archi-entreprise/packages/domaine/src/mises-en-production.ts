@@ -3,7 +3,7 @@ import { InstanceId, LotIniId, NcId, RelIniId, type IniId } from './id.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { DateIso } from './temps.ts'
-import { Personne, UrlHttps } from './objets/commun.ts'
+import { Personne, personneDesignee, UrlHttps } from './objets/commun.ts'
 import { ChecklistFigee, EntreeAjoutee, ligneFigeeCompacte, ReponsePoint } from './checklist-mep.ts'
 
 // Mises en production et comité de mise en production (UX-E16, LLD `docs/lld/mises-en-production.md`) : le serveur calcule l'état des
@@ -152,15 +152,36 @@ export const NcDuRejet = z.strictObject({
 })
 export type NcDuRejet = z.infer<typeof NcDuRejet>
 
+/** Une réserve d'une version acceptée sous réserve (UX-E37) : devient une action de la séance, suivie comme les autres. */
+export const ReserveVerdict = z.strictObject({
+  libelle: z.string().trim().min(1).max(300),
+  responsable: personneDesignee(200),
+  echeance: DateIso,
+})
+export type ReserveVerdict = z.infer<typeof ReserveVerdict>
+
+export const MAX_RESERVES = 20
+
 /**
- * Règles de la décision (RG-MEP-033) : la release est devant le comité (dernier passage non décidé) ; le rejet exige une NC (`nc_obligatoire_au_rejet`).
- * Une NC jointe à une autre décision est refusée (rien n'est écrit sans raison).
+ * Règles de la décision (RG-MEP-033) : la release est devant le comité (dernier passage non décidé) ou, `seance` donnée, son dernier passage est celui de cette séance
+ * (le verdict se refait tant que la séance n'est pas close) ; le rejet exige une NC (`nc_obligatoire_au_rejet`). Une NC jointe à une autre décision est refusée.
  */
-export const verifierDecision = (release: PorteuseDePassages, decision: DecisionComite, nc: unknown): Result<NcDuRejet | null, ErreurMetier> => {
-  if (!releaseDecidable(release)) return err({ code: 'etat_incompatible', id: 'release', statut: etatRelease(release) })
+export const verifierDecision = (release: PorteuseDePassages, decision: DecisionComite, nc: unknown, seance?: InstanceId): Result<NcDuRejet | null, ErreurMetier> => {
+  const refaisable = seance !== undefined && dernierPassage(release)?.seance === seance
+  if (!releaseDecidable(release) && !refaisable) return err({ code: 'etat_incompatible', id: 'release', statut: etatRelease(release) })
   if (decision !== 'rejetee') return nc === undefined || nc === null ? ok(null) : err({ code: 'validation', chemin: 'nc', detail: 'inattendue' })
+  if ((nc === undefined || nc === null) && refaisable && dernierPassage(release)?.decision === 'rejetee') return ok(null)
   const lue = NcDuRejet.safeParse(nc)
   return lue.success ? ok(lue.data) : err({ code: 'nc_obligatoire_au_rejet' })
+}
+
+/** Réserves du verdict : au moins une pour `validee_sous_reserve` (`reserve_obligatoire`), aucune pour les autres verdicts. */
+export const verifierReserves = (decision: DecisionComite, reserves: unknown): Result<readonly ReserveVerdict[], ErreurMetier> => {
+  const brutes = reserves === undefined || reserves === null ? [] : reserves
+  if (decision !== 'validee_sous_reserve') return Array.isArray(brutes) && brutes.length === 0 ? ok([]) : err({ code: 'validation', chemin: 'reserves', detail: 'inattendues' })
+  const lues = z.array(ReserveVerdict).max(MAX_RESERVES).safeParse(brutes)
+  if (!lues.success) return err({ code: 'validation', chemin: ['reserves', ...(lues.error.issues[0]?.path ?? [])].join('.'), detail: 'valeur_invalide' })
+  return lues.data.length === 0 ? err({ code: 'validation', chemin: 'reserves', detail: 'reserve_obligatoire' }) : ok(lues.data)
 }
 
 // --- Cohérence (à l'enregistrement de l'initiative) ---

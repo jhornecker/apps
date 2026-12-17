@@ -180,7 +180,10 @@
     "definirDocumentGouvernance": "document de gouvernance",
     "deciderRelease": "décision sur la mise en production",
     "inscrireRelease": "inscription de la mise en production",
-    "ajouterRelease": "ajout d'une mise en production"
+    "ajouterRelease": "ajout d'une mise en production",
+    "marquerPointPassage": "point de la fiche de passage",
+    "ajouterEntreePassage": "entrée ajoutée à la fiche de passage",
+    "retirerEntreePassage": "entrée retirée de la fiche de passage"
   },
   "source": {
     "avec_motif": "« {motif} » · {source}",

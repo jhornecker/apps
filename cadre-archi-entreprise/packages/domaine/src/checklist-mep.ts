@@ -116,7 +116,8 @@ export type EtatPoint = z.infer<typeof EtatPoint>
 
 /** Ce que les personnes ont marqué, point par point (`point` : l'id du point du modèle). */
 export const ReponsePoint = z.strictObject({
-  point: IdPointChecklist,
+  /** L'id du point ou, pour un point « documents » à plusieurs documents, la clé de ligne `<id>.<document>`. */
+  point: z.string().regex(/^[a-z0-9_]{1,40}(\.[a-z0-9_]{1,40})?$/),
   etat: EtatPoint,
   note: z.string().trim().max(200).default(''),
   par: Personne,
@@ -240,8 +241,9 @@ export const ficheDePassage = (modele: ModeleChecklistMep, initiative: Initiativ
     const calculees = p.remplissage.par === 'cadre'
       ? lignesCadre(p, p.remplissage.source, p.remplissage.documents, initiative, contexte)
       : [ligneDe(p, { etat: 'manque' })]
-    const reponse = reponses.get(p.id)
     for (const l of calculees) {
+      // Une réponse désigne la ligne par sa clé ; sur l'id du point, elle vaut pour toutes les lignes du point.
+      const reponse = reponses.get(l.cle) ?? reponses.get(p.id)
       lignes.push(reponse === undefined ? l : { ...l, etat: reponse.etat, note: reponse.note, marqueEnSeance: true, par: reponse.par, le: reponse.le })
     }
   }

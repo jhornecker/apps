@@ -8,6 +8,8 @@ import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
+import { chargerReferenceFiche, ficheVue, type DepsModeleMep, type FicheVue, type ReferenceFiche } from '../mep/fiche.ts'
 
 // Lecture des mises en production (UX-E16) : tout est calculé ici, par le code ; le front affiche tel quel (état, inscriptible, décidable, gestes).
 
@@ -23,6 +25,10 @@ export type ReleaseVue = {
   readonly prevue: DateIso | null
   readonly reelle: DateIso | null
   readonly commentaire: string
+  /** Heure de bascule prévue (HH:MM). */
+  readonly heureBascule: string | null
+  /** Fiche de passage (UX-E37) du passage montré : calculée par le serveur ; nulle pour une release non inscrite. */
+  readonly fiche: FicheVue | null
   /** Séance, date et décision du passage montré (le dernier ; dans la vue d'une séance, celui de cette séance). */
   readonly seance: InstanceId | null
   readonly dateSeance: DateIso | null
@@ -30,6 +36,8 @@ export type ReleaseVue = {
   readonly documents: readonly { readonly type: TypeDocumentGouvernance; readonly fourni: boolean }[]
   /** Non-conformité née de la décision de ce passage. */
   readonly nc: string | null
+  /** Non-conformités du comité qui visent cette version (rejet, ou ouvertes depuis la séance), levées comprises. */
+  readonly ncs: readonly NcMepVue[]
   /** Calculés par le serveur (RG-MEP-023, 032, 034) : le front ne les déduit pas. */
   readonly etat: EtatRelease
   readonly inscriptible: boolean
@@ -61,6 +69,10 @@ export type VueSeanceMep = {
   readonly releases: readonly ReleaseVue[]
   readonly inscriptibles: readonly ReleaseVue[]
   readonly gestes: { readonly inscrire: boolean; readonly decider: boolean }
+  /** Versions inscrites à la séance et parmi elles celles qui ont un verdict (en-tête de la liste). */
+  readonly compteurs: { readonly inscrites: number; readonly jugees: number }
+  /** Noms des responsables de réserves (forme annuaire). */
+  readonly noms: NomsAffiches
 }
 
 const aLeRole = (u: Utilisateur, action: keyof typeof PERMISSIONS): boolean => u.roles.some((r) => (PERMISSIONS[action] as readonly string[]).includes(r))
@@ -76,20 +88,22 @@ const seanceVue = (s: Instance): SeanceMep => ({ id: s.id, date: s.date, statut:
 /** Une séance du comité est ouverte à l'inscription tant qu'elle n'est ni tenue ni close. */
 const ouverte = (s: Instance): boolean => s.statut !== 'tenue' && s.statut !== 'close'
 
-const vueRelease = (i: Initiative, r: Release, ctx: { readonly seances: ReadonlyMap<string, Instance>; readonly bloquee: boolean; readonly passage?: Passage | undefined }): ReleaseVue => {
+const vueRelease = (i: Initiative, r: Release, ctx: { readonly seances: ReadonlyMap<string, Instance>; readonly bloquee: boolean; readonly passage?: Passage | undefined; readonly fiche?: FicheVue | null | undefined; readonly ncs?: readonly Nc[] | undefined }): ReleaseVue => {
   const passage = ctx.passage ?? r.passages.at(-1)
   const dernier = r.passages.at(-1)
   const lot = r.lot === null ? null : (i.lots.find((l) => l.id === r.lot) ?? null)
   const montre = passage === undefined ? [] : [passage]
   return {
-    id: r.id, initiative: i.id, titreInitiative: i.titre, lot: r.lot, titreLot: lot?.titre ?? (r.lot === null ? null : r.lot), version: r.version, prevue: r.prevue, reelle: r.reelle, commentaire: r.commentaire,
+    id: r.id, initiative: i.id, titreInitiative: i.titre, lot: r.lot, titreLot: lot?.titre ?? (r.lot === null ? null : r.lot), version: r.version, prevue: r.prevue, reelle: r.reelle, commentaire: r.commentaire, heureBascule: r.heureBascule, fiche: ctx.fiche ?? null,
     seance: passage?.seance ?? null, dateSeance: passage === undefined ? null : (ctx.seances.get(passage.seance)?.date ?? null), decision: passage?.decision ?? null,
     documents: TYPES_DOCUMENT_MEP.map((type) => ({ type, fourni: i.documentsGouvernance[type] !== null })),
     nc: passage?.nc ?? null,
+    ncs: (ctx.ncs ?? []).filter((n) => n.release === r.id).map((n) => vueNc(n, i.id)),
     // Dans la vue d'une séance passée, l'état est celui de ce passage ; sinon celui de la release.
     etat: ctx.passage === undefined || ctx.passage === dernier ? etatRelease(r) : etatRelease({ passages: montre }),
     inscriptible: releaseInscriptible(r, ctx.bloquee),
-    decidable: ctx.passage === undefined || ctx.passage === dernier ? releaseDecidable(r) : false,
+    // Le verdict se refait tant que la séance n'est pas close (UX-E37) : décidable = le passage est le dernier et la séance n'est pas close.
+    decidable: passage === undefined || passage !== dernier ? false : ctx.passage === undefined ? releaseDecidable(r) : ctx.seances.get(passage.seance)?.statut !== 'close',
     retirable: r.passages.length === 0,
     passages: r.passages.length,
   }
@@ -99,7 +113,7 @@ const seancesComite = async (deps: DepsRequete): Promise<ReadonlyMap<string, Ins
 
 /** Onglet « Mises en production » d'une initiative : documents, releases (état calculé), NC du comité, séances à venir, blocage et gestes permis. */
 export const lireMisesEnProduction =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & DepsModeleMep) =>
   async (entree: { initiative: IniId }): Promise<Result<VueInitiativeMep, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireMisesEnProduction', entree.initiative)
     if (!acces.ok) return acces
@@ -110,9 +124,15 @@ export const lireMisesEnProduction =
     const seances = await seancesComite(deps)
     const final = i.statut === 'cloturee' || i.statut === 'abandonnee'
     const u = acces.valeur
+    // Préparation par le porteur (Q4) : la fiche du passage courant de chaque release inscrite et non jugée.
+    const ref: ReferenceFiche = await chargerReferenceFiche(deps)
+    const fiches = (r: Release): FicheVue | null => {
+      const p = r.passages.at(-1)
+      return p === undefined || p.decision !== null ? null : ficheVue(ref, u, i, r, p, seances.get(p.seance))
+    }
     return ok({
       documents: TYPES_DOCUMENT_GOUVERNANCE.map((type) => ({ type, lien: i.documentsGouvernance[type] })),
-      releases: i.releases.map((r) => vueRelease(i, r, { seances, bloquee: blocage !== null })),
+      releases: i.releases.map((r) => vueRelease(i, r, { seances, bloquee: blocage !== null, fiche: fiches(r), ncs })),
       ncs: ncs.map((n) => vueNc(n, i.id)),
       lots: i.lots.map((l) => ({ id: l.id, titre: l.titre })),
       seances: [...seances.values()].filter(ouverte).sort((a, b) => a.date.localeCompare(b.date)).map(seanceVue),
@@ -124,7 +144,7 @@ export const lireMisesEnProduction =
 
 /** Une séance du comité : ordre du jour (les releases passées devant elle), releases inscriptibles et gestes (RG-MEP-031). */
 export const lireComiteMep =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & DepsModeleMep) =>
   async (entree: { seance: InstanceId }): Promise<Result<VueSeanceMep, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireComiteMep', entree.seance)
     if (!acces.ok) return acces
@@ -133,6 +153,8 @@ export const lireComiteMep =
     if (s === undefined) return err({ code: 'objet_introuvable', id: entree.seance })
     const initiatives = (await tous(deps.index, 'initiative')).filter((i) => i.releases.length > 0)
     const ncs = await tous(deps.index, 'nc')
+    const ref = await chargerReferenceFiche(deps)
+    const u = acces.valeur
     const releases: ReleaseVue[] = []
     const inscriptibles: ReleaseVue[] = []
     for (const i of initiatives) {
@@ -140,15 +162,16 @@ export const lireComiteMep =
       const final = i.statut === 'cloturee' || i.statut === 'abandonnee'
       for (const r of i.releases) {
         const passage = r.passages.find((p) => p.seance === s.id)
-        if (passage !== undefined) releases.push(vueRelease(i, r, { seances, bloquee, passage }))
+        if (passage !== undefined) releases.push(vueRelease(i, r, { seances, bloquee, passage, fiche: ficheVue(ref, u, i, r, passage, s), ncs: ncsComiteDe(ncs, i.id) }))
         else if (!final && releaseInscriptible(r, false)) inscriptibles.push(vueRelease(i, r, { seances, bloquee }))
       }
     }
-    const u = acces.valeur
     return ok({
       seance: seanceVue(s),
       releases,
       inscriptibles,
       gestes: { inscrire: ouverte(s) && aLeRole(u, 'inscrireRelease'), decider: s.statut !== 'close' && aLeRole(u, 'deciderRelease') },
+      compteurs: { inscrites: releases.length, jugees: releases.filter((r) => r.decision !== null).length },
+      noms: await nomsDes(deps, idsAnnuaireDes(releases.flatMap((r) => r.fiche?.reserves.map((x) => x.responsable) ?? []))),
     })
   }

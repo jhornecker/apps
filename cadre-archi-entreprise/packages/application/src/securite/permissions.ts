@@ -19,6 +19,7 @@ const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
 const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 const ARCHITECTE_RESP_PROD: readonly Role[] = ['architecte', 'responsable_production']
+const ARCHITECTE_PORTEUR_RESP_PROD: readonly Role[] = ['architecte', 'porteur', 'responsable_production']
 
 /**
  * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
@@ -575,6 +576,10 @@ export const PERMISSIONS = {
   lireChecklistMep: TOUS,
   modifierChecklistMep: ARCHITECTE_RESP_PROD,
   reinitialiserChecklistMep: ARCHITECTE_RESP_PROD,
+  // Fiche de passage du comité (UX-E37, Q2) : le rôle ouvre la porte, le droit fin (porteur avant la séance, animateur en séance) est celui de `peutMarquer`, contrôlé dans le use case
+  marquerPointPassage: ARCHITECTE_PORTEUR_RESP_PROD,
+  ajouterEntreePassage: ARCHITECTE_PORTEUR_RESP_PROD,
+  retirerEntreePassage: ARCHITECTE_PORTEUR_RESP_PROD,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS
