@@ -93,8 +93,8 @@
     "ferme": "Les commentaires sont fermés : l'idée n'est plus à l'étude."
   },
   "gestes": {
-    "incorporer": "Incorporer dans les initiatives",
-    "ecarter": "Écarter",
+    "incorporer": "Incorporer : en faire une initiative",
+    "ecarter": "Écarter : refuser l'idée",
     "remettre": "Remettre à l'étude",
     "archiver": "Archiver",
     "restaurer": "Restaurer",
@@ -167,7 +167,7 @@
     "pas_pour_moi": "Pas pour moi",
     "tampon": "J'AIME",
     "restantes": "{n} idées restantes",
-    "incorporer": "Incorporer dans les initiatives",
+    "incorporer": "Incorporer : en faire une initiative",
     "ouvrir": "Voir la fiche",
     "vide_titre": "Vous avez tout vu",
     "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes coups de cœur ».",
