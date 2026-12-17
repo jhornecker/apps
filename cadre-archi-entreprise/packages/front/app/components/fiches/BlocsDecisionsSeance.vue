@@ -18,7 +18,7 @@ import type { Ligne } from '~/utils/tableau'
  * (dossier de décision, avancement, action), puis une place pour les autres points. La catégorie (`categorie`) et l'avancement du dossier sont servis par `lireSeanceGeste` ;
  * « Replanifier » déplace le point (`replanifierPoint`) vers l'une des séances possibles que la lecture du geste de la décision sert, pour toute décision.
  */
-const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean; membres?: readonly unknown[]; noms?: NomsApi | undefined }>()
+const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean; membres?: readonly unknown[]; noms?: NomsApi | undefined; categories?: readonly CategoriePointApi[]; aide?: string }>()
 const emit = defineEmits<{ retirer: [id: string]; change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
@@ -95,7 +95,7 @@ const demarrer = async (): Promise<void> => {
     dire(e)
   }
 }
-const blocs = computed(() => ORDRE.map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
+const blocs = computed(() => (props.categories ?? ORDRE).map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'decision', libelle: t('seance.blocs.col_decision') },
   { cle: 'dossier', libelle: t('seance.blocs.col_dossier') },
@@ -331,7 +331,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
       </p>
       <p class="note">
-        {{ t('seance.blocs.aide') }}
+        {{ aide ?? t('seance.blocs.aide') }}
       </p>
     </template>
   </div>

@@ -15,6 +15,8 @@ import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 import RechercheObjet from '~/components/socle/RechercheObjet.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import SeanceMep from '~/components/seance/SeanceMep.vue'
+import SeanceInvestissement from '~/components/seance/SeanceInvestissement.vue'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
@@ -60,6 +62,15 @@ const retirerInscrit = async (adr: string): Promise<void> => {
   }
 }
 const peutGerer = computed(() => aRole('architecte'))
+/**
+ * Trois formats de séance (PNG instances-formats) selon le type de l'instance : comité d'architecture (décisions d'architecture seules), comité d'investissement
+ * (demandes budgétaires seules, SIMULÉ), comité MEP (initiatives et versions). Les autres instances gardent les blocs par type de décision.
+ */
+const typeInstance = computed(() => String(props.fiche.brut['typeInstance'] ?? ''))
+const formatArchitecture = computed(() => typeInstance.value === 'revue_architecture')
+const formatInvestissement = computed(() => typeInstance.value === 'comite_investissement')
+const formatMep = computed(() => typeInstance.value === 'comite_mep')
+const clePoints = computed(() => inscrits.value.map((l) => l.id).join(',') + props.fiche.statut)
 const rechercheOuverte = ref(false)
 /** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites en dernier point (`inscrireDecision` : les autres points et le statut de la séance ne bougent pas ; le serveur range le point dans son bloc). */
 /** Décision déjà inscrite ailleurs (D2) : le refus propose de la déplacer vers cette séance (`replanifierPoint`), au lieu de renvoyer l'utilisateur chercher le geste ailleurs. */
@@ -199,8 +210,8 @@ const clore = async (): Promise<void> => {
     </p>
     <RechercheObjet
       v-if="rechercheOuverte"
-      :titre="t('seance.inscrire_decision')"
-      :aide="t('seance.inscrire_aide')"
+      :titre="formatArchitecture ? t('comites.architecture.inscrire') : t('seance.inscrire_decision')"
+      :aide="formatArchitecture ? t('comites.architecture.inscrire_aide') : t('seance.inscrire_aide')"
       :types="['decision']"
       pour="ordre_du_jour"
       :deja-pris="inscrits.map((l) => l.id)"
@@ -215,10 +226,22 @@ const clore = async (): Promise<void> => {
     >
       <strong>{{ t('seance.non_tenue') }}</strong> {{ t('seance.non_tenue_aide') }}
     </p>
-    <BlocsDecisionsSeance
-      v-if="!cloturee"
+    <SeanceMep
+      v-if="formatMep"
       :revue="fiche.id"
-      :cle="inscrits.map((l) => l.id).join(',') + fiche.statut"
+      :cle="clePoints"
+      :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
+    />
+    <SeanceInvestissement
+      v-else-if="formatInvestissement"
+      :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
+    />
+    <BlocsDecisionsSeance
+      v-else-if="!cloturee"
+      :revue="fiche.id"
+      :cle="clePoints"
+      :categories="formatArchitecture ? ['design_authority'] : undefined"
+      :aide="formatArchitecture ? t('comites.architecture.pied') : undefined"
       :retrait="peutGerer && fiche.statut !== 'tenue'"
       :occupe="occupe"
       :membres="Array.isArray(fiche.brut['membres']) ? fiche.brut['membres'] : []"
@@ -235,7 +258,7 @@ const clore = async (): Promise<void> => {
           :disabled="occupe"
           @click="rechercheOuverte = true"
         >
-          {{ t('seance.inscrire_decision') }}
+          {{ formatArchitecture ? t('comites.architecture.inscrire') : t('seance.inscrire_decision') }}
         </button>
       </template>
     </BlocsDecisionsSeance>
