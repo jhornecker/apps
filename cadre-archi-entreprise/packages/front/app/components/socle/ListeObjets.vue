@@ -220,6 +220,11 @@ const cree = async (resultat: unknown): Promise<void> => {
   if (typeof id === 'string') await navigateTo(lienFiche(id))
   else await charger()
 }
+/** Non-conformités : la ligne entière prend un fond rouge léger (majeure) ou orange léger (moyenne) ; les autres listes ne changent pas. */
+const classeLigne = (l: Record<string, unknown>): string | undefined => {
+  if (props.rubrique !== 'nc') return undefined
+  return l['brut_gravite'] === 'majeure' ? 'ligne-grave' : l['brut_gravite'] === 'moyenne' ? 'ligne-moyenne' : undefined
+}
 </script>
 
 <template>
@@ -351,6 +356,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       filtrable
       ouvrable
       puces="statutTexte"
+      :classe-ligne="classeLigne"
       @ouvrir="ouvrir"
       @affichees="affichees"
     >
@@ -411,6 +417,8 @@ const cree = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
+:deep(tr.ligne-grave > td) { background: color-mix(in srgb, var(--statut-ecart) 9%, var(--surface)); }
+:deep(tr.ligne-moyenne > td) { background: color-mix(in srgb, var(--statut-attente) 11%, var(--surface)); }
 .total-liste { margin: 0.4rem 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 .bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }

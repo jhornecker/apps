@@ -13,9 +13,8 @@ export type CouleurPastille = CouleurStatut | CouleurNiveau
 const COULEURS_ALERTE: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', critique: 'ecart', orange: 'attente', avertissement: 'attente' }
 export const couleurNiveauAlerte = (niveau: string): CouleurStatut => COULEURS_ALERTE[niveau] ?? 'brouillon'
 
-/** Couleur de la pastille d'un champ à choix quand la valeur pèse sur l'action à mener (gravité d'une NC, criticité, TIME à migrer) ; sinon grise. */
+/** Couleur de la pastille d'un champ à choix quand la valeur pèse sur l'action à mener (criticité, TIME à migrer ; la gravité d'une NC colore la ligne, pas la pastille) ; sinon grise. */
 const COULEURS_CHAMP: Readonly<Record<string, Readonly<Record<string, CouleurStatut>>>> = {
-  gravite: { majeure: 'ecart', moyenne: 'attente', mineure: 'brouillon' },
   criticite: { haute: 'ecart', moyenne: 'attente' },
   time: { migrate: 'attente', eliminate: 'ecart' },
 }
