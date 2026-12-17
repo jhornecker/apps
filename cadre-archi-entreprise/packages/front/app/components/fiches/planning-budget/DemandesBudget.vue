@@ -95,11 +95,12 @@ const retirer = async (decision: string): Promise<void> => {
         <NuxtLink :to="`/fiches/${d.decision}`">
           <strong>{{ d.decision }}</strong>
         </NuxtLink>
-        {{ d.sens === 'baisse' ? '−' : '+' }}{{ formaterMontantK(d.montant) }} · {{ t(`comites.investissement.nature.${d.nature}`) }} · {{ t(`comites.investissement.issue.${d.issue ?? 'soumise'}`) }}
+        {{ d.sens === 'baisse' ? '−' : '+' }}{{ formaterMontantK(d.montant) }} · {{ t(`comites.investissement.nature.${d.nature}`) }} · {{ t(`comites.investissement.issue.${d.statut === 'depreciee' ? 'retiree' : d.issue ?? 'soumise'}`) }}
         <button
-          v-if="d.issue === null && d.statut === 'soumise'"
+          v-if="d.issue === null && d.statut === 'soumise' && lecture?.gestes.demander.raison !== 'role'"
           type="button"
           class="lien"
+          :aria-label="t('fiche.planning_budget.demandes.retirer_aria', { id: d.decision })"
           @click="retirer(d.decision)"
         >
           {{ t('fiche.planning_budget.demandes.retirer') }}
@@ -124,6 +125,9 @@ const retirer = async (decision: string): Promise<void> => {
         <span v-if="apercu.refus !== null">· {{ t(`fiche.planning_budget.demandes.refus.${apercu.refus}`) }}</span>
       </p>
       <fieldset class="sens">
+        <legend class="visuellement-cache">
+          {{ t('fiche.planning_budget.demandes.sens') }}
+        </legend>
         <label><input
           v-model="sens"
           type="radio"
@@ -141,6 +145,7 @@ const retirer = async (decision: string): Promise<void> => {
           type="text"
           inputmode="decimal"
           data-testid="demande-capex"
+          :aria-invalid="envoye && total <= 0"
         ></label>
       <label class="bloc">{{ t('fiche.planning_budget.demandes.opex') }}
         <input
@@ -148,6 +153,7 @@ const retirer = async (decision: string): Promise<void> => {
           type="text"
           inputmode="decimal"
           data-testid="demande-opex"
+          :aria-invalid="envoye && total <= 0"
         ></label>
       <p class="aide">
         {{ t('fiche.planning_budget.demandes.total', { montant: formaterMontantK(total * 1000) }) }}
@@ -173,6 +179,7 @@ const retirer = async (decision: string): Promise<void> => {
 <style scoped>
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0.4rem 0; }
 .liste { list-style: none; padding: 0; margin: 0.4rem 0; display: grid; gap: 0.4rem; }
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sens { display: flex; gap: 1.2rem; border: 0; padding: 0; margin: 0.6rem 0; }
 .bloc { display: grid; gap: 0.25rem; margin-top: 0.6rem; font-size: 0.875rem; }
 .bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; }

@@ -544,7 +544,9 @@
       "opex": "OPEX (k€)",
       "total": "Total demandé : {montant}",
       "justification": "Justification",
-      "invalide": "Indiquez un montant et une justification."
+      "invalide": "Indiquez un montant et une justification.",
+      "sens": "Sens de la demande",
+      "retirer_aria": "Retirer la demande {id}"
     }
   },
   "enjeu_applications": {

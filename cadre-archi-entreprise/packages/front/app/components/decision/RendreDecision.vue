@@ -340,6 +340,7 @@ const retirerSeance = async (): Promise<void> => {
           min="0"
           class="champ"
           data-testid="accorde-capex"
+          :aria-invalid="manquant && accordeManquant"
         ></label>
       <label>{{ t('geste_decision.rendre.accorde_opex') }}
         <input
@@ -348,6 +349,7 @@ const retirerSeance = async (): Promise<void> => {
           min="0"
           class="champ"
           data-testid="accorde-opex"
+          :aria-invalid="manquant && accordeManquant"
         ></label>
       <p
         v-if="manquant && accordeManquant"

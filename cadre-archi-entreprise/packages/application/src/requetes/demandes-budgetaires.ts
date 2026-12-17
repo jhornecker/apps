@@ -1,5 +1,6 @@
+import type { DecisionId} from '@cadre/domaine';
 import {
-  compositionAllouee, DecisionId, err, ExerciceId, IniId, InstanceId, natureDemande, ok, ventilationBlocAnnuelle, type Decision, type DemandeBudgetaire, type Initiative, type Instance, type Result,
+  compositionAllouee, err, ExerciceId, IniId, InstanceId, natureDemande, ok, ventilationBlocAnnuelle, type Decision, type DemandeBudgetaire, type Initiative, type Instance, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -10,6 +11,7 @@ import { exerciceDuJour } from './budget-initiative.ts'
 import { chargerCampagne, type DepsCampagne } from './campagne.ts'
 import { tousVisibles } from './commun.ts'
 import { perimetreBudgetDe, type PerimetreBudget } from './perimetre-budget.ts'
+import { roleArchitecteOuPorteurDeLaSienne } from '../securite/role-initiative.ts'
 import { chargerPeriode } from './synthese-campagnes.ts'
 import type { ParametragePerimetres } from '../ports/parametrage-perimetres.ts'
 
@@ -210,7 +212,8 @@ export const lireDemandesInitiative =
     const siennes = (await demandesVisibles(deps, perimetre)).filter((x) => x.initiative.id === i.id)
     const lignes = siennes.map((x) => ligneDe(x.decision, x.demande, x.initiative, null)).toSorted((a, b) => b.decision.localeCompare(a.decision))
     const u = acces.valeur
-    const sienne = u.roles.includes('porteur') && (i.porteur === u.id || i.creePar === u.id || (typeof i.porteur === 'object' && i.porteur !== null && i.porteur.annuaire === u.idAnnuaire))
+    // Même règle que la commande `demanderBudget` (porteur désigné par texte ou par l'annuaire, ou créateur) : le geste servi ne diverge pas du contrôle.
+    const sienne = roleArchitecteOuPorteurDeLaSienne(i, u)
     const enCours = siennes.some((x) => x.demande.motif === 'exercice' && (x.decision.statut === 'soumise' || x.decision.statut === 'brouillon'))
     const raison = refusDemander(i, u, sienne, false)
     return ok({ initiative: i.id, demandes: lignes, gestes: { demander: { permis: raison === null, raison: raison ?? (enCours ? 'autre_demande_en_cours' : null) } } })

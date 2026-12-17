@@ -2,7 +2,7 @@
   "simule": "Simulé",
   "architecture": {
     "titre": "Décisions d'architecture à examiner",
-    "aide": "Seules des décisions d'architecture existantes peuvent être inscrites à ce comité (ADR, avis).",
+    "aide": "Seuls des avis et des décisions d'architecture existants peuvent être inscrits à ce comité.",
     "inscrire": "Inscrire une décision d'architecture",
     "inscrire_aide": "Cherchez une décision d'architecture existante : elle rejoint l'ordre du jour. Absente de la liste ? Elle n'existe pas encore.",
     "creer": "Créer une décision d'architecture dans Décisions",
@@ -56,11 +56,14 @@
       "accordee": "Accordée",
       "accordee_partiellement": "Accordée partiellement",
       "refusee": "Refusée",
-      "reportee": "Reportée"
+      "reportee": "Reportée",
+      "retiree": "Retirée"
     },
     "enveloppe_dedans": "{portefeuille} : enveloppe restante {montant}",
     "enveloppe_depasse": "{portefeuille} : enveloppe dépassée de {montant}",
-    "erreur": "Les demandes budgétaires n’ont pas pu être lues ou modifiées."
+    "erreur": "Les demandes budgétaires n’ont pas pu être lues ou modifiées.",
+    "retirer_aria": "Retirer {id} de la séance",
+    "choix_demande": "Demandes soumises à inscrire"
   },
   "mep": {
     "titre": "Initiatives à passer en production",

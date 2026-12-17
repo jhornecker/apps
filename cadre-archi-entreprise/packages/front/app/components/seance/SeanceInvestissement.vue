@@ -62,7 +62,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'montant', libelle: t('comites.investissement.col_montant') },
   { cle: 'exercice', libelle: t('comites.investissement.col_exercice') },
   { cle: 'statut', libelle: t('comites.investissement.col_statut') },
-  { cle: 'action', libelle: '' },
+  { cle: 'action', libelle: t('comites.investissement.col_action') },
 ])
 const couleurIssue = (i: LigneDemandeApi['issue']): CouleurPastille =>
   i === 'accordee' ? 'conforme' : i === 'accordee_partiellement' ? 'nuance' : i === 'refusee' ? 'ecart' : i === 'reportee' ? 'attente' : 'brouillon'
@@ -133,6 +133,7 @@ const libelleEnveloppe = (e: DemandesSeanceApi['enveloppes'][number]): string =>
           v-if="peutGerer && lecture?.gestes.retirer === true && (ligne as unknown as LigneDemandeApi).issue === null"
           type="button"
           class="bouton"
+          :aria-label="t('comites.investissement.retirer_aria', { id: String(ligne['decision']) })"
           @click="retirer(String(ligne['decision']))"
         >
           {{ t('comites.investissement.retirer') }}
@@ -179,22 +180,28 @@ const libelleEnveloppe = (e: DemandesSeanceApi['enveloppes'][number]): string =>
       >
         {{ t('comites.investissement.aucune_a_inscrire') }}
       </p>
-      <label
-        v-for="d in demandes"
-        :key="d.decision"
-        class="option"
+      <div
+        v-if="demandes.length > 0"
+        role="radiogroup"
+        :aria-label="t('comites.investissement.choix_demande')"
       >
-        <input
-          v-model="choix"
-          type="radio"
-          name="demande"
-          :value="d.decision"
+        <label
+          v-for="d in demandes"
+          :key="d.decision"
+          class="option"
         >
-        <span>
-          <strong>{{ d.decision }}</strong> {{ d.titre }}
-          <small class="aide">{{ t('comites.investissement.detail', { initiative: d.initiative, montant: signe(d), nature: t(`comites.investissement.nature.${d.nature}`), exercice: d.exercice ?? '—', soumise: d.soumiseLe }) }}</small>
-        </span>
-      </label>
+          <input
+            v-model="choix"
+            type="radio"
+            name="demande"
+            :value="d.decision"
+          >
+          <span>
+            <strong>{{ d.decision }}</strong> {{ d.titre }}
+            <small class="aide">{{ t('comites.investissement.detail', { initiative: d.initiative, montant: signe(d), nature: t(`comites.investissement.nature.${d.nature}`), exercice: d.exercice ?? '—', soumise: d.soumiseLe }) }}</small>
+          </span>
+        </label>
+      </div>
       <p class="aide">
         {{ t('comites.investissement.creer_aide') }}
         <a
