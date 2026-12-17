@@ -232,6 +232,7 @@ const apresChangement = async (): Promise<void> => {
       <template v-else>
         <MatriceAdherences
           ref="matriceVue"
+          :tout-voir="portee === 'toutes'"
           :matrice="matrice"
           :unites="lignes"
           :mode="mode"
@@ -239,7 +240,7 @@ const apresChangement = async (): Promise<void> => {
           :selection="selection"
           @choisir="choisir"
         />
-        <LegendeAdherences />
+        <LegendeAdherences :tout-voir="portee === 'toutes'" />
         <ConflitsPriorite :conflits="conflits" />
         <ArbitragesEnCours :arbitrages="matrice.arbitragesOuverts" />
       </template>

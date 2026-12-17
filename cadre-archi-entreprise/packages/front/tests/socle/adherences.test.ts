@@ -516,6 +516,7 @@ describe('intensité de la puce de score', () => {
     expect(c(9, false, 'proposee')).toEqual({ type: 'puce', score: 9, forte: false })
     expect(c(10, true, 'proposee')).toEqual({ type: 'puce', score: 10, forte: true })
     expect(c(10, true, 'doublon')).toBeNull()
+    expect(affichageCellule({ fleche: null, adherence: { symbole: 'doublon', score: 10, eleve: true, paire: adh() } }, true).adherence).toEqual({ type: 'cercle' })
     expect(affichageCellule({ fleche: { criticite: 'bloquante', nonTenue: false, conflitPriorite: false }, adherence: { symbole: 'proposee', score: 9, eleve: false, paire: adh() } }).adherence).toBeNull()
   })
 })

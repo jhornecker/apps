@@ -43,8 +43,8 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.findAll('ul.initiatives li').map((x) => x.text())).toEqual(['INI-001 Portail', 'INI-002 ERP'])
     expect(w.text()).toContain('Score 4 (seuil 4)')
     expect(w.text()).toContain('À traiter')
-    expect(w.find('details.info summary').text()).toBe('ⓘ À quoi correspond ce score ?')
-    expect(w.find('.note').text()).toContain('Une dépendance est une suggestion de l\'appli.')
+    expect(w.find('details.info summary').text()).toBe('ⓘ À quoi correspond ce chiffre ?')
+    expect(w.find('.note').text()).toContain('Une suggestion de Cadre, pas encore une dépendance.')
     expect(w.find('.note').text()).toContain('au-dessus du seuil (4)')
     expect(w.text()).toContain('Signaux détectés')
     expect(w.text()).toContain('Même application')
@@ -92,13 +92,13 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(emis).toHaveLength(3)
   })
 
-  it('« Ignorer la dépendance » qualifie en voisinage et relit la matrice', async () => {
+  it('« Ignorer » (la suggestion) qualifie en voisinage et relit la matrice', async () => {
     ecrire.mockResolvedValue({})
     const w = panneau()
     await bouton(w, 'Ignorer')?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'voisinage' })
-    expect(w.text()).toContain('Dépendance ignorée')
+    expect(w.text()).toContain('Suggestion ignorée')
     expect(w.emitted('change')).toHaveLength(1)
   })
 
@@ -190,7 +190,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
 
   it('note bleue : première phrase en gras ; titres sans troncature ; largeur de 26 rem au plus ; filet au-dessus du pied', () => {
     const w = panneau()
-    expect(w.find('.note p b').text()).toBe('Une dépendance est une suggestion de l\'appli.')
+    expect(w.find('.note p b').text()).toBe('Une suggestion de Cadre, pas encore une dépendance.')
     const src = readFileSync(resolve(__dirname, '../../app/components/adherences/PanneauAdherence.vue'), 'utf8')
     expect(src).toContain('width: min(26rem,')
     expect(src).not.toContain('text-overflow')
