@@ -3,7 +3,7 @@
   "simule_aide": "Données de démonstration : la liste des demandes inscrites n'est pas encore lue depuis le serveur.",
   "architecture": {
     "titre": "Décisions d'architecture à examiner",
-    "aide": "Seules des décisions d'architecture existantes peuvent être inscrites à ce comité (ADR, avis, dérogation).",
+    "aide": "Seules des décisions d'architecture existantes peuvent être inscrites à ce comité (décision structurante, avis, dérogation).",
     "inscrire": "Inscrire une décision d'architecture",
     "inscrire_aide": "Cherchez une décision d'architecture existante : elle rejoint l'ordre du jour. Absente de la liste ? Elle n'existe pas encore.",
     "creer": "Créer une décision d'architecture dans Décisions",
