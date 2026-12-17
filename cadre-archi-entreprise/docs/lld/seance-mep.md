@@ -185,8 +185,10 @@ Un seul travail serveur à la fois ; tests ciblés (Vitest depuis `cadre-archi-e
 
 ## 6. Questions au porteur (une à la fois)
 
-- **Q1 — NC automatique « documents manquants »** (RG-MEP-045, UX-E16) : avec la checklist, les documents manquants se voient déjà (×) et peuvent
-  devenir des réserves. **Proposé : retirer cette NC automatique** pour les nouveaux verdicts (les NC existantes restent). Autre choix : la garder.
+- **Q1 — NC automatique « documents manquants »** (RG-MEP-045, UX-E16) : **tranchée le 17 décembre 2026, retirée.** `deciderRelease` ne crée
+  plus cette NC (ni ne met à jour sa description) ; les documents manquants se voient dans la checklist (×) et deviennent des réserves si besoin.
+  Les NC « documents manquants » déjà ouvertes restent telles quelles (elles se lèvent par le geste habituel). L'alerte non bloquante
+  `documents_gouvernance_manquants` de l'onglet et de la demande d'avis DA reste. Retrait fait à l'étape S4 (`traiterNcDecision`, tests associés).
 - **Q2 — Qui coche en séance et qui règle le Paramétrage** : proposé, en séance l'architecte, le responsable de la production et l'animateur ; avant la
   séance le porteur pour ses points ; Paramétrage : architecte et responsable de la production.
 - **Q3 — « Aucune NC ouverte »** : proposé, toutes les NC non levées de l'initiative (pas seulement celles du comité).
