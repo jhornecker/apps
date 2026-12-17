@@ -417,8 +417,8 @@ const classeLigne = (l: Record<string, unknown>): string | undefined => {
 </template>
 
 <style scoped>
-:deep(tr.ligne-grave > td) { background: color-mix(in srgb, var(--statut-ecart) 9%, var(--surface)); }
-:deep(tr.ligne-moyenne > td) { background: color-mix(in srgb, var(--statut-attente) 11%, var(--surface)); }
+:deep(tr.ligne-grave > td) { background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
+:deep(tr.ligne-moyenne > td) { background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); }
 .total-liste { margin: 0.4rem 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 .bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
