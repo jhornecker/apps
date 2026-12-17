@@ -295,6 +295,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   creerDonneeMaitre: P('/master-data'),
   modifierDonneeMaitre: M('/master-data/:id'),
   enregistrerCirculation: M('/master-data/:id/circulation'),
+  enregistrerStructure: M('/master-data/:id/structure'),
   retirerCibleCirculation: D('/master-data/:id/circulation/target'),
   proposerMiseEnPageCirculation: P('/master-data/:id/circulation/propose-layout'),
   reconstruireCirculationDepuisFichier: P('/master-data/:id/circulation/import'),

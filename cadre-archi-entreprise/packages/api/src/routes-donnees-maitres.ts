@@ -1,5 +1,5 @@
 import { FicheDonneeMaitre, FILTRES_STATUT_DONNEES, ListeDonneesMaitres, PPTX_MAX_OCTETS } from '@cadre/application'
-import { BORNES_DONNEE_MAITRE, CleElement, ContenuSchema, DmId, FaceCirculation, MAX_ELEMENTS } from '@cadre/domaine'
+import { BORNES_DONNEE_MAITRE, BORNES_STRUCTURE, Cardinalite, CleElement, CleValueObject, ContenuSchema, DmId, FaceCirculation, MAX_ELEMENTS } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
@@ -29,6 +29,18 @@ export const enregistrerRoutesDonneesMaitres = (serveur: FastifyInstance, deps: 
     strict({ id: DmId, face: FaceCirculation, revision: z.number().int().min(0), contenu: ContenuSchema, maitres: z.array(CleElement).max(MAX_ELEMENTS) }),
     z.object({ revision: z.number().int() }), (c, e) => c.enregistrerCirculation(e),
     { bodyLimit: 256 * 1024, config: limiteStricte(20, 60_000) },
+  )
+  // Structure (UX-E38) : remplace la structure entière, contrôle de version ; bornes du schéma, corps borné à 64 Ko.
+  const libelle = z.string().trim().min(1).max(BORNES_STRUCTURE.attributMax)
+  commande(
+    serveur, deps, 'enregistrerStructure',
+    strict({
+      id: DmId, revision: z.number().int().min(0), attributs: z.array(libelle).max(BORNES_STRUCTURE.attributs),
+      valueObjects: z.array(strict({ cle: CleValueObject, nom: z.string().trim().min(1).max(BORNES_STRUCTURE.nomMax), cardinalite: Cardinalite, attributs: z.array(libelle).max(BORNES_STRUCTURE.attributs) })).max(BORNES_STRUCTURE.valueObjects),
+      references: z.array(DmId).max(BORNES_STRUCTURE.references),
+    }),
+    z.object({ revision: z.number().int() }), (c, e) => c.enregistrerStructure(e),
+    { bodyLimit: 64 * 1024, config: limiteStricte(20, 60_000) },
   )
   commande(serveur, deps, 'retirerCibleCirculation', idSeul, z.object({ ok: z.literal(true) }), (c, e) => c.retirerCibleCirculation(e))
   // Mise en page par l'IA : propose des positions (rien n'est écrit), appel du modèle donc limite stricte comme pour un schéma d'initiative.

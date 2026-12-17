@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 255 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 256 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -245,7 +245,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Geste | POST `/initiatives/{id}/answer-qualification` | `POST /commandes/repondreQualification` | repondreQualification |
 | Geste | POST `/initiatives/{id}/reviews/{revue}/prepare-file` | `POST /commandes/preparerDossierRevue` | preparerDossierRevue |
 
-## `/master-data` (8)
+## `/master-data` (9)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -253,6 +253,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/master-data/{id}/circulation/propose-layout` | `POST /commandes/proposerMiseEnPageCirculation` | proposerMiseEnPageCirculation |
 | Modifier | PATCH `/master-data/{id}` | `POST /commandes/modifierDonneeMaitre` | modifierDonneeMaitre |
 | Modifier | PATCH `/master-data/{id}/circulation` | `POST /commandes/enregistrerCirculation` | enregistrerCirculation |
+| Modifier | PATCH `/master-data/{id}/structure` | `POST /commandes/enregistrerStructure` | enregistrerStructure |
 | Retirer | DELETE `/master-data/{id}/circulation/target` | `POST /commandes/retirerCibleCirculation` | retirerCibleCirculation |
 | Geste | POST `/master-data` | `POST /commandes/creerDonneeMaitre` | creerDonneeMaitre |
 | Geste | POST `/master-data/{id}/restore` | `POST /commandes/restaurerDonneeMaitre` | restaurerDonneeMaitre |

@@ -282,6 +282,7 @@
 | DELETE | `/master-data/:id/circulation/target` | commande | retirerCibleCirculation | architecte |
 | POST | `/master-data/:id/restore` | commande | restaurerDonneeMaitre | architecte |
 | POST | `/master-data/:id/retire` | commande | retirerDonneeMaitre | architecte |
+| PATCH | `/master-data/:id/structure` | commande | enregistrerStructure | architecte |
 | GET | `/me` | lecture | — | — |
 | POST | `/non-conformities` | commande | ouvrirNc | architecte |
 | POST | `/non-conformities/:nc/accept-by-adr` | commande | accepterNcParAdr | decideur |

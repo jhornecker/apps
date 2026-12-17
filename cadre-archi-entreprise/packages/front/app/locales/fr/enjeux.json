@@ -165,5 +165,16 @@
     }
   },
   "a_rattacher_court": "à rattacher",
-  "identifiant_technique": "Identifiant technique : {id}"
+  "identifiant_technique": "Identifiant technique : {id}",
+  "ajouter_operationnel_court": "Enjeu opérationnel",
+  "ouvrir_detail": "Ouvrir le détail de {titre}",
+  "nb_resultats_cles": "{n} résultat clé | {n} résultats clés",
+  "detail": {
+    "fiche": "Ouvrir la fiche",
+    "ecarts": "Écarts rattachés ({n})",
+    "aucun_ecart": "Aucun écart rattaché pour l'instant.",
+    "chargement_ecarts": "Chargement des écarts…",
+    "erreur_ecarts": "Les écarts n'ont pas pu être chargés.",
+    "fermer": "Fermer"
+  }
 }
