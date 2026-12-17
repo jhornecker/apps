@@ -8,9 +8,9 @@ const revue = (type: 'a' | 'b', attendus: Record<string, 'fourni' | 'partiel' | 
 describe('préparation d\'une porte (UX-E40)', () => {
   it('ne garde que les attendus manquants et regroupe valeur et chiffrage', () => {
     const e = etapesDe(revue('b', { valeur: 'partiel', valeur_declaree: 'non_demarre', macro_chiffrage: 'partiel', charge_transverse: 'non_demarre', hld: 'non_demarre', complexite: 'fourni', lots: 'non_demarre' }))
-    expect(e.map((x) => x.cle)).toEqual(['valeur', 'chiffrage', 'hld', 'lots'])
+    expect(e.map((x) => x.cle)).toEqual(['valeur', 'chiffrage', 'charge_transverse', 'hld', 'lots'])
     expect(e[0]?.codes).toEqual(['valeur', 'valeur_declaree'])
-    expect(e.find((x) => x.cle === 'lots')).toMatchObject({ genre: 'fiche', onglet: 'realisation' })
+    expect(e.find((x) => x.cle === 'lots')).toMatchObject({ genre: 'lots' })
   })
   it('un attendu inconnu renvoie à la fiche', () => {
     expect(etapesDe(revue('a', { sur_mesure: 'non_demarre' }))[0]).toMatchObject({ genre: 'fiche', onglet: 'gouvernance' })

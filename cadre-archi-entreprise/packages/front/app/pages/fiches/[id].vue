@@ -2,7 +2,6 @@
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { useI18n } from 'vue-i18n'
 import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
-import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
 import { useApiObjets } from '~/api/objets'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -110,6 +109,8 @@ const barreComite = computed(() => {
   return { courant: cle, options: [{ cle: 'calendrier', libelle: t('instances.affichage.calendrier') }, { cle: 'liste', libelle: t('instances.affichage.liste') }, { cle, libelle: t(`instances.affichage.${cle}`) }] }
 })
 const preparation = usePreparationPorte()
+// Le parcours s'ouvre sur place, dans la Synthèse : un lien venu d'un autre onglet (Gouvernance, frise) y ramène.
+watch(() => preparation.ouverte.value, (o) => { if (o && onglet.value !== 'synthese') onglet.value = 'synthese' })
 const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
 const onglet = useOngletUrl(id, computed(() => onglets.value.map((o) => o.cle)), computed(() => type.value === 'initiative'))
 
@@ -212,15 +213,6 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
     <IssueDeIdee
       v-if="fiche.type === 'initiative' && typeof fiche.brut['ideeOrigine'] === 'string'"
       :idee="fiche.brut['ideeOrigine']"
-    />
-    <PreparationPorte
-      v-if="preparation.ouverte.value && fiche.type === 'initiative'"
-      :fiche="fiche"
-      :porte="preparation.porte.value"
-      :etape="preparation.etape.value"
-      @change="charger"
-      @ferme="preparation.fermer()"
-      @ouvrir-fiche="(o) => { preparation.fermer(); onglet = o }"
     />
     <Onglets
       v-model="onglet"

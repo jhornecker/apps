@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
+import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
 import type { Colonne } from '~/components/socle/Tableau.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import ColonnesCartes, { type ColonneListe, type RepliListe } from '~/components/socle/ColonnesCartes.vue'
@@ -401,8 +402,13 @@ const cree = async (resultat: unknown): Promise<void> => {
         />
       </template>
     </Tableau>
+    <CreerOpportunite
+      v-if="creer && creation && creation.cle === 'creer_initiative'"
+      @ferme="creer = false"
+      @cree="(id) => { creer = false; void navigateTo(`/fiches/${id}`) }"
+    />
     <FormulaireCommande
-      v-if="creer && creation"
+      v-else-if="creer && creation"
       :action="creation"
       @fait="cree"
       @ferme="creer = false"

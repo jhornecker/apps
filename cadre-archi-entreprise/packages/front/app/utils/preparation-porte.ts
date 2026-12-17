@@ -3,27 +3,29 @@ import type { TypeDocument } from '~/utils/mep'
 
 /**
  * Préparation d'une porte (UX-E40) : le moteur ne décide de rien. Il lit les attendus servis par la revue (`RevueApi.attendus`), range ceux qui manquent en
- * étapes selon un « genre » connu du front, et laisse chaque étape écrire par la commande existante. Un attendu sans genre connu renvoie à la fiche.
+ * étapes selon un « genre » connu du front, et laisse chaque étape écrire par la commande existante. Un attendu sans genre connu renvoie à la fiche. Chaque genre est une étape de la maquette (porte A : valeur, chiffrage, complexité, architecture, origine ; porte B : chiffrer, charge, lots, cadrage, documents, avis).
  */
-export type GenreEtape = 'valeur' | 'origine' | 'complexite' | 'chiffrage' | 'document' | 'avis' | 'fiche'
+export type GenreEtape = 'valeur' | 'origine' | 'complexite' | 'archi' | 'chiffrage' | 'charge' | 'lots' | 'cadrage' | 'document' | 'avis' | 'fiche'
 export type Etape = { cle: string; genre: GenreEtape; codes: readonly string[]; code: string; onglet: string }
 
 const GENRE: Readonly<Record<string, GenreEtape>> = {
   valeur: 'valeur', valeur_declaree: 'valeur', portefeuille_origine: 'origine', complexite: 'complexite',
-  macro_chiffrage: 'chiffrage', chiffrage_ferme: 'chiffrage', charge_transverse: 'chiffrage',
-  hld: 'document', analyse_secu: 'document', conformite: 'document', cadrage: 'document', avis_da: 'avis', archi_simple: 'avis',
+  macro_chiffrage: 'chiffrage', chiffrage_ferme: 'chiffrage', charge_transverse: 'charge', lots: 'lots',
+  hld: 'document', analyse_secu: 'document', conformite: 'document', cadrage: 'cadrage', avis_da: 'avis', archi_simple: 'archi',
 }
 /** Type de document de gouvernance écrit par `definirDocumentGouvernance` pour chaque attendu documentaire. */
 export const DOCUMENT_DE_ATTENDU: Readonly<Record<string, TypeDocument>> = { hld: 'hld', analyse_secu: 'securite', conformite: 'conformite', cadrage: 'cadrage' } as Readonly<Record<string, TypeDocument>>
-const ONGLET_FICHE: Readonly<Record<string, string>> = { lots: 'realisation' }
+const ONGLET_FICHE: Readonly<Record<string, string>> = {}
+/** Les quatre temps de la porte B (maquette) : chaque genre d'étape appartient à un groupe. */
+export const GROUPE_DE: Readonly<Record<string, 'chiffrer' | 'decouper' | 'documenter' | 'architecture'>> = { chiffrage: 'chiffrer', charge: 'chiffrer', lots: 'decouper', cadrage: 'documenter', document: 'documenter', avis: 'architecture', archi: 'architecture' }
 
-/** Étapes à faire : un attendu par étape, sauf les valeurs (une étape) et le chiffrage (une étape pour le montant, la charge transverse et la durée). `fourni` n'apparaît plus. */
+/** Étapes à faire : un attendu par étape, sauf les deux valeurs (`valeur` et `valeur_declaree`, une étape) et les deux chiffrages (`macro_chiffrage` et `chiffrage_ferme`). `fourni` n'apparaît plus. */
 export const etapesDe = (revue: RevueApi): readonly Etape[] => {
   const etapes: Etape[] = []
   for (const a of revue.attendus) {
     if (a.statut === 'fourni') continue
     const genre = GENRE[a.code] ?? 'fiche'
-    const cle = genre === 'document' || genre === 'fiche' || genre === 'avis' ? a.code : genre
+    const cle = genre === 'valeur' || genre === 'chiffrage' || genre === 'origine' || genre === 'complexite' ? genre : a.code
     const existante = etapes.find((e) => e.cle === cle)
     if (existante !== undefined) { (existante.codes as string[]).push(a.code); continue }
     etapes.push({ cle, genre, codes: [a.code], code: a.code, onglet: ONGLET_FICHE[a.code] ?? 'gouvernance' })

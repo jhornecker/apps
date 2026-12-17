@@ -3,6 +3,8 @@ import ApplicationsDeLEnjeu from '~/components/fiches/ApplicationsDeLEnjeu.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
+import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
 import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
@@ -28,6 +30,7 @@ import { nomAffiche } from '~/utils/personnes'
  */
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: []; optionChoisie: [boolean]; nbOptions: [number] }>()
 const { t } = useI18n()
+const preparation = usePreparationPorte()
 const formater = useFormatChamp()
 const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number; decisionRevue?: DecisionRevueApi | null }>()
 
@@ -96,8 +99,17 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
     />
+    <PreparationPorte
+      v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"
+      :fiche="fiche"
+      :porte="preparation.porte.value"
+      :etape="preparation.etape.value"
+      :avec-budget="budget"
+      @change="emit('change')"
+      @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
+    />
     <BandeauProchaineEtape
-      v-if="!edition && fiche.type === 'initiative'"
+      v-else-if="!edition && fiche.type === 'initiative'"
       :fiche="fiche"
     />
     <CarteACompleter
