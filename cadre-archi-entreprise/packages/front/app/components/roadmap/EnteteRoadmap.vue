@@ -28,13 +28,7 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
 <template>
   <section class="entete">
     <header>
-      <div class="titres">
-        <h2>{{ titre }}</h2>
-        <p class="sous-titre">
-          {{ sousTitre }}
-        </p>
-      </div>
-      <span class="lecture">{{ t('roadmap.lecture_seule') }}</span>
+      <h2>{{ titre }}</h2>
       <div
         ref="racine"
         class="autres-vues"
@@ -78,6 +72,25 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
             </button>
           </li>
         </ul>
+      </div>
+      <p class="sous-titre">
+        {{ sousTitre }}
+        <span class="lecture">{{ t('roadmap.lecture_seule') }}</span>
+      </p>
+      <div class="exports">
+        <button
+          type="button"
+          class="bouton-export"
+          :disabled="occupe"
+          :title="t('roadmap.exporter_simple')"
+          :aria-label="t('roadmap.exporter_simple')"
+          data-testid="exporter-roadmap"
+          @click="emit('exporter')"
+        >
+          <IconeExport />
+          {{ occupe ? t('roadmap.export_en_cours') : t('export.slide_precis', { precision: t('roadmap.vision_simple_court') }) }}
+        </button>
+        <slot name="exports" />
       </div>
     </header>
     <div class="outils">
@@ -131,19 +144,6 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
           :title="t('roadmap.non_retenues_aide')"
         >({{ t('roadmap.non_retenues_masquees', { n: budget.nonRetenuesMasquees }, budget.nonRetenuesMasquees) }})</span>
       </label>
-      <button
-        type="button"
-        class="bouton-export"
-        :disabled="occupe"
-        :title="t('roadmap.exporter_simple')"
-        :aria-label="t('roadmap.exporter_simple')"
-        data-testid="exporter-roadmap"
-        @click="emit('exporter')"
-      >
-        <IconeExport />
-        {{ occupe ? t('roadmap.export_en_cours') : t('export.slide_precis', { precision: t('roadmap.vision_simple_court') }) }}
-      </button>
-      <slot name="exports" />
       <NuxtLink
         v-if="budget"
         class="lien droite"
@@ -158,12 +158,13 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--bordure); }
 h2 { margin: 0; font-size: 1.1rem; }
 .lecture { font-size: 0.8rem; color: var(--texte-secondaire); border: 1px solid var(--bordure); border-radius: 999px; padding: 0.15rem 0.6rem; }
-.titres { min-width: 0; }
-.sous-titre { margin: 0.1rem 0 0; font-size: 0.85rem; color: var(--texte-secondaire); }
-.autres-vues { position: relative; margin-left: auto; }
+.autres-vues { position: relative; }
+.sous-titre { flex: 1 1 6rem; min-width: 0; margin: 0; font-size: 0.85rem; color: var(--texte-secondaire); }
+.sous-titre .lecture { margin-left: 0.4rem; }
+.exports { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
 .declencheur { padding: 0.25rem 0.8rem; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--couleur-accent); background: var(--surface); border: 2px solid var(--couleur-accent); border-radius: var(--rayon-petit); cursor: pointer; white-space: nowrap; }
 .declencheur:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
-.menu { position: absolute; z-index: 20; top: calc(100% + 0.3rem); right: 0; width: min(20rem, 86vw); margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); box-shadow: var(--ombre-panneau); overflow: hidden; }
+.menu { position: absolute; z-index: 20; top: calc(100% + 0.3rem); left: 0; width: min(20rem, 86vw); margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); box-shadow: var(--ombre-panneau); overflow: hidden; }
 .menu button { display: grid; width: 100%; padding: 0.55rem 0.9rem; font: inherit; text-align: left; color: var(--texte); background: none; border: 0; cursor: pointer; }
 .menu li + li button { border-top: 1px solid var(--bordure); }
 .menu button:hover, .menu button.actif { background: var(--surface-douce); }
