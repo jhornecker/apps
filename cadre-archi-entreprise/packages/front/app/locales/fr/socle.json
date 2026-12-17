@@ -89,5 +89,21 @@
   "onglets": {
     "section": "Section ({n} sur {total})",
     "plus": "Plus"
+  },
+  "graphe": {
+    "ouvrir": "Ouvrir en grand",
+    "zoom": "Zoom",
+    "reduire": "Réduire",
+    "agrandir": "Agrandir",
+    "reinitialiser": "100 %",
+    "titres": {
+      "ordre_construction": "Ordre de construction",
+      "cout_valeur": "Coût et valeur",
+      "atterrissage": "Atterrissage du budget",
+      "dependances": "Dépendances de la roadmap",
+      "planning": "Planning des lots"
+    },
+    "moins": "−",
+    "plus": "+"
   }
 }

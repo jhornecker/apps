@@ -169,7 +169,7 @@
     "type": "Type de décision",
     "type_arbitrage": "Investissement / arbitrage",
     "type_arbitrage_aide": "Budget, planning, effets calculés par Cadre",
-    "type_adr": "Architecture (ADR)",
+    "type_adr": "Architecture",
     "type_adr_aide": "Choix technique ou d'architecture, critères libres",
     "initiative": "Initiative concernée",
     "initiative_aide": "facultatif, une ou plusieurs : nom ou identifiant",

@@ -215,13 +215,15 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
       />
     </template>
     <Carte v-else-if="vue === 'dependances'">
-      <RoadmapDependances
-        :metro="lecture.metro"
-        :trimestres="lecture.fenetre.trimestres"
-        :teintes="teintes"
-        :libelle-portefeuille="libelle"
-        :libelle-trimestre="libelleTrimestre"
-      />
+      <GrapheEnGrand :titre="t('socle.graphe.titres.dependances')">
+        <RoadmapDependances
+          :metro="lecture.metro"
+          :trimestres="lecture.fenetre.trimestres"
+          :teintes="teintes"
+          :libelle-portefeuille="libelle"
+          :libelle-trimestre="libelleTrimestre"
+        />
+      </GrapheEnGrand>
     </Carte>
     <RoadmapCapacitaire
       v-else

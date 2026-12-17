@@ -78,31 +78,33 @@ const parTrimestre = computed(() => (donnees.value?.tableauTrimestres.total.trim
       @reessayer="charger"
     />
     <template v-else>
-      <BarresEmpilees
-        :colonnes="colonnes"
-        :legende="legende"
-        :titre="t('budget.roadmap.graphe_budget')"
-        :formater="f.formaterMontantK"
-        :libelle-separateur="t('budget.roadmap.exercice_suivant')"
-        detail="panneau"
-        :initiale="initiale"
-        :libelle-repere="t('budget.roadmap.legende_base')"
-        :libelle-detail="t('budget.roadmap.panneau_budget')"
-        :texte-vide="t('budget.roadmap.panneau_vide')"
-      >
-        <template #infobulle="{ colonne }">
-          <InfobulleTrimestre
-            v-if="colonne && trimestreDe(colonne.cle)"
-            :libelle="colonne.libelle"
-            :infobulle="trimestreDe(colonne.cle)?.infobulle ?? vide"
-            :formater="f.formaterMontantK"
-            :nom="nom"
-            unite="budget"
-            ouvrable
-            @ouvrir="(id) => emit('ouvrir', id)"
-          />
-        </template>
-      </BarresEmpilees>
+      <GrapheEnGrand :titre="t('budget.roadmap.graphe_budget')">
+        <BarresEmpilees
+          :colonnes="colonnes"
+          :legende="legende"
+          :titre="t('budget.roadmap.graphe_budget')"
+          :formater="f.formaterMontantK"
+          :libelle-separateur="t('budget.roadmap.exercice_suivant')"
+          detail="panneau"
+          :initiale="initiale"
+          :libelle-repere="t('budget.roadmap.legende_base')"
+          :libelle-detail="t('budget.roadmap.panneau_budget')"
+          :texte-vide="t('budget.roadmap.panneau_vide')"
+        >
+          <template #infobulle="{ colonne }">
+            <InfobulleTrimestre
+              v-if="colonne && trimestreDe(colonne.cle)"
+              :libelle="colonne.libelle"
+              :infobulle="trimestreDe(colonne.cle)?.infobulle ?? vide"
+              :formater="f.formaterMontantK"
+              :nom="nom"
+              unite="budget"
+              ouvrable
+              @ouvrir="(id) => emit('ouvrir', id)"
+            />
+          </template>
+        </BarresEmpilees>
+      </GrapheEnGrand>
       <TableauBudgetTrimestres
         :donnees="donnees"
         :nom="nom"

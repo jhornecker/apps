@@ -86,12 +86,14 @@ const seulementLiees = ref(true)
       :titres="titres"
       :demarrages="demarrages"
     />
-    <ArbreOrdreConstruction
-      v-if="rendu === 'arbre'"
-      :ordre="ordre"
-      :avec-sans-lien="!seulementLiees"
-      @liste="rendu = 'liste'"
-    />
+    <GrapheEnGrand :titre="t('socle.graphe.titres.ordre_construction')">
+      <ArbreOrdreConstruction
+        v-if="rendu === 'arbre'"
+        :ordre="ordre"
+        :avec-sans-lien="!seulementLiees"
+        @liste="rendu = 'liste'"
+      />
+    </GrapheEnGrand>
     <p
       v-if="rendu === 'liste'"
       class="intro"

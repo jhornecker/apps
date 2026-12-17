@@ -78,12 +78,16 @@ const rond = traceCv('rond', 9, 9, 6)
       >
         {{ t('valeur.cout_valeur.aucune') }}
       </p>
-      <CoutValeurSvg
+      <GrapheEnGrand
         v-else
-        :donnees="donnees"
-        :libelle="libelle"
-        @ouvrir="(id) => emit('ouvrir', id)"
-      />
+        :titre="t('socle.graphe.titres.cout_valeur')"
+      >
+        <CoutValeurSvg
+          :donnees="donnees"
+          :libelle="libelle"
+          @ouvrir="(id) => emit('ouvrir', id)"
+        />
+      </GrapheEnGrand>
       <div class="legende">
         <span
           v-for="l in legende"

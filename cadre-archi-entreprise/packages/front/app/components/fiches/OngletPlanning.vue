@@ -48,7 +48,9 @@ const { etat, lots, deps, erreur, charger, horsFenetre, nbNonTenues, lienDepuis,
         <PlanningActions />
       </template>
       <PlanningAide />
-      <PlanningGrille />
+      <GrapheEnGrand :titre="t('socle.graphe.titres.planning')">
+        <PlanningGrille />
+      </GrapheEnGrand>
       <p
         v-if="horsFenetre > 0"
         class="note"

@@ -238,7 +238,9 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
           :message="erreurPlan"
           classe="alerte"
         />
-        <PlanningGrille />
+        <GrapheEnGrand :titre="t('socle.graphe.titres.planning')">
+          <PlanningGrille />
+        </GrapheEnGrand>
         <div class="pied">
           <button
             v-if="planModifiable"
