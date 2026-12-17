@@ -7,7 +7,6 @@ import { peutAgirSurRevues, trouverRevue } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { PERMISSIONS } from '../securite/permissions.ts'
 import { tousVisibles } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
@@ -143,9 +142,11 @@ export const lireDecisionRevue =
 
     const peutDefinir = u.roles.includes('architecte') || peutAgirSurRevues(ini, u)
     const geste = (ok_: boolean, raison: string): GesteRevue => (ok_ ? PERMIS : refus(raison))
-    const roleDecideur = u.roles.some((r) => (PERMISSIONS.rendreDecisionRevue as readonly string[]).includes(r))
+    // Le décideur rend ; tout architecte rend au nom du décideur (droits à revoir feature par feature).
+    const parAnimateur = u.roles.includes('architecte')
+    const roleDecideur = u.roles.includes('decideur') || parAnimateur
     let rendre: GesteRevue = PERMIS
-    if (!roleDecideur) rendre = refus('role')
+    if (!roleDecideur) rendre = refus('role_rendre')
     else if (rendue || revueTranchee(revue)) rendre = refus('decision_rendue')
     else if (decision.statut !== 'soumise') rendre = refus('decision_non_soumise')
     const nonFigee = !rendue

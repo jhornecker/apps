@@ -105,6 +105,8 @@ const cloturer = async (): Promise<void> => {
               :id="`${base}-date`"
               v-model="date"
               type="date"
+              min="1900-01-01"
+              max="9999-12-31"
               data-testid="cloture-date"
             >
             <button
@@ -187,8 +189,11 @@ const cloturer = async (): Promise<void> => {
 
 <style scoped>
 .corps { display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 .effets { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .effets { grid-template-columns: minmax(0, 1fr); } }
 .reunion { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .reunion { grid-template-columns: minmax(0, 1fr); } }
 .reunion > label { font-weight: 600; font-size: 0.875rem; }
 .champs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; }
 .champs > :first-child { min-width: 0; }

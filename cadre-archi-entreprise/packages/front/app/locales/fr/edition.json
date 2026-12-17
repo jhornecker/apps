@@ -5,6 +5,10 @@
   "envoi": "Enregistrement…",
   "bouton": "Modifier",
   "non_modifiable": "Non modifiable",
+  "aide_champ": {
+    "categorie": "Nature du changement : nouveau produit, évolution d'un existant, remplacement ou solution tactique.",
+    "origine": "D'où vient la demande (métier, réglementaire, technique…), selon les origines du Paramétrage."
+  },
   "aide_liste": "Valeurs séparées par des virgules.",
   "choisir": "Choisir…",
   "aucune_modification": "Aucune modification à enregistrer.",

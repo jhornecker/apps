@@ -82,6 +82,7 @@ const valider = async (): Promise<void> => {
 
 <style scoped>
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 label { font-weight: 600; font-size: 0.9rem; }
 select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

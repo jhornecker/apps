@@ -180,6 +180,7 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
       <!-- Enjeux servis -->
       <table
         v-if="cle === 'enjeux' && enjeux !== undefined"
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -220,6 +221,7 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
       <!-- Dépendances de l'initiative et de ses lots -->
       <table
         v-else-if="cle === 'dependances' && dependances.length > 0"
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -253,6 +255,7 @@ const repli = ref<InstanceType<typeof PastillesDepliables> | null>(null)
       <!-- Listes issues des liens de la fiche -->
       <table
         v-else-if="cle !== 'dependances' && section(cle) !== undefined && section(cle)!.lignes.length > 0"
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -403,6 +406,7 @@ td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); }
 .bouton { font: inherit; padding: 0.3rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .filtre { font: inherit; padding: 0.35rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); min-width: 16rem; }
 .candidats { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; flex-basis: 100%; }
+@media (max-width: 56.25rem) { .candidats { grid-template-columns: minmax(0, 1fr); } }
 .candidats button { font: inherit; background: none; border: 0; cursor: pointer; text-align: left; color: var(--texte); }
 .candidats button:hover { color: var(--couleur-accent); }
 .vide, .aide { margin: 0; color: var(--texte-secondaire); }

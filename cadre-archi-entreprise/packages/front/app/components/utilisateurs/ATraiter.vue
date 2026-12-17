@@ -58,7 +58,7 @@ h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.5rem; font-s
 .compteur { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; line-height: 1.5; color: color-mix(in srgb, var(--statut-attente) 50%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); }
 .aide { margin: 0 0 0.6rem; color: var(--texte-secondaire); }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: flex; align-items: center; gap: 0.9rem; padding: 0.65rem 0; border-top: 1px solid color-mix(in srgb, var(--statut-attente) 25%, var(--bordure)); }
+li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0.65rem 0; border-top: 1px solid color-mix(in srgb, var(--statut-attente) 25%, var(--bordure)); }
 .pers { flex: 1; display: flex; align-items: center; gap: 0.75rem; }
 .pn { display: block; font-weight: 600; line-height: 1.25; }
 .pm { display: block; font-size: 0.8125rem; color: var(--texte-secondaire); line-height: 1.25; }

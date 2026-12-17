@@ -1,15 +1,33 @@
 import { LIMITES_CHAT, plafonnerResultat } from '@cadre/application'
 import { z } from 'zod'
+import { avecNomsLisibles, titreLisible } from './noms-lisibles.ts'
 
 // UX-E18-F14 : lecture par agrégats. `lire(ids)` rend la grappe d'un objet (sa fiche et ses parties) en appelant les lectures existantes par `inject()` avec
 // l'identité de l'appelant : **aucun droit n'est décidé ici**. Une partie refusée par l'API sort `{ partie, etat: "non_autorise" }`, sans contenu ni compte.
 // `chercher(agregat, criteres)` filtre la liste de l'agrégat sur ses colonnes (égalité, plage, tags) et rend des lignes compactes.
 
-export const NOMS_AGREGATS = ['initiative', 'application', 'decision', 'enjeu', 'capacite', 'instance', 'exercice', 'regle', 'nc', 'technologie', 'portefeuille'] as const
+export const NOMS_AGREGATS = ['initiative', 'application', 'decision', 'enjeu', 'capacite', 'instance', 'exercice', 'regle', 'nc', 'technologie', 'portefeuille', 'gap'] as const
 export type NomAgregat = (typeof NOMS_AGREGATS)[number]
 
-type Partie = { readonly nom: string; readonly chemin: string; /** Rendue par défaut ; sinon seulement si `detail` la nomme. */ readonly defaut: boolean }
+type Partie = {
+  readonly nom: string
+  readonly chemin: string
+  /** Rendue par défaut ; sinon seulement si `detail` la nomme. */
+  readonly defaut: boolean
+  /** Quand la route rend plus que l'objet (un arbre), garde ce qui le concerne ; `undefined` : l'objet n'y figure pas. */
+  readonly extrait?: (donnee: unknown, id: string) => unknown
+}
 type Agregat = { readonly nom: NomAgregat; readonly type: string; readonly prefixes: RegExp; readonly parties: readonly Partie[]; /** Identifiant tel que les routes l'attendent (le préfixe `PTF:` n'en fait pas partie). */ readonly cle?: (id: string) => string }
+
+/** Dans l'arbre des enjeux, la ligne de l'enjeu : code, résultats clés avec valeur actuelle (calculée par le serveur pour le mode « calculé ») et progression, alertes. */
+function resultatsClesDe(arbre: unknown, id: string): unknown {
+  type Ligne = { id: string; code?: string; titre: string; resultatsCles?: unknown; alertes?: unknown; operationnels?: Ligne[] }
+  const a = arbre as { strategiques?: Ligne[]; nonRattaches?: Ligne[] }
+  const lignes = [...(a.strategiques ?? []), ...(a.strategiques ?? []).flatMap((s) => s.operationnels ?? []), ...(a.nonRattaches ?? [])]
+  const l = lignes.find((x) => x.id === id)
+  if (l === undefined) return undefined
+  return { code: l.code ?? null, titre: l.titre, resultatsCles: l.resultatsCles ?? [], alertes: l.alertes ?? [], note: 'actuel et progression sont calculés par Cadre (nul = « à mesurer »), jamais par vous.' }
+}
 
 const FICHE: Partie = { nom: 'fiche', chemin: '/objects/:id', defaut: true }
 const ALERTES: Partie = { nom: 'alertes', chemin: '/objects/:id/alerts', defaut: true }
@@ -48,12 +66,17 @@ export const AGREGATS: readonly Agregat[] = [
     nom: 'decision', type: 'decision', prefixes: /^(?:DEC|ADR)-\d{3,}$/,
     parties: [FICHE, { nom: 'alertes_decision', chemin: '/decisions/:id/alerts', defaut: true }, { nom: 'decisions_comparables', chemin: '/case-law/:id', defaut: false }, { nom: 'gestes', chemin: '/objects/:id/decision/actions', defaut: false }],
   },
-  { nom: 'enjeu', type: 'enjeu', prefixes: /^ENJ-\d{2,}$/, parties: [FICHE, ALERTES] },
+  // Rejeu du 16 décembre (Q40, Q41) : la fiche porte la valeur saisie ; la valeur calculée et la progression des résultats clés sont celles de l'arbre des enjeux, calculées par Cadre.
+  { nom: 'enjeu', type: 'enjeu', prefixes: /^ENJ-\d{2,}$/, parties: [FICHE, ALERTES, { nom: 'resultats_cles', chemin: '/stakes/tree', defaut: true, extrait: resultatsClesDe }] },
+  // Rejeu du 16 décembre (Q1, Q53) : la recherche trouvait G-01 mais `lire` répondait « introuvable » faute d'agrégat. Un gap se lit par sa fiche (l'enjeu qu'il sert, l'écart, la priorité, l'échéance).
+  { nom: 'gap', type: 'gap', prefixes: /^G-\d{2,}$/, parties: [FICHE] },
   { nom: 'capacite', type: 'capacite', prefixes: /^CAP-\d{2,}$/, parties: [FICHE, ALERTES] },
   // Préparer un comité (rejeu du 15 décembre : plafond d'appels atteint) : la séance (ordre du jour, points, décisions attendues) vient dans la même lecture que la fiche.
   { nom: 'instance', type: 'instance', prefixes: /^(?:INS-\d{2,}|REV-\d{4}-\d{2})$/, parties: [FICHE, { nom: 'seance', chemin: '/instances/:id/seance', defaut: true }] },
   {
-    nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}$/,
+    nom: 'exercice', type: 'exercice', prefixes: /^EXE-\d{4}(?:-(?:A|T[1-4]|S[12]))?$/,
+    // Rejeu du 16 décembre (Q28) : sur l'écran d'une campagne (EXE-2027-A), l'identifiant de la page est celui de la campagne ; elle se lit par son exercice.
+    cle: (id) => id.slice(0, 8),
     parties: [
       { nom: 'fiche', chemin: '/budget/fiscal-years/:id', defaut: true },
       // Total unique calculé par Cadre (enveloppe, disponible, arbitré, engagé, reste à affecter) et ce que chacun mesure : jamais additionner les portefeuilles soi-même.
@@ -87,7 +110,12 @@ const lireUnePartie = async (p: Partie, id: string, lire: Lecteur): Promise<Part
   if (r.statut === 401 || r.statut === 403) return { partie: p.nom, etat: 'non_autorise' }
   if (r.statut === 404) return { partie: p.nom, etat: 'absente' }
   if (r.statut >= 400) return { partie: p.nom, etat: 'indisponible' }
-  try { return { partie: p.nom, etat: 'ok', donnee: resumer(JSON.parse(r.corps)) } } catch { return { partie: p.nom, etat: 'indisponible' } }
+  try {
+    const brut: unknown = JSON.parse(r.corps)
+    if (p.extrait === undefined) return { partie: p.nom, etat: 'ok', donnee: resumer(avecNomsLisibles(brut)) }
+    const part = p.extrait(brut, id)
+    return part === undefined ? { partie: p.nom, etat: 'absente' } : { partie: p.nom, etat: 'ok', donnee: resumer(avecNomsLisibles(part, (brut as { noms?: never }).noms)) }
+  } catch { return { partie: p.nom, etat: 'indisponible' } }
 }
 
 export const ARGS_LIRE = z.strictObject({ ids: z.array(z.string().min(1).max(40)).min(1).max(5), detail: z.array(z.string().max(40)).max(12).optional() })
@@ -146,6 +174,8 @@ export const ARGS_CHERCHER_AGREGAT = z.strictObject({
     statutBudget: z.enum(['entrant_roadmap', 'qualifiee', 'engagee', 'non_retenue', 'aucun']).optional(),
     /** Applications dont la fin de support tombe au plus tard ce jour-là (AAAA-MM-JJ, incluse). */
     finSupportAvant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    /** Texte contenu dans l'identifiant, le titre ou une colonne (sans casse ni accents) : « postgre » trouve PostgreSQL 14. Pour une technologie, le produit endoflife.date est cherché aussi. */
+    recherche: z.string().min(1).max(80).optional(),
     egalite: z.record(z.string().max(40), z.string().max(200)).optional(),
     plages: z.array(Plage).max(5).optional(),
     tags: z.array(z.string().max(80)).max(10).optional(),
@@ -182,6 +212,10 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
     return { statut: 'erreur', texte: 'reponse_inattendue' }
   }
   const colonne = (l: Ligne, nom: string): string | number | null | undefined => (nom === 'titre' ? l.titre : nom === 'statut' ? l.statut : l.extrait?.[nom])
+  // Rejeu du 16 décembre (Q30, Q17) : coût total et montant accordé viennent du service des totaux, pour que l'assistant n'ouvre pas les fiches une par une.
+  const touche = (nom: string): boolean => COLONNES_COUT.includes(nom)
+  const besoinCout = a.nom === 'initiative' && (touche(args.tri?.colonne ?? '') || (c.egalite !== undefined && Object.keys(c.egalite).some(touche)) || (c.plages ?? []).some((p) => touche(p.colonne)))
+  if (besoinCout) lignes = await avecCouts(lignes, lire)
   const egalites = Object.entries(c.egalite ?? {})
   // Rejeu du 15 décembre : « Parcours patient » (libellé) ne trouvait rien là où la colonne porte le code `parcours` : le libellé du paramétrage est accepté comme le code.
   const portefeuilles = a.nom !== 'portefeuille' && egalites.some(([nom]) => nom === 'portefeuille') ? await libellesPortefeuilles(lire) : new Map<string, string>()
@@ -198,26 +232,69 @@ export const chercherAgregat = async (args: z.infer<typeof ARGS_CHERCHER_AGREGAT
       return (p.de === undefined || t >= p.de) && (p.a === undefined || t <= p.a)
     })
   }
+  if (c.recherche !== undefined) {
+    const mot = norme(c.recherche)
+    lignes = lignes.filter((l) => [l.id, l.titre, ...Object.values(l.extrait ?? {})].some((v) => v !== null && v !== undefined && norme(String(v)).includes(mot)))
+  }
   for (const t of c.tags ?? []) lignes = lignes.filter((l) => (l.tags ?? []).some((x) => norme(x) === norme(t)))
   if (args.tri !== undefined) {
     const { colonne: col, ordre } = args.tri
     const sens = ordre === 'desc' ? -1 : 1
     lignes = [...lignes].sort((x, y) => {
-      const vx = colonne(x, col) ?? ''
-      const vy = colonne(y, col) ?? ''
+      const vx = colonne(x, col)
+      const vy = colonne(y, col)
+      // Une valeur absente (montant accordé non arbitré, par exemple) reste en fin de liste, quel que soit le sens.
+      if (vx === undefined || vx === null) return vy === undefined || vy === null ? 0 : 1
+      if (vy === undefined || vy === null) return -1
       return (vx < vy ? -1 : vx > vy ? 1 : 0) * sens
     })
   }
   const limite = args.limite ?? 20
-  const compacte = (l: Ligne) => ({ id: l.id, titre: l.titre, statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }), ...(l.libelles === undefined ? {} : { noms: l.libelles }) })
+  if (a.nom === 'initiative' && !besoinCout) lignes = [...(await avecCouts(lignes.slice(0, limite), lire)), ...lignes.slice(limite)]
+  // Technologie absente du référentiel : la liste officielle endoflife.date propose le produit à rattacher (le code cherche, le modèle ne devine pas un nom de produit).
+  const produits = a.nom === 'technologie' && c.recherche !== undefined ? await produitsEndoflife(c.recherche, lire) : undefined
+  const compacte = (l: Ligne) => ({ id: l.id, titre: titreLisible(l.titre), statut: l.statut, ...(l.extrait === undefined ? {} : { colonnes: l.extrait }), ...(l.tags === undefined || l.tags.length === 0 ? {} : { tags: l.tags }), ...(l.signaux === undefined || l.signaux.length === 0 ? {} : { signaux: l.signaux }), ...(l.finSupport === undefined ? {} : { finSupport: l.finSupport }), ...(l.libelles === undefined ? {} : { noms: l.libelles }) })
   // Le texte rendu ne doit jamais être coupé en pleine ligne (le modèle croirait la liste finie) : on retire des lignes entières jusqu'à ce que tout tienne, et on dit ce qui reste.
   let n = Math.min(limite, lignes.length)
   for (;;) {
     const compactes = lignes.slice(0, n).map(compacte)
-    const texte = JSON.stringify({ agregat: a.nom, total: lignes.length, retournes: n, ...(n < lignes.length ? { reste: lignes.length - n, note: 'Liste incomplète : affinez les critères ou demandez la suite avec une limite plus petite.' } : {}), lignes: compactes })
+    const texte = JSON.stringify({ agregat: a.nom, total: lignes.length, retournes: n, ...(produits === undefined ? {} : { produitsEndoflife: produits }), ...(n < lignes.length ? { reste: lignes.length - n, note: 'Liste incomplète : affinez les critères ou demandez la suite avec une limite plus petite.' } : {}), lignes: compactes })
     if (texte.length <= LIMITES_CHAT.resultatOutil || n <= 1) return { statut: 'ok', texte: plafonnerResultat(texte) }
     n = Math.max(1, Math.floor(n / 2))
   }
+}
+
+/** Produits de la liste endoflife.date proches du texte cherché (service de recherche de produits) ; rien si la liste est indisponible. */
+const produitsEndoflife = async (texte: string, lire: Lecteur): Promise<readonly string[] | undefined> => {
+  const r = await lire(`/technologies/products?nom=${encodeURIComponent(texte)}&q=${encodeURIComponent(texte)}`)
+  if (r.statut >= 400) return undefined
+  try {
+    const p = JSON.parse(r.corps) as { resultats?: unknown }
+    return Array.isArray(p.resultats) ? p.resultats.filter((x): x is string => typeof x === 'string').slice(0, 10) : undefined
+  } catch { return undefined }
+}
+
+const COLONNES_COUT = ['coutTotal', 'montantAccorde']
+
+/**
+ * Ajoute à chaque initiative `coutTotal` (demandé, accompagnement compris) et `montantAccorde` (nul tant que rien n'est arbitré), lus dans les totaux calculés par Cadre
+ * (`/budget/initiatives/:id/totals`) : aucun calcul ici. Extension Budget absente ou totaux refusés : les colonnes restent absentes.
+ */
+const avecCouts = async (lignes: Ligne[], lire: Lecteur): Promise<Ligne[]> => {
+  const resultat: Ligne[] = []
+  for (let i = 0; i < lignes.length; i += 8) {
+    resultat.push(...(await Promise.all(lignes.slice(i, i + 8).map(async (l) => {
+      const r = await lire(`/budget/initiatives/${encodeURIComponent(l.id)}/totals`)
+      if (r.statut >= 400) return l
+      try {
+        const t = JSON.parse(r.corps) as { demande?: { total?: unknown }; accorde?: unknown }
+        const total = typeof t.demande?.total === 'number' ? t.demande.total : null
+        const accorde = typeof t.accorde === 'number' ? t.accorde : null
+        return { ...l, extrait: { ...l.extrait, coutTotal: total, montantAccorde: accorde } }
+      } catch { return l }
+    }))))
+  }
+  return resultat
 }
 
 /** Libellé (sans casse ni accents) → code, pour les portefeuilles du paramétrage. */

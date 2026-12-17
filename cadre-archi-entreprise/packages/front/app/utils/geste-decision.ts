@@ -4,15 +4,21 @@ import type { BarreCalendrierApi, CelluleEffetApi, OptionGesteApi, ValeursCellul
  * Le geste de décision (UX-E29) : MISE EN FORME seulement. Le serveur calcule les options, leurs effets, le calendrier, le dossier et les droits
  * (`GET decisions/:id/geste`) ; ici on met en mots (i18n) et en géométrie ce qu'il a servi. Aucune règle de gestion.
  */
+/** Clé de la colonne « Aujourd'hui » dans les valeurs d'un critère (même clé que le serveur) et longueur maximale d'une valeur. */
+export const CLE_AUJOURDHUI = 'AUJ'
+export const VALEUR_CRITERE_MAX = 600
 export const LIGNES_EFFET = ['calendrier_a', 'calendrier_b', 'budget', 'portefeuille', 'equipe', 'dependance', 'accepte'] as const
 export type LigneEffet = (typeof LIGNES_EFFET)[number]
 export type TonEffet = 'neutre' | 'bien' | 'mal'
 export type TraducteurCellule = (cle: string, valeurs: Record<string, string | number>) => string
 
+/** « 2027-T2 » est dit « T2 2027 » partout où un trimestre s'affiche. */
+export const trimestresLisibles = (texte: string): string => texte.replace(/(\d{4})-T([1-4])/g, 'T$2 $1')
+
 /** Cellule servie, en texte : `geste_decision.cellule.<code>` et sa précision `geste_decision.precision.<code>` ; les montants en euros sont dits en k€. */
 export const texteCellule = (c: CelluleEffetApi, t: TraducteurCellule): { texte: string; precision: string | null; ton: TonEffet } => {
   const mise = (v: ValeursCelluleApi): Record<string, string | number> => Object.fromEntries(
-    Object.entries(v).filter((e): e is [string, string | number] => e[1] !== null).map(([k, x]) => [k, k === 'montant' && typeof x === 'number' ? Math.round(x / 1000) : x]),
+    Object.entries(v).filter((e): e is [string, string | number] => e[1] !== null).map(([k, x]) => [k, k === 'montant' && typeof x === 'number' ? Math.round(x / 1000) : typeof x === 'string' ? trimestresLisibles(x) : x]),
   )
   return { texte: t(`geste_decision.cellule.${c.code}`, mise(c.valeurs)), precision: c.precision === undefined ? null : t(`geste_decision.precision.${c.precision.code}`, mise(c.precision.valeurs)), ton: c.ton }
 }
@@ -51,4 +57,30 @@ export const nomDecideur = (p: unknown, noms: Readonly<Record<string, { readonly
   if (id === '') return ''
   const nom = noms?.[id]?.nom
   return nom ?? (/^[a-z]+(\.[a-z]+)+$/.test(id) ? nomLisible(id) : id)
+}
+
+/**
+ * Options écrites à la main dans la description (« Options : A, B, C », « Option 1 : … » ou une liste à puces sous « Options »).
+ * Lecture seulement : rien n'est écrit tant que la personne ne clique pas sur « Reprendre ». 2 à 8 options, 120 caractères au plus chacune.
+ */
+export const optionsDeLaDescription = (corps: string): string[] => {
+  const nettoyer = (s: string): string => s.replace(/^\s*(?:[-*•]|\d+[.)]|[A-Za-z][.)])\s+/, '').replace(/[*_`]/g, '').replace(/[.;\s]+$/, '').trim()
+  const lignes = corps.split(/\r?\n/)
+  const i = lignes.findIndex((l) => /^\s*(?:[-*•]\s*)?(?:#{1,6}\s*)?\**options?\**\s*(?:\d+\s*)?:?\**\s*(.*)$/i.test(l) && /^\s*(?:[-*•]\s*)?(?:#{1,6}\s*)?\**options\**\s*:?\**/i.test(l))
+  let brut: string[] = []
+  if (i >= 0) {
+    const reste = (lignes[i] ?? '').replace(/^\s*(?:[-*•]\s*)?(?:#{1,6}\s*)?\**options\**\s*:?\**\s*/i, '')
+    if (reste.trim() !== '') brut = reste.split(/\s*(?:;|,|\s+ou\s+|\s+\/\s+)\s*/i)
+    else {
+      for (const l of lignes.slice(i + 1)) {
+        if (/^\s*(?:[-*•]|\d+[.)]|[A-Za-z][.)])\s+\S/.test(l)) brut.push(l)
+        else if (l.trim() === '' && brut.length === 0) continue
+        else break
+      }
+    }
+  } else {
+    brut = lignes.filter((l) => /^\s*options?\s+(?:\d+|[A-Za-z])\s*[:.)-]\s*\S/i.test(l)).map((l) => l.replace(/^\s*options?\s+(?:\d+|[A-Za-z])\s*[:.)-]\s*/i, ''))
+  }
+  const liste = brut.map(nettoyer).filter((x) => x !== '' && x.length <= 120)
+  return liste.length >= 2 && liste.length <= 8 ? [...new Set(liste)] : []
 }

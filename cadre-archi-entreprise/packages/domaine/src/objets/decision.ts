@@ -103,7 +103,7 @@ export type DemandeOption = z.infer<typeof DemandeOption>
 export const OPTIONS_MAX = 8
 
 /** Ce qu'une option fait, de façon que le code puisse le calculer et l'appliquer (UX-E29, LLD geste-decision-serveur § 2.1). `libre` : option en texte, sans effet automatique. */
-export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre'])
+export const CodeEffetOption = z.enum(['decaler', 'avancer', 'decouper', 'abandonner', 'assumer', 'libre', 'rallonge'])
 export type CodeEffetOption = z.infer<typeof CodeEffetOption>
 
 export const EffetOption = z.strictObject({
@@ -114,6 +114,9 @@ export const EffetOption = z.strictObject({
   jours: z.number().int().min(1).max(100_000).nullable().default(null),
   /** Décalage ou avance, en trimestres (de 1 à 8) ; nul : arrondi supérieur de `jours` / 91. */
   trimestres: z.number().int().min(1).max(8).nullable().default(null),
+  /** `rallonge` (UX-E36) : montant accordé et sa part capex ; l'opex est le reste. Nuls pour les autres effets. */
+  montant: z.number().int().min(1).max(1_000_000_000_000).nullable().optional(),
+  capex: z.number().int().min(0).max(1_000_000_000_000).nullable().optional(),
 })
 export type EffetOption = z.infer<typeof EffetOption>
 
@@ -155,6 +158,45 @@ export const ApplicationDecision = z.strictObject({
 })
 export type ApplicationDecision = z.infer<typeof ApplicationDecision>
 
+/** Critère libre d'une décision unique (UX-E36, LLD § 2.6) : un libellé et une valeur par option ; vide = « À renseigner ». */
+export const CritereId = z.string().regex(/^C\d{1,3}$/)
+export type CritereId = z.infer<typeof CritereId>
+export const OrigineCritere = z.enum(['personne', 'assistant', 'document'])
+export type OrigineCritere = z.infer<typeof OrigineCritere>
+/** Clé réservée à la colonne « Aujourd'hui » du tableau des options : la situation actuelle, saisie comme une option (17 déc.). */
+export const CRITERE_AUJOURDHUI = 'AUJ'
+/** Longueur maximale de la valeur d'un critère (zone de texte sur plusieurs lignes). */
+export const VALEUR_CRITERE_MAX = 600
+export const CritereDecision = z.strictObject({
+  id: CritereId,
+  libelle: z.string().trim().min(1).max(80),
+  origine: OrigineCritere.default('personne'),
+  valeurs: z.record(z.string().regex(/^(O[1-9]\d{0,3}|AUJ)$/), z.string().trim().max(VALEUR_CRITERE_MAX)).default({}),
+})
+export type CritereDecision = z.infer<typeof CritereDecision>
+/** Nombre maximal de critères d'une décision (`adr` et `arbitrage`). */
+export const CRITERES_MAX = 12
+/** Types de décision qui portent des critères libres et le formulaire unique. */
+export const TYPES_A_CRITERES: readonly string[] = ['adr', 'arbitrage']
+
+/**
+ * Demande de rallonge posée sur une décision `arbitrage` (UX-E36, LLD consomme-decisions-serveur § 2.3) : la situation est figée à la demande,
+ * pour la séance (le budget et l'atterrissage bougent ensuite). `capex + opex = montant`.
+ */
+export const DemandeRallonge = z.strictObject({
+  initiative: IniId,
+  montant: z.number().int().min(1).max(1_000_000_000_000),
+  capex: z.number().int().min(0).max(1_000_000_000_000),
+  opex: z.number().int().min(0).max(1_000_000_000_000),
+  justification: z.string().trim().min(1).max(2000),
+  budget: z.number().int().min(0),
+  atterrissage: z.number().int().min(0),
+  ecart: z.number().int(),
+  demandeLe: DateIso,
+  demandePar: Personne,
+}).refine((r) => r.capex + r.opex === r.montant, { path: ['opex'], message: 'capex_opex_incoherent' })
+export type DemandeRallonge = z.infer<typeof DemandeRallonge>
+
 export const Decision = z.strictObject({
   id: DecisionId,
   type: z.literal('decision'),
@@ -187,8 +229,14 @@ export const Decision = z.strictObject({
   document: DocumentDecision.nullable().default(null),
   /** Posée par `rendreDecision` ; nulle avant et pour une décision rendue autrement. */
   application: ApplicationDecision.nullable().default(null),
+  /** Demande de rallonge (UX-E36, clé budget) ; nulle sauf pour une décision créée par `demanderRallonge`. */
+  rallonge: DemandeRallonge.nullable().default(null),
+  /** Critères libres (UX-E36) ; `adr` et `arbitrage` seulement ; ids `C1`… jamais réutilisés (`compteurCriteres`). */
+  criteres: z.array(CritereDecision).max(CRITERES_MAX).default([]),
+  compteurCriteres: z.number().int().min(0).default(0),
   ...champsCommuns,
 }).superRefine((d, ctx) => {
+  if (d.criteres.length > 0 && !TYPES_A_CRITERES.includes(d.typeDecision)) ctx.addIssue({ code: 'custom', path: ['criteres'], message: 'criteres_type_non_admis' })
   if ((d.arbitrageBudgetaire !== null) !== (d.typeDecision === 'arbitrage_budgetaire')) ctx.addIssue({ code: 'custom', path: ['arbitrageBudgetaire'], message: 'arbitrage_budgetaire_incoherent' })
 })
 export type Decision = z.infer<typeof Decision>

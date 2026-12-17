@@ -180,6 +180,7 @@ const incorpore = async (initiative: string): Promise<void> => {
 .carte-idee { position: relative; width: min(28rem, 100%); overflow: hidden; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .expire { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; font-weight: 600; }
 .corps { display: grid; gap: 0.5rem; padding: 1rem 1.25rem 1.25rem; }
+@media (max-width: 56.25rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0; font-size: 1.2rem; }
 p { margin: 0; color: var(--texte-secondaire); }
 .lien { color: var(--couleur-accent); font-size: 0.88rem; }

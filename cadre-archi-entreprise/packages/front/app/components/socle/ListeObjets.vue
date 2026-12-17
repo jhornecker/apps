@@ -81,7 +81,14 @@ const charger = async (silencieux = false): Promise<void> => {
     if (numero === courante) etat.value = 'erreur'
   }
 }
+const route = useRoute()
 onMounted(() => {
+  // Un lien du menu (`?statut=soumise`) arrive filtré : la liste montre ce que le compteur du menu compte (E1/E18).
+  const demande = route.query['statut']
+  if (typeof demande === 'string' && demande !== '' && config.value !== undefined) {
+    if (config.value.casesCochables) cocher('statut', [demande])
+    else statut.value = demande
+  }
   void chargerParametrage()
   void charger()
 })
@@ -112,11 +119,11 @@ const optionsFiltre = (f: FiltreListe): readonly { valeur: string; libelle: stri
 const nbFiltres = computed(() => (props.filtresPage ?? 0) + nbCochees.value + (statut.value === '' ? 0 : 1) + Object.values(filtres.value).filter((v) => String(v ?? '').trim() !== '').length)
 const parametree = (cle: string): boolean => cle === 'portefeuille' || cle === 'origine'
 const colonnes = computed<Colonne[]>(() => [
-  { cle: 'id', libelle: t('fiche.champ.id') },
-  { cle: 'titre', libelle: t('fiche.champ.titre') },
-  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c) => ({ cle: c.cle, libelle: t(`fiche.champ.${c.cle}`), ...(c.cle === config.value?.triInitial?.cle ? { texte: (l: Readonly<Record<string, unknown>>) => String(l[`brut_${c.cle}`] ?? '') } : {}) })),
+  { cle: 'id', libelle: t('fiche.champ.id'), carte: 'repere' as const },
+  { cle: 'titre', libelle: t('fiche.champ.titre'), carte: 'titre' as const },
+  ...(config.value?.colonnes ?? []).filter((c) => props.masquees?.has(c.cle) !== true).map((c, i) => ({ cle: c.cle, ...(i >= 3 ? { carte: 'masque' as const } : {}), libelle: t(`fiche.champ.${c.cle}`), ...(c.cle === config.value?.triInitial?.cle ? { texte: (l: Readonly<Record<string, unknown>>) => String(l[`brut_${c.cle}`] ?? '') } : {}) })),
   ...(props.supplements?.colonnes ?? []),
-  { cle: 'statutTexte', libelle: t('fiche.champ.statut') },
+  { cle: 'statutTexte', libelle: t('fiche.champ.statut'), carte: 'info' as const },
 ])
 /** Ligne retenue par les cases cochées : au moins une valeur cochée par groupe renseigné. */
 const cochee = (l: Ligne): boolean => Object.entries(cochees.value).every(([cle, v]) => v.length === 0 || v.includes(cle === 'statut' ? l.statut : String(l.extrait[cle] ?? '')))
@@ -288,6 +295,14 @@ const cree = async (resultat: unknown): Promise<void> => {
         </template>
         <slot name="filtres" />
       </FiltresAccordeon>
+      <p
+        v-if="nbFiltres > 0 && classement"
+        class="total-liste"
+        role="status"
+        data-testid="total-liste"
+      >
+        {{ t('liste.total', { n: donnees.length }, donnees.length) }}
+      </p>
       <div
         v-if="config.groupePar || classement"
         class="bascule"
@@ -335,6 +350,7 @@ const cree = async (resultat: unknown): Promise<void> => {
       cle-ligne="id"
       filtrable
       ouvrable
+      puces="statutTexte"
       @ouvrir="ouvrir"
       @affichees="affichees"
     >
@@ -395,6 +411,7 @@ const cree = async (resultat: unknown): Promise<void> => {
 </template>
 
 <style scoped>
+.total-liste { margin: 0.4rem 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 .bascule { display: inline-flex; margin-left: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
 .bascule button { font: inherit; padding: 0.3rem 0.8rem; border: 0; background: var(--surface); color: var(--texte); cursor: pointer; }
 .bascule button[aria-pressed='true'] { background: var(--couleur-accent); color: var(--couleur-sur-accent); }

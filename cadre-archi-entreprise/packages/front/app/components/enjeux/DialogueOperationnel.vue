@@ -70,7 +70,10 @@ const creer = async (): Promise<void> => {
 <style scoped>
 .sous { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .champs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 .porteur { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .porteur { grid-template-columns: minmax(0, 1fr); } }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

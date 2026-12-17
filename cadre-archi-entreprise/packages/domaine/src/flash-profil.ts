@@ -21,6 +21,8 @@ export const REPLI_OKR_RETARD_PCT = 50
 export const REPLI_OKR_ROUGE_PCT = 30
 /** Nombre de lignes montrées par un bloc de liste. */
 export const LIGNES_PAR_BLOC = 3
+/** Lignes du bloc « Depuis votre dernière visite » (E31) : il regroupe plusieurs natures. */
+export const LIGNES_CHANGEMENTS = 6
 /** Le signal des équipes montre tous les portefeuilles (huit au plus) : en couper un en cacherait un dépassement. */
 const LIGNES_SIGNAL_EQUIPES = 8
 
@@ -194,6 +196,9 @@ export const etatQualificationApplication = (a: { readonly criteresSaisis: numbe
 
 // --- Composition ----------------------------------------------------------------------------------------------------------------------------
 
+/** Nature d'une nouveauté du bloc « Depuis votre dernière visite » (E31). */
+export type NatureNouveaute = 'initiative_creee' | 'nc_ouverte' | 'seance_tenue' | 'porte_franchie'
+
 /** Ce que la requête a lu, déjà réduit aux champs utiles : le domaine ne lit rien. */
 export type LecturesFlashProfil = {
   readonly aujourdhui: DateIso
@@ -217,6 +222,8 @@ export type LecturesFlashProfil = {
   /** Trimestre auquel se rapportent les écarts d'équipes (`2027-T2`). */
   readonly trimestreEcarts?: string | undefined
   readonly decisionsRecentes: readonly { id: string; titre: string; statut: string; dateDecision: string | null }[]
+  /** Ce qui est arrivé dans le périmètre (E31) : initiatives créées, non-conformités ouvertes, séances tenues, portes franchies, avec leur date. Lu sur les dates que portent déjà les objets ; une nature sans date lisible n'y figure pas. */
+  readonly nouveautes?: readonly { id: string; titre: string; nature: NatureNouveaute; date: DateIso; chemin?: string }[]
   /** Enjeux opérationnels servis par une initiative du périmètre (progression : la plus basse de leurs résultats clés). */
   readonly enjeuxServis: readonly { id: string; code: string; titre: string; progression: number | null }[]
   readonly nombreEnjeuxOperationnels: number
@@ -247,7 +254,12 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const limite = ajouterJours(l.aujourdhui, HORIZON_FLASH_ECHEANCES_JOURS)
   const demain = ajouterJours(l.aujourdhui, 1)
   const seances = l.seances.filter((s) => estSeanceATenir(s.statut) && s.date >= l.aujourdhui && s.date <= limite)
-  const echeances: LigneEcheanceFlash[] = seances.map((s) => {
+  // E22 : une séance encore à tenir dont la date est passée reste visible, en tête, « non tenue » (à tenir et clore, ou à replanifier).
+  const nonTenues: LigneEcheanceFlash[] = l.seances
+    .filter((s) => estSeanceATenir(s.statut) && s.date < l.aujourdhui)
+    .toSorted((a, b) => a.date.localeCompare(b.date))
+    .map((s) => ({ date: s.date, instance: s.typeInstance, objet: s.titre, preparer: { code: 'non_tenue', couleur: 'ecart' as const }, lien: lien(action('ordre_du_jour'), '/instances') }))
+  const echeancesAVenir: LigneEcheanceFlash[] = seances.map((s) => {
     const nb = s.decisions.filter((d) => d.statut === 'soumise').length + (s.revuesSansDecision ?? 0)
     return {
       date: s.date,
@@ -257,6 +269,7 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
       lien: lien(action('ordre_du_jour'), '/instances'),
     }
   })
+  const echeances: LigneEcheanceFlash[] = [...nonTenues, ...echeancesAVenir]
 
   // Budget et engagé
   const barresBudget: LigneBarreFlash[] = l.budget.map((p) => ({
@@ -318,16 +331,25 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   }))
 
   // Depuis la dernière visite
-  const changements: LigneListeFlash[] = l.decisionsRecentes
-    .filter((d) => d.dateDecision !== null && d.dateDecision >= l.derniereVisite && (d.statut === 'acceptee' || d.statut === 'rejetee'))
-    .slice(0, LIGNES_PAR_BLOC)
-    .map((d) => ({
-      id: d.id,
-      titre: d.titre,
-      pastille: { code: `decision_${d.statut}`, couleur: d.statut === 'acceptee' ? 'conforme' : 'ecart' },
-      indication: d.dateDecision,
-      lien: lien(action('ouvrir'), fiche(d.id)),
-    }))
+  // E31 : décisions rendues, initiatives créées, NC ouvertes, séances tenues et portes franchies depuis la dernière visite, les plus récentes d'abord. Chaque ligne mène à sa fiche.
+  const dateDe = (d: string): string => d.slice(0, 10)
+  const depuisVisite: { date: string; ligne: LigneListeFlash }[] = [
+    ...l.decisionsRecentes
+      .filter((d) => d.dateDecision !== null && d.dateDecision >= l.derniereVisite && (d.statut === 'acceptee' || d.statut === 'rejetee'))
+      .map((d) => ({
+        date: dateDe(d.dateDecision as string),
+        ligne: {
+          id: d.id, titre: d.titre, pastille: { code: `decision_${d.statut}`, couleur: d.statut === 'acceptee' ? 'conforme' : 'ecart' }, indication: d.dateDecision, lien: lien(action('ouvrir'), fiche(d.id)),
+        } satisfies LigneListeFlash,
+      })),
+    ...(l.nouveautes ?? []).filter((n) => n.date >= l.derniereVisite).map((n) => ({
+      date: dateDe(n.date),
+      ligne: {
+        id: n.id, titre: n.titre, pastille: { code: `nouveau_${n.nature}`, couleur: n.nature === 'nc_ouverte' ? 'ecart' : 'conforme' }, indication: n.date, lien: lien(action('ouvrir'), n.chemin ?? fiche(n.id)),
+      } satisfies LigneListeFlash,
+    })),
+  ]
+  const changements: LigneListeFlash[] = depuisVisite.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, LIGNES_CHANGEMENTS).map((x) => x.ligne)
 
   // Listes de qualification
   const ligneIni = (i: LecturesFlashProfil['initiatives'][number], code: string): LigneListeFlash => ({

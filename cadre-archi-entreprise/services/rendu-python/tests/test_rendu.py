@@ -83,7 +83,7 @@ def test_pack_de_seance_avec_les_codes_du_registre_des_decisions() -> None:
     r = client.post("/rendu/pack-revue", json=corps)
     assert r.status_code == 200
     tout = "\n".join(textes(r.content))
-    assert "Comité de portefeuille" in tout and "Soumise" in tout and "DEC-012" in tout
+    assert "Comité de portefeuille" in tout and "À trancher" in tout and "DEC-012" in tout
 
 
 def test_pack_sans_sujet() -> None:

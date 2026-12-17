@@ -22,7 +22,7 @@ const point = (decision: string, titre: string, categorie: 'design_authority' | 
 })
 const seance = (points: ReturnType<typeof point>[]): SeanceGesteApi => ({
   revue: 'INS-01', titre: 'Comité', statut: 'planifiee', date: '2027-01-21', demarreeLe: null, dureeMin: 120, animateur: null, points,
-  avancement: { rendus: 0, total: points.length }, dureePoints: 20, depassement: null, peutDemarrer: false, peutRendre: false,
+  avancement: { rendus: 0, total: points.length }, dureePoints: 20, depassement: null, peutDemarrer: false, peutRendre: false, aVenir: false,
 })
 const geste = (surcharge: Partial<GesteDecisionApi> = {}): GesteDecisionApi => ({
   id: 'DEC-037', titre: 'Porte B', statut: 'brouillon', decideur: null, nature: null, ecartJours: null, optionRetenue: null, options: [], aujourdhui: [], dossier,
@@ -32,7 +32,7 @@ const geste = (surcharge: Partial<GesteDecisionApi> = {}): GesteDecisionApi => (
     { id: 'INS-04', typeInstance: 'comite_investissement', date: '2027-02-18', statut: 'planifiee', jours: 58 },
   ],
   proposer: { permis: true, raison: null }, document: null, aSavoir: { initiatives: [], comparable: null },
-  peutRendre: { permis: false, raison: 'etat', auNomDuDecideur: false }, empreintes: {}, application: null, ...surcharge,
+  peutRendre: { permis: false, raison: 'etat', auNomDuDecideur: false }, gestes: { definirCriteres: { permis: false, raison: 'role', max: 12 }, rouvrir: { permis: false, raison: 'etat' }, rattacher: { permis: false, raison: 'type', revues: [] } }, empreintes: {}, application: null, ...surcharge,
 })
 
 let transport: TransportMemoire
@@ -71,13 +71,24 @@ describe('séance : blocs par catégorie servie et « Replanifier »', () => {
     expect(w.find('[data-type="design_authority"]').text()).toContain('ADR-002')
     expect(w.find('[data-type="porte_a"]').text()).toContain('Aucune décision de ce type')
   })
+  it('« Démarrer » reste actif avant la date de la séance : la date prévue est seulement rappelée', async () => {
+    installer({ 'instances/INS-01/seance': { ...seance([point('ADR-002', 'Avis', 'design_authority')]), peutDemarrer: true, aVenir: true } })
+    const w = await monter()
+    expect(w.find('[data-testid="demarrer-seance"]').attributes('disabled')).toBeUndefined()
+    expect(w.find('[data-testid="demarrage-a-venir"]').text()).toContain('prévue le')
+    expect(w.find('[data-testid="blocs-decisions-seance"]').text()).toContain('ADR-002')
+  })
+  it('M2 : le jour venu, « Démarrer » est actif', async () => {
+    installer({ 'instances/INS-01/seance': { ...seance([point('ADR-002', 'Avis', 'design_authority')]), peutDemarrer: true, aVenir: false } })
+    const w = await monter()
+    expect(w.find('[data-testid="demarrer-seance"]').attributes('disabled')).toBeUndefined()
+  })
   it('« Replanifier » propose les séances servies par le geste de la décision et appelle `replanifierPoint` (toute décision)', async () => {
     installer({ 'instances/INS-01/seance': seance([point('ADR-002', 'Avis', 'design_authority')]), 'decisions/ADR-002/geste': geste({ id: 'ADR-002' }), 'commandes/replanifierPoint': {} })
     const w = await monter()
-    await w.findAll('button').find((b) => b.text() === 'Replanifier')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Inscrire à une autre séance')?.trigger('click')
     await flushPromises()
-    await w.find('.replanif .declencheur').trigger('click')
-    const choix = w.findAll('[role="menuitem"]')
+    const choix = w.findAll('[data-testid="replanifier-vers"]')
     expect(choix).toHaveLength(1)
     await choix[0]?.trigger('click')
     await flushPromises()
@@ -96,23 +107,11 @@ describe('dossier de décision : initialisation, scénarios proposés, « Propos
     await flushPromises()
     return w
   }
-  it('plus de texte « Simulé » ni de bouton « Enregistrer le dossier » : « Proposer » et la mention du fil de l\'eau', async () => {
+  it('plus de texte « Simulé » ni de bouton « Enregistrer le dossier » ; « Proposer » est monté dans l\'en-tête de la fiche', async () => {
     const w = await monter()
     expect(w.text()).not.toMatch(/Simulé|Enregistrer le dossier/)
-    expect(w.text()).toContain('Les modifications s\'enregistrent au fil de l\'eau.')
     expect(w.find('[data-testid="enregistrer-dossier"]').exists()).toBe(false)
-    await w.find('[data-testid="proposer-decision"]').trigger('click')
-    await flushPromises()
-    expect(transport.appels.find((a) => a.chemin === 'commandes/soumettreDecision')?.corps).toEqual({ id: 'DEC-037' })
-    expect(w.emitted('change')).toHaveLength(1)
-  })
-  it('geste refusé : le bouton est grisé et dit pourquoi, aucun appel', async () => {
-    const w = await monter({ 'decisions/DEC-037/geste': geste({ proposer: { permis: false, raison: 'decision_sans_texte' } }) })
-    const bouton = w.find('button[data-raison="decision_sans_texte"]')
-    expect(bouton.attributes('aria-disabled')).toBe('true')
-    expect(bouton.text()).toContain('Rédigez d\'abord le texte de la décision.')
-    await bouton.trigger('click')
-    expect(appels().some((a) => a.includes('soumettreDecision'))).toBe(false)
+    expect(w.find('[data-testid="proposer-decision"]').exists()).toBe(false)
   })
   it('l\'échange avec l\'assistant demande des scénarios (source échange) : rien n\'est écrit avant le clic', async () => {
     const proposition = { source: 'echange', degrade: false, scenarios: [
@@ -157,6 +156,7 @@ describe('dossier de décision : initialisation, scénarios proposés, « Propos
       'commandes/proposerScenariosDossier': { source: 'pptx', degrade: false, scenarios: [{ titre: 'Scénario du deck', resume: '', montant: null, dureeTrimestres: null, lots: [], refus: null }] },
     })
     const fichier = new File([new Uint8Array([80, 75, 3, 4])], 'dossier.pptx')
+    await w.find('[data-testid="ouvrir-depot"]').trigger('click')
     ;(w.findComponent({ name: 'ZoneDepot' }).vm as unknown as { $emit: (e: string, f: File[]) => void }).$emit('fichiers', [fichier])
     await flushPromises()
     expect(transport.appels.find((a) => a.chemin === 'commandes/deposerDossierPresente')?.corps).toEqual({ decision: 'DEC-037', nom: 'dossier.pptx', contenuBase64: btoa(String.fromCodePoint(80, 75, 3, 4)) })
@@ -166,7 +166,7 @@ describe('dossier de décision : initialisation, scénarios proposés, « Propos
   })
   it('« Replanifier » du dossier : `replanifierPoint` depuis la séance où la décision est inscrite', async () => {
     const w = await monter({ 'commandes/replanifierPoint': {} }, { revue: revueB({ seance: { id: 'INS-01', typeInstance: 'comite_investissement', date: '2027-01-21', statut: 'planifiee', jours: 30 } }) })
-    await w.findAll('button').find((b) => b.text() === 'Replanifier')?.trigger('click')
+    await w.findAll('button').find((b) => b.text() === 'Inscrire à une autre séance')?.trigger('click')
     await w.find('[role="menuitem"]').trigger('click')
     await flushPromises()
     expect(transport.appels.find((a) => a.chemin === 'commandes/replanifierPoint')?.corps).toEqual({ decision: 'DEC-037', de: 'INS-01', vers: 'INS-04' })

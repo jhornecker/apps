@@ -1,6 +1,7 @@
 import {
   compareDatesIso,
   err,
+  figerFiche,
   objetVisible,
   ok,
   typeDepuisId,
@@ -13,6 +14,7 @@ import {
   type IniId,
   type Lien,
   type Instance,
+  type Initiative,
   type InstanceId,
   type TypeInstance,
   type CodeParametre,
@@ -20,10 +22,21 @@ import {
   type PersonneDesignee,
 } from '@cadre/domaine'
 import { CORPS_MAX } from './modifier-objet.ts'
-import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { charger, creerAvecId, ecrireObjet, enEcriture, enregistrer, estDecidable, noteAction, preparer, prochainIdInstance, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
+import { LIBELLES_CHAMPS } from '../chat/modele/libelles-codes.ts'
 import { dateProposition } from '../historique/proposition.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives, typeInstancePermis } from '../extensions.ts'
+import { chargerReferenceFiche, ficheCalculee, type DepsModeleMep } from '../mep/fiche.ts'
+
+const LIBELLES_ORGANES: Readonly<Record<string, string>> = { design_authority: 'Design Authority', comite_architecture: "Comité d'architecture", revue_technique: 'Instance technique' }
+
+/** Titre d'une séance sans titre saisi : « <organe ou type> du JJ/MM/AAAA », jamais un code ni une date ISO. */
+const titreParDefaut = (typeInstance: string, organe: string | null | undefined, date: string): string => {
+  const libelle = (organe === undefined || organe === null ? undefined : LIBELLES_ORGANES[organe]) ?? LIBELLES_CHAMPS['typeInstance']?.[typeInstance] ?? typeInstance
+  const [a, m, j] = date.split('-')
+  return `${libelle} du ${j ?? ''}/${m ?? ''}/${a ?? ''}`
+}
 
 export type EntreePlanifierRevue = {
   /** Type d'instance (`revue_architecture` par défaut : le MVP ne connaissait que la revue). Le type réservé exige l'extension Architecture. */
@@ -33,6 +46,8 @@ export type EntreePlanifierRevue = {
   portefeuille?: CodeParametre | null | undefined
   date: DateIso
   dureeMin: number
+  /** Heure de début (HH:MM), facultative. */
+  heure?: string | null | undefined
   membres?: readonly PersonneDesignee[] | undefined
   titre?: string | undefined
 }
@@ -53,8 +68,8 @@ export const planifierRevue =
         deps,
         id,
         {
-          id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? `${typeInstance} ${entree.date}`, typeInstance,
-          organe: entree.organe ?? null, portefeuille: entree.portefeuille ?? null, date: entree.date, dureeMin: entree.dureeMin, membres: entree.membres ?? [], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
+          id, type: 'instance', statut: 'planifiee', titre: entree.titre ?? titreParDefaut(typeInstance, entree.organe, entree.date), typeInstance,
+          organe: entree.organe ?? null, portefeuille: entree.portefeuille ?? null, date: entree.date, dureeMin: entree.dureeMin, heure: entree.heure ?? null, membres: entree.membres ?? [], creeLe: deps.horloge.aujourdhui(), creePar: auteur,
         },
         auteur,
       )
@@ -278,11 +293,35 @@ export const validerOrdreDuJour =
 export type EntreeCloreRevue = { revue: InstanceId; actions: readonly ActionRevue[]; compteRendu?: string | undefined }
 
 /**
+ * Clôture d'une séance du comité de mise en production (UX-E37, LLD § 2.5) : les versions inscrites sans verdict passent à « reportée » (`decidePar` : la personne qui clôt,
+ * `decideLe` : aujourd'hui, fiche figée), ce qui les rend inscriptibles à la séance suivante. Rien ne bloque la clôture. Tracé : note d'écriture `cloreRevue`, motif `reportee_a_la_cloture`.
+ */
+const reporterVersionsSansVerdict = async (deps: DepsEcriture & DepsModeleMep, seance: InstanceId, auteur: string): Promise<Result<null, ErreurCommande>> => {
+  const aReporter = (await deps.depot.lister('initiative')).filter((o): o is Initiative => o.type === 'initiative' && o.releases.some((r) => r.passages.at(-1)?.seance === seance && r.passages.at(-1)?.decision === null))
+  if (aReporter.length === 0) return ok(null)
+  const ref = await chargerReferenceFiche(deps)
+  const aujourdhui = deps.horloge.aujourdhui()
+  for (const ini of aReporter) {
+    const releases = ini.releases.map((r) => {
+      const p = r.passages.at(-1)
+      if (p === undefined || p.seance !== seance || p.decision !== null) return r
+      const reportee = { ...p, decision: 'reportee' as const, decidePar: auteur, decideLe: aujourdhui, figee: figerFiche(ficheCalculee(ref, ini, r, p)) }
+      return { ...r, passages: [...r.passages.slice(0, -1), reportee] }
+    })
+    const prepare = await preparer(deps, { ...ini, releases }, auteur)
+    if (!prepare.ok) return prepare
+    const ecrit = await ecrireObjet(deps, prepare.valeur, auteur, noteAction('cloreRevue', { motif: 'reportee_a_la_cloture' }))
+    if (!ecrit.ok) return ecrit
+  }
+  return ok(null)
+}
+
+/**
  * Clôt la séance : chaque ADR inscrit doit avoir une issue ; les actions (responsable, échéance) sont enregistrées ;
  * le compte rendu remplace le corps de la revue s'il est fourni. La séance passe par `tenue` puis `close`.
  */
 export const cloreRevue =
-  (deps: DepsEcriture) =>
+  (deps: DepsEcriture & DepsModeleMep) =>
   async (entree: EntreeCloreRevue): Promise<Result<Instance, ErreurCommande>> => {
     const acces = autoriser(deps, 'cloreRevue', entree.revue)
     if (!acces.ok) return acces
@@ -303,6 +342,10 @@ export const cloreRevue =
       const tenue = verifierTransition('instance', revue.valeur.statut, 'tenue')
       const close = tenue.ok ? verifierTransition('instance', 'tenue', 'close') : tenue
       if (!close.ok) return close
+      if (revue.valeur.typeInstance === 'comite_mep') {
+        const reportees = await reporterVersionsSansVerdict(deps, revue.valeur.id, auteur)
+        if (!reportees.ok) return reportees
+      }
       const ecrit = await enregistrer(
         deps,
         { ...revue.valeur, statut: 'close', actions: [...revue.valeur.actions, ...entree.actions], ...(entree.compteRendu === undefined ? {} : { corps: entree.compteRendu }) },
@@ -373,7 +416,7 @@ export const redigerCompteRendu =
  */
 export const demarrerSeance =
   (deps: DepsEcriture) =>
-  async (entree: { revue: InstanceId }): Promise<Result<Instance, ErreurCommande>> => {
+  async (entree: { revue: InstanceId; presents?: Instance['presents'] | undefined; excuses?: Instance['excuses'] | undefined }): Promise<Result<Instance, ErreurCommande>> => {
     const acces = autoriser(deps, 'demarrerSeance', entree.revue)
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
@@ -385,11 +428,12 @@ export const demarrerSeance =
       if (r.statut === 'tenue') return ok(r)
       if (r.statut !== 'planifiee' && r.statut !== 'ordre_du_jour_valide') return err({ code: 'etat_incompatible', id: r.id, statut: r.statut })
       const aujourdhui = deps.horloge.aujourdhui()
+      // Une séance s'ouvre quelle que soit sa date (déplacée, avancée, rattrapée) : la date prévue reste lisible, la date réelle est `demarreeLe`.
       const valide = r.statut === 'planifiee' ? verifierTransition('instance', 'planifiee', 'ordre_du_jour_valide') : ok('ordre_du_jour_valide')
       if (!valide.ok) return valide
       const tenue = verifierTransition('instance', 'ordre_du_jour_valide', 'tenue')
       if (!tenue.ok) return tenue
-      const prepare = await preparer(deps, { ...r, statut: 'tenue', demarreeLe: aujourdhui, ...(r.statut === 'planifiee' ? { ordreDuJourValideLe: aujourdhui } : {}) }, auteur)
+      const prepare = await preparer(deps, { ...r, statut: 'tenue', demarreeLe: aujourdhui, ...(entree.presents === undefined ? {} : { presents: entree.presents }), ...(entree.excuses === undefined ? {} : { excuses: entree.excuses }), ...(r.statut === 'planifiee' ? { ordreDuJourValideLe: aujourdhui } : {}) }, auteur)
       if (!prepare.ok) return prepare
       const ecrit = await ecrireObjet(deps, prepare.valeur, auteur)
       return ecrit.ok ? ok(ecrit.valeur as Instance) : ecrit

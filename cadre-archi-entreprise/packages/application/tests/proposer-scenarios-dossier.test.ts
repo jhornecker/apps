@@ -7,7 +7,7 @@ import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/rev
 import { definirOptionsDecision } from '../src/commandes/revues-options.ts'
 import { soumettreDecision } from '../src/index.ts'
 import { commeAdmin, commeDecideur, INI, mondeBudget, mondeRevues, PORTEUR, SEANCE } from './revues-outils.ts'
-import type { Monde } from './outils.ts'
+import { objets, type Monde } from './outils.ts'
 
 // UX-E35-P4 : l'assistant propose des scénarios (pptx ou échange), le code contrôle chacun, rien n'est écrit.
 
@@ -130,7 +130,44 @@ describe('proposerScenariosDossier (UX-E35 § 4.5)', () => {
     await rendreDecisionRevue(commeDecideur(m))({ decision: id, optionRetenue: 'O1' as never, choix: 'valide' })
     expect(await proposerScenariosDossier(deps)({ decision: id, source: 'pptx' })).toMatchObject({ ok: false, erreur: { code: 'decision_figee' } })
     const hors = await mondeRevues()
-    await hors.poser((await import('./outils.ts')).objets.adr({ statut: 'soumise', corps: 'x' }))
+    await hors.poser((await import('./outils.ts')).objets.adr({ statut: 'soumise', corps: 'x', typeDecision: 'avis_architecture' }))
     expect(await proposerScenariosDossier({ ...hors.deps, assistant: new AssistantFactice([]), lecteurDocuments: lecteur })({ decision: 'ADR-001' as never, source: 'echange', message: 'x' })).toMatchObject({ ok: false, erreur: { detail: 'decision_sans_revue' } })
+  })
+})
+
+describe('proposerScenariosDossier : ADR et arbitrage sans revue (UX-E36 § 4.9)', () => {
+  const adrBrouillon = async (assistant: AssistantFactice, typeDecision: 'adr' | 'arbitrage' = 'adr', options: object[] = []) => {
+    const m = await mondeRevues()
+    await m.poser(objets.adr({ id: 'DEC-070', typeDecision, statut: 'brouillon', corps: 'x', options, compteurOptions: options.length }))
+    const deps = { ...m.deps, assistant, lecteurDocuments: lecteur, identite: IdentiteMemoire.avecRoles('a.durand', 'architecte') }
+    return { m, deps: deps as typeof m.deps & { assistant: AssistantFactice; lecteurDocuments: LecteurDocuments } }
+  }
+  const critere = (surcharge: object = {}) => ({ libelle: 'Coût', valeurs: [{ scenario: 'Socle seul', texte: '120 k€' }], ...surcharge })
+  const avecCriteres = (criteres: object[], ...scenarios: object[]) => JSON.stringify({ scenarios, criteres })
+
+  it('propose scénarios et critères, rien n\'est écrit ; l\'origine suit la source', async () => {
+    const assistant = new AssistantFactice([avecCriteres([critere()], sc())])
+    const { m, deps } = await adrBrouillon(assistant)
+    const avant = JSON.stringify(await lu(m, 'DEC-070'))
+    const r = await proposerScenariosDossier(deps)({ decision: 'DEC-070' as never, source: 'echange', message: 'Deux options : socle seul ou tout.' })
+    expect(r.ok, JSON.stringify(r)).toBe(true)
+    expect(r.ok && r.valeur.criteres).toEqual([{ libelle: 'Coût', valeurs: [{ scenario: 'Socle seul', texte: '120 k€' }], refus: null, origine: 'assistant' }])
+    expect(JSON.stringify(await lu(m, 'DEC-070'))).toBe(avant)
+    expect(JSON.parse(assistant.demandes[0]?.donnees[0]?.contenu ?? '{}')).toMatchObject({ type: 'adr', scenariosDejaAuDossier: [] })
+  })
+  it('refuse un critère en double, ou une valeur sur un scénario inconnu, avec sa raison', async () => {
+    const assistant = new AssistantFactice([avecCriteres([critere(), critere({ libelle: ' coût ' }), critere({ libelle: 'Délai', valeurs: [{ scenario: 'Fantôme', texte: 'x' }] })], sc())])
+    const { deps } = await adrBrouillon(assistant, 'arbitrage')
+    const r = await proposerScenariosDossier(deps)({ decision: 'DEC-070' as never, source: 'echange', message: 'x' })
+    expect(r.ok && r.valeur.criteres?.map((c) => c.refus)).toEqual([null, 'critere_libelle_double', 'scenario_inconnu'])
+  })
+  it('un porteur ne peut pas initialiser un ADR (pas de revue) ; une décision rendue est figée', async () => {
+    const assistant = new AssistantFactice([avecCriteres([], sc())])
+    const { deps } = await adrBrouillon(assistant)
+    const porteur = { ...deps, identite: IdentiteMemoire.avecRoles('p.martin', 'porteur') }
+    expect(await proposerScenariosDossier(porteur)({ decision: 'DEC-070' as never, source: 'echange', message: 'x' })).toMatchObject({ ok: false })
+    const m2 = await adrBrouillon(assistant, 'adr')
+    await m2.m.poser(objets.adr({ id: 'DEC-071', typeDecision: 'adr', statut: 'acceptee', corps: 'x' }))
+    expect(await proposerScenariosDossier(m2.deps)({ decision: 'DEC-071' as never, source: 'echange', message: 'x' })).toMatchObject({ ok: false, erreur: { code: 'decision_figee' } })
   })
 })

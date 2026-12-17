@@ -66,4 +66,5 @@ const LIEN = '🔗'
 .bandeau { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; background: var(--surface-douce); border: 1px solid var(--statut-attente); border-radius: var(--rayon); }
 .signe { font-size: 1.4rem; }
 .texte { display: grid; flex: 1; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 </style>

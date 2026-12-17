@@ -168,10 +168,10 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 .tete h2 { margin: 0; font-size: 1.1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; flex: 1 1 18rem; }
 /* Plus large que la carte (téléphone) : la grille défile ici, la page non. */ .defilement { overflow-x: auto; max-width: 100%; }
-/* Écran large : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. */
-@media (min-width: 900px) {
+/* Écran large (la grille tient sans défiler, ≥ 1300 px) : l'en-tête du tableau reste figé en haut, sous la fine ligne de l'écran (`--collant-haut`) ; un conteneur qui défile empêcherait le collage. Plus étroit, la grille défile ici. */
+@media (min-width: 1300px) {
   .defilement, .defilement :deep(.tableau) { overflow-x: visible; }
-  :deep(thead) { position: sticky; top: var(--collant-haut, 0); z-index: 5; }
+  :deep(thead) { position: sticky; top: var(--collant-haut, 0); z-index: var(--couche-collant); }
 }
 /* RV4 : une teinte par groupe de colonnes, pleine sur la ligne du groupe, pâle sur ses sous-colonnes ; filets alignés (Identité 5, Planification 1, Budget 2). */
 :deep(thead th) { color: var(--grille-groupe-texte); }
@@ -189,5 +189,4 @@ const message = computed(() => choix.erreur.value || (refusBuild.value === null 
 :deep(.ligne.au-dela > *) { background: var(--grille-au-dela); }
 :deep(.ligne.au-dela > :first-child) { box-shadow: inset 3px 0 0 var(--grille-au-dela-trait); }
 :deep(.ligne.ecartee > *) { color: var(--texte-secondaire); }
-:deep(.ligne.ecartee .titre) { text-decoration: line-through; }
 </style>

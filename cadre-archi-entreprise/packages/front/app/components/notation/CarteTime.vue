@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useApiNotation } from '~/api/notation'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import GrapheEnGrand from '~/components/socle/GrapheEnGrand.vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
@@ -25,7 +26,6 @@ const criticite = ref('')
 const mode = ref<'criticite' | 'fin'>('criticite')
 const echelle = ref(1)
 /** Plein écran : l'application masque son menu et sa barre (Échap en sort) et la carte reprend toute la largeur ; sinon elle reste de taille raisonnable. */
-const { actif: pleinEcran, basculer: basculerPleinEcran } = usePleinEcran()
 let numero = 0
 const charger = async (): Promise<void> => {
   numero += 1
@@ -109,15 +109,6 @@ const changerMode = (cle: string): void => {
         :etiquette="t('notation.carte.couleur')"
         @update:model-value="changerMode"
       />
-      <button
-        type="button"
-        class="plein-ecran"
-        data-testid="carte-time-plein-ecran"
-        :aria-pressed="pleinEcran"
-        @click="basculerPleinEcran"
-      >
-        {{ t(pleinEcran ? 'socle.plein_ecran.quitter' : 'socle.plein_ecran.entrer') }}
-      </button>
       <BoutonExportSlide
         v-if="carte.gestes.exporterPptx.permis"
         commande="exporterSlideTime"
@@ -133,7 +124,7 @@ const changerMode = (cle: string): void => {
       />
     </div>
     <div class="grille">
-      <Carte :titre="t('notation.carte.titre')">
+      <Carte :titre="t('notation.carte.vue_carte')">
         <template #action>
           <Infobulle
             :titre="t('notation.carte.time_bulle_titre')"
@@ -158,13 +149,14 @@ const changerMode = (cle: string): void => {
         <div
           v-else
           class="dessin"
-          :class="{ large: pleinEcran }"
         >
-          <CarteTimeSvg
-            :points="carte.points"
-            :mode="mode"
-            @echelle="echelle = $event"
-          />
+          <GrapheEnGrand :titre="t('notation.carte.vue_carte')">
+            <CarteTimeSvg
+              :points="carte.points"
+              :mode="mode"
+              @echelle="echelle = $event"
+            />
+          </GrapheEnGrand>
         </div>
         <LegendeCarteTime
           :legende="carte.legende"
@@ -189,12 +181,10 @@ const changerMode = (cle: string): void => {
 
 <style scoped>
 .carte-time-vue { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .carte-time-vue { grid-template-columns: minmax(0, 1fr); } }
 .outils { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .espace { flex: 1; }
 .dessin { max-width: 42rem; margin-inline: auto; }
-.dessin.large { max-width: none; }
-.plein-ecran { font: inherit; padding: 0.3rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
-.plein-ecran:hover { border-color: var(--couleur-accent); color: var(--couleur-accent); }
 .discret { color: var(--texte-secondaire); font-size: 0.85rem; }
 .grille { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem; align-items: start; }
 .aide { margin: -0.25rem 0 0.75rem; color: var(--texte-secondaire); font-size: 0.85rem; }

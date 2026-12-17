@@ -57,6 +57,22 @@ describe('export pptx de la slide coût par équipe', () => {
   })
 })
 
+describe('exports hors du volet replié', () => {
+  it('les boutons et leur message ne sont jamais dans le volet de l\'accordéon (replié, ils seraient cachés)', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: vi.fn() }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(vi.fn())
+    const w = monter('suivi')
+    await flushPromises()
+    const accordeon = w.get('[data-testid="recap-accordeon"]').element
+    expect(accordeon.contains(w.get('[data-testid="exporter-slide-budget"]').element)).toBe(false)
+    expect(w.get('[data-testid="recap-accordeon"]').find('button.entete').attributes('aria-expanded')).toBe('false')
+    await w.get('[data-testid="exporter-slide-budget"]').trigger('click')
+    await flushPromises()
+    expect(accordeon.contains(w.get('[role="status"]').element)).toBe(false)
+    expect(w.get('[role="status"]').text()).toContain('Export prêt')
+  })
+})
+
 describe('récapitulatif en accordéon', () => {
   it('replié par défaut, avec une ligne de synthèse ; le bouton d\'en-tête l\'ouvre', async () => {
     const w = monter('arbitrage')

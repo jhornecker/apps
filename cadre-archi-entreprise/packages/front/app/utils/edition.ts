@@ -53,7 +53,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
     choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'], false), TAGS, CORPS,
   ],
   nc: [
-    texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']),
+    texte('titre', true), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit', 'evaluation', 'notation', 'comite_mep']),
     personne('responsable'), date('echeance'), TAGS, CORPS,
   ],
   instance: [
@@ -71,7 +71,7 @@ export const CHAMPS_EDITION: Readonly<Record<TypeObjet, readonly ChampEdition[]>
   application: [
     texte('titre', true), texte('domaine'), personne('responsableMetier'), personne('responsableIt'),
     choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), texte('editeur'), texte('version'), liste('stack'),
-    choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), nombre('finSupport'),
+    choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas', 'hds']), nombre('finSupport'),
     choix('time', 'time', ['tolerate', 'invest', 'migrate', 'eliminate'], false), long('timeJustification'),
     choix('criticite', 'criticite', ['basse', 'moyenne', 'haute']), nombre('adequationFonctionnelle'), nombre('santeTechnique'), CORPS,
   ],

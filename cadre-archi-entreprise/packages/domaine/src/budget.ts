@@ -1,7 +1,9 @@
 import { z } from 'zod'
-import { CampagneId, ExerciceId } from './id.ts'
+import { CampagneId, DecisionId, ExerciceId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
+import { Personne } from './objets/commun.ts'
+import { DateIso } from './temps.ts'
 
 // Extension Budget (UX-E04, F01 et F02) : schémas partagés, conversions d'exercice et traitement « aucune trace » sans l'extension.
 // Montants en euros entiers (`devise` du référentiel), jamais en K€ dans les fichiers.
@@ -63,6 +65,10 @@ export const SousEnveloppe = z.strictObject({
   montant: MontantEuros,
   nature: NatureMontant.default('capex'),
   source: SourceMontant.default('interne'),
+  /** UX-E36 : sous-enveloppe posée par la rallonge accordée de cette décision ; absente pour une saisie ordinaire. */
+  rallonge: DecisionId.optional(),
+  /** Trimestres relevés en dépassement que la rallonge couvre (rangés ici, jamais ré-étalés). */
+  couvre: z.array(Trimestre).max(80).optional(),
 })
 export type SousEnveloppe = z.infer<typeof SousEnveloppe>
 
@@ -158,6 +164,21 @@ export const ResteAFaire = z
   })
 export type ResteAFaire = z.infer<typeof ResteAFaire>
 
+/** Relevé du consommé réel d'un trimestre (UX-E36) : un relevé remplace le précédent du même trimestre. */
+export const ReleveConsomme = z.strictObject({
+  trimestre: Trimestre,
+  euros: MontantEuros,
+  jours: z.number().min(0).max(100_000).nullable().default(null),
+  source: z.enum(['saisie', 'import']).default('saisie'),
+  le: DateIso,
+  par: Personne,
+})
+export type ReleveConsomme = z.infer<typeof ReleveConsomme>
+
+/** Prévu modulé d'un trimestre sans relevé (« Étaler » ou saisie à la main, UX-E36) ; le prévu d'origine est celui du phasage. */
+export const ModulationTrimestre = z.strictObject({ trimestre: Trimestre, montant: MontantEuros })
+export type ModulationTrimestre = z.infer<typeof ModulationTrimestre>
+
 /** Champs budget de l'initiative : tous facultatifs, omis du fichier tant qu'ils sont vides (aucune migration). */
 export const champsBudgetInitiative = {
   /** Vide : non chiffrée. Sans découpage, une seule sous-enveloppe capex interne, libellé nul. */
@@ -176,13 +197,27 @@ export const champsBudgetInitiative = {
   campagneRetenue: CampagneId.nullable().default(null),
   /** Revue du reste à faire (F14) ; nulle : le plan d'origine continue. */
   resteAFaire: ResteAFaire.nullable().default(null),
+  /** Consommé réel par trimestre (UX-E36), 80 au plus, un par trimestre, trié. */
+  consomme: z.array(ReleveConsomme).max(80).default([]).superRefine((l, ctx) => {
+    l.forEach((r, k) => {
+      const avant = l[k - 1]
+      if (avant !== undefined && indexDe(r.trimestre) <= indexDe(avant.trimestre)) ctx.addIssue({ code: 'custom', path: [k, 'trimestre'], message: 'ordre_invalide' })
+    })
+  }),
+  /** Prévu modulé des trimestres sans relevé (UX-E36), 40 au plus, un par trimestre, trié. */
+  modulation: z.array(ModulationTrimestre).max(40).default([]).superRefine((l, ctx) => {
+    l.forEach((r, k) => {
+      const avant = l[k - 1]
+      if (avant !== undefined && indexDe(r.trimestre) <= indexDe(avant.trimestre)) ctx.addIssue({ code: 'custom', path: [k, 'trimestre'], message: 'ordre_invalide' })
+    })
+  }),
 } as const
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
-export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'] as const
+export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire', 'consomme', 'modulation'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
-export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire'] as const
+export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'rallonge'] as const
 export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE, decision: CLES_BUDGET_DECISION } as const
 
 // --- Extension inactive : aucune trace ---

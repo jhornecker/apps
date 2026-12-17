@@ -74,7 +74,7 @@ describe('création par conversation : un test par type, le code pose ID, statut
       const lu = await e.m.depot.lire(id as never)
       const obj = (lu.ok ? lu.valeur : {}) as Record<string, unknown>
       c.verifie(obj)
-      expect(obj['tags']).toContain('chat-ia')
+      expect(obj['tags']).not.toContain('chat-ia')
       expect(obj['commentaires']).toEqual([expect.objectContaining({ auteur: 'assistant', source: 'manuel' })])
       expect(obj['creePar']).toBe('a.durand')
       expect(await e.m.index.lire(id as never)).toBeDefined()

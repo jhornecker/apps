@@ -101,7 +101,8 @@
   "hebergement": {
     "on_premise": "Sur site",
     "cloud": "Cloud",
-    "saas": "SaaS"
+    "saas": "SaaS",
+    "hds": "Hébergeur de santé (HDS)"
   },
   "time": {
     "tolerate": "Tolérer",
@@ -171,7 +172,7 @@
   "raison_comparable": {
     "regle_ecart": "Règle en écart commune",
     "application": "Application commune",
-    "gap": "Gap commun",
+    "gap": "Écart commun",
     "categorie": "Même catégorie"
   },
   "priorite_initiative": {

@@ -173,8 +173,10 @@ const trim = (code: string): string => (code === '' ? '—' : libelleTrimestre(c
 
 <style scoped>
 .calendrier { display: grid; gap: 0.75rem; grid-column: 1 / -1; }
+@media (max-width: 56.25rem) { .calendrier { grid-template-columns: minmax(0, 1fr); } }
 .champs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.75rem; }
 .champ { display: grid; gap: 0.3rem; align-content: start; grid-column: span 2; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 800px) { .champ { grid-column: 1 / -1; } }
 .mode { display: flex; gap: 1.25rem; }
 .mode label { font-weight: 400; }

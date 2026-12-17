@@ -28,7 +28,7 @@ export const ONGLETS_ANCIENS_INITIATIVE: Readonly<Record<string, string>> = {
 }
 export const ongletAncienInitiative = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS_INITIATIVE[q] ?? null) : null)
 /** Anciens liens (carte TIME, fil d'une évaluation, signets) : « Notation » et « Évaluations » disparaissent, leur lien est redirigé vers l'adéquation qui les remplace. */
-export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique' }
+export const ONGLETS_ANCIENS: Readonly<Record<string, string>> = { notation: 'adequation-fonctionnelle', evaluations: 'adequation-technique', adequation_fonctionnelle: 'adequation-fonctionnelle', adequation_technique: 'adequation-technique' }
 export const ongletAncien = (q: unknown): string | null => (typeof q === 'string' ? (ONGLETS_ANCIENS[q] ?? null) : null)
 export const ongletDeUrl = (q: unknown): string => {
   const ancien = ongletAncien(q)
@@ -57,11 +57,11 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
   switch (fiche.type) {
     case 'initiative':
       return [
-        { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },
-        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
         { cle: 'realisation', libelle: t('fiche.onglet.realisation'), compteur: longueur(fiche.brut['lots']) },
+        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
         { cle: 'architecture', libelle: t('fiche.onglet.architecture') },
+        { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },
       ]
     case 'application':
       return [
@@ -70,10 +70,8 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
       ]
     case 'instance':
       return []
-    case 'decision': {
-      const taches = Array.isArray(fiche.brut['taches']) ? (fiche.brut['taches'] as { statut: string }[]) : []
-      return [{ cle: 'decisions', libelle: t('fiche.onglet.decisions'), compteur: taches.filter((x) => x.statut === 'todo').length }]
-    }
+    case 'decision':
+      return []
     default:
       return []
   }
@@ -93,4 +91,6 @@ export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: b
         { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
         ...(fiche === undefined || estDecisionRefondue(fiche) ? [] : propres(fiche, t, budget)),
         { cle: 'commentaires', libelle: t('fiche.onglet.echanges'), compteur: (fiche?.commentaires.length ?? 0) + (fiche?.piecesJointes.length ?? 0) },
+        // Décision (porte, arbitrage, ADR) : la trace des transitions et les tâches d'instruction ont leur onglet, à côté d'Échanges (17 déc.).
+        ...(fiche?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions_transitions') }] : []),
       ]

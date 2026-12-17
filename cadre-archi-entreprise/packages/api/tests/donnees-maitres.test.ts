@@ -67,6 +67,22 @@ describe('routes des données maîtres', () => {
     expect((await get('/master-data?q=FINAL')).json()).toMatchObject({ total: 1, max: 10, domaines: ['Distribution'], gestes: { creer: { permis: true } } })
   })
 
+  it('structure : enregistrement, fiche avec « référencée par », 409, entrée stricte, lecteur refusé', async () => {
+    await cmd('creerDonneeMaitre', { titre: 'Client', domaine: 'D' })
+    await cmd('creerDonneeMaitre', { titre: 'Commande', domaine: 'D' })
+    const corps = { id: 'DM-01', revision: 0, attributs: ['Identifiant (clé)'], valueObjects: [{ cle: 'adresse', nom: 'Adresse', cardinalite: 'un_n', attributs: ['Rue'] }], references: ['DM-02'] }
+    const ok = await cmd('enregistrerStructure', corps)
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json()).toEqual({ revision: 1 })
+    expect((await get('/master-data/DM-01')).json().structure).toMatchObject({ revision: 1, references: [{ id: 'DM-02', titre: 'Commande', statut: 'active' }] })
+    expect((await get('/master-data/DM-02')).json().structure.referenceePar).toEqual([{ id: 'DM-01', titre: 'Client', statut: 'active' }])
+    expect((await cmd('enregistrerStructure', corps)).statusCode).toBe(409)
+    expect((await cmd('enregistrerStructure', { ...corps, revision: 1, extra: 1 })).statusCode).toBe(400)
+    expect((await cmd('enregistrerStructure', { ...corps, revision: 1, valueObjects: [{ cle: 'A B', nom: 'x', cardinalite: 'un', attributs: [] }] })).statusCode).toBe(400)
+    const refus = await serveur.inject({ method: 'PATCH', url: '/master-data/DM-01/structure', headers: auth('lecteur'), payload: { ...corps, revision: 1 } })
+    expect(refus.statusCode).toBe(403)
+  })
+
   it('conflit de version : 409 avec la révision courante ; la cible se retire par DELETE', async () => {
     await cmd('creerDonneeMaitre', { titre: 'Client', domaine: 'D' })
     const corps = { id: 'DM-01', face: 'actuel', revision: 0, contenu, maitres: [] }

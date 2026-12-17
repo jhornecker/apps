@@ -1,4 +1,4 @@
-import type { DecisionComite, TypeDocument } from '~/utils/mep'
+import type { DecisionComite, EtatPointApi, RubriqueMepApi, TypeDocument } from '~/utils/mep'
 import type { ReleaseApi, VueInitiativeMepApi, VueSeanceApi } from './mep.types'
 import type { TransportApi } from './transport'
 
@@ -6,11 +6,13 @@ import type { TransportApi } from './transport'
 export const PREFIXES = [] as const
 
 /** Champs d'une release à écrire ; `null` efface un champ, une clé absente est inchangée (à la modification). */
-export type ChampsRelease = { version?: string; lot?: string | null; prevue?: string | null; reelle?: string | null; commentaire?: string }
+export type ChampsRelease = { version?: string; lot?: string | null; prevue?: string | null; reelle?: string | null; heureBascule?: string | null; commentaire?: string }
 export type EntreeDeciderRelease = {
   release: string; seance: string; decision: DecisionComite
   /** Non-conformité ouverte par un rejet. */
   nc?: { intitule: string; description: string; bloquante: boolean }
+  /** Réserves d'une acceptation sous réserve : chacune devient une action suivie de la séance. */
+  reserves?: { libelle: string; responsable: string | { annuaire: string }; echeance: string }[]
 }
 
 export const creerApiMep = (t: TransportApi) => ({
@@ -26,6 +28,12 @@ export const creerApiMep = (t: TransportApi) => ({
   retirerInscription: (e: { release: string }): Promise<void> => t.ecrire<undefined>('commandes/retirerInscription', 'POST', e),
   deciderRelease: (e: EntreeDeciderRelease): Promise<void> => t.ecrire<undefined>('commandes/deciderRelease', 'POST', e),
   requalifierNc: (e: { nc: string; bloquante: boolean }): Promise<void> => t.ecrire<undefined>('commandes/requalifierNc', 'POST', e),
+  /** Le comité ouvre une non-conformité sur l'initiative, hors rejet (bloquante : refuse toute nouvelle inscription tant qu'elle n'est pas levée). */
+  ouvrirNcComite: (e: { initiative: string; release?: string; intitule: string; description?: string; bloquante: boolean }): Promise<void> => t.ecrire<undefined>('commandes/ouvrirNcComite', 'POST', e),
+  /** Fiche de passage (UX-E37) : `etat: null` retire la réponse ; `point` est l'id du point ou la clé de ligne `<id>.<document>`. */
+  marquerPointPassage: (e: { release: string; seance: string; point: string; etat: EtatPointApi | null; note?: string }): Promise<void> => t.ecrire<undefined>('commandes/marquerPointPassage', 'POST', e),
+  ajouterEntreePassage: (e: { release: string; seance: string; rubrique: RubriqueMepApi; libelle: string; etat?: EtatPointApi }): Promise<void> => t.ecrire<undefined>('commandes/ajouterEntreePassage', 'POST', e),
+  retirerEntreePassage: (e: { release: string; seance: string; entree: string }): Promise<void> => t.ecrire<undefined>('commandes/retirerEntreePassage', 'POST', e),
   leverNcComite: (e: { nc: string }): Promise<void> => t.ecrire<undefined>('commandes/leverNcComite', 'POST', e),
 })
 export type ApiMep = ReturnType<typeof creerApiMep>

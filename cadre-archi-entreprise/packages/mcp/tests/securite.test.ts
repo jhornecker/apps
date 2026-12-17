@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AUDIENCE_API, AUDIENCE_MCP, EMETTEUR, demarrer, objets } from './aide.ts'
 import { IniId } from '@cadre/domaine'
+import { LIMITES_CHAT } from '@cadre/application'
 import { DepotLectureSeule } from '../src/depot-lecture-seule.ts'
 import { outilsExposes } from '../src/outils.ts'
 import { PERIMETRE_V1, RESTRICTIONS } from '../src/perimetre.ts'
@@ -179,7 +180,7 @@ describe('données non fiables, plafonds et débit', () => {
     await a.poser(...Array.from({ length: 140 }, (_, i) => objets.initiative({ id: `INI-${String(i + 1).padStart(3, '0')}`, titre: `Initiative ${'x'.repeat(200)} ${String(i)}` })))
     const r = (await a.avec(a.appel(1, 'lister_objets', { type: 'initiative' }))).json<Rep>()
     const texte = r.result?.content[0]?.text ?? ''
-    expect(texte.length).toBeLessThanOrEqual(12_000 + 100)
+    expect(texte.length).toBeLessThanOrEqual(LIMITES_CHAT.resultatOutil + 100)
     const brut = /^<donnee nom="resultat_lister_objets">\n([\s\S]*)\n<\/donnee>$/.exec(texte)?.[1] ?? ''
     expect(brut).toContain('…[résultat tronqué]')
     expect(brut).toContain('"total":140')

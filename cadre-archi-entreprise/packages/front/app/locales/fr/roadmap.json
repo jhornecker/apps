@@ -7,13 +7,23 @@
     "simple": "Simple",
     "detaillee": "Détaillée",
     "dependances": "Dépendances",
-    "capacitaire": "Charge des équipes"
+    "capacitaire": "Charge des équipes",
+    "autres": "Autres vues",
+    "question_simple": "Quand livre-t-on ?",
+    "question_detaillee": "Que contient chaque initiative ?",
+    "question_dependances": "Qu'est-ce qui bloque ?",
+    "question_capacitaire": "A-t-on le monde ?",
+    "aide_simple": "une barre par initiative, par portefeuille (vue par défaut)",
+    "aide_detaillee": "une barre par lot",
+    "aide_dependances": "les flèches de dépendance",
+    "aide_capacitaire": "la charge des équipes par trimestre"
   },
   "exercice": "Exercice",
   "annee": "Fenêtre de 24 mois",
   "annee_valeur": "{debut} – {fin}",
   "non_retenues": "Afficher les non retenues",
   "non_retenues_masquees": "{n} non retenue masquée | {n} non retenues masquées",
+  "non_retenues_aide": "Une initiative est masquée tant qu'elle n'est pas retenue dans la campagne : soit elle n'a pas de statut budgétaire (fiche, onglet Planning et budget), soit elle n'a pas été retenue à l'arbitrage. Cochez la case pour la voir.",
   "exporter": "Exporter :",
   "exporter_simple": "PowerPoint (vision simple)",
   "vision_simple_court": "vision simple",
@@ -29,6 +39,8 @@
   },
   "vide": "Aucune initiative datée à afficher.",
   "hors_fenetre": "hors de la fenêtre",
+  "montant_total": "coût total {montant} sur toute la durée",
+  "montant_annee": "{montant} en {annee}",
   "a_dater": {
     "titre": "À dater",
     "aide": "initiatives sans date de démarrage",
@@ -117,5 +129,6 @@
   },
   "bande": {
     "aria": "Bande du portefeuille {portefeuille}"
-  }
+  },
+  "par_portefeuille": "par portefeuille"
 }

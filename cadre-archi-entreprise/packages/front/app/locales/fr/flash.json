@@ -29,7 +29,7 @@
     "enjeux_servis": "Enjeux servis par mes initiatives",
     "initiatives_en_cours": "Initiatives en cours",
     "applications_suivies": "Applications suivies",
-    "couverture_gaps": "Couverture des gaps"
+    "couverture_gaps": "Couverture des écarts"
   },
   "precision": {
     "dont_demain": "dont {n} demain",
@@ -41,7 +41,7 @@
     "repartition": "{n} en réalisation · {m} en amont",
     "initiatives_chiffrees": "{n} initiatives chiffrées",
     "part_qualifiees": "{n} % qualifiées",
-    "gaps_sans_initiative": "{n} gaps sans initiative"
+    "gaps_sans_initiative": "{n} écarts sans initiative"
   },
   "lien": {
     "ordre_du_jour": "Ordre du jour",
@@ -95,7 +95,8 @@
     "non_conformites": "Aucune non-conformité ouverte.",
     "okr_en_retard": "Aucun résultat clé en retard.",
     "signal_equipes": "Aucun signal sur les équipes.",
-    "changements": "Rien de nouveau depuis votre dernière visite.",
+    "changements": "Rien de nouveau depuis le {date}.",
+    "changements_sans_date": "Rien de nouveau depuis votre dernière visite.",
     "initiatives_a_qualifier": "Toutes les initiatives sont qualifiées.",
     "applications_a_qualifier": "Toutes les applications sont qualifiées.",
     "mes_enjeux": "Aucun enjeu n'est servi par vos initiatives.",
@@ -104,6 +105,7 @@
   "pastille": {
     "a_arbitrer": "{n} à arbitrer",
     "rien_a_preparer": "rien à préparer",
+    "non_tenue": "non tenue",
     "jours": "{n} j",
     "gravite_majeure": "majeure",
     "gravite_mineure": "mineure",
@@ -120,7 +122,11 @@
     "en_qualification": "en cours",
     "sans_resultat_cle": "sans résultat clé",
     "jours_ancienne": "{n} j, en attente",
-    "progression_retard": "{n} % atteint, en retard"
+    "progression_retard": "{n} % atteint, en retard",
+    "nouveau_initiative_creee": "initiative créée",
+    "nouveau_nc_ouverte": "non-conformité ouverte",
+    "nouveau_seance_tenue": "séance tenue",
+    "nouveau_porte_franchie": "porte franchie"
   },
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",

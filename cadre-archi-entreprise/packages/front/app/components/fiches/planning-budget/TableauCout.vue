@@ -64,8 +64,10 @@ const runTotal = computed(() => (props.run === null ? t('fiche.planning_budget.r
 
 <style scoped>
 .run { white-space: nowrap; }
-:deep(table) { table-layout: fixed; width: 100%; }
-:deep(th:first-child), :deep(td:first-child) { width: 50%; }
+:deep(table) { table-layout: fixed; width: 100%; min-width: 20rem; }
+:deep(.tableau), :deep(.defile) { overflow-x: auto; }
+:deep(th:first-child), :deep(td:first-child) { width: 46%; }
+:deep(th:not(:first-child)) { min-width: 4.5rem; white-space: nowrap; }
 .modifier { margin-top: 0.75rem; font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); cursor: pointer; }
 :deep(.ligne.total > *) { font-weight: 700; }
 :deep(.ligne.accompagnement > *) { color: var(--texte-secondaire); }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { donneesSlideTime } from '../src/requetes/exporter-slide-time.ts'
+import type { CarteTime } from '../src/requetes/notation-ecrans-sorties.ts'
 import { bulleTime } from '../src/requetes/carte-time-geometrie.ts'
 import { exporterSlideTime, lireCarteTime, nomExportSlideTime } from '../src/index.ts'
 import { mondeParc } from './parc-fictif.ts'
@@ -35,6 +37,21 @@ describe('exporterSlideTime : carte TIME par le port RenduDocuments', () => {
     expect(await exporterSlideTime(m.deps)({ criticite: 'extreme' })).toMatchObject({ ok: false, erreur: { chemin: 'criticite' } })
     m.rendu.erreur = { code: 'rendu_indisponible' }
     expect(await exporterSlideTime(m.deps)()).toEqual({ ok: false, erreur: { code: 'rendu_indisponible' } })
+  })
+
+  it('des bulles de mêmes notes en bord de grille restent dans la vue 780 × 560 (sinon le rendu les refuse : erreur 502)', () => {
+    const point = (i: number, rang: number) => ({ titre: `A${i}`, application: `APP-${i}`, sante: 5, adequation: 5.9, rayon: 40, rang, ecart: false, decide: null, criticite: 'haute', aRevoir: false })
+    const carte = { points: [0, 1, 2, 3].map((i) => point(i, i)), nonPlacees: [], aRevoir: [], ecarts: [], compteurs: { applications: 4, placees: 4, nonPlacees: 0, ecarts: 0 } } as unknown as CarteTime
+    const points = donneesSlideTime(carte, '2026-12-16').contenu['points'] as Pt[]
+    expect(points).toHaveLength(4)
+    for (const p of points) { expect(p.cx).toBeGreaterThanOrEqual(0); expect(p.cx).toBeLessThanOrEqual(780); expect(p.cy).toBeGreaterThanOrEqual(0); expect(p.cy).toBeLessThanOrEqual(560) }
+  })
+
+  it('un gros parc : le rayon d\'une bulle reste dans les bornes du service de rendu (2 à 60), sinon 422 puis 502 à l\'écran', () => {
+    const point = (i: number, rayon: number) => ({ titre: `A${i}`, application: `APP-${i}`, sante: 3, adequation: 3, rayon, rang: 0, ecart: false, decide: null, criticite: 'basse', aRevoir: false })
+    const carte = { points: [point(1, 97.4), point(2, 0.5)], nonPlacees: [], aRevoir: [], ecarts: [], compteurs: { applications: 2, placees: 2, nonPlacees: 0, ecarts: 0 } } as unknown as CarteTime
+    const points = donneesSlideTime(carte, '2026-12-16').contenu['points'] as Pt[]
+    expect(points.map((p) => p.r)).toEqual([60, 2])
   })
 
   it('la géométrie est celle de l\'écran (valeurs relevées sur `front/app/utils/carte-time.ts`, parc fictif)', async () => {

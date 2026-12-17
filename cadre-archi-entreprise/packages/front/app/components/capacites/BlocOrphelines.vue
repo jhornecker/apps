@@ -74,6 +74,7 @@ const { t } = useI18n()
 .bloc-orphelines { margin-top: 1.25rem; }
 .explication { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.9375rem; }
 .racines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .racines { grid-template-columns: minmax(0, 1fr); } }
 .racine { padding: 0.6rem 0.75rem; border: 1px solid var(--bordure); border-left: 4px solid var(--statut-attente); border-radius: var(--rayon-petit); background: var(--surface); }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .nb { color: var(--texte-secondaire); font-size: 0.8125rem; }

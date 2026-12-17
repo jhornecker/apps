@@ -13,7 +13,7 @@ export type Role = 'architecte' | 'decideur' | 'porteur' | 'lecteur'
 /**
  * `reference` : désigne un objet **existant** du référentiel, par une recherche libre à autocomplétion (jamais un ID tapé de
  * mémoire). `id` : l'identifiant d'un objet **à créer** (saisi). */
-export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne' | 'personnes'
+export type KindChamp = 'texte' | 'long' | 'choix' | 'nombre' | 'date' | 'booleen' | 'id' | 'reference' | 'liste' | 'personne' | 'personnes' | 'heure'
 
 export type ChampForm = {
   /** Chemin pointé dans le corps de la commande (`lien.cible`). */
@@ -80,7 +80,7 @@ const ARCH: readonly Role[] = ['architecte']
 const TYPES_DECISION = ['arbitrage', 'porte', 'avis_architecture', 'adr'] as const
 const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
 // `arbitrage_budgetaire` (extension Budget) n'est volontairement pas proposé ici : une décision de ce type n'est créée que par l'acte d'un snapshot (F04).
-const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement'] as const
+const TYPES_INSTANCE = ['comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement'] as const
 const TYPES_INSTANCE_ARCHITECTURE = ['revue_architecture'] as const
 export const EXTENSIONS_TOUTES: readonly string[] = ['architecture']
 const ARCH_PORTEUR: readonly Role[] = ['architecte', 'porteur']
@@ -139,8 +139,8 @@ export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
   capacite: { cle: 'creer_capacite', commande: 'creerCapacite', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau_capacite', NIVEAUX), { cle: 'parent', kind: 'reference', requis: true, types: ['capacite'], statuts: ['active'], visibleSi: { cle: 'niveau', valeurs: NIVEAUX_AVEC_PARENT }, niveauParent: { cle: 'niveau', parNiveau: PARENT_PAR_NIVEAU } }, { cle: 'responsableMetier', kind: 'texte' }] },
   gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
-  application: { cle: 'creer_application', commande: 'mettreAJourApplication', roles: ARCH, champs: [requis({ cle: 'id', kind: 'id', exemple: 'APP-001' }), requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }, choix('statut', 'statut_application', ['actuelle', 'cible', 'a_decommissionner', 'decommissionnee']), choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), choix('criticite', 'criticite', ['basse', 'moyenne', 'haute'])] },
-  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), requis({ cle: 'date', kind: 'date' }), requis({ cle: 'dureeMin', kind: 'nombre' })] },
+  application: { cle: 'creer_application', commande: 'creerApplication', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }, { cle: 'editeur', kind: 'texte' }, choix('statut', 'statut_application', ['actuelle', 'cible'], false), choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), choix('criticite', 'criticite', ['basse', 'moyenne', 'haute']), { cle: 'utilisateurs', kind: 'nombre' }] },
+  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, { ...choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), visibleSi: { cle: 'typeInstance', valeurs: ['revue_architecture'] } }, requis({ cle: 'date', kind: 'date' }), { cle: 'heure', kind: 'heure' }, requis({ cle: 'dureeMin', kind: 'nombre' })] },
 }
 
 export type Saisie = Readonly<Record<string, string | boolean | undefined>>

@@ -203,8 +203,9 @@ const valider = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-bottom: 0.75rem; }
+.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 1rem; margin-bottom: 0.75rem; }
 .champ { display: grid; gap: 0.3rem; border: 0; padding: 0; margin: 0; font-weight: 600; font-size: 0.9rem; align-content: start; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 .champ select { font: inherit; font-weight: 400; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); }
 .portefeuilles { gap: 0.3rem 1rem; }
 .portefeuilles label { font-weight: 400; display: block; }

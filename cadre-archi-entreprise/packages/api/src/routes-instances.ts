@@ -25,7 +25,7 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
   lecture(serveur, deps, '/decisions/:id/alerts', z.object({ id: DecisionId }), z.object({ alertes: z.array(z.enum(ALERTES_DECISION)) }), (c, e) => c.lireAlertesDecision(e))
   lecture(serveur, deps, '/instances/:id/seance', z.object({ id: InstanceId }), SeanceGesteVue, (c, e) => c.lireSeanceGeste(e))
   commande(serveur, deps, 'planifierRevue', strict({
-    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
+    typeInstance: optionnel(TypeInstance), organe: optionnel(OrganeInstance), portefeuille: optionnel(CodeParametre), date: DateIso, dureeMin: z.number().int().min(1), heure: optionnel(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)), membres: optionnel(z.array(PersonneDesignee)), titre: optionnel(z.string()),
   }), sortieObjet, (c, e) => c.planifierRevue(e))
   commande(serveur, deps, 'proposerOrdreDuJour', strict({ revue: InstanceId }), z.object({
     revue: InstanceId,
@@ -42,7 +42,7 @@ export const enregistrerRoutesInstances = (serveur: FastifyInstance, deps: DepsR
     revue: InstanceId, actions: z.array(ActionRevue).max(100), compteRendu: optionnel(z.string().max(100_000)),
   }), sortieObjet, (c, e) => c.cloreRevue(e))
 
-  commande(serveur, deps, 'demarrerSeance', strict({ revue: InstanceId }), sortieObjet, (c, e) => c.demarrerSeance(e))
+  commande(serveur, deps, 'demarrerSeance', strict({ revue: InstanceId, presents: optionnel(z.array(PersonneDesignee).max(100)), excuses: optionnel(z.array(PersonneDesignee).max(100)) }), sortieObjet, (c, e) => c.demarrerSeance({ revue: e.revue, ...(e.presents === undefined ? {} : { presents: e.presents }), ...(e.excuses === undefined ? {} : { excuses: e.excuses }) }))
   commande(serveur, deps, 'reglerPointSeance', strict({ revue: InstanceId, decision: DecisionId, dureeMin: optionnel(z.number().int().min(1).max(1440)), ordre: optionnel(z.number().int().min(1)) }), sortieObjet, (c, e) => c.reglerPointSeance({ revue: e.revue, decision: e.decision, ...(e.dureeMin === undefined ? {} : { dureeMin: e.dureeMin }), ...(e.ordre === undefined ? {} : { ordre: e.ordre }) }))
 
   // UX-E35 : inscrire une décision à une séance (sans valider l'ordre du jour) et replanifier un point.

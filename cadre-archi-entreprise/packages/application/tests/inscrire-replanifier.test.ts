@@ -123,6 +123,14 @@ describe('replanifierPoint (UX-E35 § 4.2)', () => {
     expect((await lu(m, 'ADR-003')).liens).toContainEqual(inscription(SEANCE_AR_2, 2, 5))
   })
 
+  it('« requis avant » suit le point quand il désignait la séance de départ (D6)', async () => {
+    const m = await mondeAdr('planifiee')
+    await m.poser(objets.initiative({ id: 'INI-001', titre: 'Initiative' }), objets.adr({ id: 'ADR-004', statut: 'soumise', corps: 'x', liens: [inscription(SEANCE_AR, 2, 5), { type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: SEANCE_AR }] }))
+    const rp = await replanifierPoint(m.deps)({ decision: 'ADR-004', de: SEANCE_AR, vers: SEANCE_AR_2 })
+    expect(rp.ok, JSON.stringify(rp)).toBe(true)
+    expect((await lu(m, 'ADR-004')).liens.find((l: any) => l.type === 'decide_pour').requisAvant).toBe(SEANCE_AR_2)
+  })
+
   it('refuse : même séance, point absent, séance de départ ou d\'arrivée tenue ou close, arrivée passée, autre type d\'instance, décision rendue', async () => {
     const m = await mondeAdr('planifiee')
     const rep = (e: object) => replanifierPoint(m.deps)({ decision: AUTRE, de: SEANCE_AR, vers: SEANCE_AR_2, ...e })

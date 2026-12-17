@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import CarteComplexite from '~/components/fiches/CarteComplexite.vue'
 import OngletArchitecture from '~/components/fiches/OngletArchitecture.vue'
 import { useI18n } from 'vue-i18n'
 import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
@@ -33,8 +34,13 @@ const deduites = computed<Record<string, string>>(() => {
 const peutEnregistrer = computed(() => valeur.value?.modifiable === true || qualification.value !== null)
 const aModifier = computed(() => (qualification.value?.nbModifiees ?? 0) > 0 || valeur.value?.modifie === true)
 const nbModifs = computed(() => (qualification.value?.nbModifiees ?? 0) + (valeur.value?.nbChangements ?? 0))
+/** Saisie non enregistrée : le navigateur prévient avant un rechargement ou une fermeture (une saisie de notes se perdait sans un mot). */
+const prevenirSiModifie = (e: BeforeUnloadEvent): void => { if (aModifier.value) { e.preventDefault(); e.returnValue = '' } }
+onMounted(() => { window.addEventListener('beforeunload', prevenirSiModifie) })
+onBeforeUnmount(() => { window.removeEventListener('beforeunload', prevenirSiModifie) })
 const detailModifs = computed(() => [...(valeur.value?.modifie === true ? [t('valeur.integre.titre')] : []), ...(qualification.value?.modifieesNoms ?? [])].join(', '))
-const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler() }
+const confirmerAnnulation = ref(false)
+const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler(); confirmerAnnulation.value = false }
 /** Un seul bouton Enregistrer pour tout l'onglet : les réponses modifiées, puis les notes de valeur. */
 const enregistrerTout = async (): Promise<void> => {
   if (occupe.value) return
@@ -62,6 +68,10 @@ const enregistrerTout = async (): Promise<void> => {
         v-bind="propsOngletValeur(fiche)"
         @change="emit('change')"
       />
+      <CarteComplexite
+        :id="fiche.id"
+        @change="emit('change')"
+      />
       <OngletQualification
         :id="fiche.id"
         ref="qualification"
@@ -83,11 +93,33 @@ const enregistrerTout = async (): Promise<void> => {
             class="aide-modifs"
           > · {{ detailModifs }}</span>
         </p>
+        <template v-if="confirmerAnnulation">
+          <span
+            class="aide-modifs"
+            role="alert"
+          >{{ t('qualification.annuler_confirmer', { n: nbModifs }, nbModifs) }}</span>
+          <button
+            type="button"
+            class="bouton"
+            data-testid="annuler-confirme"
+            @click="annulerTout"
+          >
+            {{ t('qualification.annuler_oui') }}
+          </button>
+          <button
+            type="button"
+            class="bouton"
+            @click="confirmerAnnulation = false"
+          >
+            {{ t('qualification.annuler_garder') }}
+          </button>
+        </template>
         <button
+          v-else
           type="button"
           class="bouton"
           :disabled="!aModifier || occupe"
-          @click="annulerTout"
+          @click="confirmerAnnulation = true"
         >
           {{ t('valeur.onglet.annuler') }}
         </button>
@@ -185,14 +217,16 @@ const enregistrerTout = async (): Promise<void> => {
 
 <style scoped>
 .regroupe { display: grid; gap: 1.75rem; }
+@media (max-width: 56.25rem) { .regroupe { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 
 .qualif-valeur { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .qualif-valeur { grid-template-columns: minmax(0, 1fr); } }
 .actions-onglet { position: sticky; bottom: 0.5rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; padding: 0.75rem 1.1rem; border: 1px solid var(--bordure); border-radius: 0.75rem; background: var(--surface); box-shadow: var(--ombre-panneau); }
 .bilan-modifs { margin: 0 auto 0 0; font-size: 0.9rem; }
 .aide-modifs { color: var(--texte-secondaire); }
 .deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .carte-onglet { border: 1px solid var(--bordure); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--surface); min-width: 0; }
 .note-onglet { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .retour::before { content: '← '; }

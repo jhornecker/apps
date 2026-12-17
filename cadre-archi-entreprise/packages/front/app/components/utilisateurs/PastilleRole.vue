@@ -162,6 +162,7 @@ const choisir = (role: RoleUtilisateur): void => {
 .option:hover:not(:disabled), .option:focus-visible { background: var(--surface-douce); outline: none; }
 .option.courant { background: var(--surface-douce); font-weight: 600; }
 .coche { width: 1rem; color: var(--couleur-accent); display: grid; }
+@media (max-width: 56.25rem) { .coche { grid-template-columns: minmax(0, 1fr); } }
 .pt { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--pill-couleur); }
 .motif { display: flex; gap: 0.55rem; margin: 0.3rem 0.25rem 0.2rem; padding: 0.55rem 0.65rem; border-radius: var(--rayon-petit); background: var(--fond); border: 1px dashed var(--bordure-forte); color: var(--texte-secondaire); font-size: 0.8125rem; line-height: 1.4; }
 .motif svg { flex: none; margin-top: 1px; }

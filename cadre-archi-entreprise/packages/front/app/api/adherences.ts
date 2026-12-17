@@ -10,7 +10,7 @@ export const PREFIXES = ['adherences', 'dependances'] as const
 export type EntreeQualifierAdherence =
   | { a: string; b: string; qualification: 'voisinage' }
   | { a: string; b: string; qualification: 'dependance'; sens: string; nature: string; criticite: string; aConfirmer: boolean; justification: string | null }
-export type EntreeDeclarerDependance = { source: string; cible: string; nature: string; criticite: string; justification?: string; livrableAttendu?: string }
+export type EntreeDeclarerDependance = { source: string; cible: string; nature: string; criticite: string; justification?: string | null; livrableAttendu?: string | null; aConfirmer?: boolean }
 
 export const creerApiAdherences = (t: TransportApi) => ({
   /** `requete` : critères déjà encodés (`portee=…&portefeuilles=…`). */

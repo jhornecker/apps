@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, onMounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GROUPES_CHOIX, TEXTE_NON_RECONNU, texteEquipe, type ChoixEquipeApi, type EquipeLueApi } from '~/utils/equipes'
 import { partiesTrimestre } from '~/utils/trimestres'
@@ -15,6 +15,10 @@ const props = defineProps<{ trimestres: readonly string[]; choix: readonly Choix
 const emit = defineEmits<{ valide: [champ: 'demarrage' | 'equipe'] }>()
 const { t } = useI18n()
 const base = useId()
+const { libelle: libellePortefeuille, charger: chargerParametrage } = useParametrage()
+onMounted(() => { void chargerParametrage() })
+/** Une équipe se dit avec son portefeuille quand elle en a un : deux équipes de même nom se distinguent. */
+const nomEquipe = (e: ChoixEquipeApi): string => (e.portefeuille === null ? e.libelle : t('lots.dates.equipe_et_portefeuille', { equipe: e.libelle, portefeuille: libellePortefeuille(e.portefeuille) }))
 const parGroupe = computed(() => GROUPES_CHOIX.map((g) => ({ groupe: g, equipes: props.choix.filter((c) => c.groupe === g) })).filter((x) => x.equipes.length > 0))
 /** L'équipe actuelle d'un lot peut avoir été désactivée depuis : elle reste choisie, signalée, tant qu'on ne la change pas. */
 const desactivee = computed(() => {
@@ -78,7 +82,7 @@ const libelle = (q: string): string => t('lots.dates.trimestre_valeur', { trimes
           :key="e.code"
           :value="e.code"
         >
-          {{ e.libelle }}
+          {{ nomEquipe(e) }}
         </option>
       </optgroup>
     </select>
@@ -95,6 +99,7 @@ const libelle = (q: string): string => t('lots.dates.trimestre_valeur', { trimes
 
 <style scoped>
 .champs { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 label { color: var(--texte-secondaire); font-size: 0.8125rem; }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
 .non-reconnue { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.8125rem; color: var(--texte-secondaire); }

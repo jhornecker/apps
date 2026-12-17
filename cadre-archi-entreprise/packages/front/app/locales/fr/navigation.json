@@ -28,10 +28,10 @@
   "idees": "Idées",
   "parametrage": "Paramétrage",
   "menu": "Menu principal",
+  "ouvrir_menu": "Ouvrir le menu",
+  "fermer_menu": "Fermer le menu",
   "bientot_titre": "Cet écran arrive bientôt",
   "bientot_texte": "La rubrique « {rubrique} » est au menu ; son écran est livré avec l'epic Écrans.",
-  "badge_alerte": "{n} en attente, dont certains depuis plus de 30 jours",
-  "badge": "{n}",
   "page_introuvable": "Cette page n'existe pas.",
   "aller_au_contenu": "Aller au contenu",
   "page_introuvable_texte": "L'adresse demandée n'existe pas ou n'est plus disponible.",
@@ -55,13 +55,5 @@
   "portefeuilles": "Portefeuilles",
   "replier": "Replier le menu",
   "epingler": "Épingler le menu ouvert",
-  "technologies": "Technologies",
-  "badge_titre": {
-    "initiativesEnInstruction": "{n} initiatives en instruction",
-    "decisionsEnAttente": "{n} décisions à rendre",
-    "gapsSansInitiative": "{n} écarts sans initiative",
-    "ncOuvertes": "{n} non-conformités ouvertes",
-    "reglesActives": "{n} règles actives",
-    "technologiesActives": "{n} technologies suivies"
-  }
+  "technologies": "Technologies"
 }

@@ -1,6 +1,6 @@
 import type { CoutValeurCampagne as CoutValeurApplication, GrilleCampagne as GrilleCampagneApplication, ApercuCloture, ResultatCloture, ApercuResteAFaire as ApercuRafApplication, SynthesesCampagnes, SyntheseTotalExercice, SyntheseCampagnePeriode, ApercuArbitrage as ApercuApplication, ListeCampagnes, ResultatReprise, SortieOuvertureCampagne as OuvertureApplication, SortieModificationCampagne as ModificationApplication, FicheArbitrage, ListeExercices, ResultatArbitrage, ResultatOuvertureSuivant, ResultatProposerLissage } from '@cadre/application'
 import { Instant, OrigineTjm, RaisonFige, TjmGlobal, ChiffresBudget, SituationRoadmap, EnteteBudget, NiveauValeur, QuadrantCoutValeur, CriteresGrilleCampagne, GroupeGrilleCampagne, TableauSousEnveloppes, ApercuOuvertureCampagne, BilanCampagne, ClotureCampagne, EtApres, LecturePortefeuille, PeriodeAOuvrirLue, ApercuResteAFaire, AtterrissageExercice, SyntheseDeCampagne, VentilationAnnuelle, VentilationPeriode, PassageExercice, PropositionLissage, RoadmapBudget, RoadmapCampagne, RoadmapCapacitaire, NatureRun, MontantSigne, AlerteLigne, ApercuArbitrage, DureeTrimestres, Priorite, StatutLot, AgregatsCapexOpex, CampagneId, ClicheId, EtatCampagne, NatureCampagne, PeriodeCampagne, ComparaisonBudget, DecisionId, InstanceId, LigneHistorique, NatureCliche, StatutDecision, CodeParametre, ConsommationEnveloppe, Exercice, ExerciceId, IniId, MontantsInitiative, Objet, StatutBudget, SyntheseExercice, Trimestre, TrimestreMontants } from '@cadre/domaine'
-import { SortieNoms } from '@cadre/application'
+import { LectureAtterrissage, SortieNoms } from '@cadre/application'
 import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
@@ -60,6 +60,7 @@ export const ComplementsInitiativeSortie = z.strictObject({
   }),
   chargeExercice: z.strictObject({ jh: z.number(), pic: z.strictObject({ jh: z.number(), etp: z.number().exactOptional() }) }),
   droits: z.strictObject({ chiffrer: z.boolean(), statuer: z.boolean() }),
+  atterrissage: LectureAtterrissage,
 })
 
 export const SortieMontantsInitiative = z.object({ montants: MontantsSortie, empreinte: z.string(), complements: ComplementsInitiativeSortie })
@@ -98,7 +99,7 @@ export const SortieSynthesePortefeuille = z.strictObject({
   etatLibelle: z.string().nullable(),
   reste: z.number().nullable(),
   depassement: z.number().nullable(), atterrissageAuDessus: z.number().nullable(), signalLibelle: z.string().nullable(),
-  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable() }).nullable(),
+  equipes: z.strictObject({ nombre: z.number().int(), coutAnnuel: z.number().nullable(), ecart: z.number().nullable(), trimestre: z.string(), ecartTrimestre: z.number().nullable(), statut: z.string(), statutAnnuel: z.string(), lecture: z.string() }).nullable(),
   initiatives: z.array(z.strictObject({ statut: z.string(), libelle: z.string(), nombre: z.number().int(), ids: z.array(z.string()) })),
   totalInitiatives: z.number().int(),
 })
@@ -218,11 +219,13 @@ export const SortieSyntheseExercice = z.strictObject({
   exercice: z.strictObject({ id: ExerciceId, titre: z.string() }), unite: z.literal('EUR'),
   enveloppeGlobale: Montant, fraisStructure: z.number(), runExistant: z.number(), reliquatsEngages: z.number(), disponible: Montant, enveloppesPortefeuilles: Montant, reserveNonAffectee: Montant,
   arbitre: z.number(), engage: z.number(), projete: z.number(), etat: z.enum(['dedans', 'depasse', 'sans_enveloppe']), etatLibelle: z.string(), resteAAffecter: Montant, depassement: z.number(), atterrissageAuDessus: z.number(),
-  sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(), definitions: z.record(z.string(), z.string()),
+  sommeRestesPortefeuilles: Montant, portefeuillesEnDepassement: z.number().int(),
+  initiatives: z.strictObject({ total: z.number().int(), retenues: z.number().int(), projetees: z.number().int(), reliquatsEngages: z.number().int(), comptees: z.number().int(), nonRetenues: z.number().int(), autres: z.strictObject({ nombre: z.number().int(), initiatives: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: z.string() })) }) }),
+  definitions: z.record(z.string(), z.string()),
 }) satisfies z.ZodType<SyntheseTotalExercice>
 export const SortieSyntheseCampagnePeriode = z.strictObject({
   synthese: SyntheseDeCampagne, atterrissage: AtterrissageExercice, entete: EnteteBudget,
-  bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean(), ventilation: VentilationAnnuelle.nullable(), ventilationPeriode: VentilationPeriode.nullable() }),
+  bandeau: z.strictObject({ mois: z.number().int(), moisRestants: z.number().int().nullable(), passe: z.number().nullable(), initiatives: z.number().int().nullable(), ecartPart: z.number().nullable(), clotureEnFinExercice: z.boolean(), ventilation: VentilationAnnuelle.nullable(), ventilationPeriode: VentilationPeriode.nullable(), enveloppesPortefeuilles: z.strictObject({ somme: z.number(), ecart: z.number() }).nullable() }),
 }) satisfies z.ZodType<SyntheseCampagnePeriode>
 
 // Grille d'une campagne (UX-E04-F17) : l'étape « 1 · Arbitrer ».
@@ -245,6 +248,7 @@ export const SortieGrilleCampagne = z.strictObject({
     ligneBase: z.strictObject({ avant: IniId.nullable(), reste: z.number().nullable() }).nullable(),
   })),
   sansBudget: z.array(z.strictObject({ id: IniId, titre: z.string() })),
+  horsCampagne: z.array(z.strictObject({ id: IniId, titre: z.string(), raison: z.literal('pas_encore_instruite') })),
   atterrissage: z.strictObject({ disponible: z.number().nullable(), total: z.number().nullable(), ecart: z.number().nullable() }),
   options: z.strictObject({ demarrages: z.array(Trimestre) }),
 }) satisfies z.ZodType<GrilleCampagneApplication>

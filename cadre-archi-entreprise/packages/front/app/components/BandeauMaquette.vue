@@ -60,7 +60,7 @@ const remettre = (): void => {
 
 <style scoped>
 .bandeau-maquette { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.4rem 1rem; color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 18%, var(--surface)); border-bottom: 1px solid var(--bordure); font-size: 0.9rem; }
-.bandeau-maquette .role { display: inline-flex; align-items: center; gap: 0.4rem; }
-.bandeau-maquette select { font: inherit; padding: 0.15rem 0.4rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-forte); border-radius: var(--rayon); }
+.bandeau-maquette .role { flex: 0 1 auto; min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 0.4rem; }
+.bandeau-maquette select { min-width: 0; max-width: 100%; font: inherit; padding: 0.15rem 0.4rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-forte); border-radius: var(--rayon); }
 .bandeau-maquette button { font: inherit; padding: 0.2rem 0.7rem; color: var(--couleur-accent); background: var(--surface); border: 1px solid var(--couleur-accent); border-radius: var(--rayon); cursor: pointer; }
 </style>

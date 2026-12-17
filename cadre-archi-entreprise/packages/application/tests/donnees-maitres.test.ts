@@ -291,7 +291,7 @@ describe('listerDonneesMaitres', () => {
     if (!r.ok) return
     expect(r.valeur).toMatchObject({ total: 2, max: 10, domaines: ['Distribution', 'Vente'], gestes: { creer: { permis: true, raison: null } } })
     expect(r.valeur.lignes[0]).toEqual({
-      id: 'DM-01', titre: 'Client', resume: 'Identité', domaine: 'Distribution', statut: 'active', etat: 'plusieurs', applications: 2,
+      id: 'DM-01', titre: 'Client', resume: 'Identité', domaine: 'Distribution', statut: 'active', etat: 'plusieurs', applications: 2, valueObjects: 0,
       maitres: [{ application: 'APP-001', titre: 'Gestion des contrats' }, { application: 'APP-002', titre: 'Portail' }],
     })
     expect(r.valeur.lignes[1]).toMatchObject({ id: 'DM-02', etat: 'aucun', maitres: [], applications: 0 })
@@ -350,7 +350,7 @@ describe('lireDonneeMaitre', () => {
     expect(f.circulation).toMatchObject({ revision: 1, maitres: ['crm', 'crm2', 'portail'], roles: ['cree', 'modifie', 'lit', null] })
     expect(f.circulation.disposition.noeuds.map((n) => n.cle).sort()).toEqual(['crm', 'crm2', 'donnee', 'ext', 'portail'])
     expect(f.gestes).toEqual({
-      modifier: { permis: true, raison: null }, enregistrer: { permis: true, raison: null }, proposerMiseEnPage: { permis: true, raison: null },
+      modifier: { permis: true, raison: null }, enregistrer: { permis: true, raison: null }, enregistrerStructure: { permis: true, raison: null }, proposerMiseEnPage: { permis: true, raison: null },
       retirer: { permis: true, raison: null }, restaurer: { permis: false, raison: 'active' },
     })
   })

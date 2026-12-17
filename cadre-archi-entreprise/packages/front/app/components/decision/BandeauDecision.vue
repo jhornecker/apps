@@ -16,6 +16,7 @@ const props = defineProps<{
   /** Phrase de l'option retenue, quand la décision est rendue. */ retenue?: string | undefined
   /** Titre court d'un objet cité (initiative, séance) ; l'identifiant tant qu'il n'est pas lu. */ titre?: ((id: string) => string) | undefined
   /** Date de la séance liée (ISO), quand elle est lue. */ dateSeance?: string | undefined
+  /** Rôle de l'instance et animateur de la séance, dits sous le décideur (« Design Authority · animateur : … »). */ instance?: string | undefined; animateur?: string | undefined
 }>()
 const { t } = useI18n()
 const { date: formaterDate } = useFormat()
@@ -24,7 +25,8 @@ const cibles = (type: string): string[] => liens.value.filter((l) => l.type === 
 const initiatives = computed(() => cibles('decide_pour'))
 const seance = computed(() => cibles('inscrit_a')[0])
 const decideur = computed(() => nomDecideur(props.fiche.brut['decideur'], props.fiche.noms) || t('geste_decision.bandeau.decideur_inconnu'))
-const nom = (id: string): string => props.titre?.(id) ?? id
+/** Les titres de séance portent une date ISO : elle est dite au format de l'application. */
+const nom = (id: string): string => (props.titre?.(id) ?? id).replace(/\d{4}-\d{2}-\d{2}/g, (d) => formaterDate(d)).replace(/design authority/i, 'Design Authority')
 /** Jours entre aujourd'hui et la séance (négatif : passée). SIMULÉ côté maquette : la date du jour est celle du navigateur. */
 const jours = computed(() => (props.dateSeance === undefined ? undefined : Math.round((Date.parse(props.dateSeance) - Date.now()) / 86_400_000)))
 const rendue = computed(() => props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee')
@@ -63,6 +65,10 @@ const derniere = computed(() => {
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.qui') }}</span>
         <span class="v">{{ decideur }}</span>
+        <span
+          v-if="instance"
+          class="d"
+        >{{ animateur ? t('geste_decision.bandeau.instance_animateur', { instance, animateur }) : instance }}</span>
       </div>
       <div class="case">
         <span class="t">{{ t('geste_decision.bandeau.quand') }}</span>
@@ -100,10 +106,12 @@ const derniere = computed(() => {
 <style scoped>
 .entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 0.7rem; }
 .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .question { margin: 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 1.05rem; font-weight: 700; }
 .rendue { margin: 0 0 0.5rem; font-weight: 600; color: var(--statut-conforme); }
-.trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.7rem; }
+.trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.7rem; }
 .case { display: grid; gap: 0.15rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { .case { grid-template-columns: minmax(0, 1fr); } }
 .t { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; color: var(--statut-attente); }
 .bandeau--rendue .t { color: var(--texte-secondaire); }
 .v { font-weight: 600; }

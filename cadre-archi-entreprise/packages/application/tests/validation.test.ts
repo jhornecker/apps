@@ -157,6 +157,8 @@ describe('lireValidation : parcours, revues, météo, alertes', () => {
     await m.poser(objets.initiative({ validation: 'avant_projet', lots: [{ id: 'INI-001-L1', titre: 'L1', statut: 'en_cours' }], compteurLots: 1 }))
     const r = await lireValidation(m.deps)({ id: INI })
     expect(r.ok && r.valeur.alertes.map((x) => x.code)).toContain('lot_hors_perimetre')
+    expect(r.ok && r.valeur.alertes.find((x) => x.code === 'lot_hors_perimetre')?.cible).toBe('INI-001-L1')
+    expect(r.ok && r.valeur.decisionsLiees).toEqual([])
     const s = monde()
     await s.poser(objets.initiative({ validation: 'suspendue', lots: [{ id: 'INI-001-L1', titre: 'L1', statut: 'en_cours' }], compteurLots: 1 }))
     const v = await lireValidation(s.deps)({ id: INI })

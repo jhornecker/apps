@@ -175,7 +175,9 @@ const revueDe = (app: Application, axe: AxeNotation, ctx: Contexte, signaux: Ret
   const motifs = signaux.filter((s) => r.motifs.some((m) => m.motif === s.motif && m.ref === s.ref && m.le === s.le))
   const confirmation = axe === 'sante' ? app.confirmationTechnique : app.confirmationFonctionnelle
   const sansChangement = confirmation !== null && confirmation.le === r.revueLe ? { par: typeof confirmation.par === 'string' ? confirmation.par : '', le: confirmation.le } : null
-  return { statut: r.statut, aRevoir: r.aRevoir, revueLe: r.revueLe, prochaineRevue: r.prochaineRevue, motifs, sansChangement }
+  // Un avis enregistré sans note retenue date quand même l'onglet : la carte ne dit pas « jamais » alors que la revue a eu lieu.
+  const datee = r.revueLe ?? (axe === 'sante' ? app.revueTechniqueLe : app.revueFonctionnelLe) ?? null
+  return { statut: r.statut, aRevoir: r.aRevoir, revueLe: datee, prochaineRevue: r.prochaineRevue, motifs, sansChangement }
 }
 
 /** Contexte de lecture commun : l'application, ses technologies, les règles (la cascade en a besoin). */

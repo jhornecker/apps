@@ -12,7 +12,14 @@
     "tri_decroissant": "Trié par ordre décroissant",
     "trier": "Trier par {colonne}",
     "aucun_resultat": "Aucune ligne ne correspond au filtre « {filtre} ».",
-    "lignes": "{n} ligne | {n} lignes"
+    "lignes": "{n} ligne | {n} lignes",
+    "trier_par": "Trier par",
+    "sens": "Inverser le sens du tri",
+    "colonnes": "Colonnes ({n} sur {total})",
+    "filtres_rapides": "Filtres rapides",
+    "tous": "Tous",
+    "voir_reste": "Voir le reste…",
+    "reduire": "Réduire"
   },
   "session": {
     "compte": "Compte de {nom}",
@@ -27,8 +34,7 @@
     "decideur": "Décideur",
     "responsable_production": "Responsable de la production",
     "porteur": "Porteur d'initiative",
-    "lecteur": "Lecteur",
-    "responsable_production": "Responsable de la production"
+    "lecteur": "Lecteur"
   },
   "fil": "Fil d'Ariane",
   "markdown": {
@@ -79,5 +85,25 @@
     "periode": "Période",
     "total": "Total",
     "sans_valeur": "—"
+  },
+  "onglets": {
+    "section": "Section ({n} sur {total})",
+    "plus": "Plus"
+  },
+  "graphe": {
+    "ouvrir": "Ouvrir en grand",
+    "zoom": "Zoom",
+    "reduire": "Réduire",
+    "agrandir": "Agrandir",
+    "reinitialiser": "100 %",
+    "titres": {
+      "ordre_construction": "Ordre de construction",
+      "cout_valeur": "Coût et valeur",
+      "atterrissage": "Atterrissage du budget",
+      "dependances": "Dépendances de la roadmap",
+      "planning": "Planning des lots"
+    },
+    "moins": "−",
+    "plus": "+"
   }
 }

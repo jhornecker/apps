@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import SelecteurCampagne from '~/components/budget/campagne/SelecteurCampagne.vue'
 import EtapeCloturer from '~/components/budget/campagne/EtapeCloturer.vue'
 import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
+import SuiviConsomme from './SuiviConsomme.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import { useCampagneCourante } from '~/composables/useCampagneCourante'
@@ -74,6 +75,10 @@ const modifie = async (): Promise<void> => {
       @revenir="emit('arbitrer')"
       @modifie="modifie"
     />
+    <SuiviConsomme
+      :exercice="exercice"
+      :version="version"
+    />
     <h3 class="suivi">
       {{ t('budget.cloture_suivi.suivi') }}
     </h3>
@@ -90,5 +95,6 @@ const modifie = async (): Promise<void> => {
 
 <style scoped>
 .cloture-suivi { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .cloture-suivi { grid-template-columns: minmax(0, 1fr); } }
 .suivi { margin: 0.5rem 0 0; font-size: 1.05rem; }
 </style>

@@ -7,6 +7,7 @@ organe: null
 portefeuille: null
 date: 2027-01-21
 duree_min: 120
+heure: null
 membres:
   - a.durand
   - c.bernard

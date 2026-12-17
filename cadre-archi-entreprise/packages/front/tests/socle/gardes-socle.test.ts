@@ -36,9 +36,13 @@ const TABLEAUX_NATIFS_ADMIS = [
   'components/decision/OptionsCoteACote.vue',
   // Propositions de l'assistant sur une transcription : lignes à cocher et à corriger sur place.
   'components/fiches/CarteTranscription.vue',
+  'components/fiches/ApplicationsDeLEnjeu.vue',
   'components/fiches/CeQueToucheApplication.vue',
   'components/fiches/CeQueToucheInitiative.vue',
   'components/fiches/PropositionsTranscription.vue',
+  // Consommé et atterrissage (UX-E36) : champs de saisie dans les cellules et pied à deux lignes (total, atterrissage détaillé) ; même mise en page dans la fenêtre de modulation.
+  'components/fiches/planning-budget/ConsommeAtterrissage.vue',
+  'components/fiches/planning-budget/FenetreModulation.vue',
   // Onglets Architecture et Gouvernance d'une initiative (UX-E20) : documents attendus avec état et lien par ligne ; décisions et séances en lignes courtes sans en-tête. À rapprocher de `Tableau` plus tard.
   'components/mep/DocumentsGouvernance.vue',
   'components/validation/OngletValidation.vue',
@@ -84,8 +88,8 @@ const variables = (theme: string): Map<string, string> => {
 }
 /** Communes à tous les thèmes par décision (« couleur fixe partout ») : définies dans le thème clair seulement. */
 const COMMUNE = /^--(statut-.+|geste-.+|couleur-sur-statut|priorite-\d)$/
-/** Mise en page, sans rapport avec le thème : hauteurs, largeurs, polices, rayons, durées. */
-const MISE_EN_PAGE = /^--(rayon(-petit)?|police(-mono)?|menu-largeur(-ouvert|-rail)?|duree-effet|barre-hauteur)$/
+/** Mise en page, sans rapport avec le thème : hauteurs, largeurs, polices, rayons, durées, couches (z-index). */
+const MISE_EN_PAGE = /^--(rayon(-petit)?|police(-mono)?|menu-largeur(-ouvert|-rail)?|duree-effet|barre-hauteur|couche-.+)$/
 const estCouleur = (valeur: string): boolean => /#[0-9a-f]{3,8}\b|rgb\(/i.test(valeur)
 
 describe('parité des thèmes', () => {
@@ -118,5 +122,27 @@ describe('parité des thèmes', () => {
     // Variable locale : déclarée dans un style (`--x: …`), ou posée par le script (`'--x'` dans un style lié ou un `setProperty`).
     const locales = new Set(sources.flatMap((s) => [...s.matchAll(/(--[a-z][a-z0-9-]*)\s*:|['"`](--[a-z][a-z0-9-]*)['"`]/g)].map((m) => m[1] ?? m[2] ?? '')))
     expect([...lues].filter((v) => !clair.has(v) && !locales.has(v)).sort()).toEqual([])
+  })
+})
+
+describe('messages d\'erreur de repli (N5)', () => {
+  const sources = (d: string): string[] => readdirSync(d).flatMap((n) => {
+    const c = join(d, n)
+    if (statSync(c).isDirectory()) return n === 'node_modules' || n === '.nuxt' || n === '.output' || n === 'locales' ? [] : sources(c)
+    return /\.(vue|ts)$/.test(n) ? [c] : []
+  })
+  const locale = (ns: string): Record<string, unknown> => JSON.parse(readFileSync(join(racine, 'locales/fr', `${ns}.json`), 'utf8')) as Record<string, unknown>
+  it('toute clé `generique` donnée à useEnvoi existe en français : jamais de clé brute à l\'écran', () => {
+    const manquantes: string[] = []
+    for (const f of sources(racine)) {
+      for (const m of readFileSync(f, 'utf8').matchAll(/generique: '([a-z_]+(?:\.[a-z_0-9]+)+)'/g)) {
+        const [ns, ...reste] = (m[1] as string).split('.')
+        let v: unknown
+        try { v = locale(ns as string) } catch { v = undefined }
+        for (const p of reste) v = (v as Record<string, unknown> | undefined)?.[p]
+        if (typeof v !== 'string') manquantes.push(m[1] as string)
+      }
+    }
+    expect([...new Set(manquantes)]).toEqual([])
   })
 })

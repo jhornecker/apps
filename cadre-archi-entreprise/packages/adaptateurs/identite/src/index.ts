@@ -192,7 +192,8 @@ export const creerVerificateurJetons = (
       }
       if (options.diagnostic !== undefined) signaler({ resultat: 'accepte', roles, ...decrireJeton(jeton, config.claimGroupes) })
       const oid = payload['oid']
-      return { id: payload.sub, roles, ...(typeof oid === 'string' && oid !== '' ? { idAnnuaire: oid } : {}) }
+      const nom = typeof payload['name'] === 'string' ? payload['name'].trim().slice(0, 120) : ''
+      return { id: payload.sub, roles, ...(typeof oid === 'string' && oid !== '' ? { idAnnuaire: oid } : {}), ...(nom === '' ? {} : { nom }) }
     } catch (e) {
       // Jeton valide mais adresse hors domaines : l'appelant le distingue d'un jeton invalide (403 et non 401).
       if (e instanceof ErreurDomaineNonAutorise) throw e

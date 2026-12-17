@@ -18,7 +18,9 @@
     "etiquette": "Affichage des instances",
     "calendrier": "Calendrier",
     "liste": "Liste",
-    "comite": "Comité de mise en production"
+    "comite": "Comité de mise en production",
+    "architecture": "Comité d'architecture",
+    "investissement": "Comité d'investissement"
   },
   "calendrier": {
     "titre": "Calendrier des instances",
@@ -45,5 +47,8 @@
     "inscrit": "Inscrit à l'ordre du jour",
     "aucune_decision": "Aucune décision inscrite",
     "liste_etiquette": "Séances à venir"
-  }
+  },
+  "sujets": "aucun sujet | 1 sujet | {n} sujets",
+  "pleine": "Pleine",
+  "non_pleine": "Non pleine"
 }

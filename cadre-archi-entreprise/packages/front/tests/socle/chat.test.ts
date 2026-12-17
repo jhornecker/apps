@@ -595,7 +595,7 @@ describe('CarteSynthese', () => {
     const w = monter(PROPOSITION())
     expect(w.text()).toContain('Synthèse avant création')
     expect(w.text()).toContain('En attente de confirmation')
-    expect(w.text()).toContain('Gap')
+    expect(w.text()).toContain('Écart')
     expect(w.text()).toContain('Pas de <b>réversibilité</b>')
     expect(w.find('b').exists()).toBe(false)
     expect(w.text()).toMatch(/Priorit/i)

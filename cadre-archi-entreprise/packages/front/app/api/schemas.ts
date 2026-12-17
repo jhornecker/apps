@@ -29,6 +29,8 @@ export const creerApiSchemas = (t: TransportApi) => ({
     t.ecrire<PropositionImportApi>('commandes/reconstruireSchemaDepuisFichier', 'POST', e),
   genererSchema: (e: EntreeGenererSchema): Promise<ResultatSchemaApi> => t.ecrire<ResultatSchemaApi>('commandes/genererSchema', 'POST', e),
   regenererSchema: (e: EntreeRegenererSchema): Promise<ResultatSchemaApi> => t.ecrire<ResultatSchemaApi>('commandes/regenererSchema', 'POST', e),
+  /** Dossier de la porte ou de la revue (deck pptx rendu par le serveur et joint à l'initiative) : `{ piece: { nom, chemin }, version, degrade }`. */
+  preparerDossierRevue: (e: { id: string; revue: string }): Promise<unknown> => t.ecrire<unknown>('commandes/preparerDossierRevue', 'POST', e),
   genererDossier: (e: { initiative: string; format: 'pptx' | 'docx' }): Promise<ResultatDossierApi> => t.ecrire<ResultatDossierApi>('commandes/genererDossier', 'POST', e),
 })
 export type ApiSchemas = ReturnType<typeof creerApiSchemas>

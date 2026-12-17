@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { computed, reactive, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import BarreCampagne from '~/components/budget/BarreCampagne.vue'
-import BarreVue from '~/components/budget/BarreVue.vue'
+import ListeAffichages from '~/components/budget/ListeAffichages.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import EtatVide from '~/components/socle/EtatVide.vue'
@@ -25,21 +25,24 @@ describe('vues de la campagne (V8-2)', () => {
   })
 })
 
-describe('BarreVue : les sous-vues de l\'étape Planifier (F17 Q4)', () => {
-  const segments = (w: ReturnType<typeof mount>) => w.findAll('button[role="radio"]').map((b) => [b.text(), b.attributes('aria-disabled') ?? 'false'])
-  it('Simplifiée, Charge des équipes, Budget ; plus de segment Grille ni Roadmap', () => {
-    const avec = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: true }, global })
-    expect(segments(avec)).toEqual([['Simplifiée', 'false'], ['Charge des équipes', 'false'], ['Budget', 'false']])
+describe('ListeAffichages : les affichages du Planning (F17 Q4, E26)', () => {
+  const entrees = async (w: ReturnType<typeof mount>) => { await w.get('[data-testid="affichage-courant"]').trigger('click'); return w.findAll('[role="menuitemradio"]').map((b) => [b.get('strong').text().replace('✓', '').trim(), b.get('span:not([aria-hidden])').text()]) }
+  it('Simplifiée, Budget, Charge des équipes, chacune avec sa ligne ; plus de Grille ni de Roadmap', async () => {
+    const avec = mount(ListeAffichages, { props: { vue: 'simplifiee', avecCapacite: true }, global })
+    expect(avec.get('[data-testid="affichage-courant"]').text()).toBe('Simplifiée ▾')
+    expect(await entrees(avec)).toEqual([['Simplifiée', 'une barre par initiative (par défaut)'], ['Budget', 'les k€ par trimestre'], ['Charge des équipes', 'le monde demandé par trimestre']])
     expect(avec.find('button[data-cle="grille"]').exists()).toBe(false)
   })
-  it('Charge des équipes seulement avec la capacité', () => {
-    const sans = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: false }, global })
-    expect(segments(sans).map((s) => s[0])).toEqual(['Simplifiée', 'Budget'])
+  it('Charge des équipes seulement avec la capacité', async () => {
+    const sans = mount(ListeAffichages, { props: { vue: 'simplifiee', avecCapacite: false }, global })
+    expect((await entrees(sans)).map((s) => s[0])).toEqual(['Simplifiée', 'Budget'])
   })
-  it('un segment annonce son choix', async () => {
-    const w = mount(BarreVue, { props: { vue: 'simplifiee', avecCapacite: false }, global })
+  it('une entrée annonce son choix et ferme la liste', async () => {
+    const w = mount(ListeAffichages, { props: { vue: 'simplifiee', avecCapacite: false }, global })
+    await w.get('[data-testid="affichage-courant"]').trigger('click')
     await w.find('button[data-cle="budget"]').trigger('click')
     expect(w.emitted('choisir')).toEqual([['budget']])
+    expect(w.find('[role="menu"]').exists()).toBe(false)
   })
 })
 
@@ -102,6 +105,9 @@ describe('étape Arbitrage de l\'exercice : Tableau / Planning et campagne coura
     expect(presentation(w, 'Planning')?.attributes('aria-checked')).toBe('false')
     expect(w.find('[data-testid="selecteur-campagne"]').exists()).toBe(true)
     expect(w.find('[data-testid="bandeau-campagne-periode"]').exists()).toBe(true)
+    // Hors campagne : une pastille (E4) ; le panneau des non chiffrées ne s'ouvre qu'au clic.
+    expect(w.find('[data-testid="sans-budget"]').exists()).toBe(false)
+    await w.get('[data-testid="pastille-hors-campagne"]').trigger('click')
     expect(w.find('[data-testid="sans-budget"]').exists()).toBe(true)
     expect(w.find('[data-testid="grille-campagne"]').exists()).toBe(true)
     expect(w.find('[data-testid="barre-vue"]').exists()).toBe(false)

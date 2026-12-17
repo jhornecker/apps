@@ -52,6 +52,7 @@
 | GET | `/budget/campaigns/:id/cost-value` | lecture | lireCoutValeurCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/campaigns/:id/grid` | lecture | lireGrilleCampagne | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/campaigns/:id/summary` | lecture | lireSyntheseCampagne | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/budget/consumption-follow-up` | lecture | lireSuiviConsomme | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/fiscal-years` | lecture | listerExercices | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/fiscal-years` | commande | creerExercice | architecte, decideur |
 | POST | `/budget/fiscal-years/:exercice/apply-smoothing` | commande | appliquerLissageCampagne | architecte |
@@ -85,9 +86,13 @@
 | GET | `/budget/initiatives/:id/arbitration-preview` | lecture | previsualiserArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/arbitration-sheet` | lecture | lireFicheArbitrage | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/initiatives/:id/cross-cutting` | commande | definirTransversesInitiative | architecte, porteur |
+| GET | `/budget/initiatives/:id/landing` | lecture | lireAtterrissageInitiative | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/budget/initiatives/:id/modulate-quarters` | commande | modulerTrimestres | architecte, decideur, porteur |
+| POST | `/budget/initiatives/:id/record-actuals` | commande | releverConsomme | architecte, decideur, porteur |
 | POST | `/budget/initiatives/:id/record-adjustment` | commande | acterAjustement | architecte, decideur |
 | GET | `/budget/initiatives/:id/remaining-work` | lecture | previsualiserResteAFaire | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/remove-from-campaign` | commande | retirerDeCampagne | architecte, decideur |
+| POST | `/budget/initiatives/:id/request-extension` | commande | demanderRallonge | architecte, decideur, porteur |
 | POST | `/budget/initiatives/:id/revise-remaining-work` | commande | reviserResteAFaire | architecte, decideur, porteur |
 | PATCH | `/budget/initiatives/:id/run` | commande | definirRunInitiative | architecte, porteur |
 | POST | `/budget/initiatives/:id/select` | commande | retenirInitiative | architecte, decideur |
@@ -149,6 +154,7 @@
 | GET | `/daily-rates/valuation` | lecture | valoriserCharge | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:decision/propose-scenarios` | commande | proposerScenariosDossier | architecte, porteur |
 | POST | `/decisions/:decision/reschedule` | commande | replanifierPoint | architecte |
+| POST | `/decisions/:decision/withdraw-extension` | commande | retirerRallonge | architecte, decideur, porteur |
 | GET | `/decisions/:id/alerts` | lecture | lireAlertesDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/assistant/propose-follow-ups` | commande | proposerSuitesDecision | architecte, decideur |
 | POST | `/decisions/:id/assistant/propose-options` | commande | proposerOptionsDecision | architecte, decideur |
@@ -166,10 +172,13 @@
 | POST | `/decisions/adr/:id/unregister` | commande | desinscrireAdr | architecte |
 | POST | `/decisions/adr/draft` | commande | redigerBrouillonDecision | architecte |
 | POST | `/decisions/adr/propose-arbitration` | commande | proposerArbitrage | architecte |
+| PATCH | `/decisions/committee/:decision/attach-review` | commande | rattacherDecisionRevue | architecte, porteur |
+| PATCH | `/decisions/committee/:decision/criteria` | commande | definirCriteresDecision | architecte |
 | PATCH | `/decisions/committee/:decision/document` | commande | definirDocumentDecision | architecte, porteur |
 | PATCH | `/decisions/committee/:decision/options` | commande | definirOptionsDecision | architecte, porteur |
-| POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | decideur |
+| POST | `/decisions/committee/:decision/render` | commande | rendreDecisionRevue | architecte, decideur |
 | POST | `/decisions/committee/:decision/reopen` | commande | rouvrirPorte | architecte, decideur |
+| POST | `/decisions/committee/:decision/reopen-decision` | commande | rouvrirDecision | architecte, decideur |
 | GET | `/decisions/committee/:decision/review` | lecture | lireDecisionRevue | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/dependencies/unmet` | lecture | lireDependancesNonTenues | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/exports/list` | lecture | exporterListe | architecte, decideur, porteur, lecteur, responsable_production |
@@ -273,14 +282,15 @@
 | DELETE | `/master-data/:id/circulation/target` | commande | retirerCibleCirculation | architecte |
 | POST | `/master-data/:id/restore` | commande | restaurerDonneeMaitre | architecte |
 | POST | `/master-data/:id/retire` | commande | retirerDonneeMaitre | architecte |
+| PATCH | `/master-data/:id/structure` | commande | enregistrerStructure | architecte |
 | GET | `/me` | lecture | — | — |
 | POST | `/non-conformities` | commande | ouvrirNc | architecte |
 | POST | `/non-conformities/:nc/accept-by-adr` | commande | accepterNcParAdr | decideur |
 | POST | `/non-conformities/:nc/attach-to-gap` | commande | rattacherNcAGap | architecte |
 | POST | `/non-conformities/:nc/lift` | commande | leverNc | architecte |
-| POST | `/non-conformities/:nc/lift-committee` | commande | leverNcComite | responsable_production |
-| POST | `/non-conformities/:nc/requalify` | commande | requalifierNc | responsable_production |
-| POST | `/non-conformities/open-committee` | commande | ouvrirNcComite | responsable_production |
+| POST | `/non-conformities/:nc/lift-committee` | commande | leverNcComite | architecte, responsable_production |
+| POST | `/non-conformities/:nc/requalify` | commande | requalifierNc | architecte, responsable_production |
+| POST | `/non-conformities/open-committee` | commande | ouvrirNcComite | architecte, responsable_production |
 | PATCH | `/notifications/configuration` | commande | configurerNotifications | architecte |
 | GET | `/notifications/preferences` | lecture | lirePreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/notifications/preferences` | commande | definirPreferencesNotifications | architecte, decideur, porteur, lecteur, responsable_production |
@@ -321,7 +331,10 @@
 | DELETE | `/releases/:release` | commande | retirerRelease | architecte, porteur |
 | PATCH | `/releases/:release` | commande | modifierRelease | architecte, porteur |
 | POST | `/releases/:release/cancel-registration` | commande | retirerInscription | architecte, responsable_production |
-| POST | `/releases/:release/decide` | commande | deciderRelease | responsable_production |
+| POST | `/releases/:release/checklist/entries` | commande | ajouterEntreePassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/checklist/entries/remove` | commande | retirerEntreePassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/checklist/mark` | commande | marquerPointPassage | architecte, porteur, responsable_production |
+| POST | `/releases/:release/decide` | commande | deciderRelease | architecte, responsable_production |
 | POST | `/releases/:release/register` | commande | inscrireRelease | architecte, responsable_production |
 | POST | `/reviews` | commande | planifierRevue | architecte |
 | POST | `/reviews/:revue/apply-issues` | commande | appliquerIssuesRetenues | decideur |
@@ -349,6 +362,9 @@
 | DELETE | `/settings/people/:id` | commande | retirerAccesPersonne | architecte |
 | PATCH | `/settings/people/:id` | commande | changerRolePersonne | architecte |
 | GET | `/settings/people/access` | lecture | — | — |
+| GET | `/settings/production-checklist` | lecture | lireChecklistMep | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/settings/production-checklist` | commande | modifierChecklistMep | architecte, responsable_production |
+| POST | `/settings/production-checklist/reset` | commande | reinitialiserChecklistMep | architecte, responsable_production |
 | GET | `/settings/rating` | lecture | lireSeuilsNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/settings/rating/preview` | lecture | apercuSeuilsNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/settings/rating/screen` | lecture | lireEcranSeuils | architecte, decideur, porteur, lecteur, responsable_production |

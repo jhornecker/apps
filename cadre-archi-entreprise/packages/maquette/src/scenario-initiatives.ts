@@ -190,9 +190,17 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   const decideur = { utilisateur: () => ({ id: 'c.bernard', roles: ['decideur'] as const }) }
   const rouverte = await jouer('rouvrirPorte', { decision: 'DEC-014', motif: 'Le périmètre de l\'opportunité a été revu avec le métier : nouvelle demande au comité.' }) as { id?: string } | undefined
   if (rouverte?.id !== undefined) {
-    await jouer('definirOptionsDecision', { decision: rouverte.id, options: [{ titre: 'Confirmer l\'opportunité', resume: 'Opportunité confirmée avec le périmètre revu.', recommandee: true }] })
+    await jouer('definirOptionsDecision', { decision: rouverte.id, options: [{ titre: 'Confirmer l\'opportunité', resume: 'Opportunité confirmée avec le périmètre revu.', recommandee: true }, { titre: 'Ajourner', resume: 'Reporter la décision à la prochaine séance.', demande: { perimetre: { portee: 'initiative' }, ecart: { montant: null, dureeTrimestres: null } } }] })
     await jouer('soumettreDecision', { id: rouverte.id })
     const rendue = await routeur.appeler('POST', '/commandes/rendreDecisionRevue', { decision: rouverte.id, optionRetenue: 'O1', choix: 'valide', motif: 'Périmètre confirmé' }, decideur)
     if (rendue === undefined || rendue.statut >= 400) throw new Error(`scenario_maquette_revue_engagement: rendreDecisionRevue -> ${JSON.stringify(rendue?.corps)}`)
   }
+  // Deux autres portes reliées à une revue d'engagement (même chemin que ci-dessus), pour voir l'écran dossier dans d'autres états : porte B d'INI-001 proposée au décideur
+  // (à trancher), porte A d'INI-006 en brouillon. Les portes rendues (DEC-014, DEC-015, DEC-016) sont déjà reliées à leur revue. Aucune règle serveur n'est touchée.
+  const porteBProposee = await jouer('proposerDecisionRevue', { id: 'INI-001', revue: 'INI-001-E2', issue: null, decideur: { annuaire: 'a.durand' } }) as { id?: string } | undefined
+  if (porteBProposee?.id !== undefined) {
+    await jouer('soumettreDecision', { id: porteBProposee.id })
+  }
+  await jouer('preparerRevue', { id: 'INI-006', type: 'a' })
+  await jouer('proposerDecisionRevue', { id: 'INI-006', revue: 'INI-006-E1', issue: null, decideur: { annuaire: 'c.bernard' } })
 }

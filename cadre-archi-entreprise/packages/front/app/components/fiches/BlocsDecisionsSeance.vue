@@ -2,12 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiInstances } from '~/api/instances'
-import MenuChoix from '~/components/socle/MenuChoix.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { CategoriePointApi, PointSeanceApi, SeanceGesteApi, SeancePossibleApi } from '~/api/instances.types'
 import { pourcentDossier } from '~/composables/useDossierDecision'
 import Pill from '~/components/socle/Pill.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
+import PiedDialogue from '~/components/socle/PiedDialogue.vue'
+import { libellePersonne, type NomsApi } from '~/utils/personnes'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { Ligne } from '~/utils/tableau'
 
@@ -16,7 +18,7 @@ import type { Ligne } from '~/utils/tableau'
  * (dossier de décision, avancement, action), puis une place pour les autres points. La catégorie (`categorie`) et l'avancement du dossier sont servis par `lireSeanceGeste` ;
  * « Replanifier » déplace le point (`replanifierPoint`) vers l'une des séances possibles que la lecture du geste de la décision sert, pour toute décision.
  */
-const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean }>()
+const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean; membres?: readonly unknown[]; noms?: NomsApi | undefined; categories?: readonly CategoriePointApi[]; aide?: string }>()
 const emit = defineEmits<{ retirer: [id: string]; change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
@@ -73,15 +75,27 @@ const regler = async (decision: string, e: Event): Promise<void> => {
     seance.value = null
   }
 }
+/** Démarrer demande confirmation et les présents : chaque membre est présent par défaut, on décoche les excusés (C5). */
+const confirmation = ref(false)
+const excusesCoches = ref<number[]>([])
+const membresListe = computed(() => (props.membres ?? []).map((m, i) => ({ i, m, nom: libellePersonne(m, props.noms) })))
+const basculerExcuse = (i: number): void => {
+  excusesCoches.value = excusesCoches.value.includes(i) ? excusesCoches.value.filter((x) => x !== i) : [...excusesCoches.value, i]
+}
+const demander = (): void => { excusesCoches.value = []; confirmation.value = true }
 const demarrer = async (): Promise<void> => {
+  confirmation.value = false
   try {
-    await api.demarrerSeance({ revue: props.revue })
+    const presents = (props.membres ?? []).filter((_, i) => !excusesCoches.value.includes(i))
+    const excuses = (props.membres ?? []).filter((_, i) => excusesCoches.value.includes(i))
+    await api.demarrerSeance({ revue: props.revue, presents, excuses })
     emit('change')
-  } catch {
-    seance.value = null
+  } catch (e) {
+    // Le refus se dit près du bouton ; la page ne change pas (le tableau des décisions reste).
+    dire(e)
   }
 }
-const blocs = computed(() => ORDRE.map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
+const blocs = computed(() => (props.categories ?? ORDRE).map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'decision', libelle: t('seance.blocs.col_decision') },
   { cle: 'dossier', libelle: t('seance.blocs.col_dossier') },
@@ -109,11 +123,70 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         type="button"
         class="bouton plein"
         :disabled="occupe"
-        @click="demarrer"
+        data-testid="demarrer-seance"
+        @click="demander"
       >
         {{ t('geste_decision.seance.demarrer') }}
       </button>
+      <span
+        v-if="seance !== null && seance.aVenir && seance.peutDemarrer"
+        class="note"
+        data-testid="demarrage-a-venir"
+      >{{ t('seance.demarrage.a_venir', { date: formaterDate(seance.date) }) }}</span>
+      <span
+        v-if="erreurReplanif !== ''"
+        class="note"
+        role="alert"
+        data-testid="erreur-demarrage"
+      >{{ erreurReplanif }}</span>
     </p>
+    <Dialogue
+      v-if="confirmation"
+      :titre="t('seance.demarrage.titre')"
+      variante="simple"
+      soumettre
+      @ferme="confirmation = false"
+      @soumet="demarrer"
+    >
+      <p class="note">
+        {{ t('seance.demarrage.texte') }}
+      </p>
+      <ul
+        v-if="membresListe.length > 0"
+        class="presences"
+        data-testid="presences"
+      >
+        <li
+          v-for="x in membresListe"
+          :key="x.i"
+        >
+          <label>
+            <input
+              type="checkbox"
+              :checked="!excusesCoches.includes(x.i)"
+              @change="basculerExcuse(x.i)"
+            >
+            {{ x.nom }}
+            <span
+              v-if="excusesCoches.includes(x.i)"
+              class="note"
+            >{{ t('seance.demarrage.excuse') }}</span>
+          </label>
+        </li>
+      </ul>
+      <p
+        v-else
+        class="note"
+      >
+        {{ t('seance.demarrage.aucun_membre') }}
+      </p>
+      <template #pied>
+        <PiedDialogue
+          :valider="t('seance.demarrage.confirmer')"
+          @annule="confirmation = false"
+        />
+      </template>
+    </Dialogue>
     <template v-if="seance !== null">
       <section
         v-for="b in blocs"
@@ -211,13 +284,23 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
               v-if="replanif?.decision === pt(ligne).decision"
               class="replanif"
             >
-              <MenuChoix
-                v-if="!replanif.refus"
-                :libelle="t('seance.blocs.replanifier_vers')"
-                :choix="autresSeances.map((x) => ({ valeur: x.id, libelle: libelleSeance(x) }))"
-                :vide="t('seance.blocs.aucune_autre')"
-                @choisir="replanifier"
-              />
+              <template v-if="!replanif.refus">
+                <span class="note">{{ t('seance.blocs.replanifier_vers') }}</span>
+                <span
+                  v-if="autresSeances.length === 0"
+                  class="note"
+                >{{ t('seance.blocs.aucune_autre') }}</span>
+                <button
+                  v-for="x in autresSeances"
+                  :key="x.id"
+                  type="button"
+                  class="bouton"
+                  data-testid="replanifier-vers"
+                  @click="replanifier(x.id)"
+                >
+                  {{ libelleSeance(x) }}
+                </button>
+              </template>
               <template v-else>
                 <span
                   class="note"
@@ -233,7 +316,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         </Tableau>
       </section>
       <p class="note resume">
-        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
+        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }, seance.avancement.rendus) }}
         · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
         <progress
           :class="{ depasse: deborde }"
@@ -248,7 +331,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
       </p>
       <p class="note">
-        {{ t('seance.blocs.aide') }}
+        {{ aide ?? t('seance.blocs.aide') }}
       </p>
     </template>
   </div>
@@ -256,16 +339,19 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 
 <style scoped>
 .blocs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .blocs { grid-template-columns: minmax(0, 1fr); } }
+.presences { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .presences { grid-template-columns: minmax(0, 1fr); } }
 .haut { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
 .haut > :last-child { margin-left: auto; }
-.bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
+.bloc { overflow-x: auto; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 h3 { margin: 0; font-size: 1.05rem; }
 .avance { white-space: nowrap; }
 input.duree { width: 4.5rem; font: inherit; padding: 0.2rem 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .depasse { color: var(--texte-ecart); }
 progress.depasse { accent-color: var(--statut-ecart); }
-.replanif { display: block; margin-top: 0.3rem; }
+.replanif { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.4rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 progress { width: 8rem; height: 0.5rem; accent-color: var(--couleur-accent); vertical-align: middle; }
 progress.fini { accent-color: var(--statut-conforme); }

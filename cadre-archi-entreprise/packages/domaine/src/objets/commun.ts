@@ -69,6 +69,14 @@ export const UrlHttps = z
   .regex(/^https:\/\/[^\s\p{Cc}/?#@:\\]+(?::\d{1,5})?(?:[/?#][^\s\p{Cc}]*)?$/u, { message: 'url_invalide' })
 export type UrlHttps = z.infer<typeof UrlHttps>
 
+/**
+ * Types de documents de gouvernance d'une initiative (vivent ici pour que `checklist-mep.ts` et `mises-en-production.ts` s'y réfèrent sans cycle).
+ * `pv_recette` et `retour_arriere` (UX-E37) ne comptent que par la checklist du comité : ils ne sont pas dans `TYPES_DOCUMENT_MEP`.
+ */
+export const TYPES_DOCUMENT_GOUVERNANCE = ['cadrage', 'hld', 'securite', 'conformite', 'pv_recette', 'retour_arriere'] as const
+export const TypeDocumentGouvernance = z.enum(TYPES_DOCUMENT_GOUVERNANCE)
+export type TypeDocumentGouvernance = z.infer<typeof TypeDocumentGouvernance>
+
 const texteNonVide = z.string().trim().min(1)
 
 export const Commentaire = z.strictObject({

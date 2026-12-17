@@ -6,6 +6,7 @@ import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
 import DialogueOperationnel from '~/components/enjeux/DialogueOperationnel.vue'
 import DialogueRattacherGap from '~/components/enjeux/DialogueRattacherGap.vue'
+import FenetreEnjeu from '~/components/enjeux/FenetreEnjeu.vue'
 import DialogueResultatCle from '~/components/enjeux/DialogueResultatCle.vue'
 import DialogueStrategique from '~/components/enjeux/DialogueStrategique.vue'
 import PanneauGap from '~/components/enjeux/PanneauGap.vue'
@@ -14,8 +15,8 @@ import { nbAValider, nbOperationnels, type ArbreEnjeuxApi, type CibleResultat, t
 import { lienFiche } from '~/utils/ids'
 
 /**
- * Enjeux (maquette 08) : arbre à deux niveaux, enjeux stratégiques puis opérationnels qui portent les OKR (`GET /enjeux/arbre`), avec « + » pour
- * ajouter un enjeu opérationnel et « + gap » pour créer un gap depuis un résultat clé. Tant que le serveur ne porte pas cette route, la page retombe
+ * Enjeux : carte compacte (stratégiques en colonnes, opérationnels en tuiles) sur `GET /enjeux/arbre` ; le clic sur une tuile ouvre le détail (résultats
+ * clés, écarts rattachés, « Rattacher un écart »), « + » ajoute un enjeu opérationnel. Tant que le serveur ne porte pas cette route, la page retombe
  * sur la liste simple d'avant (`ListeObjets`). Présentation seulement : le serveur range, compte et décide des droits.
  */
 const { t } = useI18n()
@@ -28,6 +29,15 @@ const gap = ref<OrigineGap | undefined>(undefined)
 const strategique = ref(false)
 const resultat = ref<CibleResultat | undefined>(undefined)
 const rattacher = ref<EnjeuOperationnelApi | undefined>(undefined)
+/** Enjeu opérationnel dont la fenêtre de détail est ouverte (retrouvé dans l'arbre à chaque rechargement). */
+const detailId = ref<string | undefined>(undefined)
+const detail = computed(() => {
+  for (const s of arbre.value?.strategiques ?? []) {
+    const o = s.operationnels.find((x) => x.id === detailId.value)
+    if (o !== undefined) return { strategique: s, enjeu: o }
+  }
+  return undefined
+})
 const message = ref('')
 const peutAjouter = computed(() => aRole('architecte'))
 
@@ -119,6 +129,16 @@ const apresGap = async (): Promise<void> => {
       :arbre="arbre"
       :peut-ajouter="peutAjouter"
       @operationnel="(s) => (operationnel = s)"
+      @ouvrir="(o) => (detailId = o.id)"
+    />
+    <FenetreEnjeu
+      v-if="detail !== undefined"
+      :key="`${detail.enjeu.id}-${detail.enjeu.nbGaps}`"
+      :arbre="arbre"
+      :strategique="detail.strategique"
+      :enjeu="detail.enjeu"
+      :peut-ajouter="peutAjouter"
+      @ferme="detailId = undefined"
       @resultat="(c) => (resultat = c)"
       @rattacher="(e) => (rattacher = e)"
     />
@@ -182,10 +202,12 @@ const apresGap = async (): Promise<void> => {
 
 <style scoped>
 .page { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .page { grid-template-columns: minmax(0, 1fr); } }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .espace { flex: 1; }
 .muted { color: var(--texte-secondaire); font-size: 0.85rem; margin: 0; }
 .message { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); }
 .non-rattaches { margin: 0.5rem 0 0; padding-left: 0; list-style: none; display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .non-rattaches { grid-template-columns: minmax(0, 1fr); } }
 .non-rattaches li { display: flex; align-items: center; gap: 0.6rem; }
 </style>

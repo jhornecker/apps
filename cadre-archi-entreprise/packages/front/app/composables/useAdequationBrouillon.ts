@@ -22,6 +22,8 @@ export type BrouillonAdequation = {
   verdicts: Record<string, NiveauConformiteApi | ''>
   /** Raison d'un « non applicable » (obligatoire pour ce niveau). */
   raisons: Record<string, string>
+  /** Phrase d'explication d'un « moyennement conforme » ou « non conforme » (facultative). */
+  explications: Record<string, string>
   /** Niveau saisi par famille, `''` : on suit le calcul. */
   familles: Record<string, { niveau: NiveauConformiteApi | ''; motif: string }>
   /** Note globale saisie, `''` : on suit le calcul. */
@@ -51,7 +53,7 @@ export const brouillonAdequationDe = (lu: LuAdequation, volet: Volet): Brouillon
     criticite: lu.application.criticite,
     utilisateurs: !estTechnique(lu) && lu.utilisateurs !== null ? String(lu.utilisateurs) : '',
     criteres: Object.fromEntries(CRITERES[volet].map((c) => [c, (lu.criteres as Record<string, { valeur: string } | null>)[c]?.valeur ?? ''])),
-    verdicts: {}, raisons: {}, familles: {}, globale: { note: '', motif: '' },
+    verdicts: {}, raisons: {}, explications: {}, familles: {}, globale: { note: '', motif: '' },
     retenue: retenueCourante(lu), motifRetenue: '', avis: lu.avis?.texte ?? '',
   }
   if (estTechnique(lu)) {
@@ -60,6 +62,7 @@ export const brouillonAdequationDe = (lu: LuAdequation, volet: Volet): Brouillon
       for (const r of f.regles) {
         b.verdicts[r.id] = r.verdict?.niveau ?? ''
         b.raisons[r.id] = r.verdict?.raison ?? ''
+        b.explications[r.id] = r.verdict?.explication ?? ''
       }
     }
     b.globale = { note: lu.conformite.globale === null ? '' : String(lu.conformite.globale.note), motif: lu.conformite.globale?.motif ?? '' }
@@ -78,9 +81,14 @@ export const saisieAdequationDe = (b: BrouillonAdequation, avant: BrouillonAdequ
     return { criticite: b.criticite, nombreUtilisateurs: utilisateurs === '' ? null : Number(utilisateurs), criteres }
   }
   const saisie: SaisieTechniqueApi = { criteres }
+  const explicable = (r: string): boolean => b.verdicts[r] === 'moyennement_conforme' || b.verdicts[r] === 'non_conforme'
   const verdicts = Object.keys(b.verdicts)
-    .filter((r) => b.verdicts[r] !== avant.verdicts[r] || (b.verdicts[r] === 'non_applicable' && b.raisons[r] !== avant.raisons[r]))
-    .map((regle) => ({ regle, niveau: nul(b.verdicts[regle] ?? ''), ...(b.verdicts[regle] === 'non_applicable' ? { raison: texteOuNul(b.raisons[regle] ?? '') } : {}) }))
+    .filter((r) => b.verdicts[r] !== avant.verdicts[r] || (b.verdicts[r] === 'non_applicable' && b.raisons[r] !== avant.raisons[r]) || (explicable(r) && b.explications[r] !== avant.explications[r]))
+    .map((regle) => ({
+      regle, niveau: nul(b.verdicts[regle] ?? ''),
+      ...(b.verdicts[regle] === 'non_applicable' ? { raison: texteOuNul(b.raisons[regle] ?? '') } : {}),
+      ...(explicable(regle) ? { explication: texteOuNul(b.explications[regle] ?? '') } : {}),
+    }))
   if (verdicts.length > 0) saisie.verdicts = verdicts as NonNullable<SaisieTechniqueApi['verdicts']>
   const familles = Object.keys(b.familles)
     .filter((f) => JSON.stringify(b.familles[f]) !== JSON.stringify(avant.familles[f]))
@@ -92,7 +100,7 @@ export const saisieAdequationDe = (b: BrouillonAdequation, avant: BrouillonAdequ
 
 export const useAdequationBrouillon = (id: Ref<string>, volet: Ref<Volet>, lu: Ref<LuAdequation | null>) => {
   const api = useApiNotation()
-  const vide = (): BrouillonAdequation => ({ criticite: 'basse', utilisateurs: '', criteres: {}, verdicts: {}, raisons: {}, familles: {}, globale: { note: '', motif: '' }, retenue: '', motifRetenue: '', avis: '' })
+  const vide = (): BrouillonAdequation => ({ criticite: 'basse', utilisateurs: '', criteres: {}, verdicts: {}, raisons: {}, explications: {}, familles: {}, globale: { note: '', motif: '' }, retenue: '', motifRetenue: '', avis: '' })
   const brouillon = reactive<BrouillonAdequation>(vide())
   const initial = ref<BrouillonAdequation>(vide())
   const apercu = ref<LuAdequation | null>(null)

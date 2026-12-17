@@ -61,6 +61,7 @@ const { compact, identifiant, englobe, placement, lignes, modifiable, modeLien, 
 
 <style scoped>
 .etiquette-ligne { display: grid; align-content: center; gap: 0.1rem; min-width: 0; padding-right: 0.75rem; font-size: 0.875rem; line-height: 1.25; border-bottom: 1px solid var(--bordure); }
+@media (max-width: 56.25rem) { .etiquette-ligne { grid-template-columns: minmax(0, 1fr); } }
 .etiquette-ligne strong, .etiquette-ligne > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .etiquette-ligne > span:not(.section) { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .externe-ligne.premiere { border-top: 2px solid var(--bordure-forte); }

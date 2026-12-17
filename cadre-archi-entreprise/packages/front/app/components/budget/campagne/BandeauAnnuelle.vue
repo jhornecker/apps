@@ -12,7 +12,8 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
  * au millier par le serveur, états `dedans` / `depasse` (jamais déduits d'un signe), montants de dépassement en valeur absolue. Le front n'additionne rien.
  * Sans ventilation (option désactivée), les lignes CAPEX / OPEX sont absentes ; sans bloc (ancien serveur), les totaux de la synthèse.
  */
-const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi }>()
+/** `compact` (haut de l'Arbitrage, E3/E4) : une rangée basse, une ligne de précision et une définition en une ligne par case ; les lignes CAPEX / OPEX passent en précision. */
+const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; compact?: boolean; libelle?: (code: string) => string }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
 const engageProjete = computed(() => t('budget.roadmap.entete.engage') + ' ' + formaterK(props.synthese.entete.engage) + ' · ' + t('budget.roadmap.entete.projete') + ' ' + formaterK(props.synthese.entete.projete))
@@ -35,10 +36,18 @@ const infos = computed(() => {
 })
 
 type LigneCase = { nature: 'capex' | 'opex'; libelle: string; montant: string; rouge: boolean }
-type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string }
+type CaseBandeau = { cle: string; titre: string; total: string; rouge: boolean; douce: boolean; lignes: readonly LigneCase[]; note: string | null; detail?: string; sous?: string | null; definition?: string; rougeSous?: boolean; enveloppes?: string }
 
 const ligne = (nature: 'capex' | 'opex', montant: number | null, rouge = false, libelle = t(`budget_ventile.nature.${nature}`)): readonly LigneCase[] =>
   montant === null ? [] : [{ nature, libelle, montant: formaterK(montant), rouge }]
+
+/** E5 : une ligne sous « Budget de l'exercice » qui dit pourquoi les enveloppes des portefeuilles ne font pas le budget (somme et écart rendus par le serveur). */
+const phraseEnveloppes = computed((): string | undefined => {
+  const e = props.synthese.bandeau.enveloppesPortefeuilles ?? null
+  if (e === null) return undefined
+  const cle = e.ecart === 0 ? 'zero' : e.ecart > 0 ? 'non_reparti' : 'au_dela'
+  return t(`budget.arbitrer.bandeau.enveloppes.${cle}`, { somme: formaterK(e.somme), ecart: formaterK(Math.abs(e.ecart)) })
+})
 
 const cases = computed<readonly CaseBandeau[]>(() => {
   const { synthese: s, bandeau, atterrissage: a } = props.synthese
@@ -46,13 +55,18 @@ const cases = computed<readonly CaseBandeau[]>(() => {
   const caseAtterrissage: CaseBandeau = {
     cle: 'atterrissage', titre: t('budget_ventile.bandeau.periode.atterrissage'), total: k(a.total), rouge: (a.ecart ?? 0) > 0, douce: false, lignes: [],
     note: t('budget.arbitrer.bandeau.atterrissage_detail', { ecart: formaterK(Math.abs(a.ecart ?? 0)), disponible: k(a.disponible) }),
+    definition: t('budget.arbitrer.bandeau.def_atterrissage'), rougeSous: (a.ecart ?? 0) > 0,
+    sous: (a.ecart ?? 0) > 0
+      ? t('budget.arbitrer.bandeau.atterrissage_depasse', { ecart: formaterK(Math.abs(a.ecart ?? 0)), portefeuilles: a.portefeuilles.filter((p) => p.portefeuille !== null && (p.ecart ?? 0) > 0).map((p) => (props.libelle ?? ((c: string) => c))(p.portefeuille ?? '')).join(', ') })
+      : t('budget.arbitrer.bandeau.atterrissage_dedans', { ecart: formaterK(Math.abs(a.ecart ?? 0)) }),
   }
+  const nbIni = t('budget.roadmap.entete.initiatives', { n: props.synthese.entete.initiatives }, props.synthese.entete.initiatives)
   const v = bandeau.ventilation ?? null
   if (v === null) {
     return [
-      { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(s.base), rouge: false, douce: true, lignes: [], note: null },
-      { cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(s.retenu), rouge: false, douce: false, lignes: [], note: null },
-      { cle: 'reste', titre: t('budget_ventile.bandeau.reste'), total: k(s.annuelle?.resteAAffecter ?? null), rouge: false, douce: false, lignes: [], note: null },
+      { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(s.base), rouge: false, douce: true, lignes: [], note: null, sous: t('budget.arbitrer.bandeau.def_budget') },
+      { cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(s.retenu), rouge: false, douce: false, lignes: [], note: null, sous: `${nbIni} · ${engageProjete.value}` },
+      { cle: 'reste', titre: t('budget_ventile.bandeau.reste'), total: k(s.annuelle?.resteAAffecter ?? null), rouge: false, douce: false, lignes: [], note: null, sous: t('budget.arbitrer.bandeau.def_reste') },
       caseAtterrissage,
     ]
   }
@@ -62,24 +76,27 @@ const cases = computed<readonly CaseBandeau[]>(() => {
     return l === null ? [] : ligne(nature, l.montant, l.etat === 'depasse', l.etat === 'depasse' ? t(`budget_ventile.bandeau.${nature}_depasse`) : undefined)
   }
   return [
-    { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null },
+    { cle: 'budget', titre: t('budget_ventile.bandeau.budget'), total: k(v.budget.total), rouge: false, douce: true, lignes: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)], note: null, sous: [...ligne('capex', v.budget.capex), ...ligne('opex', v.budget.opex)].map((l) => `${l.libelle} ${l.montant}`).join(' · ') || t('budget.arbitrer.bandeau.def_budget'), ...(phraseEnveloppes.value === undefined ? {} : { enveloppes: phraseEnveloppes.value }) },
     {
       cle: 'retenus', titre: t('budget_ventile.bandeau.retenus'), total: k(v.retenus.total), rouge: depasse, douce: false,
-      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null, detail: engageProjete.value,
+      lignes: [...ligne('capex', v.retenus.capex, v.reste.capex?.etat === 'depasse'), ...ligne('opex', v.retenus.opex, v.reste.opex?.etat === 'depasse')], note: null, detail: engageProjete.value, sous: `${nbIni} · ${engageProjete.value}`,
     },
-    { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null },
+    { cle: 'reste', titre: t(depasse ? 'budget_ventile.bandeau.depassement' : 'budget_ventile.bandeau.reste'), total: k(v.reste.total), rouge: depasse, douce: false, lignes: [...reste('capex'), ...reste('opex')], note: null, sous: t('budget.arbitrer.bandeau.def_reste') },
     caseAtterrissage,
   ]
 })
 </script>
 
 <template>
-  <div class="cartouche">
+  <div
+    class="cartouche"
+    :class="{ compact }"
+  >
     <div
       v-for="c in cases"
       :key="c.cle"
       class="case"
-      :class="{ douce: c.douce }"
+      :class="{ douce: c.douce, 'filet-rouge': compact && c.cle === 'atterrissage' && c.rougeSous }"
       :data-testid="`case-${c.cle}`"
     >
       <span class="k">{{ c.titre }}
@@ -99,6 +116,21 @@ const cases = computed<readonly CaseBandeau[]>(() => {
         {{ c.total }} <small>{{ t('budget.arbitrer.unite') }}</small>
       </p>
       <p
+        v-if="compact && c.sous"
+        class="sous"
+        :class="{ rouge: c.rougeSous }"
+        data-testid="sous"
+      >
+        {{ c.sous }}
+      </p>
+      <p
+        v-if="compact && c.definition"
+        class="sous"
+        data-testid="definition"
+      >
+        {{ c.definition }}
+      </p>
+      <p
         v-for="l in c.lignes"
         :key="l.nature"
         class="nature"
@@ -114,6 +146,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
         data-testid="engage-projete"
       >
         {{ c.detail }}
+      </p>
+      <p
+        v-if="c.enveloppes"
+        class="note"
+        data-testid="ecart-enveloppes"
+      >
+        {{ c.enveloppes }}
       </p>
       <p
         v-if="c.note !== null"
@@ -137,5 +176,11 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .nature { display: flex; justify-content: space-between; gap: 1rem; margin: 0.3rem 0; font-size: 0.95rem; color: var(--texte-secondaire); }
 .montant { font-variant-numeric: tabular-nums; }
 .rouge { color: var(--graphe-alerte); }
+.compact .case { padding: 0.55rem 1rem 0.6rem; }
+.compact .grand { margin: 0.1rem 0 0.15rem; font-size: 1.5rem; }
+.compact .nature, .compact .note { display: none; }
+.compact .sous { margin: 0; font-size: 0.78rem; line-height: 1.3; color: var(--texte-secondaire); }
+.compact .sous.rouge { color: var(--graphe-alerte); font-weight: 600; }
+.compact .filet-rouge { border-left: 3px solid var(--graphe-alerte); }
 .note { margin: 0.4rem 0 0; font-size: 0.72rem; font-style: italic; opacity: 0.75; color: var(--texte-secondaire); }
 </style>

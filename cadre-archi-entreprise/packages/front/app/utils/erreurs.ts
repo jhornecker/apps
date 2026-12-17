@@ -19,5 +19,7 @@ export const messageErreur = (e: unknown, t: Traduire, te: (cle: string) => bool
   const detail = `erreur.detail.${err.detail ?? ''}`
   const manque = `erreur.manque.${err.manque ?? ''}`
   const cle = err.detail !== undefined && te(detail) ? detail : err.manque !== undefined && te(manque) ? manque : `erreur.${err.code}`
-  return te(cle) ? t(cle, { champ: options.champ ?? err.chemin ?? '' }) : t(options.generique ?? 'erreur.generique')
+  // Un chemin de champ (« saisie.duree ») se dit par son libellé, jamais tel quel.
+  const chemin = err.chemin === undefined ? '' : te(`erreur.champ.${err.chemin}`) ? t(`erreur.champ.${err.chemin}`) : err.chemin
+  return te(cle) ? t(cle, { champ: options.champ ?? chemin }) : t(options.generique ?? 'erreur.generique')
 }

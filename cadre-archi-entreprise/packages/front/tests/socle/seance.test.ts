@@ -82,6 +82,24 @@ describe('séance : ajouter un sujet par recherche', () => {
   })
 })
 
+describe('séance : non tenue (E22)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: vi.fn(async () => ({})) }))
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('ref', ref)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const avec = (statut: string, date: string) => ({ id: 'REV-2026-09', type: 'instance', statut, titre: 'DA', brut: { date }, sections: [], onglets: [] }) as never
+  it('une séance planifiée dont la date est passée dit « non tenue » ; datée à venir ou close, non', () => {
+    expect(mount(OngletSeance, { props: { fiche: avec('planifiee', '2020-01-01') }, global }).find('[data-testid="seance-non-tenue"]').exists()).toBe(true)
+    expect(mount(OngletSeance, { props: { fiche: avec('planifiee', '2099-01-01') }, global }).find('[data-testid="seance-non-tenue"]').exists()).toBe(false)
+    expect(mount(OngletSeance, { props: { fiche: avec('close', '2020-01-01') }, global }).find('[data-testid="seance-non-tenue"]').exists()).toBe(false)
+  })
+})
+
 describe('séance : refus nommé et actions de suivi', () => {
   let ecrire: ReturnType<typeof vi.fn>
   beforeEach(() => {
@@ -93,7 +111,7 @@ describe('séance : refus nommé et actions de suivi', () => {
     vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
     const dossier = { complet: true, presents: 0, attendus: 0, manquants: [] }
     const point = (decision: string, categorie = 'autres') => ({ decision, titre: `Titre ${decision}`, statut: 'soumise', categorie, ordre: 1, dureeMin: 15, issue: null, optionRetenue: null, dossier, options: [], application: null })
-    const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false }
+    const seance = { revue: 'REV-2026-09', titre: 'DA', statut: 'planifiee', date: '2026-12-20', demarreeLe: null, dureeMin: 60, animateur: null, points: [point('ADR-002')], avancement: { rendus: 0, total: 1 }, dureePoints: 15, depassement: null, peutDemarrer: false, peutRendre: false, aVenir: false }
     vi.stubGlobal('useApi', () => ({ lire: async (chemin: string) => (chemin.endsWith('/seance') ? seance : []), ecrire }))
     vi.stubGlobal('useI18nStatut', () => ({ libelleStatut: (_t: string, s: string) => s }))
     vi.stubGlobal('watch', watch)
@@ -115,7 +133,7 @@ describe('séance : refus nommé et actions de suivi', () => {
   it('chaque action a ses boutons Modifier et Supprimer, même sur une revue close ; supprimer appelle la commande', async () => {
     const w = mount(OngletSeance, { props: { fiche: fiche([{ libelle: 'Note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' }]) }, global, attachTo: document.body })
     expect(w.text()).toContain('Note')
-    expect((w.find('select').element as HTMLSelectElement).value).toBe('a_faire')
+    expect((w.find('select[aria-label^="Statut"]').element as HTMLSelectElement).value).toBe('a_faire')
     expect(w.find('[aria-label="Modifier l\'action Note"]').exists()).toBe(true)
     await w.find('[aria-label="Supprimer l\'action Note"]').trigger('click')
     await flushPromises()

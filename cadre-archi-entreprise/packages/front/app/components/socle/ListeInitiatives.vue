@@ -311,6 +311,7 @@ const FLECHE = '▾'
 .declencheur { font: inherit; font-weight: 600; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .declencheur[aria-expanded='true'] { background: var(--surface-douce); }
 .panneau { position: absolute; z-index: 20; top: calc(100% + 0.3rem); left: 0; width: 20rem; padding: 0.7rem 0.9rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 .panneau label { display: flex; gap: 0.5rem; align-items: center; }
 .rubrique { margin: 0.3rem 0 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .choix { font: inherit; text-align: left; padding: 0.35rem 0.5rem; border: 0; border-radius: var(--rayon-petit); background: none; color: var(--texte); font-weight: 600; cursor: pointer; }

@@ -37,7 +37,7 @@ equipes:
 complexites: [simple, moyenne, complexe]
 portes:
   A: { libelle: Opportunité, attendus: [valeur, macro_chiffrage, complexite, archi_simple, portefeuille_origine], issues: [go, ajourne, no_go], instance: comite_investissement }
-  B: { libelle: Lancement, attendus: [cadrage, chiffrage_ferme, hld, analyse_secu, lots, charge_transverse], issues: [go, go_reserves, go_partiel, ajourne, no_go], instance: comite_investissement, prerequis: avis_architecture, trimestres_fermes: 2 }
+  B: { libelle: Lancement, attendus: [macro_chiffrage, lots, charge_transverse, hld, analyse_secu, conformite, avis_da, complexite, cadrage], issues: [go, go_reserves, go_partiel, ajourne, no_go], instance: comite_investissement, prerequis: avis_architecture, trimestres_fermes: 2 }
 revues:
   intermediaire: { libelle: Revue intermédiaire, attendus: [budget_propose, avancement_lots, raf_reestime], issues: [confirme, reduit, refuse, suspendu, arrete], instance: comite_investissement }
 # Adhérences détectées (L4-E03) : seuil de proposition et poids des signaux ; un signal absent garde le poids de la spec.

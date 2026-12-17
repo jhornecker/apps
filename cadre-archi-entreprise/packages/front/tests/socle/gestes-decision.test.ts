@@ -59,3 +59,36 @@ describe('formulaire de décision : gestes annoncés par le serveur', () => {
     expect(w.find('.formulaire').text()).toContain('valeur_non_declaree')
   })
 })
+
+describe('en-tête d\'une décision selon son état (PNG dec-025-etats)', () => {
+  const monter = (statut: string, typeDecision = 'adr', nbOptions?: number) => mount(ActionsFiche, { props: { objet: { id: 'ADR-002', type: 'decision', typeDecision, titre: 't', statut } as ObjetApi, modifiable: ['titre'], ...(nbOptions === undefined ? {} : { nbOptions }) }, global })
+  it('E28 : brouillon sans deux options, « Proposer » est grisé avec sa raison et « Rendre la décision » a disparu', () => {
+    const w = monter('brouillon', 'adr', 1)
+    expect(w.get('[data-testid="proposer-decision"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="proposer-raison"]').text()).toContain('au moins deux options')
+    expect(w.findAll('button').some((b) => b.text() === 'Rendre la décision')).toBe(false)
+  })
+  it('brouillon : « Proposer » plein dès deux options, pas de « Rendre la décision », un clic propose', async () => {
+    const w = monter('brouillon', 'adr', 2)
+    expect(w.find('[data-testid="proposer-decision"]').attributes('disabled')).toBeUndefined()
+    expect(w.find('[data-testid="rendre-grise"]').exists()).toBe(false)
+    await w.get('[data-testid="proposer-decision"]').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/soumettreDecision', 'POST', { id: 'ADR-002' })
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('proposée : plus de « Proposer », « Rendre la décision » actif, « Modifier » reste', () => {
+    const w = monter('soumise')
+    expect(w.find('[data-testid="proposer-decision"]').exists()).toBe(false)
+    expect(w.find('[data-testid="rendre-grise"]').exists()).toBe(false)
+    expect(w.findAll('button').some((b) => b.text() === 'Rendre la décision')).toBe(true)
+    expect(w.findAll('button').some((b) => b.text() === 'Modifier')).toBe(true)
+  })
+  it('rendue : ni Proposer, ni Rendre, ni Modifier', () => {
+    const w = monter('acceptee')
+    const textes = w.findAll('button').map((b) => b.text())
+    expect(textes).not.toContain('Rendre la décision')
+    expect(textes).not.toContain('Modifier')
+    expect(w.find('[data-testid="proposer-decision"]').exists()).toBe(false)
+  })
+})

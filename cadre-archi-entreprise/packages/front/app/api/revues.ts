@@ -1,5 +1,5 @@
 import type {
-  DecisionRevueApi, EntreeDocumentApi, ResultatDepotDossierApi, EntreeModifierRevueApi, EntreeOptionApi, EntreePreparerRevueApi, EntreeRendreDecisionApi, IssueRevueApi, RevuesApi,
+  DecisionRevueApi, EntreeDocumentApi, ResultatDepotDossierApi, EntreeModifierRevueApi, EntreeOptionApi, EntreePreparerRevueApi, EntreeRendreDecisionApi, IssueRevueApi, RevuesApi, SaisieCritereApi,
 } from './revues.types'
 import type { TransportApi } from './transport'
 
@@ -24,7 +24,7 @@ export const creerApiRevues = (t: TransportApi) => ({
   retirerRevue: (e: { id: string; revue: string; motif: string }): Promise<unknown> => t.ecrire<unknown>('commandes/retirerRevue', 'POST', e),
   renseignerAttendu: (e: { id: string; revue: string; code: string; statut: string; note?: string | null }): Promise<unknown> => t.ecrire<unknown>('commandes/renseignerAttenduRevue', 'POST', e),
   forcerAttendu: (e: { id: string; revue: string; code: string; motif: string }): Promise<unknown> => t.ecrire<unknown>('commandes/forcerAttendu', 'POST', e),
-  demanderAvisArchitecture: (e: { id: string; revue: string }): Promise<unknown> => t.ecrire<unknown>('commandes/demanderAvisArchitectureRevue', 'POST', e),
+  demanderAvisArchitecture: (e: { id: string; revue: string; seance?: string }): Promise<unknown> => t.ecrire<unknown>('commandes/demanderAvisArchitectureRevue', 'POST', e),
   /** Rend la décision ouverte (brouillon) : son identifiant est celui de l'objet rendu. */
   proposerDecisionRevue: (e: { id: string; revue: string; issue?: IssueRevueApi | null; montant?: number | null; dureeTrimestres?: number | null }): Promise<{ id?: string }> =>
     t.ecrire<{ id?: string }>('commandes/proposerDecisionRevue', 'POST', e),
@@ -36,6 +36,10 @@ export const creerApiRevues = (t: TransportApi) => ({
     t.ecrire<ResultatDepotDossierApi>('commandes/deposerDossierPresente', 'POST', e),
   /** Rouvre une porte tranchée : crée la décision qui remplacera celle en vigueur (motif obligatoire). Rend la nouvelle décision. */
   rouvrirPorte: (e: { decision: string; motif: string }): Promise<{ id?: string }> => t.ecrire<{ id?: string }>('commandes/rouvrirPorte', 'POST', e),
+  /** Remplace les critères libres d'un ADR ou d'un arbitrage (architecte, 12 au plus). */
+  definirCriteresDecision: (e: { decision: string; criteres: readonly SaisieCritereApi[] }): Promise<unknown> => t.ecrire<unknown>('commandes/definirCriteresDecision', 'POST', e),
+  rouvrirDecision: (e: { decision: string; motif: string }): Promise<{ id?: string }> => t.ecrire<{ id?: string }>('commandes/rouvrirDecision', 'POST', e),
+  rattacherDecisionRevue: (e: { decision: string; id: string; revue: string }): Promise<unknown> => t.ecrire<unknown>('commandes/rattacherDecisionRevue', 'POST', e),
   rendreDecisionRevue: (e: EntreeRendreDecisionApi): Promise<unknown> => t.ecrire<unknown>('commandes/rendreDecisionRevue', 'POST', e),
 })
 export type ApiRevues = ReturnType<typeof creerApiRevues>

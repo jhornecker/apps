@@ -1,6 +1,7 @@
 {
   "titre": "Gouvernance",
   "chargement": "Chargement de la gouvernance…",
+  "erreur": "L'opération a échoué. Vérifiez les champs signalés puis réessayez.",
   "cycle": {
     "titre": "Cycle de validation",
     "idee": "Idée",
@@ -100,15 +101,17 @@
     "calcule": "Calculé",
     "note": "Note",
     "valeur": "Valeur et ROI",
-    "macro_chiffrage": "Macro-chiffrage",
+    "macro_chiffrage": "Macro chiffrage",
     "complexite": "Complexité",
     "archi_simple": "Architecture simple",
     "portefeuille_origine": "Portefeuille et origine",
-    "cadrage": "Cadrage détaillé",
-    "chiffrage_ferme": "Chiffrage fermé sur 2 trimestres",
+    "cadrage": "Note de cadrage",
+    "chiffrage_ferme": "Macro chiffrage",
+    "avis_da": "Revue Design Authority",
     "valeur_declaree": "Valeur déclarée",
-    "hld": "HLD complet",
-    "analyse_secu": "Analyse sécurité",
+    "hld": "HLD",
+    "analyse_secu": "Formulaire sécurité",
+    "conformite": "Formulaire conformité",
     "lots": "Découpage en lots",
     "charge_transverse": "Charge transverse estimée"
   },
@@ -145,8 +148,8 @@
       "detail": "Un lot est en cours ou placé avant la porte B."
     },
     "lot_hors_perimetre": {
-      "titre": "Lot en cours hors du périmètre validé",
-      "detail": "Un lot a démarré alors qu'aucune porte validée ne le couvre."
+      "titre": "Lot {cible} en cours hors du périmètre validé",
+      "detail": "Le lot {cible} a démarré alors qu'aucune porte validée ne le couvre. Faites-le couvrir par une revue (porte B ou revue intermédiaire), ou remettez-le à « prévu » dans l'onglet Lots."
     },
     "lot_en_cours_suspendue": {
       "titre": "Lot en cours sur une initiative suspendue",
@@ -212,13 +215,14 @@
     "decisions_ancien": "ex-Décisions",
     "decision_aucune": "Aucune décision.",
     "decision_avis": "Avis d'architecture",
+    "groupe": { "a_trancher": "À trancher ({n})", "rendues": "Rendues ({n})" },
     "statut": {
       "acceptee": "Acceptée",
       "partielle": "Validée en partie",
       "refusee": "Refusée",
       "ajournee": "Ajournée",
       "brouillon": "Brouillon",
-      "soumise": "Soumise",
+      "soumise": "À trancher",
       "rendue": "Rendue"
     },
     "seances": "Séances",

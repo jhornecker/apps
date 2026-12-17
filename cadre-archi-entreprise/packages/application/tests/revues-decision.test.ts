@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { IdentiteMemoire, deciderAdr, soumettreDecision } from '../src/index.ts'
 import { preparerRevue } from '../src/commandes/revues-gestion.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from '../src/commandes/revues-decision.ts'
-import { commeAdmin, commeDecideur, INI, mondeBudget, mondeRevues, PORTEUR, revuesDe, SEANCE } from './revues-outils.ts'
+import { commeAdmin, commeDecideur, INI, mondeBudget, mondeRevues, PORTEUR, revuesDe, SEANCE, seance } from './revues-outils.ts'
 import type { Monde } from './outils.ts'
 
 const E1 = RevueIniId.parse('INI-001-E1')
@@ -77,10 +77,18 @@ describe('rendreDecisionRevue', () => {
     expect(i?.revues[0]?.instantane?.volet?.decision).toBe('valide')
   })
 
+  it('B1 : tout architecte rend la porte au nom du décideur, en séance ou non (droits à revoir plus tard)', async () => {
+    const m = await mondeRevues(['architecte'], 'a.durand')
+    const id = await soumise(m)
+    await m.poser(seance(SEANCE, '2027-01-26', { statut: 'ordre_du_jour_valide', animateur: 'a.durand' }))
+    const r = await rendreDecisionRevue(m.deps)({ decision: id, optionRetenue: O1, choix: 'valide', seance: SEANCE })
+    expect(r.ok && r.valeur).toMatchObject({ statut: 'acceptee', optionRetenue: 'O1' })
+  })
+
   it('refuse un rôle qui n\'est pas décideur et ne change rien', async () => {
     const m = await mondeRevues()
     const id = await soumise(m)
-    for (const roles of [['architecte'], ['porteur'], ['lecteur']] as const) {
+    for (const roles of [['porteur'], ['lecteur']] as const) {
       const autre = { ...m.deps, identite: IdentiteMemoire.avecRoles('x.autre', ...roles) }
       expect(await rendreDecisionRevue(autre)({ decision: id, optionRetenue: O1, choix: 'valide' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'rendreDecisionRevue' } })
     }

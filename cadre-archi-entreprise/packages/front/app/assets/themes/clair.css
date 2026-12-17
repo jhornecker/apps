@@ -22,6 +22,10 @@
   --menu-largeur-ouvert: 15rem;
   --menu-largeur: 15rem;
   --menu-largeur-rail: 4.25rem;
+  /* Couches (z-index) : le contenu collant reste sous le panneau de l'assistant, lui-même sous le menu ouvert au survol (25) et les fenêtres. */
+  --couche-collant: 5;
+  --couche-collant-haut: 6;
+  --couche-panneau: 12;
   /* Tableaux : en-tête marqué, lignes alternées, survol ; transitions courtes (coupées par prefers-reduced-motion). */
   --tableau-entete: #eef1f7;
   --tableau-zebre: #fafbfd;

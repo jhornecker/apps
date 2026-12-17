@@ -1,0 +1,88 @@
+version: 1
+points:
+  - id: perimetre_version
+    rubrique: contenu
+    libelle: Périmètre de la version
+    remplissage:
+      par: manuel
+      qui: porteur
+    actif: true
+  - id: date_heure_bascule
+    rubrique: contenu
+    libelle: Date et heure de bascule
+    remplissage:
+      par: manuel
+      qui: porteur
+    actif: true
+  - id: cadre_recette_validee
+    rubrique: pret
+    libelle: Recette validée
+    remplissage:
+      par: cadre
+      source: documents
+      documents:
+        - pv_recette
+    actif: true
+  - id: cadre_avis_securite_conformite
+    rubrique: pret
+    libelle: Avis sécurité, formulaire de conformité
+    remplissage:
+      par: cadre
+      source: documents
+      documents:
+        - securite
+        - conformite
+    actif: true
+  - id: cadre_aucune_nc_ouverte
+    rubrique: pret
+    libelle: Aucune non-conformité ouverte
+    remplissage:
+      par: cadre
+      source: aucune_nc_ouverte
+      documents: []
+    actif: true
+  - id: criticite_interruption
+    rubrique: risques
+    libelle: Criticité et durée d'interruption
+    remplissage:
+      par: manuel
+      qui: porteur
+    actif: true
+  - id: cadre_autres_versions_meme_soir
+    rubrique: risques
+    libelle: Autres versions le même soir
+    remplissage:
+      par: cadre
+      source: autres_versions_meme_soir
+      documents: []
+    actif: true
+  - id: cadre_plan_retour_arriere
+    rubrique: retour_arriere
+    libelle: Plan de retour arrière et qui décide
+    remplissage:
+      par: cadre
+      source: documents
+      documents:
+        - retour_arriere
+    actif: true
+  - id: astreinte_nommee
+    rubrique: exploitation
+    libelle: Astreinte nommée
+    remplissage:
+      par: manuel
+      qui: responsable_production
+    actif: true
+  - id: communication_utilisateurs
+    rubrique: exploitation
+    libelle: Communication aux utilisateurs
+    remplissage:
+      par: manuel
+      qui: porteur
+    actif: true
+  - id: supervision_prete
+    rubrique: exploitation
+    libelle: Supervision prête
+    remplissage:
+      par: manuel
+      qui: responsable_production
+    actif: false

@@ -18,6 +18,9 @@ import { chargerPeriode, sortieChiffresBudget } from './synthese-campagnes.ts'
 // La partie budget exige l'extension Budget ; sans elle (ou sans exercice), le reste est rendu et la ligne le dit dans `budget`.
 
 export const EntreeLireSynthesePortefeuilles = z.strictObject({ exercice: ExerciceId.optional(), portefeuille: CodeParametre.optional() })
+/** Sens de l'écart des équipes (rejeu du 16 décembre, Q31) : l'assistant ne devait pas le deviner. `statut` dit le résultat du trimestre, `statutAnnuel` celui de l'année. */
+const LECTURE_ECART_EQUIPES = "écart = capacité fixée (enveloppe du portefeuille) − coût des équipes : positif = capacité disponible (statut « disponible »), négatif = dépassement (statut « depassement »), nul = équilibre ; c'est un signal, pas une limite"
+
 export type EntreeLireSynthesePortefeuilles = z.input<typeof EntreeLireSynthesePortefeuilles>
 
 export type SynthesePortefeuille = {
@@ -42,7 +45,7 @@ export type SynthesePortefeuille = {
   /** Le signal ci-dessus en clair (« l'atterrissage dépasse l'enveloppe de 40 500 € »), `null` s'il n'y en a pas : à dire avec l'état, qui reste « dans l'enveloppe » tant que l'arbitré tient. */
   readonly signalLibelle: string | null
   /** `ecart` est ANNUEL (capacité annuelle − coût annuel) ; `ecartTrimestre` est celui du trimestre `trimestre` (le quart de la capacité), le chiffre que le Flash montre : ne divisez jamais l'écart annuel vous-même. */
-  readonly equipes: { readonly nombre: number; readonly coutAnnuel: number | null; readonly ecart: number | null; readonly trimestre: string; readonly ecartTrimestre: number | null } | null
+  readonly equipes: { readonly nombre: number; readonly coutAnnuel: number | null; readonly ecart: number | null; readonly trimestre: string; readonly ecartTrimestre: number | null; readonly statut: string; readonly statutAnnuel: string; readonly lecture: string } | null
   /** Toutes les initiatives du portefeuille visibles par l'appelant, par statut : `total` est leur somme (aucune n'est omise), `ids` les nomme. */
   readonly initiatives: readonly { readonly statut: string; readonly libelle: string; readonly nombre: number; readonly ids: readonly string[] }[]
   readonly totalInitiatives: number
@@ -82,7 +85,7 @@ export const lireSynthesePortefeuilles =
       const base = {
         code: p.code, libelle: p.libelle, unite: 'EUR' as const,
         exercice: charge?.ok === true ? { id: charge.valeur.exercice.id, titre: charge.valeur.exercice.titre } : null,
-        equipes: e === undefined ? null : { nombre: equipesDeclarees.filter((x) => x.active && x.portefeuille === p.code).length, coutAnnuel: e.coutAnnuel, ecart: e.ecartAnnuel, trimestre: ecarts.ok ? ecarts.valeur.trimestre : '', ecartTrimestre: e.ecart },
+        equipes: e === undefined ? null : { nombre: equipesDeclarees.filter((x) => x.active && x.portefeuille === p.code).length, coutAnnuel: e.coutAnnuel, ecart: e.ecartAnnuel, trimestre: ecarts.ok ? ecarts.valeur.trimestre : '', ecartTrimestre: e.ecart, statut: e.statut, statutAnnuel: e.statutAnnuel, lecture: LECTURE_ECART_EQUIPES },
         initiatives: [...parStatut].map(([statut, ids]) => ({ statut, libelle: libelleValeur(statut), nombre: ids.length, ids })).toSorted((a, b) => a.statut.localeCompare(b.statut)),
         totalInitiatives: [...parStatut.values()].reduce((t, ids) => t + ids.length, 0),
       }

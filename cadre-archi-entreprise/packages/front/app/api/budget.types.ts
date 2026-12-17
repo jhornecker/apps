@@ -170,6 +170,32 @@ export type ComplementsInitiativeApi = {
 }
 export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement'; total: number; anterieur: number; exercice: number; report: number }
 export type BornesApi = { debut: string; fin: string }
+// --- Consommé et atterrissage d'une initiative (UX-E36) : réponses de `GET /budget/initiatives/:id/landing`, rien n'est recalculé ici ---
+
+export type GesteAtterrissageApi = { permis: boolean; raison: string | null }
+export type LigneAtterrissageApi = { trimestre: string; prevu: number; module: number | null; consomme: number | null; ecart: number | null; etat: 'clos' | 'en_cours' | 'a_venir' }
+export type RallongeAtterrissageApi = {
+  decision: string; statut: string; montant: number; capex: number; opex: number; justification: string; demandeLe: string; demandePar: string; budgetSiAccordee: number; ecartSiAccordee: number
+}
+export type LectureAtterrissageApi = {
+  budget: number; consomme: number; atterrissage: number; ecart: number; releves: number; restants: number; finProjetee: string | null
+  trimestres: readonly LigneAtterrissageApi[]
+  dernierReleve: { trimestre: string; euros: number; le: string; par: string } | null
+  noms?: NomsApi
+  etaler: { proposition: Readonly<Record<string, number>>; nonAbsorbe: number } | null
+  jusquaPossibles: readonly string[]
+  empreinte: string
+  enDepassement: boolean
+  totalPrevu: number
+  restantProjete: number
+  trimestreCourant: string
+  nonRetenue: boolean
+  rallonge: RallongeAtterrissageApi | null
+  gestes: { relever: GesteAtterrissageApi; moduler: GesteAtterrissageApi; demanderRallonge: GesteAtterrissageApi; retirerRallonge: GesteAtterrissageApi }
+}
+export type LigneSuiviConsommeApi = { portefeuille: string; initiatives: number; enDepassement: number; depassement: number; marge: number }
+export type SuiviConsommeApi = { exercice: string | null; portefeuilles: readonly LigneSuiviConsommeApi[]; total: Omit<LigneSuiviConsommeApi, 'portefeuille'> }
+
 export type LectureMontantsInitiativeApi = { montants: MontantsInitiativeApi; empreinte: string; complements: ComplementsInitiativeApi }
 
 // --- Snapshots, comparaison et arbitrages (UX-E04-F04) : réponses de `GET /budget/*`, jamais recalculées ici ---
@@ -445,6 +471,8 @@ export type GrilleCampagneApi = {
   trimestres: readonly string[]
   criteres: CriteresCampagneApi
   blocs: readonly BlocGrilleCampagneApi[]
+  /** C1 : initiatives chiffrées mais hors campagne, avec la raison. */
+  horsCampagne: readonly { id: string; titre: string; raison: 'pas_encore_instruite' }[]
   sansBudget: readonly { id: string; titre: string }[]
   atterrissage: { disponible: number | null; total: number | null; ecart: number | null }
   options: { demarrages: readonly string[] }
@@ -471,6 +499,8 @@ export type BandeauPeriodeApi = {
   ventilation?: VentilationAnnuelleApi | null
   /** Nul pour l'annuelle et une période clôturée ; absent d'un serveur d'avant V5. */
   ventilationPeriode?: VentilationPeriodeApi | null
+  /** E5 : somme des enveloppes de portefeuille et écart du budget de l'exercice à cette somme (budget − somme) ; nul hors annuelle ou sans enveloppe. */
+  enveloppesPortefeuilles?: { somme: number; ecart: number } | null
 }
 export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi

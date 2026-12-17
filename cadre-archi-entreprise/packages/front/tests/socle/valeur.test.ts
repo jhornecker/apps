@@ -69,7 +69,7 @@ describe('utilitaires de la valeur', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'X', type, titre: 'X', statut: 'x' }, modifiable: [], empreinte: null, hierarchie: null,
     })
     const cles = (type: TypeObjet) => ongletsFiche(fiche(type), (c) => c, false).map((o) => o.cle)
-    expect(cles('initiative')).toEqual(['synthese', 'qualification-valeur', 'planning-budget', 'realisation', 'gouvernance', 'architecture', 'echanges'])
+    expect(cles('initiative')).toEqual(['synthese', 'realisation', 'planning-budget', 'gouvernance', 'architecture', 'qualification-valeur', 'echanges'])
     expect(cles('application')).not.toContain('valeur')
     expect(ongletDeUrl('valeur')).toBe('valeur')
     expect(ongletAncienInitiative('valeur')).toBe('qualification-valeur')
@@ -274,8 +274,9 @@ describe('synthèse de la fiche : carte Valeur', () => {
 })
 
 // Les attendus de la porte B viennent du serveur (`lireRevues`) : on reprend les codes et statuts des fixtures générées pour en faire une revue.
+// Le recueil explicite de la porte B n'a plus la ligne « Valeur déclarée » par défaut : un client qui la garde dans son paramétrage la retrouve (son détail est conservé).
 const revueDePorte = (porte: typeof F.revueB): RevueApi => revueB({
-  attendus: (porte['attendus'] as { code: string; statut: 'fourni' | 'partiel' | 'non_demarre' }[]).map((a) => ({ code: a.code, statut: a.statut, auto: false, force: false, note: null, indication: null, forcer: null })),
+  attendus: [...(porte['attendus'] as { code: string; statut: 'fourni' | 'partiel' | 'non_demarre' }[]), ...((porte['attendus'] as { code: string }[]).some((a) => a.code === 'valeur_declaree') ? [] : [{ code: 'valeur_declaree', statut: 'non_demarre' as const }])].map((a) => ({ code: a.code, statut: a.statut, auto: false, force: false, note: null, indication: null, forcer: null })),
 })
 const monterCarte = (revue: RevueApi, valeurDeclaree: typeof F.valeurDeclaree) => mount(CarteRevue, { props: { revue, occupe: false, lots: [], budgetVisible: true, valeurDeclaree }, global: global() })
 

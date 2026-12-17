@@ -17,6 +17,9 @@ export type ChoixDecisionApi = 'valide' | 'valide_en_partie' | 'refuse' | 'suspe
 export type LotRevueApi = { id: string; titre: string }
 export type PerimetreRevueApi = { portee: 'initiative' | 'lots'; lots: readonly LotRevueApi[] }
 export type SeanceRevueApi = { id: string; typeInstance: string; date: string; statut: string; jours: number | null }
+/** Charge d'une séance proposée : points inscrits, minutes qu'ils occupent et durée de la séance. */
+export type ChargeSeanceApi = { points: number; minutes: number; dureeMin: number }
+export type SeancePossibleApi = SeanceRevueApi & { charge?: ChargeSeanceApi }
 export type DemandeProposeeApi = { total: LigneVoletApi; ecart: LigneVoletApi; mention: 'chiffrage_initiative' | 'chiffrage_lots' | null }
 export type LigneVoletApi = { montant: number | null; dureeTrimestres: number | null }
 export type DecisionVoletApi = 'en_attente' | 'valide' | 'valide_en_partie' | 'reporte' | 'refuse' | 'arrete' | 'suspendu'
@@ -41,6 +44,7 @@ export type AttenduRevueApi = {
 }
 export type AvisPrealableApi = {
   seance: SeanceRevueApi | null; etat: 'a_demander' | 'demande' | 'favorable' | 'reserves' | 'defavorable'; position: 'avant' | 'apres' | null; decision: string | null
+  seancesPossibles?: readonly SeancePossibleApi[]
 }
 export type InstantaneRevueApi = {
   figeLe: string; attendus: readonly { code: string; statut: string; auto: boolean; force: boolean }[]; volet: VoletBudgetApi | null; perimetre: { portee: 'initiative' | 'lots'; lots?: readonly string[] }
@@ -57,7 +61,7 @@ export type GestesRevueApi = {
 }
 export type RevueApi = {
   id: string; type: TypeRevueApi; libelle: string; etat: EtatRevueApi; perimetre: PerimetreRevueApi; motif: MotifRevueApi | null; precision: string | null; nature: NatureDemandeApi
-  instance: string; seance: SeanceRevueApi | null; regularisation: boolean; seancesPossibles: readonly SeanceRevueApi[]
+  instance: string; seance: SeanceRevueApi | null; regularisation: boolean; seancesPossibles: readonly SeancePossibleApi[]
   attendus: readonly AttenduRevueApi[]; score: { fournis: number; total: number; pourcent: number }
   budgetPropose: { avantVu: LigneVoletApi; ecart: { montant: number | null; dureeTrimestres: number | null }; budgetChangeDepuis: boolean; /** Qui a validé la demande, quand, d'où elle venait (UX-E32-F04). */ trace: { par: string; le: string; origine: 'personne' | 'assistant' | 'import' | 'chiffrage' } | null } | null
   /** La demande reprise du chiffrage, tant qu'elle n'est pas enregistrée (UX-E32-F04) : écrite par le serveur. */
@@ -110,3 +114,8 @@ export type EntreeRendreDecisionApi = {
 }
 
 export type ResultatDepotDossierApi = { piece: { nom: string }; passages: number }
+
+/** Critère libre d'une décision ADR ou arbitrage (UX-E36) : un libellé et une valeur par option. */
+export type CritereDecisionApi = { id: string; libelle: string; origine: 'personne' | 'document' | 'assistant'; valeurs: Record<string, string> }
+/** Saisie d'un critère : sans `id`, un nouveau ; avec `id`, celui qui est modifié. La liste envoyée remplace celle de la décision. */
+export type SaisieCritereApi = { id?: string; libelle: string; valeurs?: Record<string, string>; origine?: 'personne' | 'assistant' | 'document' }

@@ -69,15 +69,14 @@ describe('rendreDecision (UX-E29)', () => {
     expect((await rd(m)({ id: ADR, revue: REV, optionRetenue: 'aucune', motif: 'Sans suite' })).ok).toBe(true)
     expect(await lu(m, ADR)).toMatchObject({ statut: 'rejetee', optionRetenue: 'aucune' })
   })
-  it('l\'animateur de la séance rend au nom du décideur, tracé ; un autre architecte est refusé', async () => {
+  it('tout architecte rend au nom du décideur, en séance ou hors séance, tracé (droits à revoir plus tard)', async () => {
     const options = [opt('O1', null), opt('O2', null)]
-    const refuse = await prepare(options, ['architecte'], { animateur: 'autre' })
-    expect(await rd(refuse)({ id: ADR, revue: REV, optionRetenue: 'O1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
-    const m = await prepare(options, ['architecte'], { animateur: 'd.dsi' })
-    expect((await rd(m)({ id: ADR, revue: REV, optionRetenue: 'O1' })).ok).toBe(true)
-    expect((await lu(m, ADR)).trace.at(-1)).toMatchObject({ pour: 'DSI', auteur: 'd.dsi' })
+    const autre = await prepare(options, ['architecte'], { animateur: 'autre' })
+    expect((await rd(autre)({ id: ADR, revue: REV, optionRetenue: 'O1' })).ok).toBe(true)
+    expect((await lu(autre, ADR)).trace.at(-1)).toMatchObject({ pour: 'DSI', auteur: 'd.dsi' })
     const horsSeance = await prepare(options, ['architecte'], { animateur: 'd.dsi' })
-    expect(await rd(horsSeance)({ id: ADR, optionRetenue: 'O1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect((await rd(horsSeance)({ id: ADR, optionRetenue: 'O1' })).ok).toBe(true)
+    expect((await lu(horsSeance, ADR)).trace.at(-1)).toMatchObject({ pour: 'DSI' })
   })
 })
 
@@ -103,11 +102,19 @@ describe('rendreDecision : une écriture, sans conflit (UX-E29)', () => {
 
 describe('démarrer la séance et régler un point (UX-E29)', () => {
   it('démarrer pose la date et passe à tenue ; la séance tenue accepte la décision', async () => {
-    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte', 'decideur'])
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte', 'decideur'], { date: '2026-11-29' })
     const r = await demarrerSeance(m.deps)({ revue: REV })
     expect(r.ok && r.valeur.statut).toBe('tenue')
     expect((await lu(m, REV)).demarreeLe).toBe('2026-11-29')
     expect((await rd(m)({ id: ADR, revue: REV, optionRetenue: 'O1' })).ok).toBe(true)
+  })
+  it('démarrer garde les présents et les excusés saisis (C5)', async () => {
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { date: '2026-11-29' })
+    const r = await demarrerSeance(m.deps)({ revue: REV, presents: ['p.morel'], excuses: ['c.bernard'] })
+    expect(r.ok).toBe(true)
+    const revue = await lu(m, REV)
+    expect(revue.presents).toEqual(['p.morel'])
+    expect(revue.excuses).toEqual(['c.bernard'])
   })
   it('régler la durée d\'un point', async () => {
     const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'])
@@ -201,9 +208,14 @@ describe('rendreDecision : retour arrière (UX-E29)', () => {
 
 describe('séance : démarrer et régler (UX-E29)', () => {
   it('démarrer depuis planifiée valide l\'ordre du jour et passe à tenue en une écriture', async () => {
-    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'planifiee' })
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'planifiee', date: '2026-11-29' })
     const r = await demarrerSeance(m.deps)({ revue: REV })
     expect(r.ok && r.valeur).toMatchObject({ statut: 'tenue', demarreeLe: '2026-11-29', ordreDuJourValideLe: '2026-11-29' })
+  })
+  it('démarrer une séance prévue plus tard est permis : la date réelle est posée', async () => {
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'planifiee', date: '2026-11-30' })
+    const r = await demarrerSeance(m.deps)({ revue: REV })
+    expect(r.ok && r.valeur).toMatchObject({ statut: 'tenue', demarreeLe: '2026-11-29' })
   })
   it('démarrer une séance close est refusé', async () => {
     const m = await prepare([opt('O1', null), opt('O2', null)], ['architecte'], { statut: 'close' })
@@ -230,5 +242,16 @@ describe('non-divulgation (UX-E29)', () => {
     const deps = { ...m.deps, extensions: ['budget'] as const }
     expect(await lireGesteDecision(deps)({ id: ADR })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: ADR } })
     expect(await lireSeanceGeste(deps)({ id: REV })).toEqual({ ok: false, erreur: { code: 'objet_introuvable', id: REV } })
+  })
+})
+
+describe('rendreDecision : remplacement (UX-E36)', () => {
+  it('rendre une décision qui en remplace une autre passe l\'ancienne en « remplacée »', async () => {
+    const m = await prepare([opt('O1', null), opt('O2', null)], ['decideur'], {}, { adr: { liens: [...liens, { type: 'remplace', cible: 'ADR-000' }] } })
+    await m.poser(objets.adr({ id: 'ADR-000', statut: 'acceptee', corps: 'ancienne', options: [opt('O1', null), opt('O2', null)], compteurOptions: 2, optionRetenue: 'O1', dateDecision: '2026-10-01' }))
+    const r = await rd(m)({ id: ADR, revue: REV, optionRetenue: 'O1' })
+    expect(r.ok, JSON.stringify(r)).toBe(true)
+    expect((await lu(m, 'ADR-000')).statut).toBe('remplacee')
+    expect((await lu(m, ADR)).statut).toBe('acceptee')
   })
 })

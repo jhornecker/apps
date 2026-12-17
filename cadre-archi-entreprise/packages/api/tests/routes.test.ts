@@ -184,6 +184,7 @@ describe('ADR et revues par l\'API', () => {
     for (const vers of ['en_qualification', 'en_instruction', 'en_arbitrage']) await post('changerEtapeInitiative', { id: 'INI-001', vers })
     const adr = await post('redigerBrouillonDecision', { titre: 'SaaS', decideur: 'DSI', corps: 'Contexte', initiative: { id: 'INI-001', bloquant: true, requisAvant: 'fin_instruction' } })
     expect(adr.statusCode).toBe(200)
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     expect((await post('soumettreDecision', { id: 'DEC-001' })).json().statut).toBe('soumise')
     const revue = await post('planifierRevue', { organe: 'design_authority', date: '2026-12-03', dureeMin: 60 })
     expect(revue.json().id).toBe('INS-01')
@@ -214,6 +215,7 @@ describe('ADR et revues par l\'API', () => {
   it('traduit les erreurs : 404 objet inconnu, 422 règle du domaine', async () => {
     expect((await post('soumettreDecision', { id: 'DEC-099' })).statusCode).toBe(404)
     await post('redigerBrouillonDecision', { titre: 'x', decideur: 'DSI', corps: 'x' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     await post('soumettreDecision', { id: 'DEC-001' })
     const r = await post('remplacerAdr', { id: 'DEC-001', remplacePar: 'DEC-001' })
     expect(r.statusCode).toBe(422)
@@ -319,6 +321,7 @@ describe('sorties des requêtes sur un jeu peuplé', () => {
     await post('creerRegle', { famille: 'saas', titre: 'R', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'c' })
     await post('ouvrirNc', { titre: 'NC', regle: 'REG-SAAS-01', concerne: 'INI-001', gravite: 'majeure', source: 'audit' })
     await post('redigerBrouillonDecision', { titre: 'ADR', decideur: 'DSI', corps: 'x', initiative: { id: 'INI-001', bloquant: true, requisAvant: '2026-12-31' } })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     await post('soumettreDecision', { id: 'DEC-001' })
     const flash = await get('/flash')
     expect(flash.statusCode).toBe(200)

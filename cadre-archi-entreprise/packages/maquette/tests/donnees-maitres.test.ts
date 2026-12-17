@@ -97,4 +97,18 @@ describe('faux serveur : données maîtres (UX-E23)', () => {
     expect(l.gestes.creer.permis).toBe(false)
     await expect(ecrire(lecteur, 'creerDonneeMaitre', { titre: 'Magasin', domaine: 'Ventes' })).rejects.toMatchObject({ statusCode: 403 })
   })
+  it('la structure de chaque donnée est servie, références par ID, « référencée par » calculé ; l\'enregistrement passe par la vraie commande', async () => {
+    const s = creerFauxServeur('architecte')
+    type Structure = { revision: number; attributs: string[]; valueObjects: { cle: string; nom: string }[]; references: { id: string; titre: string | null; statut: string | null }[]; referenceePar: { id: string; titre: string }[] }
+    const client = await s.fetcher<{ structure: Structure; gestes: { enregistrerStructure: { permis: boolean } } }>('/api/master-data/DM-01')
+    expect(client.structure).toMatchObject({ revision: 1, referenceePar: expect.arrayContaining([{ id: 'DM-02', titre: 'Commande', statut: 'active' }]) })
+    expect(client.structure.valueObjects.map((v) => v.nom)).toEqual(['Identité', 'Adresse', 'Contact', 'Consentement'])
+    expect(client.structure.references.map((r) => [r.id, r.titre])).toEqual([['DM-02', 'Commande'], ['DM-06', 'Contrat']])
+    expect(client.gestes.enregistrerStructure.permis).toBe(true)
+    await ecrire(s, 'enregistrerStructure', { id: 'DM-03', revision: 1, attributs: ['Référence (clé)'], valueObjects: [], references: ['DM-01'] })
+    const produit = await s.fetcher<{ structure: Structure }>('/api/master-data/DM-03')
+    expect(produit.structure).toMatchObject({ revision: 2, valueObjects: [], references: [{ id: 'DM-01', titre: 'Client' }] })
+    const liste = await s.fetcher<{ lignes: { id: string; valueObjects: number }[] }>('/api/master-data')
+    expect(liste.lignes.find((l) => l.id === 'DM-01')?.valueObjects).toBe(4)
+  })
 })

@@ -980,3 +980,49 @@ describe('couverture des routes du faux serveur', () => {
     expect(verdict.success, JSON.stringify(verdict.error?.issues)).toBe(true)
   })
 })
+
+/** Séance du comité de mise en production (UX-E37) : la fiche de passage, le marquage, l'ajout d'entrée et leurs refus, joués sur les deux serveurs. */
+describe('séance du comité de mise en production sur les deux serveurs (UX-E37)', () => {
+  /** Une commande réussie renvoie l'initiative, que la maquette a enrichie : on compare alors le statut seul ; un refus se compare en entier. */
+  const masquer = (v: unknown, seance: string): unknown =>
+    JSON.parse(JSON.stringify(v).replaceAll(seance, 'SEANCE').replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, 'DATE'))
+  const normaliser = (r: Reponse, seance: string): unknown => masquer(r.statut < 400 ? { statut: r.statut } : { statut: r.statut, corps: r.corps }, seance)
+
+  /** Les listes `inscriptibles` et les documents dépendent des scénarios d'initialisation de la maquette : on compare la séance, ses versions et les compteurs. */
+  const lireSeance = async (jouer: Joueur, chemin: string, seance: string): Promise<unknown> => {
+    const r = await jouer('GET', chemin)
+    const { seance: s, releases, compteurs } = r.corps as { seance: unknown; releases: unknown; compteurs?: unknown }
+    return masquer({ statut: r.statut, corps: { seance: s, releases, compteurs } }, seance)
+  }
+
+  const jouerSeance = async (jouer: Joueur): Promise<Record<string, unknown>> => {
+    const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+    const reponses: Record<string, unknown> = {}
+    const cree = await cmd('planifierRevue', { typeInstance: 'comite_mep', date: '2027-05-18', dureeMin: 60, membres: [], titre: 'Comité de concordance' })
+    const seance = (cree.corps as { id: string }).id
+    // Ces deux commandes renvoient l'initiative, que les scénarios d'initialisation de la maquette ont enrichie (lots, notes) : seul le statut se compare.
+    reponses['release'] = (await cmd('ajouterRelease', { initiative: 'INI-002', version: 'v9.9', prevue: '2027-05-25', reelle: null })).statut
+    reponses['inscrire'] = (await cmd('inscrireRelease', { release: 'INI-002-R1', seance })).statut
+    reponses['lire_vide'] = await lireSeance(jouer, `/instances/${seance}/production-releases`, seance)
+    const marquer = { release: 'INI-002-R1', seance, point: 'perimetre_version', etat: 'fait', note: 'Vérifié' }
+    reponses['marquer'] = normaliser(await cmd('marquerPointPassage', marquer), seance)
+    reponses['marquer_inconnu'] = normaliser(await cmd('marquerPointPassage', { ...marquer, point: 'inconnu' }), seance)
+    reponses['marquer_invalide'] = normaliser(await cmd('marquerPointPassage', { ...marquer, point: 'Pas Bon' }), seance)
+    reponses['marquer_lecteur'] = normaliser(await cmd('marquerPointPassage', marquer, 'lecteur'), seance)
+    reponses['entree'] = normaliser(await cmd('ajouterEntreePassage', { release: 'INI-002-R1', seance, rubrique: 'contenu', libelle: 'Vérifier le plan de bascule' }), seance)
+    reponses['entree_vide'] = normaliser(await cmd('ajouterEntreePassage', { release: 'INI-002-R1', seance, rubrique: 'contenu', libelle: '' }), seance)
+    reponses['retirer_inconnue'] = normaliser(await cmd('retirerEntreePassage', { release: 'INI-002-R1', seance, entree: 'aj_9' }), seance)
+    reponses['lire_apres'] = await lireSeance(jouer, `/instances/${seance}/production-releases`, seance)
+    reponses['onglet'] = await lireSeance(jouer, '/objects/INI-002/production-releases', seance)
+    return reponses
+  }
+
+  it('mêmes statuts, mêmes corps pour la fiche, le marquage, l\'ajout d\'entrée et les refus', async () => {
+    const faux = await jouerSeance(fauxServeur())
+    const vrai = await jouerSeance(await vraiServeur())
+    expect(faux).toEqual(vrai)
+    expect((faux['marquer'] as { statut: number }).statut).toBe(200)
+    expect((faux['marquer_lecteur'] as { statut: number }).statut).toBe(403)
+    expect((faux['marquer_inconnu'] as { statut: number }).statut).toBeGreaterThanOrEqual(400)
+  })
+})

@@ -27,6 +27,7 @@ describe('extension Budget (UX-E04)', () => {
       sousEnveloppes: [{ montant: 1_000, nature: 'capex', source: 'interne' }], coutTotalAlloue: 900, run: { annuel: 10, debut: 'livraison', nature: 'tma' }, demarrage: '2027-T1',
       etalement: { exercice: 'EXE-2027', build: 500 }, statutBudget: 'qualifiee', transversesPct: { pmo: 5 }, annotationArbitrage: 'Note', campagneRetenue: 'EXE-2027-T1',
       resteAFaire: { exercice: 'EXE-2027', arrete: '2027-T1', passe: [{ trimestre: '2027-T1', montant: 300 }] },
+      consomme: [{ trimestre: '2027-T1', euros: 40, jours: null, source: 'saisie', le: '2027-04-02', par: 'Inès Roux' }], modulation: [{ trimestre: '2027-T2', montant: 10 }],
     }) as Initiative
     const vide = objets.initiative() as Initiative
     const sans = initiativeSansBudget(pleine)

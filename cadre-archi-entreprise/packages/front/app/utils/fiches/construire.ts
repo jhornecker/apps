@@ -3,7 +3,7 @@ import type { ChampConfig, ChampVue, FicheApi, FicheVue, GroupeCiteVue, LigneLie
 import { typeDeId } from '~/utils/ids'
 import { LISTES_INVERSES } from '~/utils/liens'
 import type { TypeObjet } from '~/composables/useI18nStatut'
-import { estAnnuaire, nomAffiche, type NomsApi } from '~/utils/personnes'
+import { estAnnuaire, libellePersonne, nomAffiche, type NomsApi } from '~/utils/personnes'
 
 const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?: NomsApi): Valeur => {
   // Colonne composée d'un lien `modifie` : champ et valeur ensemble.
@@ -12,13 +12,13 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?:
   if (v === null || v === undefined) return undefined
   // Responsable : un identifiant d'annuaire rend le nom ; un texte libre ou un identifiant inconnu reste tel quel.
   // Auteur d'un geste (validée par, …) : son nom aussi (LLD annuaire-partout-suite § 2.1).
-  if (typeof v === 'string' && (cle.startsWith('responsable') || cle === 'validePar')) return nomAffiche(noms, v)
+  if (typeof v === 'string' && (cle.startsWith('responsable') || cle === 'validePar' || cle === 'decideur' || cle === 'animateur')) return libellePersonne(v, noms)
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
   // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
   if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v
   // Liste de personnes désignées (membres d'une instance) : chacune par son nom, le texte libre tel quel.
-  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || estAnnuaire(x))) return v.map((x) => (estAnnuaire(x) ? nomAffiche(noms, x.annuaire) : x))
+  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || estAnnuaire(x))) return v.map((x) => libellePersonne(x, noms))
   return undefined
 }
 

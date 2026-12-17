@@ -19,7 +19,7 @@ const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
 const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 const ARCHITECTE_RESP_PROD: readonly Role[] = ['architecte', 'responsable_production']
-const RESP_PROD: readonly Role[] = ['responsable_production']
+const ARCHITECTE_PORTEUR_RESP_PROD: readonly Role[] = ['architecte', 'porteur', 'responsable_production']
 
 /**
  * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
@@ -173,6 +173,12 @@ export const PERMISSIONS = {
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
   // Synthèses de campagne et atterrissage (UX-E04-F13) : lectures ouvertes.
   reviserResteAFaire: SAUF_LECTEUR,
+  lireAtterrissageInitiative: TOUS,
+  lireSuiviConsomme: TOUS,
+  releverConsomme: SAUF_LECTEUR,
+  modulerTrimestres: SAUF_LECTEUR,
+  demanderRallonge: SAUF_LECTEUR,
+  retirerRallonge: SAUF_LECTEUR,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseExercice: TOUS,
@@ -247,8 +253,11 @@ export const PERMISSIONS = {
   demanderAvisArchitectureRevue: ARCHITECTE_PORTEUR,
   proposerDecisionRevue: ARCHITECTE,
   definirOptionsDecision: ARCHITECTE_PORTEUR,
+  definirCriteresDecision: ARCHITECTE,
+  rattacherDecisionRevue: ARCHITECTE_PORTEUR,
+  rouvrirDecision: ARCHITECTE_DECIDEUR,
   definirDocumentDecision: ARCHITECTE_PORTEUR,
-  rendreDecisionRevue: DECIDEUR,
+  rendreDecisionRevue: ARCHITECTE_DECIDEUR,
   // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.
   rouvrirPorte: ARCHITECTE_DECIDEUR,
   lireRevues: TOUS,
@@ -481,10 +490,10 @@ export const PERMISSIONS = {
   retirerRelease: ARCHITECTE_PORTEUR,
   inscrireRelease: ARCHITECTE_RESP_PROD,
   retirerInscription: ARCHITECTE_RESP_PROD,
-  deciderRelease: RESP_PROD,
-  requalifierNc: RESP_PROD,
-  ouvrirNcComite: RESP_PROD,
-  leverNcComite: RESP_PROD,
+  deciderRelease: ARCHITECTE_RESP_PROD,
+  requalifierNc: ARCHITECTE_RESP_PROD,
+  ouvrirNcComite: ARCHITECTE_RESP_PROD,
+  leverNcComite: ARCHITECTE_RESP_PROD,
   // Note d'architecture et évaluation datée (UX-E10-L3) : l'architecte écrit, tout rôle lit
   // Assistant et import xlsx de la notation (UX-E10-L6) : à la demande, architecte ; l'export suit les droits de lecture
   demanderPropositionsNotation: ARCHITECTE,
@@ -557,12 +566,22 @@ export const PERMISSIONS = {
   creerDonneeMaitre: ARCHITECTE,
   modifierDonneeMaitre: ARCHITECTE,
   enregistrerCirculation: ARCHITECTE,
+  // Structure (UX-E38) : écriture par l'architecte seulement ; la lecture passe par la fiche.
+  enregistrerStructure: ARCHITECTE,
   retirerCibleCirculation: ARCHITECTE,
   proposerMiseEnPageCirculation: ARCHITECTE,
   // Refaire la circulation depuis une image ou une diapositive : propose un graphe, n'écrit rien
   reconstruireCirculationDepuisFichier: ARCHITECTE,
   retirerDonneeMaitre: ARCHITECTE,
   restaurerDonneeMaitre: ARCHITECTE,
+  // Checklist du comité de mise en production (UX-E37, Q2) : lecture ouverte, modèle réglé par l'architecte ou le responsable de la production
+  lireChecklistMep: TOUS,
+  modifierChecklistMep: ARCHITECTE_RESP_PROD,
+  reinitialiserChecklistMep: ARCHITECTE_RESP_PROD,
+  // Fiche de passage du comité (UX-E37, Q2) : le rôle ouvre la porte, le droit fin (porteur avant la séance, animateur en séance) est celui de `peutMarquer`, contrôlé dans le use case
+  marquerPointPassage: ARCHITECTE_PORTEUR_RESP_PROD,
+  ajouterEntreePassage: ARCHITECTE_PORTEUR_RESP_PROD,
+  retirerEntreePassage: ARCHITECTE_PORTEUR_RESP_PROD,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

@@ -54,7 +54,8 @@
     "etude_opportunite": "Étude d'opportunité",
     "saisie": "Saisie",
     "evaluation": "Évaluation d'architecture",
-    "notation": "Notation de la fiche"
+    "notation": "Notation de la fiche",
+    "comite_mep": "Comité de mise en production"
   },
   "famille": {
     "donnees": "Données",
@@ -141,7 +142,8 @@
   "hebergement": {
     "on_premise": "Sur site",
     "cloud": "Cloud",
-    "saas": "SaaS"
+    "saas": "SaaS",
+    "hds": "Hébergeur de santé (HDS)"
   },
   "lien_action": {
     "cree": "Crée",

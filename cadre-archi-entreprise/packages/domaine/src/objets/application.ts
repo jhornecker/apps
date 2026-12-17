@@ -6,7 +6,7 @@ import { NotationConformite } from '../adequation.ts'
 
 export const StatutApplication = z.enum(['actuelle', 'cible', 'a_decommissionner', 'decommissionnee'])
 export const NatureApplication = z.enum(['developpement', 'progiciel', 'saas'])
-export const HebergementApplication = z.enum(['on_premise', 'cloud', 'saas'])
+export const HebergementApplication = z.enum(['on_premise', 'cloud', 'saas', 'hds'])
 export const ClassementTime = z.enum(['tolerate', 'invest', 'migrate', 'eliminate'])
 export const Criticite = z.enum(['basse', 'moyenne', 'haute'])
 

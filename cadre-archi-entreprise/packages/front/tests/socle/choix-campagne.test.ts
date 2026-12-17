@@ -83,6 +83,16 @@ describe('choix de la campagne : fenêtre à trois champs', () => {
     expect(ecritures.at(-1)?.[0]).toBe('commandes/modifierCampagne')
     expect(w.emitted('change')?.[0]?.[0]).toContain('modifiée')
   })
+  it('M10 : sans période à ouvrir et annuelle déjà ouverte, la fenêtre ne s\'ouvre pas sur « Annuelle »', async () => {
+    ecritures = []
+    vi.stubGlobal('useApi', () => ({ lire: vi.fn(async () => syntheses({ aOuvrir: [] })), ecrire: vi.fn() }))
+    const w = mount(ChoixCampagne, { props: { lecture: exercice2027({ capacite: false, modifiable: true }), annee: 2027, modifiable: true, libelle }, global, attachTo: document.body })
+    montes.push(w)
+    await flushPromises()
+    await w.get('[data-testid="creer-campagne"]').trigger('click')
+    await flushPromises()
+    expect((document.body.querySelector('[data-testid="champ-nature"]') as HTMLSelectElement).value).not.toBe('annuelle')
+  })
   it('« + Ouvrir une campagne » ouvre nature, période et portefeuilles', async () => {
     const w = await monter(true)
     await w.get('[data-testid="creer-campagne"]').trigger('click')

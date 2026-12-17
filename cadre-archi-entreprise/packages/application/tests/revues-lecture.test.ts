@@ -21,6 +21,20 @@ const lire = async (m: Awaited<ReturnType<typeof mondeRevues>>, roles: readonly 
   return r.valeur
 }
 
+describe('lireRevues : séances proposées pour l\'avis DA', () => {
+  it('liste les séances à venir de l\'instance de l\'avis, dont celles à ordre du jour validé', async () => {
+    const m = await mondeRevues()
+    await m.poser(
+      objets.revue({ id: 'INS-31', typeInstance: 'revue_architecture', organe: null, date: '2027-02-10', titre: 'DSI', statut: 'ordre_du_jour_valide' }),
+      objets.revue({ id: 'INS-32', typeInstance: 'revue_architecture', organe: null, date: '2027-03-10', titre: 'DSI 2' }),
+      objets.revue({ id: 'INS-33', typeInstance: 'revue_architecture', organe: null, date: '2026-01-10', titre: 'DSI passé' }),
+    )
+    await preparerRevue(m.deps)({ id: INI, type: 'b' })
+    const v = await lire(m, ['architecte'], 'a.durand')
+    expect(v.revues[0]?.avisPrealable.seancesPossibles.map((s) => s.id)).toEqual(['INS-31', 'INS-32'])
+  })
+})
+
 describe('lireRevues', () => {
   it('sans revue : frise vide, situation de l\'initiative, aucune prochaine action, geste « demander une revue » selon le rôle', async () => {
     const m = await mondeRevues()
@@ -32,16 +46,31 @@ describe('lireRevues', () => {
     expect((await lire(m, ['porteur'], 'p.autre')).preparer.permis).toBe(false)
   })
 
+  it('séances possibles : la charge (points inscrits, minutes, durée de la séance) est servie', async () => {
+    const m = await mondeRevues()
+    await m.poser(
+      objets.adr({ id: 'ADR-041', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 1, dureeMin: 30, issue: null }] }),
+      objets.adr({ id: 'ADR-042', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 2, dureeMin: 45, issue: null }] }),
+      objets.adr({ id: 'ADR-043', statut: 'soumise', liens: [{ type: 'inscrit_a', cible: SEANCE, ordre: 3, dureeMin: null, issue: null }] }),
+    )
+    await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
+    const [revue] = (await lire(m)).revues
+    const duree = revue?.seancesPossibles.find((s) => s.id === SEANCE)?.charge.dureeMin
+    expect(revue?.seancesPossibles.find((s) => s.id === SEANCE)?.charge).toEqual({ points: 3, minutes: 75, dureeMin: duree })
+    expect(duree).toBeGreaterThan(0)
+    expect(revue?.seancesPossibles.find((s) => s.id !== SEANCE)?.charge).toMatchObject({ points: 0, minutes: 0 })
+  })
+
   it('une revue ouverte : séances possibles, avis préalable, attendus, gestes calculés par le serveur', async () => {
     const m = await mondeRevues()
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
     const [revue] = (await lire(m)).revues
     expect(revue).toMatchObject({
-      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 3, total: 7 },
+      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 9 },
       avisPrealable: { etat: 'a_demander', position: null, seance: null }, perimetre: { portee: 'initiative', lots: [] }, decision: null, issue: null,
     })
     expect(revue?.seancesPossibles.map((s) => s.id)).toEqual(['INS-01', 'INS-02'])
-    expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: false, statut: 'non_demarre', forcer: null })
+    expect(revue?.attendus.find((a) => a.code === 'cadrage')).toMatchObject({ auto: true, statut: 'non_demarre', forcer: null })
     expect(revue?.attendus.find((a) => a.code === 'lots')).toMatchObject({ auto: true, statut: 'fourni' })
     // Le lecteur ne peut rien faire ; l'architecte peut tout, dossier compris.
     expect(revue?.gestes.modifier).toEqual({ permis: false, raison: 'role' })
@@ -161,10 +190,10 @@ describe('lireDecisionRevue', () => {
     expect(v.aSavoirAvantDeTrancher.map((s) => s.code)).toEqual(['avis_manquant', 'attendus_incomplets', 'recommandation_differente'])
   })
 
-  it('le geste « rendre » est refusé à l\'architecte, et à tous quand la décision n\'est pas soumise ou est déjà rendue', async () => {
+  it('le geste « rendre » est permis à l\'architecte, refusé à tous quand la décision n\'est pas soumise ou est déjà rendue', async () => {
     const { m, id } = await decisionComplete()
     const archi = await lireDecisionRevue({ ...m.deps, identite: IdentiteMemoire.avecRoles('a.durand', 'architecte') })({ decision: id })
-    expect(archi.ok && archi.valeur.gestes).toMatchObject({ rendre: { permis: false, raison: 'role' }, modifierOptions: { permis: true }, definirDocument: { permis: true } })
+    expect(archi.ok && archi.valeur.gestes).toMatchObject({ rendre: { permis: true }, modifierOptions: { permis: true }, definirDocument: { permis: true } })
     const d = commeDecideur(m)
     await rendreDecisionRevue(d)({ decision: id, optionRetenue: OptionId.parse('O2'), choix: 'valide' })
     const rendue = await lireDecisionRevue({ ...m.deps, identite: IdentiteMemoire.avecRoles('a.durand', 'architecte', 'decideur') })({ decision: id })

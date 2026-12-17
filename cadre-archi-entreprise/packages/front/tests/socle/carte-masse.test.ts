@@ -118,7 +118,7 @@ describe('scénarios 19 et 20 : porteur et règle de calcul', () => {
 
   it('décalage : « Démarrage : décalé de 1 trimestre », trimestres en toutes lettres, refus par la règle', () => {
     const w = monter(f.decalage)
-    expect(w.find('.consigne').text()).toBe('Démarrage : décalé de 1 trimestre')
+    expect(w.find('.consigne').text()).toBe('Démarrage : décalé de 1 trimestre, pour les lignes qui en ont un (les autres restent inchangées)')
     const l = lignes(w)
     expect(l[0]?.slice(1)).toEqual(['T4 2029', 'Refusée', 'La règle ne s\'applique pas à cette valeur'])
     expect(l.find((x) => x[0]?.startsWith('INI-101'))?.[1]).toBe('T1 2027 → T2 2027')

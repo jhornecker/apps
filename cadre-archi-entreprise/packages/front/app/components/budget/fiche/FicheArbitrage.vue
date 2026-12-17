@@ -178,6 +178,7 @@ const situation = computed(() => (fiche.value === undefined ? '' : fiche.value.c
 
 <style scoped>
 .fiche { display: grid; gap: 0.9rem; min-width: 0; }
+@media (max-width: 56.25rem) { .fiche { grid-template-columns: minmax(0, 1fr); } }
 .entete { display: flex; align-items: flex-start; gap: 0.6rem; }
 .identite { min-width: 0; flex: 1; }
 .id { color: var(--couleur-accent); font-weight: 700; }

@@ -168,10 +168,18 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
       </p>
     </Carte>
   </div>
+  <!-- Squelette : la place du bloc est réservée avant l'arrivée des données, pour que « Caractéristiques » et le reste ne descendent pas d'un coup (CLS). -->
+  <div
+    v-else
+    class="synthese-notation squelette"
+    aria-hidden="true"
+    data-testid="synthese-notation-squelette"
+  />
 </template>
 
 <style scoped>
 .synthese-notation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+.squelette { min-height: 14rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
 .synthese-notation > :deep(.carte) { display: flex; flex-direction: column; }
 .poids { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; align-items: center; margin: 0 0 0.6rem; }
 .poids dt { color: var(--texte-secondaire); }
@@ -185,9 +193,10 @@ const cartes = computed(() => (['fonctionnelle', 'technique'] as const).map((vol
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 .revoir { margin: 0 0 0.5rem; padding: 0.45rem 0.7rem; font-size: 0.84rem; color: color-mix(in srgb, var(--statut-attente) 55%, var(--texte)); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); border-radius: var(--rayon-petit); }
 .avis { margin: 0.6rem 0 0; padding: 0.1rem 0 0.1rem 0.8rem; border-left: 3px solid var(--bordure-forte); display: grid; gap: 0.15rem; }
+@media (max-width: 56.25rem) { .avis { grid-template-columns: minmax(0, 1fr); } }
 .avis b { font-size: 0.7rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .avis .texte { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .avis:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .pied { margin-top: auto; padding-top: 0.7rem; border-top: 1px solid var(--bordure); }
-@media (max-width: 68.75rem) { .synthese-notation { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 68.75rem) { .synthese-notation { grid-template-columns: minmax(0, 1fr); } .squelette { min-height: 38rem; } }
 </style>

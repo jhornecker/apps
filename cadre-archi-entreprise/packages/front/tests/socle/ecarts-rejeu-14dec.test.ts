@@ -16,7 +16,7 @@ describe('écarts du rejeu du 14 décembre', () => {
   })
   it('une décision d\'arbitrage a les deux onglets Synthèse et Échanges', () => {
     const onglets = ongletsFiche(arbitrage([]), t as never, false)
-    expect(onglets.map((o) => o.cle)).toEqual(['synthese', 'commentaires'])
+    expect(onglets.map((o) => o.cle)).toEqual(['synthese', 'commentaires', 'decisions'])
   })
   it('« Ce que touche la décision » liste les initiatives de l\'arbitrage', () => {
     const w = mount(CeQueToucheArbitrage, { props: { fiche: arbitrage([{ type: 'decide_pour', cible: 'INI-001' }, { type: 'decide_pour', cible: 'INI-014' }, { type: 'inscrit_a', cible: 'INS-03' }]) }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' } } } })

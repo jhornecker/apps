@@ -12,11 +12,12 @@
     "ajouter_fonction_transverse": "Ajouter une fonction transverse",
     "changer_etape": "Changer d'étape",
     "classer": "Classer l'initiative",
-    "viser_gap": "Viser un gap",
+    "viser_gap": "Viser un écart",
     "toucher_application": "Toucher une application",
     "evaluer_regle": "Évaluer une règle",
     "reactiver": "Réactiver l'initiative",
     "ouvrir_nc": "Ouvrir une non-conformité",
+    "ouvrir_nc_verdicts": "Ouvrir les non-conformités des verdicts",
     "ouvrir_exercice": "Ouvrir un exercice",
     "proposer": "Soumettre la décision",
     "inscrire": "Inscrire à une séance",
@@ -25,7 +26,7 @@
     "decider": "Décider",
     "remplacer": "Remplacer",
     "lever": "Lever la non-conformité",
-    "rattacher_gap": "Transformer en gap (rattacher)",
+    "rattacher_gap": "Transformer en écart (rattacher)",
     "accepter_par_adr": "Accepter par une décision d'architecture",
     "modifier": "Modifier la règle",
     "mettre_a_jour": "Mettre à jour",
@@ -34,17 +35,17 @@
     "creer_nc": "Nouvelle non-conformité",
     "creer_regle": "Nouvelle règle",
     "creer_enjeu": "Nouvel enjeu",
-    "creer_gap": "Nouveau gap",
-    "creer_application": "Créer ou mettre à jour une application",
+    "creer_gap": "Nouvel écart",
+    "creer_application": "Nouvelle application",
     "planifier_revue": "Planifier une séance",
-    "matrice_ajouter": "Viser ce gap avec l'initiative",
+    "matrice_ajouter": "Viser cet écart avec l'initiative",
     "matrice_retirer": "Retirer ce lien de la matrice",
     "import_corriger": "Corriger l'objet importé",
     "import_fusionner": "Fusionner avec un objet existant",
     "inscrire_adr": "Inscrire une décision d'architecture à l'ordre du jour",
     "changer_statut_regle": "Changer le statut",
     "changer_statut_application": "Changer le statut",
-    "lier_vise": "Viser un gap ou une capacité",
+    "lier_vise": "Viser un écart ou une capacité",
     "lier_touche": "Toucher une application",
     "lier_evaluee_sur": "Évaluer une règle",
     "lier_decide_pour": "Lier une initiative décidée",
@@ -74,7 +75,7 @@
     "lien_cible": "ID de la cible",
     "lien_niveau": "Niveau",
     "lien_nature": "Nature",
-    "regle": "Règle (ID)",
+    "regle": "Règle",
     "evaluation": "Évaluation",
     "titre": "Titre",
     "decideur": "Décideur",
@@ -88,10 +89,11 @@
     "typeInstance": "Instance",
     "organe": "Organe (Design Authority)",
     "ordre": "Ordre",
+    "heure": "Heure (facultatif)",
     "dureeMin": "Durée (minutes)",
     "issue": "Issue",
     "remplacePar": "Remplacé par (ID)",
-    "gap": "Gap (ID)",
+    "gap": "Écart (ID)",
     "adr": "Décision (ID)",
     "dateRevue": "Date de revue",
     "statut": "Statut",
@@ -103,9 +105,11 @@
     "nature": "Nature",
     "hebergement": "Hébergement",
     "domaine": "Domaine",
+    "editeur": "Éditeur",
+    "utilisateurs": "Nombre d'utilisateurs (facultatif)",
     "responsableMetier": "Responsable métier",
     "categorie": "Catégorie",
-    "concerne": "Objet concerné (ID)",
+    "concerne": "Objet concerné",
     "responsable": "Responsable",
     "famille": "Famille",
     "niveau": "Niveau",
@@ -140,7 +144,13 @@
     "quartier": "Quartier parent",
     "ilot": "Îlot parent"
   },
-  "aide": {},
+  "aide": {
+    "creer_initiative": {
+      "categorie": "Nature du changement : nouveau produit, évolution d'un existant, remplacement ou solution tactique.",
+      "origine": "D'où vient la demande (métier, réglementaire, technique…), selon les origines du Paramétrage."
+    }
+  },
+  "piece_generee": "Fichier généré et joint à la décision (onglet Documents) : téléchargez-le ici :",
   "adr_genere": "Brouillon de décision d'architecture rédigé par l'assistant : à relire et à valider.",
   "adr_gabarit": "Assistant indisponible : décision d'architecture créée avec le gabarit, sections à écrire.",
   "libelle": {
@@ -158,7 +168,7 @@
       "id": "Décision d'architecture à inscrire"
     },
     "lier_vise": {
-      "lien_cible": "Gap ou capacité à viser"
+      "lien_cible": "Écart ou capacité à viser"
     },
     "lier_touche": {
       "lien_cible": "Application touchée"

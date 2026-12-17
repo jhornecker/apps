@@ -11,7 +11,7 @@ import { lienSource, type VersionApi } from '~/utils/technologies'
  * synchronisée exige un motif (le serveur le revalide). « Revenir à la source » rend la version à endoflife.date. La source des dates est rappelée en tête ;
  * le focus va pourtant au premier champ de date (`autofocus`), pas au lien externe « Voir la source ».
  */
-const props = withDefaults(defineProps<{ technologie: string; titre: string; version: VersionApi; produitEndoflife?: string | null; produitPropose?: string | null; synchroniseeLe?: string | null }>(), { produitEndoflife: null, produitPropose: null, synchroniseeLe: null })
+const props = withDefaults(defineProps<{ technologie: string; titre: string; version: VersionApi; produitEndoflife?: string | null; produitPropose?: string | null; synchroniseeLe?: string | null; nouvelle?: boolean }>(), { produitEndoflife: null, produitPropose: null, synchroniseeLe: null, nouvelle: false })
 const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -22,6 +22,8 @@ const saisie = ref<Record<(typeof CHAMPS)[number], string>>(Object.fromEntries(C
 const sansCalendrier = ref(props.version.sansCalendrier)
 const lts = ref(props.version.lts)
 const motif = ref(props.version.motif ?? '')
+/** Numéro de version : saisi à l'ajout (B4), figé à la correction. */
+const cycle = ref(props.version.cycle)
 const source = computed(() => props.version.source === 'endoflife' ? props.version : props.version.valeurSource)
 const etat = computed(() => [
   props.version.supportActifTermine ? t('technologie.ecran.etat_version.actif_termine') : null,
@@ -32,9 +34,10 @@ const etat = computed(() => [
 ].filter((x): x is string => x !== null).join(t('technologie.ecran.symbole.virgule')))
 const motifRequis = computed(() => source.value !== null)
 const enregistrer = async (): Promise<void> => {
+  if (props.nouvelle && cycle.value.trim() === '') return void (erreur.value = t('technologie.ecran.version.cycle_requis'))
   const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
   const m = motif.value.trim()
-  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, dates, motif: m === '' ? null : m }))) emit('enregistre')
+  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), dates, motif: m === '' ? null : m }))) emit('enregistre')
 }
 const revenir = async (): Promise<void> => {
   if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')
@@ -43,7 +46,7 @@ const revenir = async (): Promise<void> => {
 
 <template>
   <Dialogue
-    :titre="t(source ? 'technologie.ecran.version.titre' : 'technologie.ecran.version.titre_saisie', { titre, cycle: version.cycle })"
+    :titre="nouvelle ? t('technologie.ecran.version.titre_ajout', { titre }) : t(source ? 'technologie.ecran.version.titre' : 'technologie.ecran.version.titre_saisie', { titre, cycle: version.cycle })"
     soumettre
     @ferme="emit('ferme')"
     @soumet="enregistrer"
@@ -65,7 +68,7 @@ const revenir = async (): Promise<void> => {
         {{ t('technologie.ecran.detail.produit_absent') }}
         <span v-if="produitPropose">{{ t('technologie.ecran.detail.produit_propose', { produit: produitPropose }) }}</span>
       </p>
-      <p>
+      <p v-if="!nouvelle">
         {{ t('technologie.ecran.detail.resume', { cycle: version.cycle, etat: etat || t('technologie.ecran.source.vide') }) }}
         <span
           v-if="version.source === 'manuelle' && version.motif"
@@ -74,6 +77,16 @@ const revenir = async (): Promise<void> => {
       </p>
     </section>
     <div class="champs">
+      <label v-if="nouvelle">
+        {{ t('technologie.ecran.version.cycle') }}
+        <input
+          v-model="cycle"
+          type="text"
+          maxlength="40"
+          :placeholder="t('technologie.ecran.version.cycle_exemple')"
+          autofocus
+        >
+      </label>
       <label
         v-for="c in CHAMPS"
         :key="c"
@@ -82,6 +95,8 @@ const revenir = async (): Promise<void> => {
         <input
           v-model="saisie[c]"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
           :autofocus="c === CHAMPS[0]"
         >
         <small v-if="source">{{ t('technologie.ecran.version.source', { valeur: source[c] ? date(source[c]) : t('technologie.ecran.source.vide') }) }}</small>
@@ -106,7 +121,7 @@ const revenir = async (): Promise<void> => {
     <MessageErreur :message="erreur" />
     <template #pied>
       <button
-        v-if="version.source === 'manuelle' && version.valeurSource"
+        v-if="!nouvelle && version.source === 'manuelle' && version.valeurSource"
         type="button"
         class="bouton"
         :disabled="envoi"
@@ -137,11 +152,12 @@ const revenir = async (): Promise<void> => {
 .source p { margin: 0 0 0.35rem; font-size: 0.86rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .prov { padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.75rem; background: var(--provenance-importe-fond); color: var(--provenance-importe-texte); }
-.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 label.case { display: flex; gap: 0.4rem; align-items: center; font-weight: 400; }
 label.motif { grid-column: 1 / -1; }
 small { font-weight: 400; color: var(--texte-secondaire); }
-input[type='date'], textarea { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+input[type='date'], input[type='text'], textarea { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 textarea { min-height: 4rem; resize: vertical; }
 </style>

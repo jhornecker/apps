@@ -128,12 +128,15 @@ describe('NC depuis un verdict', () => {
   it('crée une NC par verdict non conforme sans NC : source notation, gravité choisie, liens, ID noté dans le verdict', async () => {
     const m = await preparer()
     await noter(m)
-    const r = await ouvrirNcDepuisVerdict(m.deps)({ id: 'APP-001', gravite: 'majeure' })
+    const r = await ouvrirNcDepuisVerdict(m.deps)({ id: 'APP-001', gravite: 'majeure', responsable: 'p.morel', echeance: '2027-06-30' })
     expect(r.ok).toBe(true)
     if (!r.ok) return
     const nc: Nc | undefined = r.valeur.nc[0]
     expect(r.valeur.nc).toHaveLength(1)
-    expect(nc).toMatchObject({ statut: 'ouverte', source: 'notation', gravite: 'majeure', titre: 'REG-INT-01 · Échanges par API' })
+    expect(nc).toMatchObject({ statut: 'ouverte', source: 'notation', gravite: 'majeure', responsable: 'p.morel', echeance: '2027-06-30' })
+    // Le titre dit la règle une seule fois, avec l'application.
+    expect(nc?.titre).toMatch(/^Échanges par API \(.+\)$/)
+    expect(nc?.titre.match(/Échanges par API/g)).toHaveLength(1)
     expect(nc?.liens).toEqual([{ type: 'viole', cible: 'REG-INT-01' }, { type: 'concerne', cible: 'APP-001' }])
     expect(nc?.corps).toContain('Échange par fichier plat')
     expect((await lire(m)).conformite.verdicts.find((v) => v.regle === 'REG-INT-01')?.nc).toBe(nc?.id)

@@ -20,13 +20,15 @@ const props = defineProps<{
   couleurs?: Readonly<Record<string, CouleurStatut>>
   /** Autorise le choix « vide » (efface la valeur) : proposé en tête du menu. */
   effacable?: boolean
+  /** Titre de groupe d'une option (l'année d'un trimestre) : le menu sépare les groupes. */
+  groupe?: (code: string) => string
 }>()
 const emit = defineEmits<{ choisi: [valeur: string | null] }>()
 const pastille = ref<InstanceType<typeof PastilleEditable> | null>(null)
 const VIDE = '__vide'
 const options = computed(() => [
   ...(props.effacable === true ? [{ valeur: VIDE, libelle: props.vide, couleur: 'brouillon' as const }] : []),
-  ...props.options.map((o) => ({ valeur: o, libelle: props.libelles(o), couleur: props.couleurs?.[o] ?? ('brouillon' as const) })),
+  ...props.options.map((o) => ({ valeur: o, libelle: props.libelles(o), couleur: props.couleurs?.[o] ?? ('brouillon' as const), ...(props.groupe === undefined ? {} : { groupe: props.groupe(o) }) })),
 ])
 const choisir = (v: string): void => {
   pastille.value?.fermer()

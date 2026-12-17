@@ -60,8 +60,10 @@ const donnees = computed(() => lignes.value.map((l) => ({ campagne: l.campagne }
 const ligneDe = (l: Readonly<Record<string, unknown>>): LigneCampagne | undefined => lignes.value.find((x) => x.campagne === String(l['campagne']))
 const COULEUR: Readonly<Record<LigneCampagne['etat'], CouleurStatut>> = { en_cours: 'accent', cloturee: 'conforme', prevue: 'brouillon' }
 const creer = (periodeOuverte?: PeriodeCampagneApi): void => {
-  // Sans période donnée : la première période encore à ouvrir (l'annuelle est le plus souvent déjà ouverte).
-  dialogue.value = choixDePeriode(periodeOuverte ?? syntheses.value?.aOuvrir.find((a) => a.periode !== 'annuelle')?.periode ?? 'annuelle')
+  // Sans période donnée : la première période encore à ouvrir. L'annuelle n'est proposée que si elle n'est pas déjà ouverte (M10) : sinon le
+  // formulaire s'ouvrait sur « Annuelle » pour répondre aussitôt « déjà ouverte ».
+  const annuelleOuverte = syntheses.value?.campagnes.some((c) => c.nature === 'annuelle') ?? true
+  dialogue.value = choixDePeriode(periodeOuverte ?? syntheses.value?.aOuvrir.find((a) => a.periode !== 'annuelle')?.periode ?? (annuelleOuverte ? 't1' : 'annuelle'))
 }
 const modifier = (l: LigneCampagne): void => {
   modification.value = { campagne: l.campagne, ...choixDePeriode(l.periode), portefeuilles: l.annuelle ? codes.value : l.portefeuilles }

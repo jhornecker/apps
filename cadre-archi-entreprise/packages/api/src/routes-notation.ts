@@ -1,5 +1,5 @@
 import { AdequationFonctionnelle, AdequationTechnique, SyntheseAdequation, ApercuNotation, ApercuSeuils, CarteTime, EcranSeuils, NotationParc, OngletNotation, SyntheseNotation } from '@cadre/application'
-import { GrapheEvaluation, GraviteNc, IssueContradiction, NiveauSchema, TAILLE_MAX_GRAPHE_MARKDOWN, CleElement, ok, AppId, AxeNotation, FamilleRegle, NiveauConformite, RegId, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet } from '@cadre/domaine'
+import { GrapheEvaluation, GraviteNc, IssueContradiction, NiveauSchema, TAILLE_MAX_GRAPHE_MARKDOWN, CleElement, ok, AppId, AxeNotation, FamilleRegle, NiveauConformite, RegId, CritereProposable, Criticite, EtatSeuilsNotation, ModeNote, NiveauCompletude, NiveauContournements, NiveauDette, NiveauSatisfaction, NiveauStabilite, NotationApplication, Objet, DateIso, PersonneDesignee } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { limiteStricte } from './limite.ts'
@@ -59,7 +59,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
     id: AppId, cle: CleElement, issue: IssueContradiction.nullable(), retenue: nul(z.number().int().min(0).max(4)), question: texte(1000),
   }), Objet, (c, e) => c.trancherContradictionApplication(e))
   commande(serveur, deps, 'validerGrapheApplication', strict({ id: AppId }), Objet, (c, e) => c.validerGrapheApplication(e))
-  commande(serveur, deps, 'ouvrirNcDepuisVerdict', strict({ id: AppId, gravite: GraviteNc, regles: z.array(RegId).max(300).optional() }),
+  commande(serveur, deps, 'ouvrirNcDepuisVerdict', strict({ id: AppId, gravite: GraviteNc, regles: z.array(RegId).max(300).optional(), responsable: PersonneDesignee.nullable().optional(), echeance: DateIso.nullable().optional() }),
     z.object({ application: Objet, nc: z.array(Objet) }), (c, e) => c.ouvrirNcDepuisVerdict(e))
   commande(serveur, deps, 'proposerVerdictsApplication', strict({ id: AppId }), z.object({ degrade: z.boolean(), propositions: z.number().int(), sansPreuve: z.number().int() }),
     (c, e) => c.proposerVerdictsApplication(e), { bodyLimit: 1024, config: limiteStricte(5, 60_000) })

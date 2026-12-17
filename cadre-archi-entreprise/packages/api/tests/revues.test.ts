@@ -79,8 +79,9 @@ describe('revues d\'engagement : routes', () => {
     })
 
     // Le chemin des ADR ne tranche pas une décision de revue ; le chemin dédié, réservé au décideur, la rend.
+    // Tout architecte peut rendre au nom du décideur (droits à revoir plus tard) ; un porteur reste refusé.
     expect((await post('/decisions/adr/DEC-001/decide', { issue: 'accepte', motif: 'Séance' }, 'decideur')).json()).toMatchObject({ erreur: { code: 'validation', detail: 'utiliser_rendre_decision' } })
-    expect((await post('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'valide' }, 'arch')).statusCode).toBe(403)
+    expect((await post('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'valide' }, 'porteur')).statusCode).toBe(403)
     const rendue = await post('/decisions/committee/DEC-001/render', { optionRetenue: 'O1', choix: 'valide' }, 'decideur')
     expect(rendue.statusCode).toBe(200)
     expect(rendue.json()).toMatchObject({ statut: 'acceptee', optionRetenue: 'O1', validePar: 'd.dsi' })

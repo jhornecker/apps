@@ -88,6 +88,8 @@ const ecarter = async (): Promise<void> => {
 <style scoped>
 .sous { margin: 0 0 1rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .champs { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select, textarea { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

@@ -1,0 +1,57 @@
+{
+  "titre": "Checklist d'un passage en production",
+  "aide": "Propre à chaque client. Elle n'empêche jamais un verdict ; les points « Cadre » se cochent seuls.",
+  "fichier_invalide": "Le fichier du modèle est invalide : le modèle affiché est le dernier valide (ou le modèle Cadre) et ne peut pas être modifié tant que le fichier n'est pas corrigé.",
+  "lecture_seule": "Seuls l'architecte et le responsable de la production modifient ce modèle.",
+  "version": "Version {version} du modèle",
+  "colonne": {
+    "ordre": "Ordre",
+    "rubrique": "Rubrique",
+    "point": "Point",
+    "qui": "Qui le remplit",
+    "actif": "Actif",
+    "actions": "Gestes"
+  },
+  "rubrique": {
+    "contenu": "Contenu",
+    "pret": "Prêt",
+    "risques": "Risques et impacts",
+    "retour_arriere": "Retour arrière",
+    "exploitation": "Exploitation"
+  },
+  "qui": {
+    "porteur": "Porteur de l'initiative",
+    "responsable_production": "Responsable de production",
+    "architecte": "Architecte"
+  },
+  "cadre": "Cadre",
+  "cadre_document": "document « {document} »",
+  "cadre_documents": "documents de gouvernance",
+  "actif_aria": "Point « {libelle} » actif",
+  "monter": "Monter « {libelle} »",
+  "descendre": "Descendre « {libelle} »",
+  "modifier": "Modifier « {libelle} »",
+  "retirer": "Retirer « {libelle} »",
+  "ajouter": "+ Ajouter un point",
+  "reinitialiser": "Repartir du modèle Cadre",
+  "reinitialiser_confirme": "Remplacer le modèle par celui de Cadre ? Les points ajoutés sont perdus ; les passages déjà jugés ne changent pas.",
+  "reinitialiser_valider": "Repartir du modèle Cadre",
+  "enregistre": "Modèle enregistré.",
+  "note": "Un point peut être relié à un document de gouvernance : il se coche quand le lien est renseigné sur l'initiative (onglet Gouvernance, documents « Pour : Mise en production »). Les points « Cadre » se désactivent mais ne se suppriment pas. Les flèches changent l'ordre. Un point modifié vaut pour les prochaines séances, pas pour les passages déjà jugés. En séance, chaque point peut être marqué N/A et des entrées s'ajoutent au passage, sans changer ce modèle.",
+  "dialogue": {
+    "titre_ajout": "Ajouter un point",
+    "titre_modif": "Modifier le point",
+    "libelle": "Libellé du point",
+    "rubrique": "Rubrique",
+    "qui": "Qui le remplit",
+    "cadre_fixe": "Ce point est coché par Cadre : seuls son libellé et sa rubrique se modifient.",
+    "valider_ajout": "Ajouter",
+    "valider_modif": "Enregistrer"
+  },
+  "symbole": {
+    "monter": "▲",
+    "descendre": "▼",
+    "modifier": "✎",
+    "retirer": "✕"
+  }
+}

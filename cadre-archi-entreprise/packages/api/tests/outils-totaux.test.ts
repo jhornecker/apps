@@ -104,3 +104,41 @@ describe('F01 : GET /budget/initiatives/:id/totals', () => {
     expect(ini?.parties.find((p) => p.partie === 'fiche')).toMatchObject({ etat: 'ok' })
   })
 })
+
+describe('chercher initiative : coût total, montant accordé, tri par coût (rejeu du 16 décembre, Q30 et Q17)', () => {
+  type Liste = { lignes: { id: string; colonnes: { coutTotal?: number | null; montantAccorde?: number | null } }[] }
+  const avecDeuxInitiatives = async () => {
+    const h = await preparer()
+    await h.post('creerInitiative', { titre: 'Portail', categorie: 'evolution', portefeuille: 'soins' }, 'porteur')
+    await h.post('definirSousEnveloppes', { id: 'INI-002', sousEnveloppes: [{ libelle: 'Développement', montant: 100_000, nature: 'capex', source: 'interne' }] }, 'porteur')
+    await h.post('definirDemarrage', { id: 'INI-002', demarrage: '2027-T1', dureeTrimestres: 2 }, 'porteur')
+    await h.post('definirStatutBudget', { id: 'INI-001', statut: 'engagee' }, 'decideur')
+    return h
+  }
+
+  it('chaque ligne porte les chiffres du service des totaux ; accordé nul tant que rien n\'est arbitré', async () => {
+    const h = await avecDeuxInitiatives()
+    const l = (await h.outil('arch', 'chercher', { agregat: 'initiative' })) as Liste
+    const totaux = (id: string) => h.get(`/budget/initiatives/${id}/totals`).then((r) => r.json<Totaux>())
+    expect(l.lignes.find((x) => x.id === 'INI-001')?.colonnes).toMatchObject({ coutTotal: (await totaux('INI-001')).demande.total, montantAccorde: 664_000 })
+    expect(l.lignes.find((x) => x.id === 'INI-002')?.colonnes).toMatchObject({ coutTotal: 100_000, montantAccorde: null })
+  })
+
+  it('tri par coût décroissant, et plage sur le coût', async () => {
+    const h = await avecDeuxInitiatives()
+    const t = (await h.outil('arch', 'chercher', { agregat: 'initiative', tri: { colonne: 'coutTotal', ordre: 'desc' } })) as Liste
+    expect(t.lignes.map((x) => x.id)).toEqual(['INI-001', 'INI-002'])
+    const a = (await h.outil('arch', 'chercher', { agregat: 'initiative', tri: { colonne: 'coutTotal', ordre: 'asc' } })) as Liste
+    expect(a.lignes.map((x) => x.id)).toEqual(['INI-002', 'INI-001'])
+    const p = (await h.outil('arch', 'chercher', { agregat: 'initiative', criteres: { plages: [{ colonne: 'coutTotal', de: '500000' }] } })) as Liste
+    expect(p.lignes.map((x) => x.id)).toEqual(['INI-001'])
+  })
+
+  it('sans l\'extension Budget, la liste reste lisible sans colonnes de coût', async () => {
+    const h = await demarrer(['architecture'])
+    await h.post('creerInitiative', { titre: 'Dossier patient', categorie: 'evolution' }, 'porteur')
+    const l = (await h.outil('arch', 'chercher', { agregat: 'initiative' })) as Liste
+    expect(l.lignes.map((x) => x.id)).toEqual(['INI-001'])
+    expect(l.lignes[0]?.colonnes.coutTotal).toBeUndefined()
+  })
+})

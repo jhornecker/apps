@@ -121,7 +121,11 @@ h2, h3 { overflow-wrap: anywhere; }
 .sections { width: min(38rem, 92vw); padding: 0; box-shadow: var(--ombre-panneau); }
 .sections header { padding: 1rem 1.2rem; border-bottom: 1px solid var(--bordure); }
 .sections h2 { margin: 0; font-size: 1.05rem; }
+.sections header:has(.fermer) { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.sections .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; line-height: 1; }
+.sections .fermer:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .sections .corps { padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; }
+@media (max-width: 56.25rem) { .sections .corps { grid-template-columns: minmax(0, 1fr); } }
 .sections footer { padding: 0.8rem 1.2rem; border-top: 1px solid var(--bordure); display: flex; justify-content: flex-end; gap: 0.5rem; }
 
 /* simple : un seul bloc */
@@ -153,10 +157,24 @@ h2, h3 { overflow-wrap: anywhere; }
 .tiroir::backdrop { background: transparent; }
 .tiroir { position: fixed; inset: 0 0 auto auto; z-index: 40; margin: 0; width: min(34rem, 100vw); max-width: none; height: 100%; max-height: none; overflow: auto; padding: 1rem; border-width: 0 0 0 1px; border-radius: 0; }
 .tiroir[open] { display: grid; align-content: start; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .tiroir[open] { grid-template-columns: minmax(0, 1fr); } }
 .tiroir .contenu, .tiroir .corps { display: contents; }
 .tiroir.voile { width: min(42rem, 100vw); }
 .tiroir.voile::backdrop { background: color-mix(in srgb, var(--texte) 35%, transparent); }
 .tiroir .entete-voile { display: flex; justify-content: flex-end; }
 .tiroir .entete-voile .fermer { font: inherit; border: 0; background: transparent; color: var(--texte-secondaire); cursor: pointer; font-size: 1.25rem; }
+/* Téléphone (variante validée) : les fenêtres de saisie deviennent une feuille plein écran ; le corps défile et la barre d'actions (Annuler / Enregistrer) reste fixe en bas, à portée du pouce. */
+@media (max-width: 40rem) {
+  .sections, .simple.largeur-moyenne, .simple.largeur-large { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; overflow-y: auto; }
+  .sections .contenu, .simple .contenu { display: flex; flex-direction: column; min-height: 100%; }
+  .sections .corps, .simple .corps { flex: 1 1 auto; }
+  .sections footer, .simple footer {
+    position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); background: var(--surface);
+    border-top: 1px solid var(--bordure); flex-wrap: nowrap; justify-content: flex-end;
+  }
+  .sections footer :slotted(*), .simple footer :slotted(*) { min-height: 2.75rem; }
+  .simple { padding: 1rem 1rem 0; }
+  .simple footer { margin-inline: -1rem; }
+}
 .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

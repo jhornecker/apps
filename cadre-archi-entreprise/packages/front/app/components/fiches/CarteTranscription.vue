@@ -11,6 +11,10 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { nomAffiche } from '~/utils/personnes'
 
+declare const __MAQUETTE__: boolean | undefined
+/** Le texte « Simulé » n'existe qu'en maquette : en production, `__MAQUETTE__` vaut `false` et la branche quitte le paquet. */
+const enMaquette = typeof __MAQUETTE__ === 'undefined' || __MAQUETTE__
+
 /**
  * Transcription de la séance : import (Teams par défaut, Plaud MCP en option, dépôt d'un fichier), résumé, texte repéré
  * par segment. Le contenu d'une transcription est une donnée non fiable :
@@ -118,6 +122,7 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
       </button>
       <table
         v-if="texteVisible"
+        v-cartes
         class="segments"
       >
         <thead>
@@ -185,6 +190,15 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
         class="aide"
       >
         {{ t('transcription.segments_tronques', { max: MAX_AFFICHES }) }}
+      </p>
+    </div>
+    <div
+      v-else-if="!erreur && !enMaquette"
+      class="vide"
+    >
+      <strong>{{ t('transcription.vide') }}</strong>
+      <p class="aide">
+        {{ t('transcription.vide_texte') }}
       </p>
     </div>
     <div
@@ -273,7 +287,9 @@ const refuses = (): void => { erreur.value = t('transcription.fichier_refuse') }
 .resume p { margin: 0 0 0.4rem; }
 .vide { margin-bottom: 0.75rem; }
 .import { display: grid; gap: 0.6rem; margin-top: 0.75rem; max-width: 36rem; }
+@media (max-width: 56.25rem) { .import { grid-template-columns: minmax(0, 1fr); } }
 .import label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .import label { grid-template-columns: minmax(0, 1fr); } }
 input, select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .segments { width: 100%; border-collapse: collapse; margin-top: 0.6rem; }
 .segments th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }
