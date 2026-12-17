@@ -358,15 +358,18 @@ watch(() => route.query, () => {
 .campagne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 /* Repère de hauteur nulle (le trou de la grille est repris par la marge) : il se colle en haut dès que le gros bandeau est passé, la fine ligne flotte dessous. */
 .repere-leger { position: sticky; top: 0; z-index: var(--couche-collant-haut); height: 0; margin-bottom: -1rem; }
-.bandeau-leger { height: 2rem; overflow: hidden; background: var(--surface); border-radius: var(--rayon); box-shadow: 0 0.3rem 0.4rem -0.3rem rgb(0 0 0 / 0.18); }
+.bandeau-leger { height: 3rem; overflow: hidden; background: var(--surface); border-radius: var(--rayon); box-shadow: 0 0.3rem 0.4rem -0.3rem rgb(0 0 0 / 0.18); }
 .bandeau-leger :deep(.bandeau) { border: 1px solid var(--bordure); }
 .bandeau-leger :deep(.phrase-acc), .bandeau-leger :deep(.nature), .bandeau-leger :deep(.note), .bandeau-leger :deep(.case:nth-child(4)) { display: none; }
 .bandeau-leger :deep(.cartouche) { grid-template-columns: repeat(3, 1fr); }
-.bandeau-leger :deep(.case) { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.25rem 1rem; height: 2rem; box-sizing: border-box; }
+.bandeau-leger :deep(.case) { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 1rem; height: 3rem; box-sizing: border-box; min-width: 0; }
+.bandeau-leger :deep(.k) { white-space: nowrap; flex: none; }
+.bandeau-leger :deep(.grand) { flex: none; white-space: nowrap; }
+.bandeau-leger :deep(.sous) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bandeau-leger :deep(.k) { font-size: 0.65rem; }
 .bandeau-leger :deep(.grand) { margin: 0; font-size: 1.05rem; line-height: 1.2; }
 /* Une fois défilé : l'en-tête du tableau reste figé sous la fine ligne, resserré sur une seule ligne de colonnes. */
-.arbitrer-defile { --collant-haut: 2rem; }
+.arbitrer-defile { --collant-haut: 3rem; }
 /* Cale : une ligne vide de la hauteur perdue par l'en-tête resserré, pour que la page garde sa hauteur (sinon elle saute en bas de page). */
 .arbitrer-defile :deep([data-testid="grille-campagne"] tbody)::before { content: ''; display: table-row; height: var(--cale-entete, 0); }
 .arbitrer-defile :deep([data-testid="grille-campagne"] thead tr.groupes) { display: none; }
