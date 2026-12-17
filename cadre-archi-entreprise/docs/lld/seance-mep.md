@@ -192,7 +192,8 @@ Un seul travail serveur à la fois ; tests ciblés (Vitest depuis `cadre-archi-e
 - **Q2 — Qui coche en séance et qui règle le Paramétrage** : **tranchée le 17 décembre 2026, comité élargi** : en séance l'architecte, le
   responsable de la production et l'animateur ; avant la séance le porteur pour ses points (architecte et responsable de la production pour tous) ;
   Paramétrage (`modifierChecklistMep`, `reinitialiserChecklistMep`) : architecte et responsable de la production. Matrice du § 3 confirmée.
-- **Q3 — « Aucune NC ouverte »** : proposé, toutes les NC non levées de l'initiative (pas seulement celles du comité).
+- **Q3 — « Aucune NC ouverte »** : **tranchée le 17 décembre 2026, toutes les NC** non levées qui `concerne` l'initiative, quelle que soit leur
+  source (architecture, audit, comité). Le point reste non bloquant.
 - **Q4 — Préparation par le porteur** : proposé, le porteur remplit ses points (avec une note courte) depuis l'onglet Mises en production de sa fiche
   dès l'inscription ; tout reste modifiable en séance.
 
