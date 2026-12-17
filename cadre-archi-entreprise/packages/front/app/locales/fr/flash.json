@@ -105,6 +105,7 @@
   "pastille": {
     "a_arbitrer": "{n} à arbitrer",
     "rien_a_preparer": "rien à préparer",
+    "non_tenue": "non tenue",
     "jours": "{n} j",
     "gravite_majeure": "majeure",
     "gravite_mineure": "mineure",

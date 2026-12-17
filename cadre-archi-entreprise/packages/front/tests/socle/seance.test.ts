@@ -82,6 +82,24 @@ describe('séance : ajouter un sujet par recherche', () => {
   })
 })
 
+describe('séance : non tenue (E22)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('useSession', () => ({ aRole: (r: string) => r === 'architecte' }))
+    vi.stubGlobal('useFormat', () => ({ date: (d: string) => d }))
+    vi.stubGlobal('useApi', () => ({ lire: async () => [], ecrire: vi.fn(async () => ({})) }))
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('ref', ref)
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const avec = (statut: string, date: string) => ({ id: 'REV-2026-09', type: 'instance', statut, titre: 'DA', brut: { date }, sections: [], onglets: [] }) as never
+  it('une séance planifiée dont la date est passée dit « non tenue » ; datée à venir ou close, non', () => {
+    expect(mount(OngletSeance, { props: { fiche: avec('planifiee', '2020-01-01') }, global }).find('[data-testid="seance-non-tenue"]').exists()).toBe(true)
+    expect(mount(OngletSeance, { props: { fiche: avec('planifiee', '2099-01-01') }, global }).find('[data-testid="seance-non-tenue"]').exists()).toBe(false)
+    expect(mount(OngletSeance, { props: { fiche: avec('close', '2020-01-01') }, global }).find('[data-testid="seance-non-tenue"]').exists()).toBe(false)
+  })
+})
+
 describe('séance : refus nommé et actions de suivi', () => {
   let ecrire: ReturnType<typeof vi.fn>
   beforeEach(() => {
