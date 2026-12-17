@@ -17,7 +17,7 @@
 
 ## Questions au porteur (une à la fois, LLD § 6)
 
-Q1 TRANCHÉE (17 déc.) : l'accord augmente ou baisse le budget de l'initiative, rien d'autre ; Q2 TRANCHÉE : CAPEX et OPEX dans une même demande ; Q3 TRANCHÉE : identifiant DEC-NNN ; Q4 reportée ; Q5 qui demande.
+Q1 TRANCHÉE (17 déc.) : l'accord augmente ou baisse le budget de l'initiative, rien d'autre ; Q2 TRANCHÉE : CAPEX et OPEX dans une même demande ; Q3 TRANCHÉE : identifiant DEC-NNN ; Q4 TRANCHÉE : reportée = retour dans « à inscrire » ; Q5 qui demande.
 
 ## Règles de travail
 

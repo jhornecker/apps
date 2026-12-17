@@ -114,7 +114,7 @@ directement (comme la rallonge aujourd'hui). Une baisse qui mènerait le coût a
 ### 2.5 Reportée, retirée de la séance, retirée par le demandeur
 
 - **Reportée** (nouvelle commande `reporterPoint`, séance tenue, architecte ou animateur) : l'inscription prend l'issue `reporte`, la décision
-  reste `soumise`, une trace `issue: reporte` est ajoutée avec le motif ; la demande revient dans « à inscrire ». Voir Q4.
+  reste `soumise`, une trace `issue: reporte` est ajoutée avec le motif ; la demande revient dans « à inscrire » (Q4 tranchée).
 - **Retirer de la séance** (bouton « Retirer » du PNG) : `desinscrireDecision`, généralisation de `desinscrireAdr` (même règle : séance ni tenue
   ni close, point sans issue). `desinscrireAdr` devient un appel de la commande générique.
 - **Retirer la demande** (demandeur) : `retirerDemande`, généralisation de `retirerRallonge` (décision non rendue → `depreciee`, motif « Demande
@@ -195,8 +195,7 @@ Suite complète seulement à la remontée vers `develop-cadre`, par lots.
 2. **Q2 Une nature par demande ?** TRANCHÉE (17 déc., porteur) : les deux dans une demande, une part CAPEX et une part OPEX (l'une peut
    valoir zéro), affichée « CAPEX », « OPEX » ou « CAPEX + OPEX ». Écart assumé avec les lignes du PNG.
 3. **Q3 Identifiant.** TRANCHÉE (17 déc., porteur) : `DEC-NNN` (une demande est une décision du registre), au lieu de `DB-NNN` du PNG.
-4. **Q4 Reportée.** Proposé : la demande revient dans « à inscrire », sans séance choisie d'office. Autre choix : elle est inscrite d'office à la
-   séance suivante du comité.
+4. **Q4 Reportée.** TRANCHÉE (17 déc., porteur) : la demande revient dans « à inscrire », sans séance choisie d'office.
 5. **Q5 Qui demande.** Proposé : le porteur pour son initiative, l'architecte et le décideur (comme la rallonge) ; le lecteur jamais.
 
 Réponses : à noter ici.
