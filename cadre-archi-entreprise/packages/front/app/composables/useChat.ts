@@ -8,10 +8,10 @@ const CLE = Symbol('chat')
 /** Délai laissé à la nouvelle page pour déclarer son contexte après le départ de l'ancienne. */
 const DELAI_PAGE_POSEE_MS = 150
 
-/** `localStorage` peut manquer ou lever (navigation privée, stockage bloqué) : l'état n'est alors simplement pas mémorisé. */
+/** `sessionStorage` : l'état du panneau est propre à l'onglet (jamais partagé entre onglets). Il peut manquer ou lever (navigation privée, stockage bloqué) : l'état n'est alors simplement pas mémorisé. */
 const stockageSur = (): Storage | undefined => {
   try {
-    return globalThis.window.localStorage
+    return globalThis.window.sessionStorage
   } catch {
     return undefined
   }

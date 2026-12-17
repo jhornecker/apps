@@ -165,7 +165,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 /* Plein écran : une seule colonne, le panneau de chat n'est plus décalé par le menu. */
 .coque.plein { grid-template-columns: minmax(0, 1fr); --menu-largeur: 0px; }
 /* Panneau de l'assistant ouvert : troisième colonne à droite (maquette : 38 rem, bornée à 40 % de la fenêtre). */
-.coque { --chat-largeur: min(38rem, 40vw); }
+.coque { --chat-largeur: min(30rem, 33vw); }
 .coque.chat-ouvert { grid-template-columns: var(--menu-largeur) minmax(0, 1fr) var(--chat-largeur); }
 .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr) var(--chat-largeur); }
 .barre-plein { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding: 0 2rem; background: var(--surface); border-bottom: 1px solid var(--bordure); }

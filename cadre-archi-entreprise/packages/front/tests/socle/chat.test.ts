@@ -123,7 +123,8 @@ describe('codes d\'erreur', () => {
 })
 
 const outilsDeTest = (surcharge: Partial<OutilsTransportChat> & { conv?: ConversationVueApi; resume?: unknown[] } = {}) => {
-  const stockage = new Map<string, string>()
+  // Un onglet qui garde déjà sa conversation (l'état du panneau est propre à l'onglet, jamais repris d'un autre).
+  const stockage = new Map<string, string>([[CLE_STOCKAGE_CHAT, JSON.stringify({ ouvert: false, conversation: ID })]])
   const appels: string[] = []
   let courante = surcharge.conv ?? conversation()
   const outils: OutilsTransportChat = {
