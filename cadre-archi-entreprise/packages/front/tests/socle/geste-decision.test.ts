@@ -98,7 +98,7 @@ describe('GesteDecision (fiche d\'un arbitrage)', () => {
   })
 
   it('N7 : une action proposée par l\'assistant n\'est créée que si on la coche', async () => {
-    ecrire.mockImplementation(async (cmd: string) => (cmd === 'commandes/proposerSuitesDecision' ? { actions: [{ libelle: 'Informer le comité', delaiJours: 7 }], degrade: false } : {}))
+    ecrire.mockImplementation((async (cmd: string) => (cmd === 'commandes/proposerSuitesDecision' ? { actions: [{ libelle: 'Informer le comité', delaiJours: 7 }], degrade: false } : {})) as never)
     const w = await monter(['decideur'])
     await flushPromises()
     expect(w.find('[data-testid="garder-P-0"]').exists()).toBe(true)

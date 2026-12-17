@@ -12,7 +12,7 @@
     "ajouter_fonction_transverse": "Ajouter une fonction transverse",
     "changer_etape": "Changer d'étape",
     "classer": "Classer l'initiative",
-    "viser_gap": "Viser un gap",
+    "viser_gap": "Viser un écart",
     "toucher_application": "Toucher une application",
     "evaluer_regle": "Évaluer une règle",
     "reactiver": "Réactiver l'initiative",
@@ -26,7 +26,7 @@
     "decider": "Décider",
     "remplacer": "Remplacer",
     "lever": "Lever la non-conformité",
-    "rattacher_gap": "Transformer en gap (rattacher)",
+    "rattacher_gap": "Transformer en écart (rattacher)",
     "accepter_par_adr": "Accepter par une décision d'architecture",
     "modifier": "Modifier la règle",
     "mettre_a_jour": "Mettre à jour",
@@ -35,17 +35,17 @@
     "creer_nc": "Nouvelle non-conformité",
     "creer_regle": "Nouvelle règle",
     "creer_enjeu": "Nouvel enjeu",
-    "creer_gap": "Nouveau gap",
+    "creer_gap": "Nouvel écart",
     "creer_application": "Nouvelle application",
     "planifier_revue": "Planifier une séance",
-    "matrice_ajouter": "Viser ce gap avec l'initiative",
+    "matrice_ajouter": "Viser cet écart avec l'initiative",
     "matrice_retirer": "Retirer ce lien de la matrice",
     "import_corriger": "Corriger l'objet importé",
     "import_fusionner": "Fusionner avec un objet existant",
     "inscrire_adr": "Inscrire une décision d'architecture à l'ordre du jour",
     "changer_statut_regle": "Changer le statut",
     "changer_statut_application": "Changer le statut",
-    "lier_vise": "Viser un gap ou une capacité",
+    "lier_vise": "Viser un écart ou une capacité",
     "lier_touche": "Toucher une application",
     "lier_evaluee_sur": "Évaluer une règle",
     "lier_decide_pour": "Lier une initiative décidée",
@@ -93,7 +93,7 @@
     "dureeMin": "Durée (minutes)",
     "issue": "Issue",
     "remplacePar": "Remplacé par (ID)",
-    "gap": "Gap (ID)",
+    "gap": "Écart (ID)",
     "adr": "Décision (ID)",
     "dateRevue": "Date de revue",
     "statut": "Statut",
@@ -168,7 +168,7 @@
       "id": "Décision d'architecture à inscrire"
     },
     "lier_vise": {
-      "lien_cible": "Gap ou capacité à viser"
+      "lien_cible": "Écart ou capacité à viser"
     },
     "lier_touche": {
       "lien_cible": "Application touchée"

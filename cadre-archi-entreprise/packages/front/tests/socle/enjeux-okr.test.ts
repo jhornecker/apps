@@ -51,8 +51,8 @@ describe('arbre des enjeux', () => {
     expect(w.findAll('section.strat')).toHaveLength(2)
     expect(w.findAll('[data-operationnel]').map((o) => o.attributes('data-operationnel'))).toEqual(['O1.1', 'O1.2'])
     expect(w.findAll('.mode').map((m) => m.text())).toEqual(['Saisi', 'Calculé par Cadre', 'Jalon'])
-    expect(w.find('[data-operationnel="O1.1"]').text()).toContain('2 gaps')
-    expect(w.find('[data-operationnel="O1.2"]').text()).toContain('Sans gap')
+    expect(w.find('[data-operationnel="O1.1"]').text()).toContain('2 écarts')
+    expect(w.find('[data-operationnel="O1.2"]').text()).toContain('Sans écart')
   })
   it('la barre de progression annonce sa valeur, ou « à mesurer » sans valeur (jamais 0 % par défaut), sans doublon lu', () => {
     const donnees = arbre()

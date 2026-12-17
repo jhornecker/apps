@@ -41,9 +41,9 @@
   "retirer": "Retirer {id}",
   "ouvrir_fiche": "Ouvrir la fiche {id}",
   "creer": {
-    "gap": "Créer un gap",
+    "gap": "Créer un écart",
     "application": "Créer une application",
-    "libelle_gap": "Libellé du nouveau gap",
+    "libelle_gap": "Libellé du nouvel écart",
     "libelle_application": "Nom de la nouvelle application",
     "a_completer": "à compléter plus tard",
     "texte_a_completer": "À compléter"

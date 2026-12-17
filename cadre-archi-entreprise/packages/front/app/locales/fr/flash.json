@@ -29,7 +29,7 @@
     "enjeux_servis": "Enjeux servis par mes initiatives",
     "initiatives_en_cours": "Initiatives en cours",
     "applications_suivies": "Applications suivies",
-    "couverture_gaps": "Couverture des gaps"
+    "couverture_gaps": "Couverture des écarts"
   },
   "precision": {
     "dont_demain": "dont {n} demain",
@@ -41,7 +41,7 @@
     "repartition": "{n} en réalisation · {m} en amont",
     "initiatives_chiffrees": "{n} initiatives chiffrées",
     "part_qualifiees": "{n} % qualifiées",
-    "gaps_sans_initiative": "{n} gaps sans initiative"
+    "gaps_sans_initiative": "{n} écarts sans initiative"
   },
   "lien": {
     "ordre_du_jour": "Ordre du jour",
