@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
@@ -18,6 +19,7 @@ import { prochaineRevue } from '~/utils/a-completer'
 const props = defineProps<{ id: string; objet: Readonly<Record<string, unknown>>; version?: string | null | undefined; exerciceId?: string | undefined; budget: boolean }>()
 const emit = defineEmits<{ ouvrir: [onglet: string]; prochaine: [porte: { libelle: string; fournis: number; total: number } | null] }>()
 const { t } = useI18n()
+const preparation = usePreparationPorte()
 const api = useApiObjets()
 const apiRevues = useApiRevues()
 const validation = ref<ValidationApi | undefined>(undefined)
@@ -56,7 +58,7 @@ watch(() => [props.id, props.version], () => void charger())
         :maturite="validation.maturiteChiffrage"
         sans-confiance
         compact
-        @action="emit('ouvrir', 'gouvernance')"
+        @action="preparation.ouvrir('prochaine')"
       />
     </div>
     <EnteteBudgetInitiative

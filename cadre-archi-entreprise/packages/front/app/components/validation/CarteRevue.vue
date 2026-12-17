@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
@@ -27,6 +28,7 @@ import type { ValeurDeclareeApi } from '~/utils/valeur'
  * revue ouverte est dépliée. Séance choisie parmi `seancesPossibles` (jamais saisie), avis préalable nommé, attendus (cochés tout seuls quand Cadre les constate), volet
  * budgétaire, gestes. Aucune règle ici : tout vient du serveur.
  */
+const preparation = usePreparationPorte()
 const props = defineProps<{
   revue: RevueApi; occupe: boolean; deplie?: boolean; lots: readonly LotRevueApi[]; maturite?: MaturiteApi; complexite?: string | null
   complexiteProposee?: string | null; validePar?: string | null; chiffrage?: ChiffragePorte | null; documents?: readonly DocumentApi[]
@@ -320,6 +322,14 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
             max="100"
             :aria-label="t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total })"
           />
+          <NuxtLink
+            v-if="revue.type !== 'intermediaire' && !estTranchee(revue)"
+            class="bouton principal preparer-porte"
+            :to="preparation.lien(revue.type === 'b' ? 'b' : 'a')"
+            data-testid="preparer-porte"
+          >
+            {{ t('preparation.bandeau.preparer', { porte: revue.type === 'b' ? 'B' : 'A' }) }}
+          </NuxtLink>
         </p>
         <RecueilPorte
           v-if="porteB"

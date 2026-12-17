@@ -6,7 +6,7 @@ import { useApiRevues } from '~/api/revues'
 import type { RevuesApi } from '~/api/revues.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { attendusManquants, prochaineRevue, proposerSimule, questionsManquantes, reponsesValidees, QUESTIONS_QUALIFICATION, type PropositionSimulee } from '~/utils/a-completer'
+import { prochaineRevue, proposerSimule, questionsManquantes, reponsesValidees, QUESTIONS_QUALIFICATION, type PropositionSimulee } from '~/utils/a-completer'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -38,7 +38,8 @@ watch(() => [props.fiche.id, props.fiche.empreinte], () => void charger())
 const manquantes = computed(() => questionsManquantes((props.fiche.brut['qualification'] ?? {}) as never))
 const nbManquantes = computed(() => QUESTIONS_QUALIFICATION.length - reponsesValidees(props.fiche.brut))
 const revue = computed(() => prochaineRevue(revues.value))
-const attendus = computed(() => attendusManquants(revue.value))
+/** Les attendus de la porte passent par le bandeau « Prochaine étape » (UX-E40) : la carte ne garde que la qualification et l'assistant. */
+const attendus = computed<readonly string[]>(() => [])
 const nomQuestion = (q: string): string => t(`qualification.court.${q}`)
 const { te } = useI18n()
 const nomAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useTitresObjets } from '~/composables/useTitresObjets'
 import { useI18n } from 'vue-i18n'
@@ -9,8 +10,8 @@ import type { ValidationApi } from '~/utils/validation'
  * Alertes du parcours en une ligne, en haut de la synthèse d'une initiative (UX-E20). La frise et ses chiffres sont passés dans l'en-tête (`EnteteInitiative`, 17 décembre). Lecture du serveur ; une panne laisse la ligne absente.
  */
 const props = defineProps<{ id: string }>()
-const emit = defineEmits<{ ouvrir: [onglet: string] }>()
 const { t, te } = useI18n()
+const preparation = usePreparationPorte()
 const api = useApiObjets()
 /** Règle « on garde les codes mais avec leur libellé » : la dépendance citée est suivie du titre de l'initiative (« INI-006 Portail… »). */
 const cites = useTitresObjets()
@@ -63,9 +64,9 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
       <button
         type="button"
         class="lien"
-        @click="emit('ouvrir', 'gouvernance')"
+        @click="preparation.ouvrir('prochaine')"
       >
-        {{ t('fiche.frise.voir_gouvernance') }}
+        {{ t('preparation.bandeau.reprendre_fleche') }}
       </button>
     </p>
   </div>

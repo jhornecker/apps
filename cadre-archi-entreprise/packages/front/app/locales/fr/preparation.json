@@ -1,0 +1,106 @@
+{
+  "titre": "Préparer la porte {porte}",
+  "porte_a": "A · Opportunité",
+  "porte_b": "B · Engagement",
+  "bandeau": {
+    "prochaine": "Prochaine étape : porte {porte}",
+    "reste": "{n} élément à compléter sur {total} | {n} éléments à compléter sur {total}",
+    "tout_pret": "Tout est prêt : il ne reste qu'à choisir la séance du comité.",
+    "preparer": "Préparer la porte {porte}",
+    "reprendre": "Reprendre la préparation",
+    "reprendre_fleche": "Reprendre la préparation →",
+    "inscrire": "Inscrire au comité"
+  },
+  "etapes": "Étapes",
+  "etape": {
+    "valeur": "Valeur",
+    "origine": "Origine",
+    "complexite": "Complexité",
+    "chiffrage": "Chiffrage",
+    "document": "Document",
+    "avis": "Avis d'architecture",
+    "fiche": "À compléter",
+    "inscription": "Inscription"
+  },
+  "deja": "Déjà fourni, rien à refaire : {liste}.",
+  "position": "Étape {n} sur {total}",
+  "derniere": "Dernière étape",
+  "precedent": "Précédent",
+  "suivant": "Enregistrer et continuer",
+  "passer": "Passer",
+  "quitter": "Quitter, je reprendrai plus tard",
+  "fermer": "Fermer",
+  "rien": {
+    "titre": "Aucune porte à préparer",
+    "texte": "Cette initiative n'a pas de porte ouverte. Le parcours de gouvernance de la fiche vous dit où elle en est.",
+    "voir": "Voir la gouvernance",
+    "creer": "Préparer la porte A"
+  },
+  "chargement": "Chargement de la préparation…",
+  "valeur": {
+    "aide": "Notez chaque axe de 1 à 5 ; seuls les axes sans note sont demandés ici, les autres restent ceux de la fiche.",
+    "attendue": "Valeur attendue (une phrase, chiffrée si possible)",
+    "taille": "Taille du projet",
+    "taille_aide": "Les tailles XS à XL reprennent l'échelle 1, 2, 3, 5, 8 de la fiche.",
+    "aucune": "—"
+  },
+  "origine": {
+    "portefeuille": "Portefeuille",
+    "origine": "Origine de la demande",
+    "choisir": "Choisir…"
+  },
+  "complexite": {
+    "aide": "Cadre propose un niveau d'après la fiche ; vous le validez ou le corrigez.",
+    "proposer": "Proposer un niveau",
+    "propose": "Niveau proposé : {niveau}",
+    "niveau": "Niveau retenu"
+  },
+  "chiffrage": {
+    "aide": "Le montant de construction et la durée suffisent pour la porte A ; ils s'affinent à la porte B dans Planning et budget.",
+    "build": "Coût de construction (build)",
+    "unite": "k€",
+    "nature": "Nature",
+    "source": "Réalisé par",
+    "capex": "Investissement",
+    "opex": "Fonctionnement",
+    "interne": "Équipe interne",
+    "externe": "Externe",
+    "demarrage": "Démarrage",
+    "duree": "Durée",
+    "trimestres": "{n} trimestre | {n} trimestres",
+    "existant": "Déjà saisi : {montant}. Le montant ci-dessous s'ajoute en nouvelle ligne.",
+    "charge": "La charge transverse suit le coût saisi ; son pourcentage se règle dans Planning et budget."
+  },
+  "document": {
+    "lien": "Lien https vers le document",
+    "aide": "Un lien suffit ; le dépôt de fichier reste dans l'onglet Échanges de la fiche.",
+    "libelle": "Libellé (facultatif)", "exemple": "https://"
+  },
+  "avis": {
+    "aide": "L'avis de la Design Authority se demande ici et ne bloque rien : vous pouvez avancer le reste.",
+    "seance": "Séance de la Design Authority",
+    "demander": "Demander l'avis",
+    "aucune": "Aucune séance proposée pour l'instant : la demande partira à l'architecte.",
+    "demande": "Avis déjà demandé. Vous serez notifié quand il sera rendu : rien à faire ici en attendant."
+  },
+  "fiche": {
+    "texte": "Cet élément se complète dans la fiche.",
+    "ouvrir": "Ouvrir dans la fiche"
+  },
+  "inscription": {
+    "titre": "Où en est la porte {porte}",
+    "seance": "Choisir la séance",
+    "aucune": "Aucune séance ouverte aux inscriptions.",
+    "manque": "{n} attendu non fourni : vous pouvez inscrire quand même, le comité le verra. | {n} attendus non fournis : vous pouvez inscrire quand même, le comité le verra.",
+    "complet": "Tous les attendus sont fournis.",
+    "inscrire": "Inscrire au comité",
+    "interdit": "L'inscription est faite par la gouvernance : votre préparation lui est transmise telle qu'elle est.",
+    "fait": "Inscrit à la séance du {date}. La gouvernance prend le relais.",
+    "fourni": "Fourni",
+    "a_faire": "À faire",
+    "partiel": "Partiel"
+  },
+  "erreur": {
+    "ecriture": "L'enregistrement a échoué, rien n'est perdu : réessayez."
+  }
+}

@@ -3,6 +3,7 @@ import ApplicationsDeLEnjeu from '~/components/fiches/ApplicationsDeLEnjeu.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
+import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
 import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
@@ -82,7 +83,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
-      @ouvrir="emit('ouvrir', $event)"
     />
     <ScoreCardInitiative
       v-if="!edition && fiche.type === 'initiative'"
@@ -95,6 +95,10 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :version="fiche.empreinte"
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
+    />
+    <BandeauProchaineEtape
+      v-if="!edition && fiche.type === 'initiative'"
+      :fiche="fiche"
     />
     <CarteACompleter
       v-if="!edition && fiche.type === 'initiative'"

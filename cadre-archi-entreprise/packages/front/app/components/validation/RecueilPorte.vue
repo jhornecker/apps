@@ -4,6 +4,7 @@ export type ChiffragePorte = { debut: string | null; fin: string | null; jh: num
 </script>
 
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AttenduRevueApi, RevueApi } from '~/api/revues.types'
@@ -146,6 +147,10 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
   }
 }
 const lignes = computed(() => props.revue.attendus.map(ligneDe))
+const preparation = usePreparationPorte()
+/** Les lignes dont l'attendu a un genre d'étape connu ouvrent le parcours à leur étape (UX-E40) ; les autres gardent leur renvoi vers l'onglet de la fiche. */
+const GENRES_PARCOURS = ['valeur', 'valeur_declaree', 'portefeuille_origine', 'complexite', 'macro_chiffrage', 'chiffrage_ferme', 'charge_transverse']
+const enParcours = (l: Ligne): boolean => l.etat !== 'fait' && GENRES_PARCOURS.includes(l.code)
 
 const defiler = (id: string): void => { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 const agir = (a: Action, l: Ligne): void => {
@@ -205,7 +210,20 @@ const forcer = (code: string): void => {
       </span>
       <span class="action">
         <NuxtLink
-          v-if="l.action?.onglet"
+          v-if="l.action?.onglet && enParcours(l)"
+          class="bouton-ligne"
+          :class="{ completer: l.code === 'valeur_declaree' }"
+          :to="preparation.lien(revue.type === 'b' ? 'b' : 'a', l.code)"
+          data-testid="ligne-vers-parcours"
+        >{{ l.action.libelle }}</NuxtLink>
+        <NuxtLink
+          v-else-if="l.action?.defiler !== undefined"
+          class="bouton-ligne"
+          :to="preparation.lien(revue.type === 'b' ? 'b' : 'a', l.code)"
+          data-testid="ligne-vers-parcours"
+        >{{ l.action.libelle }}</NuxtLink>
+        <NuxtLink
+          v-else-if="l.action?.onglet"
           class="bouton-ligne"
           :class="{ completer: l.code === 'valeur_declaree' }"
           :to="{ query: { onglet: l.action.onglet } }"
