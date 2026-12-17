@@ -217,7 +217,7 @@ export const champsBudgetInitiative = {
 export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire', 'consomme', 'modulation'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
-export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'rallonge'] as const
+export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'demandeBudgetaire'] as const
 export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE, decision: CLES_BUDGET_DECISION } as const
 
 // --- Extension inactive : aucune trace ---

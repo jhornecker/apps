@@ -164,6 +164,11 @@ watch(() => route.path, () => {
         </main>
       </div>
     </div>
+    <PanneauAide
+      v-if="etat.connecte"
+      id="aide-page"
+      :decale="chat.ouvert.value"
+    />
     <PanneauChat v-if="etat.connecte" />
   </div>
 </template>

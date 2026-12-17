@@ -179,11 +179,38 @@ const tjmFigeDepuisAnciennesCles = (entete: Record<string, unknown>): Record<str
   return { ...nettoye, tjmFige: { global: { interne: typeof tjInterne === 'number' ? tjInterne : 700, externe: null }, portefeuilles: surcharges, equipes: {}, le: `${modifieLe}T00:00:00.000Z`, raison: 'conversion' } }
 }
 
+/**
+ * UX-E39 (LLD demandes-budgetaires § 4) : la rallonge (UX-E36) devient un cas de la demande budgétaire. Une décision d'avant (clé `rallonge`, effet d'option `rallonge`) est lue
+ * au modèle courant : bloc `demandeBudgetaire` (motif `rallonge`, hausse, exercice à saisir), effet `accorder`, montant accordé = celui de l'option retenue quand la décision est
+ * acceptée. L'exercice n'est pas deviné ici : l'étape de migration `demandes_budgetaires` le pose (ou le journalise « à saisir »).
+ */
+export const demandeDepuisRallonge = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'decision') return entete
+  const options = Array.isArray(entete['options']) ? (entete['options'] as unknown[]) : []
+  const effetDe = (o: unknown): Record<string, unknown> | null => (o !== null && typeof o === 'object' && !Array.isArray(o) && typeof (o as Record<string, unknown>)['effet'] === 'object' ? ((o as Record<string, unknown>)['effet'] as Record<string, unknown> | null) : null)
+  const aOptionAncienne = options.some((o) => effetDe(o)?.['code'] === 'rallonge')
+  const r = entete['rallonge']
+  const aBloc = r !== null && r !== undefined && typeof r === 'object' && !Array.isArray(r)
+  if (!aBloc && !aOptionAncienne && !('rallonge' in entete)) return entete
+  const { rallonge: _retire, ...reste } = entete
+  const nouvelles = options.map((o) => (effetDe(o)?.['code'] === 'rallonge' ? { ...(o as Record<string, unknown>), effet: { ...effetDe(o), code: 'accorder' } } : o))
+  if (!aBloc) return { ...reste, ...(options.length > 0 ? { options: nouvelles } : {}) }
+  const b = r as Record<string, unknown>
+  const retenue = options.find((o) => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['id'] === entete['optionRetenue'])
+  const accordee = entete['statut'] === 'acceptee' && effetDe(retenue)?.['code'] === 'rallonge'
+  const demande = {
+    motif: 'rallonge', sens: 'hausse', initiative: b['initiative'], exercice: null, montant: b['montant'], capex: b['capex'], opex: b['opex'], justification: b['justification'],
+    situation: { budget: b['budget'], atterrissage: b['atterrissage'], ecart: b['ecart'] }, demandeLe: b['demandeLe'], demandePar: b['demandePar'],
+    accorde: accordee ? { montant: b['montant'], capex: b['capex'], opex: b['opex'] } : null,
+  }
+  return { ...reste, ...(options.length > 0 ? { options: nouvelles } : {}), demandeBudgetaire: demande }
+}
+
 const tolerer = (entete: Record<string, unknown>, avecCout = false): Record<string, unknown> => {
   const courant = decisionOuInstanceDuMvp(entete)
   // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
-  if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
-  if (entete['type'] === 'decision') return sansDerogation(entete)
+  if (courant !== entete) return courant['type'] === 'decision' ? demandeDepuisRallonge(sansDerogation(courant)) : courant
+  if (entete['type'] === 'decision') return demandeDepuisRallonge(sansDerogation(entete))
   if (entete['type'] === 'exercice') return sansCadence(tjmFigeDepuisAnciennesCles(entete))
   if (entete['type'] !== 'initiative') return entete
   // UX-E20 : `echeance`, `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés, le coût de valeur est repris dans le budget (migration `calendrier_initiative`).

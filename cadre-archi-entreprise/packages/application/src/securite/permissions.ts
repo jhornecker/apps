@@ -178,7 +178,13 @@ export const PERMISSIONS = {
   releverConsomme: SAUF_LECTEUR,
   modulerTrimestres: SAUF_LECTEUR,
   demanderRallonge: SAUF_LECTEUR,
-  retirerRallonge: SAUF_LECTEUR,
+  // Demandes budgétaires du comité d'investissement (UX-E39) : le porteur demande pour SON initiative (contrôlé dans le use case), l'architecte et le décideur pour toute initiative.
+  demanderBudget: SAUF_LECTEUR,
+  retirerDemande: SAUF_LECTEUR,
+  lireDemandesSeance: TOUS,
+  lireDemandesAInscrire: TOUS,
+  lireDemandesInitiative: TOUS,
+  apercuDemande: TOUS,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseExercice: TOUS,
@@ -272,6 +278,8 @@ export const PERMISSIONS = {
   soumettreDecision: ARCHITECTE_PORTEUR,
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
+  desinscrireDecision: ARCHITECTE,
+  reporterPoint: ARCHITECTE,
   deciderAdr: DECIDEUR,
   // UX-E29 : le décideur rend ; l'animateur de la séance (architecte) rend au nom du décideur, en séance seulement (contrôlé dans le use case).
   rendreDecision: ARCHITECTE_DECIDEUR,

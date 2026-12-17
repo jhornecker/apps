@@ -100,7 +100,7 @@ export type ValeursCelluleApi = Readonly<Record<string, string | number | null>>
 export type CelluleEffetApi = { code: string; ton: 'neutre' | 'bien' | 'mal'; valeurs: ValeursCelluleApi; precision?: { code: string; valeurs: ValeursCelluleApi } }
 export type BarreCalendrierApi = { initiative: string; debut: string | null; fin: string | null; abandonnee: boolean }
 export type DossierDecisionApi = { complet: boolean; presents: number; attendus: number; manquants: string[] }
-export type EffetOptionApi = { code: string; initiative: string | null; jours: number | null; trimestres: number | null }
+export type EffetOptionApi = { code: string; initiative: string | null; jours: number | null; trimestres: number | null; montant?: number | null; capex?: number | null }
 export type OptionGesteApi = {
   id: string; titre: string; resume: string; recommandee: boolean; accepte: string; origine: 'personne' | 'assistant' | 'calcul'; effet: EffetOptionApi | null
   lignes: Record<string, CelluleEffetApi>; automatiques: string[]; calendrier: BarreCalendrierApi[]; signaux: string[]; ignore: string | null
@@ -142,6 +142,8 @@ export type SeanceGesteApi = {
 export type EntreeRendreDecisionApi = {
   id: string; revue?: string; optionRetenue: string; motif?: string; retirees?: string[]
   taches?: { libelle: string; responsable?: unknown; echeance?: string | null }[]; empreintes: Record<string, string>
+  /** Demande budgétaire accordée partiellement (UX-E39) : parts CAPEX et OPEX accordées, en euros. */
+  accorde?: { capex: number; opex: number }
 }
 export type OptionComprise = { titre: string; effet: EffetOptionApi | null; accepte: string; origine: 'assistant' | 'personne'; degrade: boolean }
 export type OptionProposeeApi = { titre: string; resume: string; accepte: string; effet: EffetOptionApi; origine: 'assistant' | 'calcul' }

@@ -124,7 +124,11 @@
     "adr_statut": "passe {id} en « Acceptée » et la date du jour",
     "adr_techno": "ajoute la technologie retenue, avec sa position (« à adopter »)",
     "adr_liens": "lie la décision à ses règles et à ses applications",
-    "adr_simule": "Seule la première ligne est appliquée aujourd'hui par le serveur ; les deux autres sont simulées dans la maquette."
+    "adr_simule": "Seule la première ligne est appliquée aujourd'hui par le serveur ; les deux autres sont simulées dans la maquette.",
+    "accorde_aide": "Accordée partiellement : indiquez ce qui est accordé, en k€, sous le montant demandé.",
+    "accorde_capex": "CAPEX accordé (k€)",
+    "accorde_opex": "OPEX accordé (k€)",
+    "accorde_requis": "Indiquez un montant accordé, supérieur à zéro."
   },
   "auto": {
     "deplace_demarrage": "déplace le démarrage de l'initiative d'un trimestre",
@@ -134,7 +138,7 @@
     "dependance_assumee": "marque la dépendance comme assumée, avec le motif",
     "abandonne_initiative": "abandonne l'initiative",
     "libere_budget": "libère son budget dans l'arbitrage",
-    "releve_budget": "relève l'enveloppe de l'initiative du montant accordé"
+    "releve_budget": "change le budget de l'initiative du montant accordé (hausse ou baisse)"
   },
   "action": {
     "prevenir_pilotes": "Prévenir les services pilotes du nouveau démarrage",

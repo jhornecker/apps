@@ -100,7 +100,10 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   releverConsomme: P('/budget/initiatives/:id/record-actuals'),
   modulerTrimestres: P('/budget/initiatives/:id/modulate-quarters'),
   demanderRallonge: P('/budget/initiatives/:id/request-extension'),
-  retirerRallonge: P('/decisions/:decision/withdraw-extension'),
+  retirerDemande: P('/decisions/:decision/withdraw-request'),
+  demanderBudget: P('/budget/initiatives/:id/request-budget'),
+  desinscrireDecision: P('/reviews/:revue/unregister-decision'),
+  reporterPoint: P('/reviews/:revue/postpone-point'),
   definirStatutBudget: M('/budget/initiatives/:id/status'),
   definirTransversesInitiative: M('/budget/initiatives/:id/cross-cutting'),
 

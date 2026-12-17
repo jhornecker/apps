@@ -24,6 +24,7 @@ import type { CalendrierApi } from '~/utils/fiches/types'
 import { lireTrimestre } from '~/utils/trimestres'
 import BarreCalendrier from './planning-budget/BarreCalendrier.vue'
 import ConsommeAtterrissage from './planning-budget/ConsommeAtterrissage.vue'
+import DemandesBudget from './planning-budget/DemandesBudget.vue'
 import TableauCout from './planning-budget/TableauCout.vue'
 import PlanningGrille from './planning/PlanningGrille.vue'
 
@@ -390,6 +391,12 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
         v-if="budget"
         :id="id"
         ref="consomme"
+        :titre="String(objet['titre'] ?? '')"
+        @change="emit('change')"
+      />
+      <DemandesBudget
+        v-if="budget"
+        :id="id"
         :titre="String(objet['titre'] ?? '')"
         @change="emit('change')"
       />
