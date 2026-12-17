@@ -6,6 +6,7 @@ import type { ApercuDemandeApi, DemandesInitiativeApi } from '~/api/demandes.typ
 import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import PiedDialogue from '~/components/socle/PiedDialogue.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
@@ -19,7 +20,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiBudget()
 const { formaterMontantK } = useFormatBudget()
-const { erreur, executer } = useEnvoi({ generique: 'fiche.planning_budget.demandes.erreur' })
+const { erreur, executer, envoi } = useEnvoi({ generique: 'fiche.planning_budget.demandes.erreur' })
 
 const lecture = ref<DemandesInitiativeApi | null>(null)
 const apercu = ref<ApercuDemandeApi | null>(null)
@@ -37,6 +38,7 @@ const ouvrir = async (): Promise<void> => {
   ouvert.value = true
   await executer(async () => { apercu.value = await api.apercuDemande({ id: props.id }) })
 }
+/** Saisie en k€ lue en euros (`lireMontantK`). */
 const k = (s: string): number => { const v = lireMontantK(s); return typeof v === 'number' && v > 0 ? v : 0 }
 const total = computed(() => k(capex.value) + k(opex.value))
 const invalide = computed(() => total.value <= 0 || justification.value.trim() === '')
@@ -45,7 +47,7 @@ const valider = async (): Promise<void> => {
   if (invalide.value) return
   const ok = await executer(() => api.demanderBudget({
     id: props.id, ...(apercu.value?.exercice == null ? {} : { exercice: apercu.value.exercice }), sens: sens.value,
-    capex: Math.round(k(capex.value) * 1000), opex: Math.round(k(opex.value) * 1000), justification: justification.value.trim(),
+    capex: k(capex.value), opex: k(opex.value), justification: justification.value.trim(),
   }))
   if (ok) {
     ouvert.value = false
@@ -156,7 +158,7 @@ const retirer = async (decision: string): Promise<void> => {
           :aria-invalid="envoye && total <= 0"
         ></label>
       <p class="aide">
-        {{ t('fiche.planning_budget.demandes.total', { montant: formaterMontantK(total * 1000) }) }}
+        {{ t('fiche.planning_budget.demandes.total', { montant: formaterMontantK(total) }) }}
       </p>
       <label class="bloc">{{ t('fiche.planning_budget.demandes.justification') }}
         <textarea
@@ -172,6 +174,14 @@ const retirer = async (decision: string): Promise<void> => {
       >
         {{ t('fiche.planning_budget.demandes.invalide') }}
       </p>
+      <MessageErreur :message="erreur" />
+      <template #pied>
+        <PiedDialogue
+          :valider="t('fiche.planning_budget.demandes.envoyer')"
+          :envoi="envoi"
+          @annule="ouvert = false"
+        />
+      </template>
     </Dialogue>
   </Carte>
 </template>
@@ -181,7 +191,11 @@ const retirer = async (decision: string): Promise<void> => {
 .liste { list-style: none; padding: 0; margin: 0.4rem 0; display: grid; gap: 0.4rem; }
 .visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sens { display: flex; gap: 1.2rem; border: 0; padding: 0; margin: 0.6rem 0; }
-.bloc { display: grid; gap: 0.25rem; margin-top: 0.6rem; font-size: 0.875rem; }
+.bloc { display: grid; gap: 0.25rem; margin-top: 0.8rem; font-size: 0.875rem; font-weight: 600; }
+.bloc input, .bloc textarea { font: inherit; font-weight: 400; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.bloc input[aria-invalid='true'], .bloc textarea[aria-invalid='true'] { border-color: var(--couleur-erreur, #b3261e); }
+.sens label { display: inline-flex; align-items: center; gap: 0.4rem; }
+[role='alert'] { color: var(--couleur-erreur, #b3261e); font-size: 0.875rem; margin: 0.5rem 0 0; }
 .bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; }
 .bouton.principal { background: var(--couleur-accent); color: var(--surface); }
 .lien { background: none; border: 0; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; font: inherit; }

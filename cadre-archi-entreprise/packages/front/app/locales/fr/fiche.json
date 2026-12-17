@@ -527,6 +527,7 @@
     "demandes": {
       "titre": "Demandes budgétaires",
       "demander": "Demander un budget",
+      "envoyer": "Envoyer la demande",
       "aide": "Une demande de hausse ou de baisse du budget de l’initiative passe au comité d’investissement ; accordée, elle change le budget de l’initiative, rien d’autre.",
       "vide": "Aucune demande pour cette initiative.",
       "retirer": "Retirer",
