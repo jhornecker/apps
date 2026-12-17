@@ -34,13 +34,10 @@ const resultats = computed(() => {
 
 <template>
   <Dialogue
-    :titre="t('matrice.rattacher_titre', { gap: gap })"
+    :titre="t('matrice.rattacher_titre', { gap: titreGap })"
     variante="simple"
     @ferme="emit('ferme')"
   >
-    <p class="cible">
-      {{ titreGap }}
-    </p>
     <label class="champ">
       <span>{{ t('matrice.rattacher_recherche') }}</span>
       <input
@@ -95,7 +92,6 @@ const resultats = computed(() => {
 </template>
 
 <style scoped>
-.cible { margin: 0 0 0.75rem; font-weight: 600; }
 .champ { display: grid; gap: 0.3rem; font-size: 0.875rem; }
 .saisie { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .resultats { margin: 0.75rem 0 0; padding: 0; list-style: none; max-height: 16rem; overflow-y: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
