@@ -19,7 +19,7 @@ const brutsPoints = computed(() => props.metro.bandes.flatMap((b, i) => b.noeuds
 }))))
 /** Les étiquettes se placent ensemble : un point voisin ne recouvre jamais le texte d'un autre. */
 const points = computed<readonly Point[]>(() => {
-  const decalages = placerEtiquettes(brutsPoints.value.map((p) => ({ x: p.x, y: p.y, longueur: `${p.noeud.noeud} ${court(p.noeud.titre)}`.length })))
+  const decalages = placerEtiquettes(brutsPoints.value.map((p) => ({ x: p.x, y: p.y, longueur: p.noeud.noeud.length })))
   return brutsPoints.value.map((p, i) => ({ ...p, decalage: decalages[i] ?? -8 }))
 })
 const parNoeud = computed(() => new Map(points.value.map((p) => [p.noeud.noeud, p])))
@@ -30,8 +30,6 @@ const fleches = computed<readonly Fleche[]>(() => props.metro.liens.flatMap((lie
   return de === undefined || vers === undefined ? [] : [{ lien, chemin: courbeLien(de.x, de.y, vers.x, vers.y), tenue: lien.etat === 'tenue' }]
 }))
 const hauteur = computed(() => hauteurMetro(props.metro.bandes.length))
-/** Identifiant suivi d'un titre court : l'identifiant seul ne dit rien. */
-const court = (titre: string | null | undefined): string => (titre === undefined || titre === null ? '' : titre.length > 22 ? `${titre.slice(0, 21)}…` : titre)
 const libellePoint = (p: Point): string => [
   t('roadmap.metro.aria_point', { noeud: p.noeud.noeud, titre: p.noeud.titre, debut: props.libelleTrimestre(p.noeud.debut), fin: props.libelleTrimestre(p.noeud.fin) }),
   p.noeud.avantDemarrage ? t('roadmap.metro.avant_demarrage') : '', p.noeud.nonTenu === null ? '' : t('roadmap.metro.non_tenu'),
@@ -131,7 +129,8 @@ const libellePoint = (p: Point): string => [
             :x="p.x + 10"
             :y="p.y + p.decalage"
             class="etiquette"
-          >{{ p.noeud.noeud }} {{ court(p.noeud.titre) }}</text>
+          >{{ p.noeud.noeud }}</text>
+          <title>{{ p.noeud.noeud }}{{ p.noeud.titre ? ` · ${p.noeud.titre}` : '' }}</title>
         </g>
       </svg>
     </div>

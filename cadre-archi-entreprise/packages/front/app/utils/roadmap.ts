@@ -41,9 +41,9 @@ export const teintesDesBandes = (bandes: readonly BandeLectureApi[]): Readonly<R
 
 // --- Plan de métro (SVG, unités du dessin de la maquette) -------------------------------------------------------------------
 
-export const METRO_X0 = 150
+export const METRO_X0 = 175
 export const METRO_PAS = 88
-export const METRO_LARGEUR = 860
+export const METRO_LARGEUR = 900
 export const METRO_Y0 = 80
 export const METRO_ECART_LIGNES = 90
 const DECALAGES_RANG = [-14, 14, -36, 36] as const

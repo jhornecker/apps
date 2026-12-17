@@ -59,8 +59,8 @@ describe('utilitaires de la roadmap', () => {
     expect(teintesDesBandes(roadmapAvecBudget.bandes)['digital']).toBe(1)
   })
   it('géométrie du métro : un trimestre = un pas, rang = décalage vertical, hauteur selon les lignes', () => {
-    expect(abscisseMetro(T, '2027-T1')).toBe(150)
-    expect(abscisseMetro(T, '2027-T3')).toBe(326)
+    expect(abscisseMetro(T, '2027-T1')).toBe(175)
+    expect(abscisseMetro(T, '2027-T3')).toBe(351)
     expect([0, 1, 2, 3, 4].map(decalageRang)).toEqual([-14, 14, -36, 36, -14])
     expect(hauteurMetro(3)).toBe(320)
     expect(courbeLien(10, 20, 100, 50)).toBe('M10 20 C50 20 60 50 100 50')
@@ -155,15 +155,24 @@ describe('page de la roadmap', () => {
     expect(lire).toHaveBeenCalledWith('roadmap/vues')
     expect(w.text()).toContain('Roadmap · exercice 2027')
     expect(w.text()).toContain('Lecture seule')
+    expect(w.find('h2').text()).toBe('Quand livre-t-on ?')
     expect(w.find('[data-testid="legende-roadmap"]').exists()).toBe(true)
     expect(w.find('[data-testid="tableau-roadmap"]').exists()).toBe(true)
     expect(w.find('[data-testid="a-dater"]').exists()).toBe(true)
     expect(w.text()).toContain('Modifier dans la campagne')
   })
-  it('aucun bouton d\'écriture : seuls les quatre vues et l\'export sont des boutons (hors sélecteurs)', async () => {
+  it('aucun bouton d\'écriture : seuls « Autres vues » et l\'export sont des boutons (hors sélecteurs)', async () => {
     const w = monter(Page, {})
     await flushPromises()
-    expect(boutons(w).filter((b) => b !== '')).toEqual(['Simple', 'Détaillée', 'Dépendances', 'Charge des équipes', 'Exporter en slide : vision simple', 'Exporter en slide : frise mensuelle'])
+    expect(boutons(w).filter((b) => b !== '')).toEqual(['Autres vues ▾', 'Exporter en slide : vision simple', 'Exporter en slide : frise mensuelle'])
+  })
+  it('« Autres vues » propose les quatre questions et change la vue', async () => {
+    const w = monter(Page, {})
+    await flushPromises()
+    await w.find('[data-testid="autres-vues"]').trigger('click')
+    expect(w.findAll('[role="menuitemradio"]').map((b) => b.find('strong').text().replace('✓', '').trim())).toEqual(['Quand livre-t-on ?', 'Que contient chaque initiative ?', 'Qu\'est-ce qui bloque ?', 'A-t-on le monde ?'])
+    await w.find('[data-cle="dependances"]').trigger('click')
+    expect(w.find('h2').text()).toBe('Qu\'est-ce qui bloque ?')
   })
   it('exercice, année et non retenues passent par la requête ; la case et le compte des masquées sont sous Budget', async () => {
     requete = { exercice: 'EXE-2027' }
