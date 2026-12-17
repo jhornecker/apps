@@ -50124,6 +50124,12 @@
                             "chargeInterneJh": {
                               "type": "number"
                             },
+                            "chargeTransverseJh": {
+                              "type": "number"
+                            },
+                            "coutDemande": {
+                              "type": "number"
+                            },
                             "taille": {
                               "$ref": "#/components/schemas/S_e9daf3c2fa23"
                             },
