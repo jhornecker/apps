@@ -135,12 +135,6 @@ const kpis = computed(() => {
       {{ message }}
     </p>
     <SourceDates :ecran="ecran" />
-    <BlocRattachement
-      :bloc="ecran.rattachement"
-      :rattacher="ecran.gestes.rattacher"
-      @change="charger"
-      @ouvrir="(id) => aller({ tec: id })"
-    />
     <section
       v-if="ecran.alerte.versions > 0"
       class="alerte"
@@ -153,6 +147,12 @@ const kpis = computed(() => {
         {{ t('technologie.ecran.alerte.carte') }}
       </NuxtLink>
     </section>
+    <BlocRattachement
+      :bloc="ecran.rattachement"
+      :rattacher="ecran.gestes.rattacher"
+      @change="charger"
+      @ouvrir="(id) => aller({ tec: id })"
+    />
     <div class="grille">
       <Carte :titre="t('technologie.ecran.catalogue.titre')">
         <template #action>

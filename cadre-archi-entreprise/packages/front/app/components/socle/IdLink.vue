@@ -42,6 +42,7 @@ onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerC
       v-if="valide"
       :to="lienFiche(id)"
       class="id-link"
+      :class="{ 'code-enjeu': affiche !== id }"
     >{{ affiche }}</NuxtLink>
     <span
       v-else
@@ -53,6 +54,7 @@ onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerC
     v-else-if="valide"
     :to="lienFiche(id)"
     class="id-link"
+    :class="{ 'code-enjeu': affiche !== id }"
     :title="bulle"
   >{{ affiche }}</NuxtLink>
   <span
@@ -62,6 +64,8 @@ onMounted(() => { if (estEnjeu.value) if (apiEnjeux !== undefined) void chargerC
 </template>
 
 <style scoped>
+/* Le « O » de « O1.1 » se lisait comme un zéro en police proportionnelle : les codes d'enjeu passent en police à chasse fixe. */
+.code-enjeu { font-family: var(--police-mono); }
 .ref.en-ligne { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; max-width: none; }
 .ref.en-ligne .id-libelle { display: inline; font-size: inherit; line-clamp: unset; }
 .ref { display: inline-grid; gap: 0.2rem; justify-items: start; max-width: 11rem; }
