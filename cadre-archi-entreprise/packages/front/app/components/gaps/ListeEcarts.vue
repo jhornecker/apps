@@ -92,7 +92,7 @@ const couleur = (g: GapMatrice): 'conforme' | 'attente' | 'ecart' | 'brouillon' 
 .groupe h3 { margin: 0; padding: 0.4rem 0.75rem; font-size: 0.9rem; background: var(--surface-douce); border-left: 3px solid var(--couleur-accent); }
 ul { margin: 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.4rem 1rem; align-items: center; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--bordure); }
-li.sans-initiative { background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); }
+li.sans-initiative { background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); box-shadow: inset 3px 0 0 var(--statut-ecart); }
 .ecart { display: grid; gap: 0.15rem; min-width: 0; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 0.8rem; color: var(--texte-secondaire); }
 .initiatives { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
@@ -101,7 +101,7 @@ li.sans-initiative { background: color-mix(in srgb, var(--statut-ecart) 10%, var
 .pastille code { flex: none; font-size: 0.78rem; }
 .pastille .titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pastille .detail { flex: none; color: var(--texte-secondaire); }
-.aucune { color: var(--statut-ecart); font-weight: 600; font-size: 0.88rem; }
+.aucune { color: var(--texte); font-weight: 600; font-size: 0.88rem; }
 @media (max-width: 40rem) {
   li { grid-template-columns: minmax(0, 1fr); }
   .pastille { flex-wrap: wrap; border-radius: var(--rayon-petit); }
