@@ -4,14 +4,14 @@ import { useI18n } from 'vue-i18n'
 import type { FicheDonneeMaitreApi, RoleFluxApi } from '~/api/donnees-maitres.types'
 import BarreZoom from '~/components/donnees-maitres/BarreZoom.vue'
 import { CLE_CENTRE } from '~/utils/donnees-maitres'
-import type { Structure } from '~/utils/donnees-maitres-structure'
 
 /**
  * Vue « Ensemble » de la fiche d'une donnée maître (maquette, 17 déc.) : le cœur (la donnée), ses pétales (les Value objects, noms seuls) et les
  * dépendances autour : applications qui l'alimentent à gauche, celles qui la lisent à droite, références vers d'autres données maîtres en bas.
- * Lecture seule : les applications et leurs rôles viennent du serveur (circulation servie), les pétales et références de la structure simulée.
+ * Lecture seule : tout vient du serveur (circulation et structure servies). Les données qui citent celle-ci (« référencée par ») sont calculées par le
+ * serveur et montrées sous le dessin, avec un style distinct des références sortantes.
  */
-const props = defineProps<{ fiche: FicheDonneeMaitreApi; structure: Structure }>()
+const props = defineProps<{ fiche: FicheDonneeMaitreApi }>()
 const emit = defineEmits<{ 'ouvrir-vo': [string] }>()
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
 const rang = ref(2)
@@ -48,12 +48,12 @@ const posY = (i: number, n: number): number => {
   const pas = Math.min(96, 330 / Math.max(n, 1))
   return CY - ((n - 1) * pas) / 2 + i * pas - COTE_H / 2
 }
-const petales = computed(() => props.structure.valueObjects.slice(0, 6))
-const reste = computed(() => Math.max(0, props.structure.valueObjects.length - 6))
+const petales = computed(() => props.fiche.structure.valueObjects.slice(0, 6))
+const reste = computed(() => Math.max(0, props.fiche.structure.valueObjects.length - 6))
 const PW = 160
 const PG = 14
 const pX = (i: number): number => CX - (petales.value.length * PW + (petales.value.length - 1) * PG) / 2 + i * (PW + PG)
-const refs = computed(() => props.structure.references.slice(0, 4))
+const refs = computed(() => props.fiche.structure.references.slice(0, 4).map((r) => ({ id: r.id, nom: r.titre ?? r.id, retiree: r.statut !== 'active' })))
 const RW = 180
 const rX = (i: number): number => CX - (refs.value.length * RW + (refs.value.length - 1) * 30) / 2 + i * (RW + 30)
 const couleur = (r: RoleFluxApi): string => (r === 'cree' ? 'var(--role-cree, #0f766e)' : r === 'modifie' ? 'var(--role-modifie, #c27803)' : 'var(--role-lit, #2f55d4)')
@@ -223,7 +223,7 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
         <!-- références vers d'autres données maîtres -->
         <g
           v-for="(r, i) in refs"
-          :key="r"
+          :key="r.id"
         >
           <line
             :x1="CX - 60 + (i * 120) / Math.max(refs.length - 1, 1)"
@@ -244,12 +244,12 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
             :x="rX(i) + RW / 2"
             y="531"
             class="boite-nom"
-          >{{ tronque(r, 22) }}</text>
+          >{{ tronque(r.nom, 22) }}</text>
           <text
             :x="rX(i) + RW / 2"
             y="553"
             class="boite-id"
-          >{{ t('donnees_maitres.ensemble.reference_identifiant') }}</text>
+          >{{ r.retiree ? t('donnees_maitres.ensemble.reference_retiree', { id: r.id }) : r.id }}</text>
         </g>
         <text
           v-if="refs.length > 0"
@@ -275,7 +275,7 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
           :x="CX"
           :y="CY + 18"
           class="boite-id"
-        >{{ t('donnees_maitres.agregat') }} · {{ t('donnees_maitres.ensemble.petales', { n: structure.valueObjects.length }, structure.valueObjects.length) }}</text>
+        >{{ t('donnees_maitres.agregat') }} · {{ t('donnees_maitres.ensemble.petales', { n: fiche.structure.valueObjects.length }, fiche.structure.valueObjects.length) }}</text>
         <text
           :x="CX"
           :y="CY + 36"
@@ -300,10 +300,40 @@ const tronque = (s: string, n: number): string => (s.length > n ? `${s.slice(0, 
         :style="{ color: couleur(r) }"
       >{{ t('donnees_maitres.ensemble.fleche') }} {{ t(`donnees_maitres.role.${r}`) }}</span>
     </div>
+    <div
+      class="citee-par"
+      data-testid="referencee-par"
+    >
+      <h3>{{ t('donnees_maitres.ensemble.referencee_par') }}</h3>
+      <ul v-if="fiche.structure.referenceePar.length > 0">
+        <li
+          v-for="c in fiche.structure.referenceePar"
+          :key="c.id"
+        >
+          <NuxtLink :to="`/donnees-maitres/${c.id}`">
+            {{ c.titre }}
+          </NuxtLink>
+          <span class="id">{{ c.id }}</span>
+          <span
+            v-if="c.statut === 'retiree'"
+            class="id"
+          >{{ t('donnees_maitres.fiche.retiree') }}</span>
+        </li>
+      </ul>
+      <p v-else>
+        {{ t('donnees_maitres.ensemble.aucune_citation') }}
+      </p>
+    </div>
   </section>
 </template>
 
 <style scoped>
+.citee-par { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--bordure); }
+.citee-par h3 { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
+.citee-par ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.citee-par li { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--surface-douce); border: 1px solid var(--bordure); }
+.citee-par p { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
+.citee-par .id { font-family: var(--police-mono); font-size: 0.75rem; color: var(--texte-secondaire); }
 .ensemble { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .dessin { width: 100%; height: auto; max-height: 40rem; font-family: inherit; }

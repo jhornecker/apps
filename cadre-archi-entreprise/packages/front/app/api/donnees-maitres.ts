@@ -1,5 +1,5 @@
 import type {
-  EntreeCreerDonneeMaitreApi, EntreeEnregistrerCirculationApi, EntreeModifierDonneeMaitreApi, FicheDonneeMaitreApi, FiltreStatutDonneesMaitres, ListeDonneesMaitresApi,
+  EntreeCreerDonneeMaitreApi, EntreeEnregistrerCirculationApi, EntreeEnregistrerStructureApi, EntreeModifierDonneeMaitreApi, FicheDonneeMaitreApi, FiltreStatutDonneesMaitres, ListeDonneesMaitresApi,
 } from './donnees-maitres.types'
 import type { ContenuSchemaApi } from './schemas'
 import type { TransportApi } from './transport'
@@ -20,6 +20,7 @@ export const creerApiDonneesMaitres = (t: TransportApi) => ({
   creerDonneeMaitre: (e: EntreeCreerDonneeMaitreApi): Promise<{ id: string }> => t.ecrire<{ id: string }>('commandes/creerDonneeMaitre', 'POST', e),
   modifierDonneeMaitre: (e: EntreeModifierDonneeMaitreApi): Promise<{ id: string }> => t.ecrire<{ id: string }>('commandes/modifierDonneeMaitre', 'POST', e),
   enregistrerCirculation: (e: EntreeEnregistrerCirculationApi): Promise<{ revision: number }> => t.ecrire<{ revision: number }>('commandes/enregistrerCirculation', 'POST', e),
+  enregistrerStructure: (e: EntreeEnregistrerStructureApi): Promise<{ revision: number }> => t.ecrire<{ revision: number }>('commandes/enregistrerStructure', 'POST', e),
   retirerCibleCirculation: (e: { id: string }): Promise<{ ok: true }> => t.ecrire<{ ok: true }>('commandes/retirerCibleCirculation', 'POST', e),
   proposerMiseEnPageCirculation: (e: EntreeProposerMiseEnPageCirculation): Promise<PropositionMiseEnPageApi> =>
     t.ecrire<PropositionMiseEnPageApi>('commandes/proposerMiseEnPageCirculation', 'POST', e),
