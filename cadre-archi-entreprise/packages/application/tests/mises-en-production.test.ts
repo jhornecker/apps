@@ -346,7 +346,7 @@ describe('refus du comité : journalisés, sans rien révéler ni écrire (UX-E1
 
 describe('rôle responsable de la production (Q3)', () => {
   it('n\'écrit que dans les mises en production : toute autre action qu\'il peut faire est ouverte à tous les rôles (lecture)', () => {
-    const SIENNES = ['inscrireRelease', 'retirerInscription', 'deciderRelease', 'requalifierNc', 'ouvrirNcComite', 'leverNcComite']
+    const SIENNES = ['inscrireRelease', 'retirerInscription', 'deciderRelease', 'requalifierNc', 'ouvrirNcComite', 'leverNcComite', 'modifierChecklistMep', 'reinitialiserChecklistMep']
     for (const [action, roles] of Object.entries(PERMISSIONS)) {
       if (!(roles as readonly string[]).includes('responsable_production')) continue
       const lecturePourTous = roles.length === 5

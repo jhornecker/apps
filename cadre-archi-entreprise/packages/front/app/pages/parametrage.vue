@@ -5,6 +5,7 @@ import ExportReferentiel from '~/components/parametrage/ExportReferentiel.vue'
 import ChargerJeuDonnees from '~/components/parametrage/ChargerJeuDonnees.vue'
 import OngletEquipes from '~/components/parametrage/OngletEquipes.vue'
 import OngletIdees from '~/components/parametrage/OngletIdees.vue'
+import OngletChecklistMep from '~/components/parametrage/OngletChecklistMep.vue'
 import OngletTags from '~/components/parametrage/OngletTags.vue'
 import LicenceContributeurs from '~/components/parametrage/LicenceContributeurs.vue'
 import CarteTjmGlobal from '~/components/parametrage/CarteTjmGlobal.vue'
@@ -26,8 +27,8 @@ const route = useRoute()
 // Utilisateurs (UX-E15-F07) : l'onglet n'existe que si le serveur l'annonce (annuaire configuré ET rôle architecte).
 const { ouvert: utilisateursOuvert, charger: chargerAcces } = useAccesUtilisateurs()
 onMounted(chargerAcces)
-const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'equipes', libelle: t('parametrage.onglet.equipes') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }, { cle: 'tags', libelle: t('parametrage.onglet.tags') }, ...(aRole('architecte') ? [{ cle: 'idees', libelle: t('parametrage.onglet.idees') }] : []), ...(utilisateursOuvert.value ? [{ cle: 'utilisateurs', libelle: t('utilisateurs.onglet') }] : [])])
-const depuisUrl = (q: unknown): string => (q === 'qualification' || q === 'equipes' || q === 'tags' || q === 'idees' || q === 'utilisateurs' ? q : 'general')
+const ONGLETS = computed(() => [{ cle: 'general', libelle: t('parametrage.onglet.general') }, { cle: 'equipes', libelle: t('parametrage.onglet.equipes') }, { cle: 'qualification', libelle: t('parametrage.onglet.qualification') }, { cle: 'tags', libelle: t('parametrage.onglet.tags') }, { cle: 'mep', libelle: t('parametrage.onglet.mep') }, ...(aRole('architecte') ? [{ cle: 'idees', libelle: t('parametrage.onglet.idees') }] : []), ...(utilisateursOuvert.value ? [{ cle: 'utilisateurs', libelle: t('utilisateurs.onglet') }] : [])])
+const depuisUrl = (q: unknown): string => (q === 'qualification' || q === 'equipes' || q === 'tags' || q === 'mep' || q === 'idees' || q === 'utilisateurs' ? q : 'general')
 const onglet = ref(depuisUrl(route.query['onglet']))
 watch(() => route.query['onglet'], (q) => { onglet.value = depuisUrl(q) })
 watch(onglet, (o) => {
@@ -44,6 +45,7 @@ const SECTIONS = ['categories', 'questions', 'gravites', 'gabarits', 'llm', 'con
   >
     <OngletEquipes v-if="onglet === 'equipes'" />
     <OngletTags v-else-if="onglet === 'tags'" />
+    <OngletChecklistMep v-else-if="onglet === 'mep'" />
     <OngletIdees v-else-if="onglet === 'idees'" />
     <OngletUtilisateurs v-else-if="onglet === 'utilisateurs' && utilisateursOuvert" />
     <SeuilsNotation v-else-if="onglet === 'qualification'" />

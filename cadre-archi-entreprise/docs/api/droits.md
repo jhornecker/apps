@@ -358,6 +358,9 @@
 | DELETE | `/settings/people/:id` | commande | retirerAccesPersonne | architecte |
 | PATCH | `/settings/people/:id` | commande | changerRolePersonne | architecte |
 | GET | `/settings/people/access` | lecture | — | — |
+| GET | `/settings/production-checklist` | lecture | lireChecklistMep | architecte, decideur, porteur, lecteur, responsable_production |
+| PATCH | `/settings/production-checklist` | commande | modifierChecklistMep | architecte, responsable_production |
+| POST | `/settings/production-checklist/reset` | commande | reinitialiserChecklistMep | architecte, responsable_production |
 | GET | `/settings/rating` | lecture | lireSeuilsNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/settings/rating/preview` | lecture | apercuSeuilsNotation | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/settings/rating/screen` | lecture | lireEcranSeuils | architecte, decideur, porteur, lecteur, responsable_production |

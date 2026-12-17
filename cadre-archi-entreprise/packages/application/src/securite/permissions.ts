@@ -571,6 +571,10 @@ export const PERMISSIONS = {
   reconstruireCirculationDepuisFichier: ARCHITECTE,
   retirerDonneeMaitre: ARCHITECTE,
   restaurerDonneeMaitre: ARCHITECTE,
+  // Checklist du comité de mise en production (UX-E37, Q2) : lecture ouverte, modèle réglé par l'architecte ou le responsable de la production
+  lireChecklistMep: TOUS,
+  modifierChecklistMep: ARCHITECTE_RESP_PROD,
+  reinitialiserChecklistMep: ARCHITECTE_RESP_PROD,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

@@ -1,4 +1,4 @@
-import { DateIso, DecisionComite, ETATS_RELEASE, IniId, InstanceId, NcId, Objet, RelIniId, TypeDocumentGouvernance } from '@cadre/domaine'
+import { DateIso, DecisionComite, EntreeModifierChecklistMep, ETATS_RELEASE, IniId, InstanceId, ModeleChecklistMep, NcId, Objet, RelIniId, TypeDocumentGouvernance } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
@@ -43,4 +43,11 @@ export const enregistrerRoutesMep = (serveur: FastifyInstance, deps: DepsRoutes)
   commande(serveur, deps, 'requalifierNc', strict({ nc: NcId, bloquante: z.boolean() }), Objet, (c, e) => c.requalifierNc(e))
   commande(serveur, deps, 'ouvrirNcComite', strict({ initiative: IniId, intitule: z.string().max(200), description: z.string().max(2000).optional(), bloquante: z.boolean() }), Objet, (c, e) => c.ouvrirNcComite(e))
   commande(serveur, deps, 'leverNcComite', strict({ nc: NcId }), Objet, (c, e) => c.leverNcComite(e))
+
+  // Checklist du comité de mise en production (UX-E37, LLD seance-mep § 2.1) : lecture ouverte, modèle réglé par l'architecte ou le responsable de la production (contrôlé dans les use cases)
+  lecture(serveur, deps, '/settings/production-checklist', z.object({}), z.object({
+    modele: ModeleChecklistMep, source: z.enum(['fichier', 'defaut']), erreur: z.string().nullable(), pointsCadre: z.array(z.string()), modifiable: z.boolean(),
+  }), (c) => c.lireChecklistMep())
+  commande(serveur, deps, 'modifierChecklistMep', EntreeModifierChecklistMep, ModeleChecklistMep, (c, e) => c.modifierChecklistMep(e), { bodyLimit: 65536 })
+  commande(serveur, deps, 'reinitialiserChecklistMep', strict({}), ModeleChecklistMep, (c) => c.reinitialiserChecklistMep())
 }

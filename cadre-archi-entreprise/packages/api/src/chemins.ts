@@ -152,6 +152,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   ouvrirNcComite: P('/non-conformities/open-committee'),
   requalifierNc: P('/non-conformities/:nc/requalify'),
   leverNcComite: P('/non-conformities/:nc/lift-committee'),
+  modifierChecklistMep: M('/settings/production-checklist'),
+  reinitialiserChecklistMep: P('/settings/production-checklist/reset'),
 
   // Notation des applications
   noterApplication: P('/applications/:id/rate'),
