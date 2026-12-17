@@ -167,6 +167,8 @@ export type ComplementsInitiativeApi = {
   droits: { chiffrer: boolean; statuer: boolean }
   /** Tableau des sous-enveloppes (UX-E04-F20, RV6) : deux découpages du coût, par colonne, calculés par le domaine ; vide sans coût. */
   tableau: readonly LigneSousEnveloppesApi[]
+  /** UX-E36 : la même lecture que `GET /budget/initiatives/:id/landing` (l'en-tête y lit la part projetée et le dépassement). */
+  atterrissage?: LectureAtterrissageApi
 }
 export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement'; total: number; anterieur: number; exercice: number; report: number }
 export type BornesApi = { debut: string; fin: string }
@@ -188,6 +190,8 @@ export type LectureAtterrissageApi = {
   enDepassement: boolean
   totalPrevu: number
   restantProjete: number
+  /** Part projetée de l'exercice (consommé, sinon modulé, sinon prévu) ; nulle sans exercice. */
+  projeteExercice?: number | null
   trimestreCourant: string
   nonRetenue: boolean
   rallonge: RallongeAtterrissageApi | null
