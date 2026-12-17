@@ -70,7 +70,7 @@ Règles du schéma (`superRefine` de la décision) : un bloc `demandeBudgetaire`
 
 **Nature affichée** : `capex` seul, `opex` seul, ou les deux (« CAPEX + OPEX »), calculée par le serveur (`natureDemande`), jamais stockée (Q2 tranchée : les deux natures dans une demande).
 
-**Identifiant** : une demande est une décision, donc `DEC-NNN` (registre unique, fiche, historique). Le `DB-NNN` du PNG n'est pas repris. Voir Q3.
+**Identifiant** : une demande est une décision, donc `DEC-NNN` (registre unique, fiche, historique). Le `DB-NNN` du PNG n'est pas repris (Q3 tranchée).
 
 **Montant demandé** : un écart au budget actuel de l'initiative (hausse ou baisse), saisi par le demandeur, par nature. Le serveur rend le budget
 actuel par nature pour aider la saisie (`apercuDemande`) ; il ne propose aucun montant (Q1 : la demande change le budget, rien d'autre).
@@ -194,7 +194,7 @@ Suite complète seulement à la remontée vers `develop-cadre`, par lots.
    c'est tout. Ni retenue, ni statut, ni arbitrage (§ 2.4).
 2. **Q2 Une nature par demande ?** TRANCHÉE (17 déc., porteur) : les deux dans une demande, une part CAPEX et une part OPEX (l'une peut
    valoir zéro), affichée « CAPEX », « OPEX » ou « CAPEX + OPEX ». Écart assumé avec les lignes du PNG.
-3. **Q3 Identifiant.** Proposé : `DEC-NNN` (une demande est une décision du registre), au lieu de `DB-NNN` du PNG.
+3. **Q3 Identifiant.** TRANCHÉE (17 déc., porteur) : `DEC-NNN` (une demande est une décision du registre), au lieu de `DB-NNN` du PNG.
 4. **Q4 Reportée.** Proposé : la demande revient dans « à inscrire », sans séance choisie d'office. Autre choix : elle est inscrite d'office à la
    séance suivante du comité.
 5. **Q5 Qui demande.** Proposé : le porteur pour son initiative, l'architecte et le décideur (comme la rallonge) ; le lecteur jamais.
