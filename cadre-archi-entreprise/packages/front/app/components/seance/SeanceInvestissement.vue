@@ -12,7 +12,7 @@ import { DEMANDES_INSCRITES_DEPART, DEMANDES_SOUMISES } from '~/utils/simule-dem
  * Comité d'investissement : on n'y inscrit que des demandes budgétaires (PNG instances-formats/invest-01 et 02). SIMULÉ : la liste des demandes et leur
  * inscription sont locales à la page (rien n'est enregistré) ; le serveur des demandes budgétaires est à concevoir.
  */
-defineProps<{ peutGerer: boolean }>()
+defineProps<{ peutGerer: boolean; sansBouton?: boolean }>()
 const { t } = useI18n()
 const inscrites = ref<string[]>([...DEMANDES_INSCRITES_DEPART])
 const ouvert = ref(false)
@@ -21,6 +21,7 @@ const lignes = computed(() => DEMANDES_SOUMISES.filter((d) => inscrites.value.in
 const aInscrire = computed(() => DEMANDES_SOUMISES.filter((d) => !inscrites.value.includes(d.id)))
 const total = computed(() => lignes.value.reduce((n, d) => n + d.montantK, 0))
 const ouvrir = (): void => { choix.value = aInscrire.value[0]?.id ?? ''; ouvert.value = true }
+defineExpose({ ouvrir })
 const inscrire = (): void => {
   if (choix.value !== '') inscrites.value = [...inscrites.value, choix.value]
   ouvert.value = false
@@ -48,7 +49,7 @@ const retirer = (id: string): void => { inscrites.value = inscrites.value.filter
         couleur="attente"
       />
       <button
-        v-if="peutGerer"
+        v-if="peutGerer && sansBouton !== true"
         type="button"
         class="bouton principal"
         data-testid="inscrire-demande"

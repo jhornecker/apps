@@ -47,7 +47,11 @@
     "montant": "{n} k€",
     "detail": "{initiative} · {montant} k€ · {nature} · {exercice}",
     "lien_externe": "{libelle} ↗",
-    "col_action": "Action"
+    "col_action": "Action",
+    "inscrire_sujet": "Inscrire un sujet",
+    "choix_aide": "Que voulez-vous inscrire à ce comité ?",
+    "sujet_demande": "Une demande budgétaire",
+    "sujet_porte": "Une porte A ou B"
   },
   "mep": {
     "titre": "Initiatives à passer en production",

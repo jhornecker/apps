@@ -17,6 +17,7 @@ import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 import RechercheObjet from '~/components/socle/RechercheObjet.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import SeanceMep from '~/components/seance/SeanceMep.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
 import SeanceInvestissement from '~/components/seance/SeanceInvestissement.vue'
 
 /**
@@ -87,6 +88,14 @@ onMounted(async () => {
   }
 })
 const filtreArchitecture = computed(() => (formatArchitecture.value && idsArchitecture.value !== null ? (r: Reference): boolean => idsArchitecture.value?.has(r.id) === true : undefined))
+/** Comité d'investissement : un seul bouton « Inscrire un sujet », puis le choix entre une demande budgétaire (simulée) et une porte A ou B. */
+const choixSujet = ref(false)
+const demandes = ref<InstanceType<typeof SeanceInvestissement> | null>(null)
+const choisirSujet = (quoi: 'demande' | 'porte'): void => {
+  choixSujet.value = false
+  if (quoi === 'demande') demandes.value?.ouvrir()
+  else rechercheOuverte.value = true
+}
 const clePoints = computed(() => inscrits.value.map((l) => l.id).join(',') + props.fiche.statut)
 const rechercheOuverte = ref(false)
 /** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites en dernier point (`inscrireDecision` : les autres points et le statut de la séance ne bougent pas ; le serveur range le point dans son bloc). */
@@ -227,7 +236,7 @@ const clore = async (): Promise<void> => {
     </p>
     <RechercheObjet
       v-if="rechercheOuverte"
-      :titre="formatArchitecture ? t('comites.architecture.inscrire') : t('seance.inscrire_decision')"
+      :titre="formatArchitecture ? t('comites.architecture.inscrire') : formatInvestissement ? t('comites.investissement.sujet_porte') : t('seance.inscrire_decision')"
       :aide="formatArchitecture ? t('comites.architecture.inscrire_aide') : t('seance.inscrire_aide')"
       :types="['decision']"
       pour="ordre_du_jour"
@@ -262,8 +271,60 @@ const clore = async (): Promise<void> => {
       :cle="clePoints"
       :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
     />
+    <p
+      v-if="formatInvestissement && peutGerer && fiche.statut !== 'tenue'"
+      class="haut-invest"
+    >
+      <button
+        type="button"
+        :disabled="occupe"
+        data-testid="inscrire-sujet"
+        @click="choixSujet = true"
+      >
+        {{ t('comites.investissement.inscrire_sujet') }}
+      </button>
+    </p>
+    <Dialogue
+      v-if="choixSujet"
+      :titre="t('comites.investissement.inscrire_sujet')"
+      variante="simple"
+      @ferme="choixSujet = false"
+    >
+      <p class="info">
+        {{ t('comites.investissement.choix_aide') }}
+      </p>
+      <div class="choix-sujet">
+        <button
+          type="button"
+          class="discret"
+          data-testid="sujet-demande"
+          @click="choisirSujet('demande')"
+        >
+          {{ t('comites.investissement.sujet_demande') }}
+        </button>
+        <button
+          type="button"
+          class="discret"
+          data-testid="sujet-porte"
+          @click="choisirSujet('porte')"
+        >
+          {{ t('comites.investissement.sujet_porte') }}
+        </button>
+      </div>
+      <template #pied>
+        <button
+          type="button"
+          class="discret"
+          @click="choixSujet = false"
+        >
+          {{ t('action.annuler') }}
+        </button>
+      </template>
+    </Dialogue>
     <SeanceInvestissement
       v-if="formatInvestissement"
+      ref="demandes"
+      sans-bouton
       :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
     />
     <BlocsDecisionsSeance
@@ -280,7 +341,7 @@ const clore = async (): Promise<void> => {
       @change="emit('change')"
     >
       <template
-        v-if="peutGerer && fiche.statut !== 'tenue'"
+        v-if="peutGerer && fiche.statut !== 'tenue' && !formatInvestissement"
         #haut
       >
         <button
@@ -465,4 +526,6 @@ button.discret { background: var(--surface); color: var(--couleur-accent); paddi
 button.danger { border-color: color-mix(in srgb, var(--statut-ecart) 60%, var(--bordure)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.haut-invest { margin: 0; }
+.choix-sujet { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
 </style>
