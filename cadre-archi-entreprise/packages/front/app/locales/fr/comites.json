@@ -1,5 +1,6 @@
 {
   "simule": "Simulé",
+  "simule_aide": "Données de démonstration : la liste des demandes inscrites n'est pas encore lue depuis le serveur.",
   "architecture": {
     "titre": "Décisions d'architecture à examiner",
     "aide": "Seules des décisions d'architecture existantes peuvent être inscrites à ce comité (ADR, avis, dérogation).",

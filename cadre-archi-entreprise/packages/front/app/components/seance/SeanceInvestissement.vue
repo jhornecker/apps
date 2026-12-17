@@ -44,10 +44,12 @@ const retirer = (id: string): void => { inscrites.value = inscrites.value.filter
     data-testid="seance-investissement"
   >
     <template #action>
-      <Pill
-        :libelle="t('comites.simule')"
-        couleur="attente"
-      />
+      <span :title="t('comites.simule_aide')">
+        <Pill
+          :libelle="t('comites.simule')"
+          couleur="attente"
+        />
+      </span>
       <button
         v-if="peutGerer && sansBouton !== true"
         type="button"

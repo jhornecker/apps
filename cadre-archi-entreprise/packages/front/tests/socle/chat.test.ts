@@ -916,3 +916,12 @@ describe('UX-E13-L1 : contexte, « oui », résultat', () => {
     w.unmount()
   })
 })
+
+describe('état du panneau : propre à l\'onglet', () => {
+  it('deux onglets ont chacun leur stockage : l\'ouverture de l\'un ne s\'applique pas à l\'autre', () => {
+    const a = new Map<string, string>(); const b = new Map<string, string>()
+    const st = (m: Map<string, string>) => ({ getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) } })
+    ecrireEtatPanneau(st(a), { ouvert: true, conversation: ID })
+    expect(lireEtatPanneau(st(b))).toEqual({ ouvert: false, conversation: null })
+  })
+})
