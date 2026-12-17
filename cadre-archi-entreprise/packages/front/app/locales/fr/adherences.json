@@ -160,7 +160,7 @@
   "dependance_posee_titre": "Dépendance posée",
   "depend_de": "dépend de",
   "conflit_titre": "Conflit de priorité :",
-  "conflit_texte": "{a} dépend de {b}, moins prioritaire. Le prérequis risque d'arriver après le projet.",
+  "conflit_texte": "{a} ({pa}, prioritaire) dépend de {b} ({pb}, moins prioritaire). Le prérequis risque d'arriver après le projet.",
   "conflit_action": "→ à arbitrer : relever la priorité du prérequis ou assouplir la dépendance.",
   "non_tenue_titre": "Dépendance non tenue :",
   "non_tenue_texte": "{a} dépend de {b}, mais {b} se termine après le démarrage de {a}.",

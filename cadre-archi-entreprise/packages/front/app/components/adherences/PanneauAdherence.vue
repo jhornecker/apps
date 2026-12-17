@@ -22,6 +22,8 @@ const { t, te } = useI18n()
 const api = useApiAdherences()
 const { aRole } = useSession()
 
+/** « P1 », « P2 »… : la priorité de l'initiative, telle que la matrice la renvoie. */
+const priorite = (id: string): string => (props.matrice.initiatives.find((i) => i.id === id)?.priorite ?? '').toUpperCase()
 const titre = (id: string): string => props.matrice.initiatives.find((i) => i.id === id)?.titre ?? id
 const peutQualifier = computed(() => aRole('architecte') || aRole('porteur'))
 const occupe = ref(false)
@@ -349,7 +351,7 @@ onBeforeUnmount(() => {
           class="a-traiter"
           data-test="explication-conflit"
         >
-          <b>{{ t('adherences.conflit_titre') }}</b> {{ t('adherences.conflit_texte', { a: d.sourceInitiative, b: d.cibleInitiative }) }}
+          <b>{{ t('adherences.conflit_titre') }}</b> {{ t('adherences.conflit_texte', { a: d.sourceInitiative, b: d.cibleInitiative, pa: priorite(d.sourceInitiative), pb: priorite(d.cibleInitiative) }) }}
           <small>{{ t('adherences.conflit_action') }}</small>
         </p>
         <p
