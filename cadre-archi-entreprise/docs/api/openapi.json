@@ -44541,11 +44541,19 @@
                         },
                         "decider": {
                           "type": "boolean"
+                        },
+                        "demarrer": {
+                          "type": "boolean"
+                        },
+                        "clore": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "inscrire",
-                        "decider"
+                        "decider",
+                        "demarrer",
+                        "clore"
                       ],
                       "additionalProperties": false
                     },

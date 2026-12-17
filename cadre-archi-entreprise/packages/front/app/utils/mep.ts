@@ -29,3 +29,10 @@ export const BLOCS_FICHE = [
   { cle: 'retour_exploitation', rubriques: ['retour_arriere', 'exploitation'] },
 ] as const
 export const ETATS_POINT = ['fait', 'manque', 'na'] as const
+
+/** Heure de bascule servie (« 21:00 ») montrée à la française : « 21h », « 21h30 ». Présentation seulement. */
+export const heureCourte = (hhmm: string): string => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm)
+  if (m === null) return hhmm
+  return `${Number(m[1])}h${m[2] === '00' ? '' : m[2]}`
+}

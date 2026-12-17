@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
-import { couleurEtatRelease, type ReleaseApi } from '~/utils/mep'
+import { couleurEtatRelease, heureCourte, type ReleaseApi } from '~/utils/mep'
 
 /**
  * En-tête d'une version de la séance (UX-E37) : ▾ / ▸, version, identifiant et titre de l'initiative, bascule prévue, pastille de la checklist (servie : « Checklist 8 sur 13 · 1 N/A »)
@@ -21,7 +21,7 @@ const teinte = computed(() => (props.release.fiche !== null && props.release.fic
 const bascule = computed(() => {
   const r = props.release
   if (r.prevue === null) return t('mep.fiche.sans_bascule')
-  return r.heureBascule === null ? t('mep.fiche.bascule', { date: date(r.prevue) }) : t('mep.fiche.bascule_heure', { date: date(r.prevue), heure: r.heureBascule })
+  return r.heureBascule === null ? t('mep.fiche.bascule', { date: date(r.prevue) }) : t('mep.fiche.bascule_heure', { date: date(r.prevue), heure: heureCourte(r.heureBascule) })
 })
 </script>
 
@@ -52,6 +52,7 @@ const bascule = computed(() => {
         :libelle="compteur"
       />
       <Pill
+        v-if="release.etat !== 'a_valider'"
         :couleur="couleurEtatRelease(release.etat)"
         :libelle="t(`mep.etat.${release.etat}`)"
       />

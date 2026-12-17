@@ -34,4 +34,4 @@ export type VueInitiativeMepApi = {
   alertes: 'documents_gouvernance_manquants'[]
   gestes: GestesInitiativeMepApi
 }
-export type VueSeanceApi = { seance: SeanceMepApi; releases: ReleaseApi[]; inscriptibles: ReleaseApi[]; gestes: { inscrire: boolean; decider: boolean }; compteurs: { inscrites: number; jugees: number }; noms: NomsApi }
+export type VueSeanceApi = { seance: SeanceMepApi; releases: ReleaseApi[]; inscriptibles: ReleaseApi[]; gestes: { inscrire: boolean; decider: boolean; demarrer: boolean; clore: boolean }; compteurs: { inscrites: number; jugees: number }; noms: NomsApi }

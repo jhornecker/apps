@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { err, type IniId, type LotIniId, type NcId, type Objet, type RelIniId, type InstanceId, type RegId, type Role } from '@cadre/domaine'
 import {
-  PERMISSIONS, ajouterRelease, definirDocumentGouvernance, deciderRelease, gererLien, IdentiteMemoire, inscrireRelease, leverNc, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierObjet,
+  PERMISSIONS, ajouterRelease, definirDocumentGouvernance, deciderRelease, demarrerSeance, gererLien, IdentiteMemoire, inscrireRelease, leverNc, leverNcComite, lireComiteMep, lireMisesEnProduction, modifierObjet,
   modifierRelease, ouvrirNc, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease, supprimerLot,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
@@ -155,11 +155,15 @@ describe('comité (RG-MEP-031 à 034)', () => {
     const arch = await lireComiteMep(m.deps)({ seance: S1 })
     expect(arch.ok && arch.valeur.releases.map((r) => r.id)).toEqual([R(1)])
     expect(arch.ok && arch.valeur.inscriptibles.map((r) => r.id)).toEqual([R(2)])
-    expect(arch.ok && arch.valeur.gestes).toEqual({ inscrire: true, decider: true })
+    expect(arch.ok && arch.valeur.gestes).toEqual({ inscrire: true, decider: true, demarrer: true, clore: false })
     const prod = await lireComiteMep(comme(m, ['responsable_production'], 'p.lambert'))({ seance: S1 })
-    expect(prod.ok && prod.valeur.gestes).toEqual({ inscrire: true, decider: true })
+    expect(prod.ok && prod.valeur.gestes).toEqual({ inscrire: true, decider: true, demarrer: false, clore: false })
     const lecteur = await lireComiteMep(comme(m, ['lecteur'], 'k.leroy'))({ seance: S1 })
-    expect(lecteur.ok && lecteur.valeur.gestes).toEqual({ inscrire: false, decider: false })
+    expect(lecteur.ok && lecteur.valeur.gestes).toEqual({ inscrire: false, decider: false, demarrer: false, clore: false })
+    // Séance démarrée : on ne la démarre plus, l'architecte peut la clore.
+    await demarrerSeance(m.deps)({ revue: S1 })
+    const tenue = await lireComiteMep(m.deps)({ seance: S1 })
+    expect(tenue.ok && tenue.valeur.gestes).toMatchObject({ demarrer: false, clore: true })
     expect(await lireComiteMep(m.deps)({ seance: 'INS-09' as InstanceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
   })
 })

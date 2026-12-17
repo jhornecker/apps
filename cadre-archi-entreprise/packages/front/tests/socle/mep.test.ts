@@ -112,7 +112,7 @@ describe('onglet Comité de mise en production (écran Instances)', () => {
       release({ id: 'REL-004', version: 'v3.2', initiative: 'INI-004', seance: 'COMEP-2027-03', decision: 'validee', etat: 'validee' }),
     ],
     inscriptibles: [release({ id: 'REL-003', version: 'v2.0' })],
-    gestes: { inscrire: gestes, decider: gestes }, compteurs: { inscrites: 2, jugees: 1 }, noms: {},
+    gestes: { inscrire: gestes, decider: gestes, demarrer: false, clore: false }, compteurs: { inscrites: 2, jugees: 1 }, noms: {},
   })
   const agenda = [{ typeInstance: 'comite_mep', portefeuille: null, prochaine: 'COMEP-2027-03', seances: [
     { id: 'COMEP-2027-01', titre: 'Janvier', date: '2027-01-12', statut: 'close', dureeMin: 60, decisions: 0 }, { id: 'COMEP-2027-03', titre: 'Mars', date: '2027-03-02', statut: 'planifiee', dureeMin: 60, decisions: 0 },

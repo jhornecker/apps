@@ -29,7 +29,7 @@ const SortieMisesEnProduction = z.object({
   releases: z.array(release), ncs: z.array(ncMep), lots: z.array(z.object({ id: z.string(), titre: z.string() })), seances: z.array(seance), bloqueePar: z.string().nullable(), alertes: z.array(z.literal('documents_gouvernance_manquants')),
   gestes: z.object({ documents: z.boolean(), releases: z.boolean(), inscrire: z.boolean(), ncs: z.boolean() }),
 })
-const SortieSeanceMep = z.object({ seance, releases: z.array(release), inscriptibles: z.array(release), gestes: z.object({ inscrire: z.boolean(), decider: z.boolean() }), compteurs: z.object({ inscrites: z.number().int(), jugees: z.number().int() }), noms: SortieNoms })
+const SortieSeanceMep = z.object({ seance, releases: z.array(release), inscriptibles: z.array(release), gestes: z.object({ inscrire: z.boolean(), decider: z.boolean(), demarrer: z.boolean(), clore: z.boolean() }), compteurs: z.object({ inscrites: z.number().int(), jugees: z.number().int() }), noms: SortieNoms })
 
 export const enregistrerRoutesMep = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   lecture(serveur, deps, '/objects/:initiative/production-releases', strict({ initiative: IniId }), SortieMisesEnProduction, (c, e) => c.lireMisesEnProduction(e))

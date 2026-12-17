@@ -26,6 +26,7 @@ const description = ref('')
 const bloquante = ref(true)
 const erreur = ref('')
 const envoi = ref(false)
+const modification = ref(false)
 const permis = computed(() => props.peutDecider && props.release.decidable)
 
 const envoyer = async (): Promise<void> => {
@@ -57,7 +58,9 @@ const retirer = (i: number): void => {
 }
 const complet = computed(() => reserves.value.length > 0 && reserves.value.every((r) => r.libelle.trim() !== '' && r.responsable.trim() !== '' && r.echeance !== ''))
 const saisieNc = computed(() => intitule.value.trim() !== '')
-const editable = computed(() => permis.value && (choix.value === 'validee_sous_reserve' || choix.value === 'rejetee'))
+// Un verdict « sous réserve » rendu montre ses réserves en liste ; elles se rouvrent par « Modifier les réserves ».
+const rendu = computed(() => props.release.decision === 'validee_sous_reserve' && choix.value === 'validee_sous_reserve' && !modification.value)
+const editable = computed(() => permis.value && (choix.value === 'validee_sous_reserve' || choix.value === 'rejetee') && !rendu.value)
 </script>
 
 <template>
@@ -110,8 +113,22 @@ const editable = computed(() => permis.value && (choix.value === 'validee_sous_r
           {{ t('mep.comite.verdict.reserve_ligne', { libelle: r.libelle, responsable: libellePersonne(r.responsable, noms), date: date(r.echeance) }) }}
         </li>
       </ul>
+      <p
+        v-if="rendu && permis"
+        class="boutons"
+      >
+        <button
+          type="button"
+          class="bouton"
+          data-testid="modifier-reserves"
+          @click="modification = true"
+        >
+          {{ t('mep.comite.verdict.reserves_modifier') }}
+        </button>
+      </p>
       <form
-        v-else
+        v-else-if="editable"
+        data-testid="formulaire-reserves"
         @submit.prevent="envoyer"
       >
         <div
@@ -219,7 +236,7 @@ h4, h5 { margin: 0; font-size: 0.95rem; }
 .choix { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
 .bouton[aria-pressed='true'] { border-color: var(--couleur-accent); color: var(--couleur-accent); font-weight: 700; }
 .reserves, .rejet { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
-.reserves ul { margin: 0; padding-inline-start: 1.1rem; }
+.reserves ul { margin: 0; padding-inline-start: 1.1rem; list-style: disc; }
 .reserve { display: grid; grid-template-columns: 2fr 1.4fr 1fr auto; gap: 0.5rem; align-items: end; margin-block-end: 0.5rem; }
 @media (max-width: 56.25rem) { .reserve { grid-template-columns: minmax(0, 1fr); } }
 label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; }

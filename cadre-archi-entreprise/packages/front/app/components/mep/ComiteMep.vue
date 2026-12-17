@@ -5,6 +5,7 @@ import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
+import EnteteSeance from '~/components/mep/EnteteSeance.vue'
 import EnteteVersion from '~/components/mep/EnteteVersion.vue'
 import FichePassage from '~/components/mep/FichePassage.vue'
 import VerdictPassage from '~/components/mep/VerdictPassage.vue'
@@ -97,6 +98,11 @@ const apresNc = async (): Promise<void> => {
       </select>
     </label>
     <MessageErreur :message="erreurLecture" />
+    <EnteteSeance
+      v-if="vue"
+      :vue="vue"
+      @change="chargerSeance"
+    />
     <Carte
       v-if="vue"
       :titre="t('mep.fiche.versions')"
@@ -104,7 +110,7 @@ const apresNc = async (): Promise<void> => {
       <template #action>
         <Pill
           :couleur="'brouillon'"
-          :libelle="t('mep.fiche.inscrites', { inscrites: vue.compteurs.inscrites, jugees: vue.compteurs.jugees }, vue.compteurs.jugees)"
+          :libelle="t('mep.fiche.compteurs_seance', { inscrites: t('mep.fiche.inscrites', { n: vue.compteurs.inscrites }, vue.compteurs.inscrites), jugees: t('mep.fiche.jugees', { n: vue.compteurs.jugees }, vue.compteurs.jugees) })"
         />
         <template v-if="vue.gestes.inscrire">
           <select

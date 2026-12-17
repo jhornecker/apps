@@ -68,7 +68,7 @@ export type VueSeanceMep = {
   readonly seance: SeanceMep
   readonly releases: readonly ReleaseVue[]
   readonly inscriptibles: readonly ReleaseVue[]
-  readonly gestes: { readonly inscrire: boolean; readonly decider: boolean }
+  readonly gestes: { readonly inscrire: boolean; readonly decider: boolean; readonly demarrer: boolean; readonly clore: boolean }
   /** Versions inscrites à la séance et parmi elles celles qui ont un verdict (en-tête de la liste). */
   readonly compteurs: { readonly inscrites: number; readonly jugees: number }
   /** Noms des responsables de réserves (forme annuaire). */
@@ -170,7 +170,10 @@ export const lireComiteMep =
       seance: seanceVue(s),
       releases,
       inscriptibles,
-      gestes: { inscrire: ouverte(s) && aLeRole(u, 'inscrireRelease'), decider: s.statut !== 'close' && aLeRole(u, 'deciderRelease') },
+      gestes: { inscrire: ouverte(s) && aLeRole(u, 'inscrireRelease'), decider: s.statut !== 'close' && aLeRole(u, 'deciderRelease'),
+        // Démarrer : séance planifiée ou à l'ordre du jour validé ; clore : séance tenue (la clôture reporte les versions sans verdict).
+        demarrer: (s.statut === 'planifiee' || s.statut === 'ordre_du_jour_valide') && aLeRole(u, 'demarrerSeance'),
+        clore: s.statut === 'tenue' && aLeRole(u, 'cloreRevue') },
       compteurs: { inscrites: releases.length, jugees: releases.filter((r) => r.decision !== null).length },
       noms: await nomsDes(deps, idsAnnuaireDes(releases.flatMap((r) => r.fiche?.reserves.map((x) => x.responsable) ?? []))),
     })

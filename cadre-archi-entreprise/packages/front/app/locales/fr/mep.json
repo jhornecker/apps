@@ -148,7 +148,8 @@
       "enregistrer": "Enregistrer le verdict",
       "rendu": "Verdict rendu : {decision}",
       "aucun": "Pas encore de verdict",
-      "sans_gestes": "Le verdict se rend en séance par le comité."
+      "sans_gestes": "Le verdict se rend en séance par le comité.",
+      "reserves_modifier": "Modifier les réserves"
     },
     "ouvrir_nc_version": "+ Ouvrir une non-conformité",
     "nc_version": "Version {version}"
@@ -171,7 +172,7 @@
     },
     "compteur": "Checklist {faits} sur {total}",
     "compteur_na": "Checklist {faits} sur {total} · {na} N/A",
-    "inscrites": "{inscrites} inscrites · {jugees} jugée | {inscrites} inscrites · {jugees} jugées",
+    "inscrites": "{n} inscrite | {n} inscrites",
     "versions": "Versions à passer en production",
     "bascule": "bascule prévue {date}",
     "bascule_heure": "bascule prévue {date} · {heure}",
@@ -188,9 +189,9 @@
     "bouton_fait": "✓",
     "bouton_manque": "×",
     "bouton_na": "N/A",
-    "mention_cadre": "Cadre",
-    "mention_cadre_document": "Cadre · document de gouvernance",
-    "mention_seance": "marqué en séance",
+    "mention_cadre": "(Cadre)",
+    "mention_cadre_document": "(Cadre · document de gouvernance)",
+    "mention_seance": "(marqué en séance)",
     "mention_ajout": "ajouté en séance",
     "libelle_note": "{libelle} : {note}",
     "note": "Note",
@@ -219,6 +220,35 @@
     "icone_signal": "!",
     "libelle_na": "N/A · {libelle}",
     "reserve_non_lisible": "{n}",
-    "entree_vide": "Aucune entrée ajoutée."
+    "entree_vide": "Aucune entrée ajoutée.",
+    "document_nom": {
+      "cadrage": "Note de cadrage",
+      "hld": "HLD",
+      "securite": "Avis sécurité",
+      "conformite": "Formulaire de conformité",
+      "pv_recette": "PV de recette",
+      "retour_arriere": "Plan de retour arrière"
+    },
+    "document_court": {
+      "cadrage": "Note de cadrage",
+      "hld": "HLD",
+      "securite": "Avis sécurité",
+      "conformite": "Formulaire de conformité",
+      "pv_recette": "PV de recette",
+      "retour_arriere": "Plan de retour arrière"
+    },
+    "bouton_note": "Note",
+    "jugees": "{n} jugée | {n} jugées",
+    "compteurs_seance": "{inscrites} · {jugees}"
+  },
+  "seance": {
+    "instance": "Instance",
+    "titre": "Comité de mise en production du {date}",
+    "en_seance": "En séance",
+    "clore": "Clore la séance",
+    "demarrer": "Démarrer la séance",
+    "clore_titre": "Clore la séance {id}",
+    "clore_confirmation": "Les versions sans verdict seront reportées à la séance suivante.",
+    "clore_valider": "Clore la séance"
   }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Pill from '~/components/socle/Pill.vue'
 import { ETATS_POINT, type EtatPointApi, type LigneFicheApi } from '~/utils/mep'
 
 /**
@@ -15,10 +16,11 @@ const noteOuverte = ref(false)
 const brouillon = ref(props.ligne.note)
 
 const modeleDocument = computed(() => props.ligne.document !== null && props.ligne.cle.includes('.'))
+/** Un point à plusieurs documents : une ligne par document, libellée du nom du document ; un point à un seul document garde le libellé du point. */
+const nom = computed(() => (modeleDocument.value ? t(`mep.fiche.document_nom.${props.ligne.document ?? 'hld'}`) : props.ligne.libelle))
 const texte = computed(() => {
   const l = props.ligne
-  const base = modeleDocument.value ? t('mep.fiche.document_manquant', { libelle: l.libelle, document: t(`mep.documents.type.${l.document ?? 'hld'}`) }) : l.libelle
-  const avecNote = l.note === '' ? base : t('mep.fiche.libelle_note', { libelle: base, note: l.note })
+  const avecNote = l.note === '' ? nom.value : t('mep.fiche.libelle_note', { libelle: nom.value, note: l.note })
   return l.etat === 'na' ? t('mep.fiche.libelle_na', { libelle: avecNote }) : avecNote
 })
 const NC = computed(() => props.ligne.source === 'cadre' && props.ligne.etat === 'manque' && props.ligne.detail.length > 0)
@@ -33,13 +35,11 @@ const detail = computed(() => {
   }
   return NC.value ? t('mep.fiche.nc_ouvertes', { n: l.detail.length, ids: l.detail.join(t('mep.documents.separateur')) }, l.detail.length) : ''
 })
-const mentions = computed(() => {
+const mention = computed(() => {
   const l = props.ligne
-  const m: string[] = []
-  if (l.source === 'ajout') m.push(t('mep.fiche.mention_ajout'))
-  else if (l.marqueEnSeance) m.push(t('mep.fiche.mention_seance'))
-  else if (l.source === 'cadre') m.push(t(l.document !== null ? 'mep.fiche.mention_cadre_document' : 'mep.fiche.mention_cadre'))
-  return m
+  if (l.source === 'ajout') return ''
+  if (l.marqueEnSeance && (l.source === 'cadre' || l.etat === 'na')) return t('mep.fiche.mention_seance')
+  return l.source === 'cadre' ? t(l.document !== null ? 'mep.fiche.mention_cadre_document' : 'mep.fiche.mention_cadre') : ''
 })
 const icone = computed(() => t(`mep.fiche.icone_${props.ligne.etat}`))
 const poser = (etat: EtatPointApi): void => emit('marquer', etat === props.ligne.etat && props.ligne.marqueEnSeance ? null : etat, undefined)
@@ -62,26 +62,30 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
         aria-hidden="true"
       >{{ icone }}</span>
       <span class="texte">
-        <span class="libelle">{{ texte }}</span>
+        <span class="libelle">{{ signal ? detail : texte }}</span>
         <span
-          v-if="detail !== ''"
+          v-if="!signal && detail !== ''"
           class="detail"
         >{{ detail }}</span>
+        <span
+          v-if="mention !== ''"
+          class="mention"
+        >{{ mention }}</span>
+        <Pill
+          v-if="ligne.source === 'ajout'"
+          couleur="brouillon"
+          :libelle="t('mep.fiche.mention_ajout')"
+        />
+        <a
+          v-if="ligne.lien"
+          class="document"
+          :href="ligne.lien.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :aria-label="t('mep.fiche.document_ouvrir', { libelle: ligne.lien.libelle })"
+        >{{ t('mep.fiche.document_lien', { libelle: t(`mep.fiche.document_court.${ligne.document ?? 'hld'}`) }) }}</a>
         <span class="etat-texte">{{ t(`mep.fiche.etat_${ligne.etat}`) }}</span>
       </span>
-      <span
-        v-for="m in mentions"
-        :key="m"
-        class="mention"
-      >{{ m }}</span>
-      <a
-        v-if="ligne.lien"
-        class="document"
-        :href="ligne.lien.url"
-        target="_blank"
-        rel="noopener noreferrer"
-        :aria-label="t('mep.fiche.document_ouvrir', { libelle: ligne.lien.libelle })"
-      >{{ t('mep.fiche.document_lien', { libelle: ligne.lien.libelle }) }}</a>
       <span
         v-if="ligne.marquable"
         class="etats"
@@ -105,7 +109,7 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
           class="etat"
           :aria-expanded="noteOuverte"
           @click="noteOuverte = !noteOuverte"
-        >{{ t('mep.fiche.note') }}</button>
+        >{{ t('mep.fiche.bouton_note') }}</button>
         <button
           v-if="ligne.source === 'ajout'"
           type="button"
@@ -139,9 +143,10 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
 
 <style scoped>
 .point { list-style: none; padding: 0.15rem 0; }
-.ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.6rem; }
-.icone { inline-size: 1rem; font-weight: 700; text-align: center; }
-.texte { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.ligne { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; align-items: start; gap: 0.25rem 0.5rem; }
+.icone { font-weight: 700; text-align: center; }
+.texte { min-width: 0; overflow-wrap: anywhere; }
+.texte > * + * { margin-inline-start: 0.4rem; }
 .etat-texte { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .etat-fait { color: color-mix(in srgb, var(--statut-conforme) 55%, var(--texte)); }
 .etat-manque { color: color-mix(in srgb, var(--statut-ecart) 55%, var(--texte)); }
@@ -149,12 +154,13 @@ const peutNoter = computed(() => props.ligne.marquable && props.ligne.source ===
 .etat-signal { color: color-mix(in srgb, var(--statut-attente) 55%, var(--texte)); }
 .mention { font-size: 0.8125rem; color: var(--texte-secondaire); }
 .document { color: var(--couleur-accent); font-size: 0.9rem; }
-.etats { display: inline-flex; gap: 0.25rem; margin-inline-start: auto; }
-.etat { min-inline-size: 1.9rem; padding: 0.1rem 0.5rem; font: inherit; font-size: 0.8125rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); cursor: pointer; }
+.etats { display: inline-flex; gap: 0.2rem; }
+.etat { min-inline-size: 1.6rem; padding: 0 0.4rem; font: inherit; font-size: 0.75rem; line-height: 1.5; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); cursor: pointer; }
 .etat[aria-pressed='true'] { border-color: var(--couleur-accent); color: var(--couleur-accent); font-weight: 700; }
 .etat:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
-.note { display: flex; gap: 0.4rem; margin: 0.25rem 0 0.25rem 1.6rem; }
+@media (max-width: 30rem) { .etats { grid-column: 2 / -1; justify-self: end; } }
+.note { display: flex; gap: 0.4rem; margin: 0.25rem 0 0.25rem 1.5rem; }
 .note input { flex: 1; min-width: 0; padding: 0.3rem 0.5rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .detail { font-size: 0.875rem; color: var(--texte-secondaire); }
-.detail::before { content: '\00a0·\00a0'; }
+.detail::before { content: '·\00a0'; }
 </style>
