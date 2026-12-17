@@ -153,7 +153,7 @@ Montants en euros entiers ; le front formate en k€. Le total et l'enveloppe re
 ## 3. Droits côté serveur
 
 - Contrôle **dans chaque use case** (`autoriser` + garde fine), comme la rallonge : un porteur ne demande que pour **son** initiative
-  (`roleArchitecteOuPorteurDeLaSienne`) ; un lecteur ne demande jamais (`SAUF_LECTEUR`). Voir Q5.
+  (`roleArchitecteOuPorteurDeLaSienne`) ; un lecteur ne demande jamais (`SAUF_LECTEUR`). Q5 tranchée.
 - **Lecture** : une demande n'apparaît que si l'utilisateur voit son initiative et que l'extension Budget est active (`objetVisible`, même règle que
   les décisions budgétaires) ; les montants sont des clés budget, masquées sans l'extension. Les listes « à inscrire » et de séance filtrent ligne
   par ligne ; un objet invisible n'est ni compté dans le total ni nommé.
@@ -196,9 +196,9 @@ Suite complète seulement à la remontée vers `develop-cadre`, par lots.
    valoir zéro), affichée « CAPEX », « OPEX » ou « CAPEX + OPEX ». Écart assumé avec les lignes du PNG.
 3. **Q3 Identifiant.** TRANCHÉE (17 déc., porteur) : `DEC-NNN` (une demande est une décision du registre), au lieu de `DB-NNN` du PNG.
 4. **Q4 Reportée.** TRANCHÉE (17 déc., porteur) : la demande revient dans « à inscrire », sans séance choisie d'office.
-5. **Q5 Qui demande.** Proposé : le porteur pour son initiative, l'architecte et le décideur (comme la rallonge) ; le lecteur jamais.
+5. **Q5 Qui demande.** TRANCHÉE (17 déc., porteur) : le porteur pour son initiative, l'architecte et le décideur (comme la rallonge) ; le lecteur jamais.
 
-Réponses : à noter ici.
+**LLD close le 17 décembre 2026** (cinq questions tranchées). Développement D1 à D5 sur feu vert du coordinateur.
 
 ## 7. Hors périmètre
 
