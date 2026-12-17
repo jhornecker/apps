@@ -46,3 +46,13 @@ export const revueAPreparer = (revues: readonly RevueApi[], porte: 'a' | 'b' | n
   const ouverte = revues.find((r) => r.type === porte && !['franchie', 'ajournee', 'refusee', 'non_passee'].includes(r.etat))
   return ouverte ?? prochaine
 }
+
+/**
+ * Porte à préparer ensuite, d'après ce que sert la lecture des revues : celle de la revue ouverte (A ou B), sinon celle qui suit l'étape de
+ * validation de l'initiative (idée → porte A, avant-projet → porte B). `null` au-delà (en réalisation, livrée, ajournée…) : plus de porte à préparer.
+ */
+export const porteSuivante = (situation: string | undefined, ouverte: RevueApi | undefined): 'a' | 'b' | null => {
+  if (ouverte?.type === 'a' || ouverte?.type === 'b') return ouverte.type
+  if (situation === 'idee') return 'a'
+  return situation === 'avant_projet' ? 'b' : null
+}

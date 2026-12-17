@@ -13,6 +13,7 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useApiInstances } from '~/api/instances'
 import { useGenerationFichier } from '~/composables/useGenerationFichier'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
 const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined; /** Arbitrage : une option est choisie ; sinon « Rendre la décision » est grisé. */ optionChoisie?: boolean; /** Nombre d'options de la décision (E28) : « Proposer » reste grisé, avec sa raison, tant qu'il y en a moins de deux. */ nbOptions?: number }>()
@@ -22,6 +23,8 @@ const proposition = useEnvoi({ generique: 'geste_decision.entete.erreur_proposer
 const { t } = useI18n()
 const { etat } = useSession()
 const api = useApiObjets()
+/** « Préparer la porte X » ouvre le parcours de préparation dans la Synthèse (UX-E40), plus l'onglet de gouvernance. */
+const preparation = usePreparationPorte()
 const { actives: extensions } = useExtensions()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles, extensions.value))
 /** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
@@ -116,15 +119,14 @@ const fait = (resultat?: unknown): void => {
     role="group"
     :aria-label="t('action.actions')"
   >
-    <button
+    <NuxtLink
       v-if="estInitiative && prochaine !== undefined && !enEdition"
-      type="button"
-      class="principal"
+      class="bouton principal"
       data-testid="action-principale"
-      @click="emit('ouvrir', 'gouvernance')"
+      :to="preparation.lien(prochaine)"
     >
       {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
-    </button>
+    </NuxtLink>
     <button
       v-if="decisionBrouillon && !enEdition"
       type="button"
@@ -287,6 +289,7 @@ const fait = (resultat?: unknown): void => {
 <style scoped>
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.bouton.principal { text-decoration: none; }
 .principal:hover { color: var(--couleur-sur-accent); opacity: 0.9; }
 .autres { position: relative; }
 .raison { font-size: 0.8125rem; color: var(--texte-secondaire); align-self: center; }

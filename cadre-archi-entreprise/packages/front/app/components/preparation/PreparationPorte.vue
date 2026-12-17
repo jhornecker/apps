@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiBudget } from '~/api/budget'
 import { useApiMep } from '~/api/mep'
@@ -19,7 +19,7 @@ import { prochaineRevue } from '~/utils/a-completer'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 import type { FicheVue } from '~/utils/fiches/types'
-import { DOCUMENT_DE_ATTENDU, GROUPE_DE, etapesDe, rangDe, revueAPreparer, type Etape } from '~/utils/preparation-porte'
+import { DOCUMENT_DE_ATTENDU, GROUPE_DE, etapesDe, porteSuivante, rangDe, revueAPreparer, type Etape } from '~/utils/preparation-porte'
 import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type InitiativeValeur } from '~/utils/valeur'
 
 /**
@@ -62,7 +62,20 @@ const figer = (): void => {
   etapes.value = etapesDe(revue.value)
   rang.value = rangDe(etapes.value, props.etape)
 }
-onMounted(async () => { await charger(); figer(); preparerEtape() })
+/** Sur téléphone, le parcours s'ouvre sous l'en-tête de la fiche : on l'amène en haut de l'écran à l'ouverture et à chaque étape. */
+const racine = ref<HTMLElement | null>(null)
+const montrer = (): void => {
+  const haut = racine.value?.getBoundingClientRect().top
+  if (haut !== undefined && (haut < 0 || haut > window.innerHeight * 0.4)) racine.value?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+watch(rang, () => void nextTick(montrer))
+onMounted(async () => {
+  await charger()
+  void nextTick(montrer)
+  // « Préparer la porte X » ouvre la préparation : sans revue ouverte, on la crée tout de suite (commande habituelle), si le serveur le permet.
+  if (revue.value === undefined && vue.value?.preparer.permis === true) { await creerPorte(); return }
+  figer(); preparerEtape()
+})
 
 const porteB = computed(() => revue.value?.type === 'b')
 const nomPorte = computed(() => (porteB.value ? 'B' : 'A'))
@@ -217,8 +230,10 @@ const calculer = async (): Promise<void> => {
 }
 const passer = (): void => { rang.value += 1 }
 const precedent = (): void => { rang.value = Math.max(0, rang.value - 1) }
+/** Porte visée quand aucune revue n'est ouverte : celle demandée dans l'adresse, sinon la suivante (A, puis B après une porte A franchie). */
+const porteACreer = computed<'a' | 'b'>(() => props.porte ?? porteSuivante(vue.value?.situation.code, prochaineRevue(vue.value ?? undefined)) ?? 'a')
 const creerPorte = async (): Promise<void> => {
-  if (await executer(() => revuesApi.preparerRevue({ id: props.fiche.id, type: 'a' }))) { await charger(); figer(); preparerEtape(); emit('change') }
+  if (await executer(() => revuesApi.preparerRevue({ id: props.fiche.id, type: porteACreer.value }))) { await charger(); figer(); preparerEtape(); emit('change') }
 }
 const inscrire = async (): Promise<void> => {
   const r = revue.value
@@ -242,7 +257,10 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
 </script>
 
 <template>
-  <div class="wz">
+  <div
+    ref="racine"
+    class="wz"
+  >
     <section
       class="carte preparation"
       data-testid="preparation-porte"

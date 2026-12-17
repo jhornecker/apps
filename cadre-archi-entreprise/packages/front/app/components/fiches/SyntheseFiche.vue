@@ -83,6 +83,12 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @enregistre="emit('enregistre')"
       @calendrier="emit('annule'); emit('ouvrir', budget ? 'planning-budget' : 'planning')"
     />
+    <BandeauProchaineEtape
+      v-if="!edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      :ouvert="preparation.ouverte.value"
+      @ouvrir="emit('ouvrir', $event)"
+    />
     <PreparationPorte
       v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"
       :fiche="fiche"
@@ -91,11 +97,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :avec-budget="budget"
       @change="emit('change')"
       @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
-    />
-    <BandeauProchaineEtape
-      v-if="!edition && fiche.type === 'initiative' && !preparation.ouverte.value"
-      :fiche="fiche"
-      @ouvrir="emit('ouvrir', $event)"
     />
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"

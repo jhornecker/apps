@@ -1,7 +1,7 @@
 .wz{--texte2:var(--texte-secondaire);--accent:var(--couleur-accent);--doux:var(--surface-douce,#eef1fb);--ok:var(--statut-conforme,#176f3d);--ok-f:color-mix(in srgb,var(--statut-conforme,#176f3d) 16%,var(--surface,#fff));--att:var(--texte-attente,#8a5600);--att-f:color-mix(in srgb,var(--statut-attente,#d98a00) 18%,var(--surface,#fff));--ko:var(--texte-ecart,#a3242c);--ko-f:color-mix(in srgb,var(--statut-ecart,#c4323a) 14%,var(--surface,#fff));color:var(--texte);font-size:15px;line-height:1.45}
 .wz *{box-sizing:border-box}.wz [hidden]{display:none!important}
 .wz{box-sizing:border-box}
-.wz{max-width:60rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem}
+.wz{display:grid;gap:1rem}
 .wz h1{font-size:1.3rem;margin:.2rem 0}
 .wz h2{font-size:1.05rem;margin:0}
 .wz h3{font-size:.95rem;margin:0}
