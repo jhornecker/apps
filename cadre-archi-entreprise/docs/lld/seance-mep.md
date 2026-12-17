@@ -189,8 +189,9 @@ Un seul travail serveur à la fois ; tests ciblés (Vitest depuis `cadre-archi-e
   plus cette NC (ni ne met à jour sa description) ; les documents manquants se voient dans la checklist (×) et deviennent des réserves si besoin.
   Les NC « documents manquants » déjà ouvertes restent telles quelles (elles se lèvent par le geste habituel). L'alerte non bloquante
   `documents_gouvernance_manquants` de l'onglet et de la demande d'avis DA reste. Retrait fait à l'étape S4 (`traiterNcDecision`, tests associés).
-- **Q2 — Qui coche en séance et qui règle le Paramétrage** : proposé, en séance l'architecte, le responsable de la production et l'animateur ; avant la
-  séance le porteur pour ses points ; Paramétrage : architecte et responsable de la production.
+- **Q2 — Qui coche en séance et qui règle le Paramétrage** : **tranchée le 17 décembre 2026, comité élargi** : en séance l'architecte, le
+  responsable de la production et l'animateur ; avant la séance le porteur pour ses points (architecte et responsable de la production pour tous) ;
+  Paramétrage (`modifierChecklistMep`, `reinitialiserChecklistMep`) : architecte et responsable de la production. Matrice du § 3 confirmée.
 - **Q3 — « Aucune NC ouverte »** : proposé, toutes les NC non levées de l'initiative (pas seulement celles du comité).
 - **Q4 — Préparation par le porteur** : proposé, le porteur remplit ses points (avec une note courte) depuis l'onglet Mises en production de sa fiche
   dès l'inscription ; tout reste modifiable en séance.
