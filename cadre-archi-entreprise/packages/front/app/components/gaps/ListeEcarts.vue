@@ -58,7 +58,7 @@ const couleur = (g: GapMatrice): 'conforme' | 'attente' | 'ecart' | 'brouillon' 
           </div>
           <div class="initiatives">
             <template v-if="gap.sansInitiative || initiativesDe(gap).length === 0">
-              <span class="aucune"><span aria-hidden="true">⚠ </span>{{ t('matrice.liste_aucune') }}</span>
+              <span class="aucune"><span aria-hidden="true">{{ t('matrice.picto_alerte') }} </span>{{ t('matrice.liste_aucune') }}</span>
               <button
                 v-if="peutLier"
                 type="button"

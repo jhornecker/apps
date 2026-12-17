@@ -156,7 +156,7 @@ describe('page Écarts aux enjeux', () => {
     expect(w.find('h1').text()).toBe('Écarts aux enjeux')
     expect(w.find('table').exists()).toBe(true)
     expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(['Réduit l\'écart', 'Y contribue', 'Aucun lien'])
-    const groupe = w.findAll('[role="radiogroup"]')[1]!
+    const groupe = w.findAll('[role="radiogroup"]')[1] as NonNullable<ReturnType<typeof w.find>>
     expect(groupe.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Celles qui visent un écart', 'Tout voir'])
     expect(groupe.find('[aria-checked="true"]').text()).toBe('Celles qui visent un écart')
     expect(w.find('[role="status"]').text()).toBe('3 initiatives affichées sur 5')
