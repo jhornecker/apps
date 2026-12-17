@@ -6,14 +6,14 @@ import Dialogue from '~/components/socle/Dialogue.vue'
 /**
  * Enveloppe commune de tous les graphes : un bouton « Ouvrir en grand » ouvre le même graphe dans une fenêtre plein écran, avec un zoom (− / + / 100 %).
  * Le contenu vient du slot (rendu une seconde fois dans la fenêtre) : un graphe n'a donc ni bouton ni zoom à écrire lui-même.
- * Les graphes qui ont déjà leur propre agrandissement (schémas C1/C2, carte TIME) n'utilisent pas ce composant.
+ * Le slot reçoit `grand` (faux dans la page, vrai dans la fenêtre). Un graphe qui a son propre zoom (schémas C1/C2) passe `:zoom="false"` et s'ajuste à `grand`.
  */
-const props = withDefaults(defineProps<{ titre: string }>(), {})
+const props = withDefaults(defineProps<{ titre: string; zoom?: boolean }>(), { zoom: true })
 const { t } = useI18n()
 const ouvert = ref(false)
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const
 const rang = ref<number>(2)
-const zoom = (sens: -1 | 1): void => { rang.value = Math.min(ZOOMS.length - 1, Math.max(0, rang.value + sens)) }
+const pas = (sens: -1 | 1): void => { rang.value = Math.min(ZOOMS.length - 1, Math.max(0, rang.value + sens)) }
 const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
 </script>
 
@@ -30,7 +30,7 @@ const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
         {{ t('socle.graphe.ouvrir') }}
       </button>
     </div>
-    <slot />
+    <slot :grand="false" />
     <Dialogue
       v-if="ouvert"
       :titre="props.titre"
@@ -40,6 +40,7 @@ const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
       @ferme="ouvert = false"
     >
       <div
+        v-if="props.zoom"
         class="zooms"
         role="group"
         :aria-label="t('socle.graphe.zoom')"
@@ -48,7 +49,7 @@ const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
           type="button"
           :disabled="rang === 0"
           :aria-label="t('socle.graphe.reduire')"
-          @click="zoom(-1)"
+          @click="pas(-1)"
         >
           {{ t('socle.graphe.moins') }}
         </button>
@@ -60,7 +61,7 @@ const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
           type="button"
           :disabled="rang === ZOOMS.length - 1"
           :aria-label="t('socle.graphe.agrandir')"
-          @click="zoom(1)"
+          @click="pas(1)"
         >
           {{ t('socle.graphe.plus') }}
         </button>
@@ -78,9 +79,9 @@ const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
       >
         <div
           class="contenu-zoom"
-          :style="{ zoom: ZOOMS[rang] }"
+          :style="props.zoom ? { zoom: ZOOMS[rang] } : undefined"
         >
-          <slot />
+          <slot :grand="true" />
         </div>
       </div>
     </Dialogue>
@@ -95,5 +96,7 @@ const ouvrir = (): void => { rang.value = 2; ouvert.value = true }
 .zooms button:disabled { opacity: 0.5; cursor: default; }
 .zooms { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; }
 .niveau { min-width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.plan:has(.vue-schema) { overflow: hidden; display: flex; flex-direction: column; height: calc(100vh - 8rem); }
+.plan:has(.vue-schema) .contenu-zoom { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .plan { overflow: auto; max-height: calc(100vh - 11rem); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.5rem; }
 </style>
