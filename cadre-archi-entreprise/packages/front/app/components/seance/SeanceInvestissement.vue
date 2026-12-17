@@ -271,7 +271,7 @@ const libelleEnveloppe = (e: DemandesSeanceApi['enveloppes'][number]): string =>
 .option { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); margin-top: 0.5rem; }
 .option small { display: block; }
 .enveloppes { list-style: none; padding: 0; margin: 0.4rem 0; font-size: 0.875rem; }
-.enveloppes .depasse { color: var(--couleur-erreur, #b3261e); }
+.enveloppes .depasse { color: var(--texte-ecart); }
 .bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; white-space: nowrap; }
 .bouton.principal { background: var(--couleur-accent); color: var(--surface); }
 .compact :deep(th), .compact :deep(td) { padding: 0.4rem 0.35rem; font-size: 0.8125rem; }

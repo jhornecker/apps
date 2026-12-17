@@ -427,6 +427,8 @@
     "transverse_voir": "voir et régler",
     "transverse_masquer": "masquer",
     "repartition_tout": "{n} en {annee} = {part}.",
+    "repartition_modulee_detail": "Jusqu'à {fin}, atterrissage {total} : {projete} en {annee} (prévu au budget {part}).",
+    "repartition_au_dela": "La répartition va au-delà de la fin prévue ({fin}) : allongez le calendrier si c'est voulu.",
     "consomme": {
       "titre": "Consommé et atterrissage",
       "aide": "Le prévu est le budget retenu réparti à parts égales sur les trimestres, sauf modulation. Saisissez le consommé réel, trimestre par trimestre.",
@@ -482,6 +484,9 @@
       "mod_enregistrer": "Enregistrer la répartition",
       "mod_rattrape_titre": "Le dépassement est rattrapé : atterrissage {atterrissage} = budget.",
       "mod_rattrape_texte": "Rien à demander au comité.",
+      "mod_egal_titre": "Atterrissage {atterrissage} = budget.",
+      "mod_egal_texte": "La répartition change, le budget retenu reste le même.",
+      "mod_champ": "Nouveau prévu de {trimestre}, en k€",
       "mod_encore_titre": "Il reste {ecart} au-dessus du budget (atterrissage {atterrissage}).",
       "mod_encore_texte": "Baissez encore les trimestres restants, ou demandez une rallonge pour le solde.",
       "mod_marge_titre": "Atterrissage {atterrissage}, soit {marge} sous le budget.",

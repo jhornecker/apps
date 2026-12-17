@@ -39,7 +39,7 @@ export const SortieFiche = z.object({
   empreinte: z.string(),
   noms: SortieNoms,
   calendrier: z.object({ debut: Trimestre.nullable(), duree: z.number().int(), fin: Trimestre.nullable(), provisoire: z.boolean(), lotsFinissentLe: Trimestre.nullable() }).nullable(),
-  calcules: z.object({ chargeInterneJh: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
+  calcules: z.object({ chargeInterneJh: z.number().optional(), chargeTransverseJh: z.number().optional(), coutDemande: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
   maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
   finDeSupport: SortieFinSupport.nullable(),

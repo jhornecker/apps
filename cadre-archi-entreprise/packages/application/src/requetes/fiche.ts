@@ -69,7 +69,7 @@ export type Fiche = {
   etats: Record<string, unknown> | null
 }
 
-export type CalculesInitiative = { chargeInterneJh?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
+export type CalculesInitiative = { chargeInterneJh?: number | undefined; chargeTransverseJh?: number | undefined; coutDemande?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
 
 /** Identifiants de personne que la fiche montre (déjà lisibles : ils viennent de l'objet que l'appelant a le droit de lire). */
 const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
@@ -103,11 +103,13 @@ const calculesDe = async (deps: DepsFiche, i: Initiative, utilisateur: Utilisate
   if (!budgetActif(deps)) return {}
   const exercice = await exerciceParDefaut(deps)
   if (exercice === undefined) return {}
-  const { complements } = lectureMontants(deps, i, await exerciceCalcul(deps, exercice), utilisateur)
+  const { complements, montants } = lectureMontants(deps, i, await exerciceCalcul(deps, exercice), utilisateur)
   const chargeInterneJh = complements.chargeInterne.jh
   const tailles = capaciteActive(deps) ? (await deps.portefeuilles?.lire())?.parametrage.parametresCaf.taillesJh : undefined
   const taille = tailles === undefined ? null : tailleDepuisCharge(chargeInterneJh, tailles)
-  return { chargeInterneJh, accompagnementPct: complements.accompagnementPct, ...(taille === null ? {} : { taille }) }
+  // Charge transverse (porte B, « Charge transverse estimée ») : somme des fonctions servies par la lecture des montants, pas la charge interne.
+  const chargeTransverseJh = complements.transverses.reduce((s, x) => s + x.jh, 0)
+  return { chargeInterneJh, chargeTransverseJh, coutDemande: montants.coutTotalDemande, accompagnementPct: complements.accompagnementPct, ...(taille === null ? {} : { taille }) }
 }
 
 /** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
