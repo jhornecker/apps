@@ -126,7 +126,7 @@ describe('onglet Comité de mise en production (écran Instances)', () => {
     expect((w.find('select').element as HTMLSelectElement).value).toBe('COMEP-2027-03')
     const decider = w.findAll('button[aria-label^="Décider de la version"]')
     expect(decider.map((b) => b.attributes('aria-label'))).toEqual(['Décider de la version v3.3 (INI-004)'])
-    expect(w.text()).toContain('Validée')
+    expect(w.text()).toContain('Acceptée')
     expect(w.text()).toContain('Formulaire sécurité manquant')
     w.unmount()
   })

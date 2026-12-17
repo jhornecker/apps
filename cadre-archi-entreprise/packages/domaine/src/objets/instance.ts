@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { InstanceId } from '../id.ts'
+import { InstanceId, RelIniId } from '../id.ts'
 import { CodeParametre, TypeInstance } from '../codes.ts'
 import { DateIso } from '../temps.ts'
 import { champsCommuns, personneDesignee } from './commun.ts'
@@ -21,6 +21,8 @@ export const ActionRevue = z.strictObject({
   responsable: personneDesignee(200),
   echeance: DateIso,
   statut: StatutAction,
+  /** Version (release) que l'action concerne : une réserve d'« acceptée sous réserve » (UX-E37). Omis du fichier tant que nul. */
+  release: RelIniId.nullable().default(null),
 })
 export type ActionRevue = z.infer<typeof ActionRevue>
 

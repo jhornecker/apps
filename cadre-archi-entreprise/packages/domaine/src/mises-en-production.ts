@@ -4,17 +4,20 @@ import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { DateIso } from './temps.ts'
 import { Personne, UrlHttps } from './objets/commun.ts'
+import { ChecklistFigee, EntreeAjoutee, ligneFigeeCompacte, ReponsePoint } from './checklist-mep.ts'
 
 // Mises en production et comité de mise en production (UX-E16, LLD `docs/lld/mises-en-production.md`) : le serveur calcule l'état des
 // releases, le blocage et les gestes permis ; le front affiche tel quel. Aucune règle n'est écrite côté front.
 
 // --- Documents de gouvernance (RG-MEP-011 à 014) ---
 
-/** `cadrage` : la note de cadrage (porte B). Elle ne concerne pas la mise en production : `TYPES_DOCUMENT_MEP` garde les trois documents du comité. */
-export const TYPES_DOCUMENT_GOUVERNANCE = ['cadrage', 'hld', 'securite', 'conformite'] as const
+/**
+ * `cadrage` : la note de cadrage (porte B). Elle ne concerne pas la mise en production : `TYPES_DOCUMENT_MEP` garde les trois documents du comité.
+ * `pv_recette` et `retour_arriere` (UX-E37) ne comptent que par la checklist du comité, pour ne rien bloquer ni créer de NC automatique.
+ * Les types vivent dans `objets/commun.ts` ; ré-export pour ne rien casser.
+ */
+export { TYPES_DOCUMENT_GOUVERNANCE, TypeDocumentGouvernance } from './objets/commun.ts'
 export const TYPES_DOCUMENT_MEP = ['hld', 'securite', 'conformite'] as const
-export const TypeDocumentGouvernance = z.enum(TYPES_DOCUMENT_GOUVERNANCE)
-export type TypeDocumentGouvernance = z.infer<typeof TypeDocumentGouvernance>
 
 // `UrlHttps` vit dans `objets/commun.ts` (réutilisé par le document d'une décision, UX-E21) ; ré-export pour ne rien casser.
 export { UrlHttps } from './objets/commun.ts'
@@ -32,6 +35,8 @@ export const DocumentsGouvernance = z.strictObject({
   hld: DocumentLie.nullable().default(null),
   securite: DocumentLie.nullable().default(null),
   conformite: DocumentLie.nullable().default(null),
+  pv_recette: DocumentLie.nullable().default(null),
+  retour_arriere: DocumentLie.nullable().default(null),
 })
 export type DocumentsGouvernance = z.infer<typeof DocumentsGouvernance>
 
@@ -41,7 +46,7 @@ export const documentsManquants = (documents: DocumentsGouvernance): readonly (t
 
 // --- Release (RG-MEP-021 à 024) ---
 
-export const DECISIONS_COMITE = ['validee', 'rejetee', 'reportee'] as const
+export const DECISIONS_COMITE = ['validee', 'validee_sous_reserve', 'reportee', 'rejetee'] as const
 export const DecisionComite = z.enum(DECISIONS_COMITE)
 export type DecisionComite = z.infer<typeof DecisionComite>
 
@@ -53,6 +58,10 @@ export const Passage = z.strictObject({
   decidePar: Personne.nullable().default(null),
   decideLe: DateIso.nullable().default(null),
   nc: NcId.nullable().default(null),
+  /** Fiche de passage (UX-E37) : réponses point par point, entrées ajoutées en séance, lignes figées au verdict. Omis tant que vides. */
+  reponses: z.array(ReponsePoint).max(60).default([]),
+  ajouts: z.array(EntreeAjoutee).max(20).default([]),
+  figee: ChecklistFigee.nullable().default(null),
 })
 export type Passage = z.infer<typeof Passage>
 
@@ -63,6 +72,8 @@ export const Release = z.strictObject({
   lot: LotIniId.nullable().default(null),
   prevue: DateIso.nullable().default(null),
   reelle: DateIso.nullable().default(null),
+  /** Heure de bascule prévue (HH:MM), facultative (même règle que l'heure d'une séance). */
+  heureBascule: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
   commentaire: z.string().trim().max(500).default(''),
   passages: z.array(Passage).max(100).default([]),
 })
@@ -197,10 +208,18 @@ export const sansMepVide = (entete: Record<string, unknown>): Record<string, unk
   if (Array.isArray(garde['releases'])) {
     garde['releases'] = garde['releases'].map((r: unknown) => {
       if (r === null || typeof r !== 'object') return r
-      const sansNuls = retire(r, (k, v) => (k === 'prevue' || k === 'reelle' || k === 'lot') && v === null)
+      const sansNuls = retire(r, (k, v) => (k === 'prevue' || k === 'reelle' || k === 'lot' || k === 'heureBascule') && v === null)
       if (sansNuls['commentaire'] === '') delete sansNuls['commentaire']
       if (Array.isArray(sansNuls['passages'])) {
-        const passages: unknown[] = sansNuls['passages'].map((p: unknown) => (p !== null && typeof p === 'object' ? retire(p, (_k, v) => v === null) : p))
+        const passages: unknown[] = sansNuls['passages'].map((p: unknown) => {
+          if (p === null || typeof p !== 'object') return p
+          const compact = retire(p, (k, v) => v === null || ((k === 'reponses' || k === 'ajouts') && Array.isArray(v) && v.length === 0))
+          const figee = compact['figee']
+          if (figee !== null && typeof figee === 'object' && 'lignes' in figee && Array.isArray(figee.lignes)) {
+            compact['figee'] = { ...figee, lignes: figee.lignes.map((l: unknown) => (l !== null && typeof l === 'object' ? ligneFigeeCompacte({ ...l }) : l)) }
+          }
+          return compact
+        })
         if (passages.length === 0) delete sansNuls['passages']
         else sansNuls['passages'] = passages
       }

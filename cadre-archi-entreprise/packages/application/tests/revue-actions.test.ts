@@ -4,7 +4,7 @@ import { CORPS_MAX, chercherReferences, desinscrireAdr, gererActionRevue, gererL
 import { monde, objets } from './outils.ts'
 
 const REV = 'REV-2026-12' as InstanceId
-const A = { libelle: 'Rédiger la note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' as const }
+const A = { libelle: 'Rédiger la note', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' as const, release: null }
 const actionsDe = async (m: ReturnType<typeof monde>) => ((await m.depot.lire(REV as unknown as ObjetId)) as unknown as { valeur: { actions: unknown[] } }).valeur.actions
 
 describe('GererActionRevue', () => {

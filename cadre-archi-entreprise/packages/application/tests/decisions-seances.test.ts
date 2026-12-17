@@ -272,7 +272,7 @@ describe('ValiderOrdreDuJour', () => {
 })
 
 describe('CloreRevue', () => {
-  const action = { libelle: 'Chiffrer le build', responsable: 'p.martin', echeance: '2026-12-20', statut: 'a_faire' } as const
+  const action = { libelle: 'Chiffrer le build', responsable: 'p.martin', echeance: '2026-12-20', statut: 'a_faire', release: null } as const
 
   it('clôt après décision de chaque ADR : actions, compte rendu, statut close', async () => {
     const m = monde(['architecte', 'decideur'])

@@ -35,7 +35,8 @@
   "etat": {
     "pas_inscrite": "Pas encore inscrite",
     "a_valider": "À valider",
-    "validee": "Validée",
+    "validee": "Acceptée",
+    "validee_sous_reserve": "Acceptée sous réserve",
     "rejetee": "Rejetée",
     "reportee": "Reportée"
   },
@@ -65,7 +66,9 @@
       "cadrage": "Note de cadrage",
       "hld": "HLD",
       "securite": "Formulaire sécurité",
-      "conformite": "Formulaire de conformité (RGPD, etc.)"
+      "conformite": "Formulaire de conformité (RGPD, etc.)",
+      "pv_recette": "PV de recette",
+      "retour_arriere": "Plan de retour arrière"
     },
     "non_renseigne": "Aucun lien renseigné",
     "ajoute": "· ajouté le {date} par {par}",
@@ -109,7 +112,8 @@
     "decider": "Décider",
     "decision": "Décision du comité · {version} ({initiative})",
     "decision_choix": {
-      "validee": "Validée",
+      "validee": "Acceptée",
+      "validee_sous_reserve": "Acceptée sous réserve",
       "rejetee": "Rejetée",
       "reportee": "Reportée"
     },

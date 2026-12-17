@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   bloqueePar, documentsManquants, DocumentsGouvernance, erreursCoherence, erreursReleases, etatRelease, idReleaseSuivant, Initiative, Nc, ncDocumentsManquantsOuverte,
-  Release, RelIniId, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, versionDejaUtilisee,
+  DECISIONS_COMITE, Instance, Passage, Release, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, versionDejaUtilisee,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
 
@@ -101,7 +101,7 @@ describe('cohérence et fichiers', () => {
     const i = initiative()
     expect(i.releases).toEqual([])
     expect(i.compteurReleases).toBe(0)
-    expect(i.documentsGouvernance).toEqual({ cadrage: null, hld: null, securite: null, conformite: null })
+    expect(i.documentsGouvernance).toEqual({ cadrage: null, hld: null, securite: null, conformite: null, pv_recette: null, retour_arriere: null })
     expect(erreursCoherence(i, { adrs: [] })).toEqual([])
   })
   it('signale compteur en retard, version en double, lot inconnu et passages mal ordonnés', () => {
@@ -125,5 +125,35 @@ describe('cohérence et fichiers', () => {
     const omise = sansMepVide(nc as unknown as Record<string, unknown>)
     expect(omise).not.toHaveProperty('bloquante')
     expect(sansMepVide({ ...nc, bloquante: true, release: 'INI-009-R1' } as unknown as Record<string, unknown>)).toMatchObject({ bloquante: true, release: 'INI-009-R1' })
+  })
+})
+
+describe('UX-E37 : documents, verdict, passage et release étendus', () => {
+  it('les deux documents de la checklist s\'ajoutent sans élargir ceux du comité', () => {
+    expect(TYPES_DOCUMENT_GOUVERNANCE).toEqual(['cadrage', 'hld', 'securite', 'conformite', 'pv_recette', 'retour_arriere'])
+    const docs = DocumentsGouvernance.parse({})
+    expect(docs).toMatchObject({ pv_recette: null, retour_arriere: null })
+    expect(documentsManquants(docs)).toEqual(['hld', 'securite', 'conformite'])
+  })
+  it('le verdict gagne « acceptée sous réserve »', () => {
+    expect(DECISIONS_COMITE).toEqual(['validee', 'validee_sous_reserve', 'reportee', 'rejetee'])
+    expect(etatRelease({ passages: [{ seance: 'INS-01' as never, decision: 'validee_sous_reserve' }] })).toBe('validee_sous_reserve')
+  })
+  it('un passage et une release d\'avant se relisent avec les défauts', () => {
+    const p = Passage.parse(passage())
+    expect(p).toMatchObject({ reponses: [], ajouts: [], figee: null })
+    expect(Release.parse(release(1))).toMatchObject({ heureBascule: null })
+  })
+  it('l\'heure de bascule suit la règle de l\'heure d\'une séance', () => {
+    expect(Release.safeParse(release(1, { heureBascule: '21:00' })).success).toBe(true)
+    expect(Release.safeParse(release(1, { heureBascule: '24:00' })).success).toBe(false)
+    expect(Release.safeParse(release(1, { heureBascule: '9h' })).success).toBe(false)
+  })
+  it('une action de séance porte une release facultative, nulle par défaut', () => {
+    const base = { libelle: 'l', responsable: 'a', echeance: '2027-02-01', statut: 'a_faire' }
+    const actions = Instance.shape.actions
+    expect(actions.parse([base])[0]).toMatchObject({ release: null })
+    expect(actions.parse([{ ...base, release: 'INI-001-R1' }])[0]).toMatchObject({ release: 'INI-001-R1' })
+    expect(actions.safeParse([{ ...base, release: 'INI-001' }]).success).toBe(false)
   })
 })

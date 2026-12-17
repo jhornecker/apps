@@ -24,7 +24,12 @@ const sansVideGeste = (o: Record<string, unknown>, objet: Objet): Record<string,
     const arbitrage = objet.arbitrage === null ? null : sans(objet.arbitrage, (k, v) => k === 'options' && Array.isArray(v) && v.length === 0)
     return { ...sans(o, (k, v) => (k === 'application' && v === null) || (k === 'criteres' && Array.isArray(v) && v.length === 0) || (k === 'compteurCriteres' && v === 0)), options, trace, arbitrage }
   }
-  if (objet.type === 'instance') return sans(o, (k, v) => ((k === 'demarreeLe' || k === 'animateur') && v === null) || ((k === 'presents' || k === 'excuses') && Array.isArray(v) && v.length === 0))
+  if (objet.type === 'instance') {
+    const compact = sans(o, (k, v) => ((k === 'demarreeLe' || k === 'animateur') && v === null) || ((k === 'presents' || k === 'excuses') && Array.isArray(v) && v.length === 0))
+    // UX-E37 : `release` d'une action de séance, omis tant que nul.
+    if (Array.isArray(compact['actions'])) compact['actions'] = compact['actions'].map((a: unknown) => (a !== null && typeof a === 'object' ? sans(a, (k, v) => k === 'release' && v === null) : a))
+    return compact
+  }
   if (objet.type === 'initiative') {
     const lots = Array.isArray(o['lots']) ? o['lots'].map((l: unknown) => (l !== null && typeof l === 'object' ? { ...l, liens: sansAssumee((l as { liens?: unknown }).liens) } : l)) : o['lots']
     return { ...o, liens: sansAssumee(o['liens']), lots }

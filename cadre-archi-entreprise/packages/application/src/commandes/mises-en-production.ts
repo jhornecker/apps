@@ -221,7 +221,7 @@ export const inscrireRelease =
       const blocage = bloqueePar(await ncsDeLInitiative(deps.depot, i.id))
       if (!releaseInscriptible(r.valeur, false)) return err({ code: 'etat_incompatible', id: r.valeur.id, statut: etatRelease(r.valeur) })
       if (blocage !== null) return err({ code: 'nc_bloquante_ouverte', initiative: i.id, nc: blocage })
-      const passage: Passage = { seance: seance.valeur, inscritPar: u.id, inscritLe: deps.horloge.aujourdhui(), decision: null, decidePar: null, decideLe: null, nc: null }
+      const passage: Passage = { seance: seance.valeur, inscritPar: u.id, inscritLe: deps.horloge.aujourdhui(), decision: null, decidePar: null, decideLe: null, nc: null, reponses: [], ajouts: [], figee: null }
       return ok(remplacer(i, { ...r.valeur, passages: [...r.valeur.passages, passage] }))
     })
   }
@@ -240,7 +240,7 @@ export const retirerInscription =
     })
   }
 
-const LIBELLE_DOCUMENT: Readonly<Record<TypeDocumentGouvernance, string>> = { cadrage: 'note de cadrage', hld: 'HLD', securite: 'formulaire de sécurité', conformite: 'formulaire de conformité' }
+const LIBELLE_DOCUMENT: Readonly<Record<TypeDocumentGouvernance, string>> = { cadrage: 'note de cadrage', hld: 'HLD', securite: 'formulaire de sécurité', conformite: 'formulaire de conformité', pv_recette: 'PV de recette', retour_arriere: 'plan de retour arrière' }
 
 const construireNc = (id: string, initiative: Initiative, auteur: string, aujourdhui: string, c: { titre: string; corps: string; bloquante: boolean; motif: 'documents_manquants' | null; release: RelIniId | null }): object => ({
   id, type: 'nc', statut: 'ouverte', titre: c.titre, gravite: graviteNcComite(c.bloquante), source: 'comite_mep', bloquante: c.bloquante, motif: c.motif, release: c.release,
