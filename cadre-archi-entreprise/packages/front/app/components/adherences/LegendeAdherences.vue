@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 
 /** Légende : les quatre signes (PNG 02 du 17 déc.), puis l'explication du chiffre (score) et du fond rose (conflit). */
+withDefaults(defineProps<{ toutVoir?: boolean }>(), { toutVoir: false })
 const { t } = useI18n()
 </script>
 
@@ -14,6 +15,9 @@ const { t } = useI18n()
     <li><i class="anneau" /> {{ t('adherences.legende_souhaitable') }}</li>
     <li><i class="echantillon"><i class="disque rouge" /></i> {{ t('adherences.legende_conflit') }}</li>
     <li><i class="puce">{{ t('adherences.exemple_score') }}</i> {{ t('adherences.legende_a_traiter') }}</li>
+    <li v-if="toutVoir">
+      <i class="cercle" /> {{ t('adherences.legende_ignoree') }}
+    </li>
   </ul>
   <div class="explications">
     <p>{{ t('adherences.explication_score') }}</p>
@@ -25,9 +29,10 @@ const { t } = useI18n()
 .legende { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; align-items: center; margin: 1rem 0 0; padding: 0; font-size: 0.86rem; color: var(--texte-secondaire); }
 li { display: inline-flex; gap: 0.45rem; align-items: center; }
 i { display: inline-block; flex: none; font-style: normal; }
-.disque, .anneau { border-radius: 50%; box-sizing: border-box; }
+.disque, .anneau, .cercle { border-radius: 50%; box-sizing: border-box; }
 .disque { width: 0.8rem; height: 0.8rem; background: var(--symbole); }
 .anneau { width: 0.8rem; height: 0.8rem; border: 2px solid var(--symbole); }
+.cercle { width: 0.9rem; height: 0.9rem; border: 2px solid var(--statut-brouillon); }
 .disque.rouge { background: var(--statut-ecart); }
 .explications { margin: 0.6rem 0 0; display: grid; gap: 0.3rem; font-size: 0.84rem; color: var(--texte-secondaire); max-width: 60rem; }
 .explications p { margin: 0; }

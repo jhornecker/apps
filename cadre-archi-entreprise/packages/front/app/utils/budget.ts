@@ -121,6 +121,12 @@ export const formaterMontantK = (euros: number, f: Formateur): string => f.t('bu
 // --- Trimestres (`2027-T3`) ---
 
 /** Trimestres proposés pour un démarrage : l'année avant l'exercice, l'exercice et les deux suivantes. */
+/** Durées proposées dans la liste déroulante (1 à 24 trimestres, le serveur accepte jusqu'à 40) ; la durée actuelle y reste toujours. */
+export const dureesProposees = (actuelle: number | null): readonly string[] => {
+  const liste = Array.from({ length: 24 }, (_, i) => String(i + 1))
+  return actuelle !== null && !liste.includes(String(actuelle)) ? [...liste, String(actuelle)] : liste
+}
+
 export const trimestresDemarrage = (anneeExercice: number): readonly string[] =>
   trimestresDesAnnees([anneeExercice - 1, anneeExercice, anneeExercice + 1, anneeExercice + 2])
 

@@ -1487,6 +1487,21 @@
                           },
                           "conflitPriorite": {
                             "type": "boolean"
+                          },
+                          "justification": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "livrableAttendu": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "aConfirmer": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -1499,7 +1514,10 @@
                           "nature",
                           "etat",
                           "nonTenue",
-                          "conflitPriorite"
+                          "conflitPriorite",
+                          "justification",
+                          "livrableAttendu",
+                          "aConfirmer"
                         ],
                         "additionalProperties": false
                       }

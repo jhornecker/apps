@@ -124,9 +124,9 @@ describe('MatriceAdherences', () => {
       initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
       adherences: [adh({ a: 'INI-001', b: 'INI-002', score: 10, eleve: true }), adh({ a: 'INI-002', b: 'INI-003', etat: 'qualifiee', qualification: 'doublon' })],
       dependances: [
-        { source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: true },
-        { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: null, cibleInitiative: 'INI-002', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false },
-        { source: 'INI-002', sourceInitiative: 'INI-002', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false },
+        { source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: true, justification: null, livrableAttendu: null, aConfirmer: false },
+        { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: null, cibleInitiative: 'INI-002', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false },
+        { source: 'INI-002', sourceInitiative: 'INI-002', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false },
       ],
     })
     const w = rendre(m)
@@ -145,7 +145,7 @@ describe('MatriceAdherences', () => {
     const base = matrice()
     const m = matrice({
       initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
-      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false }],
+      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false }],
     })
     const w = rendre(m)
     const td = w.find('button[data-ligne="INI-003"][data-colonne="INI-001"]').element.closest('td')
@@ -516,6 +516,7 @@ describe('intensité de la puce de score', () => {
     expect(c(9, false, 'proposee')).toEqual({ type: 'puce', score: 9, forte: false })
     expect(c(10, true, 'proposee')).toEqual({ type: 'puce', score: 10, forte: true })
     expect(c(10, true, 'doublon')).toBeNull()
+    expect(affichageCellule({ fleche: null, adherence: { symbole: 'doublon', score: 10, eleve: true, paire: adh() } }, true).adherence).toEqual({ type: 'cercle' })
     expect(affichageCellule({ fleche: { criticite: 'bloquante', nonTenue: false, conflitPriorite: false }, adherence: { symbole: 'proposee', score: 9, eleve: false, paire: adh() } }).adherence).toBeNull()
   })
 })

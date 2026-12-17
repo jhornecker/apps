@@ -129,15 +129,15 @@
   "exemple_fin": "2028-T4",
   "reduire_p1": "Réduire aux P1",
   "filtre_priorites": "Priorités",
-  "score_titre": "ⓘ À quoi correspond ce score ?",
-  "score_texte_1_titre": "Une dépendance est une suggestion de l'appli.",
-  "score_texte_1": "Ces deux initiatives touchent les mêmes éléments (application, écart, règle, capacité, équipe), sans qu'aucun lien n'ait été déclaré entre elles.",
-  "score_texte_2": "Le score additionne le poids de chaque signal détecté ; au-dessus du seuil ({seuil}), on vous demande si elles se marchent dessus. Rien n'est enregistré tant que vous n'avez pas répondu.",
+  "score_titre": "ⓘ À quoi correspond ce chiffre ?",
+  "score_texte_1_titre": "Une suggestion de Cadre, pas encore une dépendance.",
+  "score_texte_1": "Ces deux initiatives ont des points communs (application, capacité, équipe, règle) sans qu'aucun lien n'ait été posé entre elles.",
+  "score_texte_2": "Le chiffre (score) additionne les points communs détectés ; au-dessus du seuil ({seuil}), la case s'allume. Rien n'est enregistré tant que vous n'avez pas posé une dépendance ou ignoré la suggestion.",
   "action_assistant": "✦ Demander à l'assistant",
   "action_ignorer": "Ignorer la dépendance",
   "action_abandonner": "Abandonner {id}…",
   "action_dependance_confirmer": "Créer la dépendance (à confirmer)",
-  "ignoree": "Dépendance ignorée : elle reste visible en gris et peut être requalifiée.",
+  "ignoree": "Suggestion ignorée : elle ne s'affiche plus que dans « Tout voir » et peut être requalifiée.",
   "dependance_creee": "Dépendance créée : {a} dépend de {b}. Elle reste à confirmer dans l'onglet Lots des deux initiatives.",
   "abandon_titre": "Abandonner {id} · {titre}",
   "abandon_motif": "Motif de l'abandon (obligatoire)",
@@ -159,6 +159,12 @@
   "dependance_supprimee": "Dépendance supprimée. Vous pouvez en poser une autre.",
   "dependance_posee_titre": "Dépendance posée",
   "depend_de": "dépend de",
+  "conflit_titre": "Conflit de priorité :",
+  "conflit_texte": "{a} ({pa}, prioritaire) dépend de {b} ({pb}, moins prioritaire). Le prérequis risque d'arriver après le projet.",
+  "conflit_action": "→ à arbitrer : relever la priorité du prérequis ou assouplir la dépendance.",
+  "non_tenue_titre": "Dépendance non tenue :",
+  "non_tenue_texte": "{a} dépend de {b}, mais {b} se termine après le démarrage de {a}.",
+  "non_tenue_action": "→ à replanifier.",
   "type": {
     "bloquante": "Bloquante",
     "souhaitable": "Non bloquante"
@@ -173,5 +179,6 @@
   "poser_valider": "Poser",
   "action_ignorer_signal": "Ignorer",
   "explication_score": "Le chiffre (score) compte ce que deux initiatives ont en commun sans lien déclaré : même application, même capacité, même équipe, même règle. Dès que le seuil est atteint, la case s'allume : y a-t-il une dépendance ? Un clic montre les points communs.",
-  "explication_conflit": "Un fond rose signale un conflit de priorité (un projet prioritaire dépend d'un prérequis moins prioritaire) ou une dépendance non tenue (le prérequis arrive après le démarrage du projet)."
+  "explication_conflit": "Un fond rose signale un conflit de priorité (un projet prioritaire dépend d'un prérequis moins prioritaire) ou une dépendance non tenue (le prérequis arrive après le démarrage du projet).",
+  "legende_ignoree": "suggestion qualifiée ou ignorée (« Tout voir »)"
 }

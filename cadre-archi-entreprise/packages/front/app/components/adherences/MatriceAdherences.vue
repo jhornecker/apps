@@ -9,7 +9,7 @@ import { affichageCellule, cellule, celluleVide, groupes, nomPortefeuille, type 
  * est à traiter (conflit de priorité ou non tenue) ; sinon puce bleue : suggestion de Cadre (son score). Une suggestion qualifiée ou ignorée ne se dessine plus.
  * Présentation seulement : tout vient du serveur.
  */
-const props = defineProps<{ matrice: MatriceAdherencesApi; unites: readonly Unite[]; mode: Mode; filtres: Filtres; selection: { ligne: string; colonne: string } | null }>()
+const props = defineProps<{ matrice: MatriceAdherencesApi; unites: readonly Unite[]; mode: Mode; filtres: Filtres; selection: { ligne: string; colonne: string } | null; toutVoir?: boolean }>()
 const emit = defineEmits<{ choisir: [ligne: Unite, colonne: Unite, ancre: HTMLElement] }>()
 const { t } = useI18n()
 
@@ -37,7 +37,7 @@ const libelleDe = (u: Unite): string => `${u.id} ${u.titre}`
 const cellules = (ligne: Unite) =>
   props.unites.map((colonne) => {
     const c = cellule(props.matrice, ligne, colonne, props.mode, props.filtres)
-    return { colonne, c, vue: affichageCellule(c), diagonale: ligne.id === colonne.id }
+    return { colonne, c, vue: affichageCellule(c, props.toutVoir === true), diagonale: ligne.id === colonne.id }
   })
 const infobulle = (c: Cellule): string | undefined => {
   if (c.fleche?.nonTenue) return t('adherences.non_tenue_infobulle')
@@ -176,6 +176,11 @@ defineExpose({ trouverCase })
                   aria-hidden="true"
                 >{{ x.vue.adherence.score }}</span>
                 <span
+                  v-else-if="x.vue.adherence?.type === 'cercle'"
+                  class="cercle"
+                  aria-hidden="true"
+                />
+                <span
                   v-if="celluleVide(x.c)"
                   class="visuel-cache"
                 >{{ t('adherences.cellule_vide') }}</span>
@@ -215,11 +220,12 @@ tbody tr.fin td, tbody tr.fin th { border-bottom: 2px solid var(--bordure-forte)
 .cellule.choisie { outline: 2px solid var(--couleur-accent); outline-offset: -2px; border-radius: 6px; }
 .case { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; width: 100%; height: 100%; min-height: 2.4rem; border: 0; background: transparent; cursor: pointer; padding: 0; color: inherit; }
 .case:hover, .case:focus-visible { box-shadow: inset 0 0 0 2px var(--couleur-accent); }
-.disque, .anneau { display: inline-block; flex: none; border-radius: 50%; box-sizing: border-box; }
+.disque, .anneau, .cercle { display: inline-block; flex: none; border-radius: 50%; box-sizing: border-box; }
 .disque { width: 0.8rem; height: 0.8rem; background: var(--symbole); }
 .anneau { width: 0.8rem; height: 0.8rem; border: 2px solid var(--symbole); }
 .disque.rouge { background: var(--statut-ecart); }
 .anneau.rouge { border-color: var(--statut-ecart); }
+.cercle { width: 0.9rem; height: 0.9rem; border: 2px solid var(--statut-brouillon); }
 .puce { min-width: 1.9rem; padding: 0.12rem 0.4rem; border-radius: 999px; font-weight: 700; font-size: 0.8rem; color: var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 14%, var(--surface)); }
 .puce.forte { color: var(--couleur-sur-accent); background: var(--couleur-accent); }
 .puce.a-requalifier { outline: 2px dashed var(--statut-attente); outline-offset: 1px; }

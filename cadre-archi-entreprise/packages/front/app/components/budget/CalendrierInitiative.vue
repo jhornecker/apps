@@ -2,8 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import PastilleValeur from '~/components/budget/PastilleValeur.vue'
 import Carte from '~/components/socle/Carte.vue'
-import ChampSaisie from '~/components/socle/ChampSaisie.vue'
-import { STATUTS_BUDGET, trimestresDemarrage, type StatutBudget } from '~/utils/budget'
+import { STATUTS_BUDGET, dureesProposees, trimestresDemarrage, type StatutBudget } from '~/utils/budget'
 import type { CouleurStatut } from '~/utils/statuts'
 import { lireTrimestre } from '~/utils/trimestres'
 
@@ -53,16 +52,16 @@ const saisirDuree = (v: number | string | null): void => {
         @choisi="choisirDemarrage"
       />
       <span>{{ t('budget.initiative.duree') }}</span>
-      <span class="valeur">
-        <ChampSaisie
-          :model-value="duree"
-          :modifiable="modifiable"
-          :etiquette="t('budget.initiative.duree')"
-          :repli="t('socle.cellule.vide')"
-          :largeur="3"
-          @valider="saisirDuree"
-        /> {{ t('budget.initiative.trimestres') }}
-      </span>
+      <PastilleValeur
+        :valeur="duree === null ? null : String(duree)"
+        :options="dureesProposees(duree)"
+        :libelles="(n) => t('budget.initiative.duree_valeur', { n: Number(n) }, Number(n))"
+        :vide="t('budget.initiative.duree_vide')"
+        :etiquette="t('budget.initiative.changer_duree', { valeur: duree === null ? t('budget.initiative.duree_vide') : t('budget.initiative.duree_valeur', { n: duree }, duree) })"
+        :menu="t('budget.initiative.menu_duree')"
+        :modifiable="modifiable"
+        @choisi="saisirDuree"
+      />
       <span>{{ t('budget.initiative.souhaite') }} <span class="aide">· {{ t('budget.initiative.souhaite_aide') }}</span></span>
       <span class="aide">{{ souhaite === null ? t('socle.cellule.vide') : trimestre(souhaite) }}</span>
       <span>{{ t('budget.initiative.statut_budget') }}</span>
