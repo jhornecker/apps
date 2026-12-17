@@ -205,6 +205,14 @@ const ajouterOption = async (): Promise<void> => {
       :instance="instance"
       :animateur="animateur"
     />
+    <!-- La description de la décision vient tout en haut, juste sous le cartouche (17 déc.). -->
+    <Carte
+      v-if="fiche.corps"
+      :titre="t('fiche.synthese.corps')"
+      data-testid="description-decision"
+    >
+      <Markdown :source="fiche.corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')" />
+    </Carte>
     <AvancementDecision
       :dossier="geste?.dossier ?? null"
       :figee="!aRendre"
@@ -473,6 +481,18 @@ const ajouterOption = async (): Promise<void> => {
         :gestes="geste.gestes"
         @change="recharger().then(() => emit('change'))"
       />
+      <!-- Rappel, en lecture seule, des options comparées à l'étape 2 : on rend la décision sans quitter le tableau de critères (17 déc.). -->
+      <OptionsCoteACote
+        v-if="aRendre"
+        :options="listes.principales"
+        :autres="listes.autres"
+        :choisie="choisie"
+        :aujourdhui="aujourdhui"
+        figee
+        :adr="adr"
+        :criteres="criteres"
+        data-testid="rappel-options"
+      />
       <RendreDecision
         v-if="aRendre"
         :fiche="fiche"
@@ -488,13 +508,6 @@ const ajouterOption = async (): Promise<void> => {
         @retiree="emit('change')"
       />
     </EtapeDecision>
-    <Carte
-      v-if="fiche.corps"
-      :titre="t('fiche.synthese.corps')"
-      data-testid="description-decision"
-    >
-      <Markdown :source="fiche.corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')" />
-    </Carte>
     <section
       v-if="savoir"
       class="carte"

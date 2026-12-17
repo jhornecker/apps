@@ -58,7 +58,10 @@ const couleur = (g: GapMatrice): 'conforme' | 'attente' | 'ecart' | 'brouillon' 
           </div>
           <div class="initiatives">
             <template v-if="gap.sansInitiative || initiativesDe(gap).length === 0">
-              <span class="aucune"><span aria-hidden="true">{{ t('matrice.picto_alerte') }} </span>{{ t('matrice.liste_aucune') }}</span>
+              <span class="aucune"><span
+                class="picto"
+                aria-hidden="true"
+              >{{ t('matrice.picto_alerte') }}</span>{{ t('matrice.liste_aucune') }}</span>
               <button
                 v-if="peutLier"
                 type="button"
@@ -102,6 +105,7 @@ li.sans-initiative { background: color-mix(in srgb, var(--statut-ecart) 12%, var
 .pastille .titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pastille .detail { flex: none; color: var(--texte-secondaire); }
 .aucune { color: var(--texte); font-weight: 600; font-size: 0.88rem; }
+.aucune .picto { margin-right: 0.35rem; }
 @media (max-width: 40rem) {
   li { grid-template-columns: minmax(0, 1fr); }
   .pastille { flex-wrap: wrap; border-radius: var(--rayon-petit); }

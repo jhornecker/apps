@@ -5,6 +5,7 @@ import { useApiInstances } from '~/api/instances'
 import { useApiObjets } from '~/api/objets'
 import { useApiRevues } from '~/api/revues'
 import ChoixPersonne from '~/components/socle/ChoixPersonne.vue'
+import ReferenceRecherche from '~/components/socle/ReferenceRecherche.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
@@ -25,6 +26,18 @@ const apiInstances = useApiInstances()
 const apiRevues = useApiRevues()
 const { erreur, executer, envoi } = useEnvoi({ generique: 'geste_decision.creer.erreur' })
 
+/** Type de la décision : investissement (arbitrage, effets calculés) ou architecture (ADR, critères libres). Les portes naissent de l'initiative. */
+const type = ref<'arbitrage' | 'adr'>('arbitrage')
+/** Initiatives concernées (facultatif) : la première est liée à la création, les suivantes par `gererLien`. */
+const initiatives = ref<{ id: string; titre: string }[]>([])
+const rechercheInitiative = ref('')
+const cleRecherche = ref(0)
+const retenirInitiative = (r: { id: string; titre: string }): void => {
+  if (!initiatives.value.some((x) => x.id === r.id)) initiatives.value = [...initiatives.value, { id: r.id, titre: r.titre }]
+  rechercheInitiative.value = ''
+  cleRecherche.value += 1
+}
+const retirerInitiative = (id: string): void => { initiatives.value = initiatives.value.filter((x) => x.id !== id) }
 const question = ref('')
 const decideur = ref('')
 let compteur = 0
@@ -50,14 +63,23 @@ const creer = async (): Promise<void> => {
   let id = ''
   const ok = await executer(async () => {
     const r = (await api.executerCommande<{ id?: string; decision?: { id?: string } }>('redigerBrouillonDecision', {
-      typeDecision: 'arbitrage', titre: question.value.trim(), decideur: decoderPersonne(decideur.value), corps: corps(),
+      typeDecision: type.value, titre: question.value.trim(), decideur: decoderPersonne(decideur.value), corps: corps(),
+      ...(initiatives.value[0] ? { initiative: { id: initiatives.value[0].id, bloquant: false } } : {}),
     }))
     id = r.id ?? r.decision?.id ?? ''
     if (id === '') return
     const options = []
     for (const l of remplies.value) {
+      // Architecture : pas d'effet calculé, l'option reste une phrase ; l'architecte compare ensuite sur des critères libres.
+      if (type.value === 'adr') {
+        options.push({ titre: l.phrase.trim().slice(0, 120), resume: l.phrase.trim().length > 120 ? l.phrase.trim().slice(0, 300) : '', recommandee: l.cle === recommandee.value, effet: null })
+        continue
+      }
       const c = await apiInstances.comprendreOptionDecision({ id, phrase: l.phrase.trim() })
       options.push({ titre: c.titre, resume: c.titre === l.phrase.trim() ? '' : l.phrase.trim().slice(0, 300), recommandee: l.cle === recommandee.value, effet: c.effet, accepte: c.accepte, origine: c.origine })
+    }
+    for (const autre of initiatives.value.slice(1)) {
+      await api.gererLien({ id, action: 'ajouter', lien: { type: 'decide_pour', cible: autre.id, bloquant: false, requisAvant: null } })
     }
     await apiRevues.definirOptionsDecision({ decision: id, options })
     await api.executerCommande('soumettreDecision', { id })
@@ -81,6 +103,34 @@ const creer = async (): Promise<void> => {
     <p class="aide">
       {{ t('geste_decision.creer.intro') }}
     </p>
+    <fieldset
+      class="type"
+      data-testid="type-decision"
+    >
+      <legend><b>{{ t('geste_decision.creer.type') }}</b></legend>
+      <div class="segments">
+        <label :class="{ actif: type === 'arbitrage' }">
+          <input
+            v-model="type"
+            type="radio"
+            name="type-decision"
+            value="arbitrage"
+          >
+          <b>{{ t('geste_decision.creer.type_arbitrage') }}</b>
+          <span class="aide">{{ t('geste_decision.creer.type_arbitrage_aide') }}</span>
+        </label>
+        <label :class="{ actif: type === 'adr' }">
+          <input
+            v-model="type"
+            type="radio"
+            name="type-decision"
+            value="adr"
+          >
+          <b>{{ t('geste_decision.creer.type_adr') }}</b>
+          <span class="aide">{{ t('geste_decision.creer.type_adr_aide') }}</span>
+        </label>
+      </div>
+    </fieldset>
     <label class="champ">
       <b>{{ t('geste_decision.creer.decision') }}</b>
       <textarea
@@ -96,6 +146,36 @@ const creer = async (): Promise<void> => {
         id="nouvelle-decideur"
         v-model="decideur"
       />
+    </div>
+    <div class="champ">
+      <label for="nouvelle-initiative"><b>{{ t('geste_decision.creer.initiative') }}</b> <span class="aide">· {{ t('geste_decision.creer.initiative_aide') }}</span></label>
+      <ReferenceRecherche
+        :id="'nouvelle-initiative'"
+        :key="cleRecherche"
+        v-model="rechercheInitiative"
+        :types="['initiative']"
+        @selectionne="retenirInitiative"
+      />
+      <ul
+        v-if="initiatives.length > 0"
+        class="pastilles"
+        data-testid="initiatives-liees"
+      >
+        <li
+          v-for="i in initiatives"
+          :key="i.id"
+        >
+          {{ i.id }} · {{ i.titre }}
+          <button
+            type="button"
+            class="petit"
+            :aria-label="t('geste_decision.creer.retirer_initiative', { id: i.id })"
+            @click="retirerInitiative(i.id)"
+          >
+            {{ t('geste_decision.symbole.croix') }}
+          </button>
+        </li>
+      </ul>
     </div>
     <div class="champ">
       <b>{{ t('geste_decision.creer.options') }}</b> <span class="aide">· {{ t('geste_decision.creer.options_aide') }}</span>
@@ -142,6 +222,9 @@ const creer = async (): Promise<void> => {
           {{ t('geste_decision.creer.ajouter') }}
         </button>
       </div>
+      <p class="aide fond">
+        {{ t(type === 'adr' ? 'geste_decision.creer.aide_adr' : 'geste_decision.creer.aide_arbitrage') }}
+      </p>
     </div>
     <button
       type="button"
@@ -178,6 +261,18 @@ const creer = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.type { border: 0; margin: 0.8rem 0 0; padding: 0; }
+.type legend { padding: 0; margin-bottom: 0.3rem; }
+.segments { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); overflow: hidden; }
+.segments label { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; cursor: pointer; border-right: 1px solid var(--bordure); }
+.segments label:last-child { border-right: 0; }
+.segments label.actif { background: color-mix(in srgb, var(--couleur-accent) 10%, var(--surface)); box-shadow: inset 0 0 0 2px var(--couleur-accent); }
+.segments input { position: absolute; opacity: 0; pointer-events: none; }
+.segments label:focus-within { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
+.pastilles { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pastilles li { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.2rem 0.1rem 0.7rem; border-radius: 999px; background: color-mix(in srgb, var(--couleur-accent) 12%, var(--surface)); font-size: 0.875rem; }
+.pastilles .petit { margin: 0; border: 0; background: none; }
+.fond { background: color-mix(in srgb, var(--texte-secondaire) 8%, var(--surface)); padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
 .champ { display: grid; gap: 0.35rem; margin-top: 0.9rem; }
 @media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }

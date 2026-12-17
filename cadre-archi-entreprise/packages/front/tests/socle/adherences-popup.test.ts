@@ -48,8 +48,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.find('.note').text()).toContain('au-dessus du seuil (4)')
     expect(w.text()).toContain('Signaux détectés')
     expect(w.text()).toContain('Même application')
-    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['✦ Demander à l\'assistant', 'Ignorer la dépendance', 'Abandonner INI-001…'])
-    expect(w.find('.actions button.danger').text()).toBe('Abandonner INI-001…')
+    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['Poser', '✦ Demander à l\'assistant', 'Ignorer'])
     for (const retire of ['Marquer doublon', 'Proposer un arbitrage', 'Générer la note']) expect(w.text()).not.toContain(retire)
     expect(w.find('.voile').exists()).toBe(false)
   })
@@ -160,7 +159,7 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     const w = panneau(adh(), { matrice: matrice({ assistantActif: false }) })
     expect(w.find('section.proposition').exists()).toBe(false)
     expect(bouton(w, '✦ Demander')).toBeUndefined()
-    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['Ignorer la dépendance', 'Abandonner INI-001…'])
+    expect(w.findAll('.actions button').map((x) => x.text())).toEqual(['Poser', 'Ignorer'])
   })
 
   it('assistant actif mais indisponible : le dit, les autres actions restent', async () => {
@@ -170,44 +169,6 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     await flushPromises()
     expect(w.text()).toContain('L\'assistant n\'est pas disponible')
     expect(bouton(w, 'Ignorer')).toBeDefined()
-  })
-
-  it('étape 2 : l\'abandon remplace le détail, avec motif, cadre « En confirmant » à 3 puces, Annuler puis le bouton rouge', async () => {
-    const w = panneau()
-    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
-    await flushPromises()
-    expect(w.find('details.info').exists()).toBe(false)
-    expect(w.text()).not.toContain('Signaux détectés')
-    expect(w.find('.abandon h3').text()).toBe('Abandonner INI-001 · Portail')
-    expect(w.text()).toContain('Motif de l\'abandon (obligatoire)')
-    expect(w.find('.consequences p').text()).toBe('En confirmant :')
-    expect(w.findAll('.consequences li').map((x) => x.text())).toEqual([
-      'INI-001 passe à « Abandonnée » (motif et date conservés) ;',
-      'une décision « arbitrage » est inscrite au registre, rattachée à INI-001 et INI-002 ;',
-      'vous pourrez la réactiver à tout moment, dans son état d\'avant.',
-    ])
-    expect(w.findAll('.abandon .actions button').map((x) => x.text())).toEqual(['Annuler', 'Abandonner INI-001'])
-    expect(w.find('.abandon .actions button.danger').attributes('type')).toBe('submit')
-    expect(document.activeElement).toBe(w.find('textarea').element)
-  })
-
-  it('Échap à l\'étape 2 revient à l\'étape 1 sans perdre le motif ; un second Échap ferme', async () => {
-    const w = panneau()
-    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
-    await w.find('textarea').setValue('Mon motif')
-    const e = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
-    document.dispatchEvent(e)
-    await flushPromises()
-    expect(e.defaultPrevented).toBe(true)
-    expect(w.emitted('ferme')).toBeUndefined()
-    expect(w.find('form.abandon').exists()).toBe(false)
-    expect(w.find('details.info').exists()).toBe(true)
-    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
-    expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('Mon motif')
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
-    await flushPromises()
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
-    expect(w.emitted('ferme')).toHaveLength(1)
   })
 
   it('une touche Échap déjà prise par un autre contrôle ne ferme pas la popup', () => {
@@ -236,34 +197,6 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(src).toMatch(/\.actions \{[^}]*flex-wrap: wrap[^}]*border-top: 1px solid var\(--bordure\)/)
   })
 
-  it('étape 2 : Annuler revient au détail', async () => {
-    const w = panneau()
-    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
-    await bouton(w, 'Annuler')?.trigger('click')
-    expect(w.find('form.abandon').exists()).toBe(false)
-    expect(w.find('details.info').exists()).toBe(true)
-    expect(ecrire).not.toHaveBeenCalled()
-  })
-
-  it('abandon : motif obligatoire, puis commande avec l\'autre initiative', async () => {
-    ecrire.mockResolvedValue({})
-    const w = panneau()
-    await bouton(w, 'Abandonner INI-001…')?.trigger('click')
-    await w.find('form').trigger('submit')
-    expect(ecrire).not.toHaveBeenCalled()
-    expect(w.text()).toContain('Le motif est obligatoire')
-    expect(w.find('textarea').attributes('aria-invalid')).toBe('true')
-    await w.find('textarea').setValue('   ')
-    await w.find('form').trigger('submit')
-    expect(ecrire).not.toHaveBeenCalled()
-    await w.find('textarea').setValue('Doublon avec INI-002')
-    await w.find('form').trigger('submit')
-    await flushPromises()
-    expect(ecrire).toHaveBeenCalledWith('commandes/abandonnerInitiative', 'POST', { initiative: 'INI-001', autre: 'INI-002', motif: 'Doublon avec INI-002' })
-    expect(w.text()).toContain('INI-001 est abandonnée')
-    expect(w.emitted('change')).toHaveLength(1)
-  })
-
   it('un refus du serveur s\'affiche', async () => {
     ecrire.mockRejectedValue({ data: { erreur: { code: 'non_autorise' } } })
     const w = panneau()
@@ -272,18 +205,46 @@ describe('PanneauAdherence : popup ancrée (16)', () => {
     expect(w.find('[role="alert"]').exists()).toBe(true)
   })
 
-  it('lecteur : aucune action ; porteur : traite mais n\'abandonne pas', () => {
+  it('lecteur : aucune action ; porteur : traite', () => {
     roles = ['lecteur']
     const w = panneau()
     expect(w.findAll('.actions button')).toHaveLength(0)
     expect(w.text()).toContain('réservé à l\'architecte et aux porteurs')
     roles = ['porteur']
     const p = panneau()
-    expect(p.text()).toContain('Ignorer la dépendance')
-    expect(p.text()).not.toContain('Abandonner INI-001…')
+    expect(p.text()).toContain('Ignorer')
+    expect(p.text()).not.toContain('Abandonner')
   })
 
   it('paire sans signal : le dit', () => {
     expect(panneau(null).text()).toContain('Aucun signal détecté')
+  })
+
+  it('case vide : pose une dépendance bloquante par défaut, sens choisi, motif facultatif', async () => {
+    ecrire.mockResolvedValue({})
+    const w = panneau()
+    expect(w.text()).toContain('Poser une dépendance')
+    expect(w.text()).not.toContain('Abandonner')
+    await w.find('input[value="b_depend_de_a"]').setValue()
+    await w.find('input[value="souhaitable"]').setValue()
+    await w.find('.motif input').setValue('Reprise des fournisseurs')
+    await w.find('form.poser').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/qualifierAdherence', 'POST', { a: 'INI-001', b: 'INI-002', qualification: 'dependance', sens: 'b_depend_de_a', nature: 'fin_debut', criticite: 'souhaitable', aConfirmer: false, justification: 'Reprise des fournisseurs' })
+    expect(w.emitted('change')).toHaveLength(1)
+  })
+
+  it('case remplie : change le type ou supprime la dépendance', async () => {
+    ecrire.mockResolvedValue({})
+    const dep = { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: 'INI-002', cibleInitiative: 'INI-002', criticite: 'bloquante' as const, nature: 'fin_debut', etat: 'ok', nonTenue: false, conflitPriorite: false }
+    const w = panneau(adh(), { matrice: matrice({ dependances: [dep] }) })
+    expect(w.find('form.poser').exists()).toBe(false)
+    expect(w.find('.existante .type').classes()).toContain('plein')
+    await bouton(w, 'Rendre non bloquante')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/declarerDependance', 'POST', { source: 'INI-001', cible: 'INI-002', nature: 'fin_debut', criticite: 'souhaitable' })
+    await bouton(w, 'Supprimer la dépendance')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/retirerDependance', 'POST', { source: 'INI-001', cible: 'INI-002' })
   })
 })

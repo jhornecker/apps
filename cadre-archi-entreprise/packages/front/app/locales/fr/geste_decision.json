@@ -66,7 +66,8 @@
     "retirer_critere": "Retirer le critère {critere}",
     "valeur_critere": "{critere} : valeur pour l'option {option}",
     "aide_adr": "un clic sur une colonne la choisit · les critères sont ceux que l'architecte saisit, Cadre n'en calcule aucun",
-    "retirer_aide_adr": "✕ retire une option (annulable, au moins deux restent)."
+    "retirer_aide_adr": "✕ retire une option (annulable, au moins deux restent).",
+    "valeur_critere_aujourdhui": "{critere} : situation aujourd'hui"
   },
   "frise": {
     "titre": "Calendrier avec l'option choisie",
@@ -164,7 +165,17 @@
     "annuler": "Annuler",
     "creer": "Créer la décision",
     "erreur": "La décision n'a pas pu être créée.",
-    "retirer_option": "Retirer l'option {n}"
+    "retirer_option": "Retirer l'option {n}",
+    "type": "Type de décision",
+    "type_arbitrage": "Investissement / arbitrage",
+    "type_arbitrage_aide": "Budget, planning, effets calculés par Cadre",
+    "type_adr": "Architecture (ADR)",
+    "type_adr_aide": "Choix technique ou d'architecture, critères libres",
+    "initiative": "Initiative concernée",
+    "initiative_aide": "facultatif, une ou plusieurs : nom ou identifiant",
+    "retirer_initiative": "Retirer l'initiative {id}",
+    "aide_arbitrage": "Cadre lit chaque phrase pour en déduire l'effet sur le budget et le planning (calculé, jamais écrit par le modèle).",
+    "aide_adr": "Pas d'effet calculé : vous comparerez les options sur des critères libres que vous saisissez à l'étape suivante."
   },
   "seance": {
     "fait_symbole": "✓",

@@ -163,11 +163,15 @@ export const CritereId = z.string().regex(/^C\d{1,3}$/)
 export type CritereId = z.infer<typeof CritereId>
 export const OrigineCritere = z.enum(['personne', 'assistant', 'document'])
 export type OrigineCritere = z.infer<typeof OrigineCritere>
+/** Clé réservée à la colonne « Aujourd'hui » du tableau des options : la situation actuelle, saisie comme une option (17 déc.). */
+export const CRITERE_AUJOURDHUI = 'AUJ'
+/** Longueur maximale de la valeur d'un critère (zone de texte sur plusieurs lignes). */
+export const VALEUR_CRITERE_MAX = 600
 export const CritereDecision = z.strictObject({
   id: CritereId,
   libelle: z.string().trim().min(1).max(80),
   origine: OrigineCritere.default('personne'),
-  valeurs: z.record(OptionId, z.string().trim().max(200)).default({}),
+  valeurs: z.record(z.string().regex(/^(O[1-9]\d{0,3}|AUJ)$/), z.string().trim().max(VALEUR_CRITERE_MAX)).default({}),
 })
 export type CritereDecision = z.infer<typeof CritereDecision>
 /** Nombre maximal de critères d'une décision (`adr` et `arbitrage`). */

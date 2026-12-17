@@ -91,4 +91,6 @@ export const ongletsFiche = (fiche: FicheVue | undefined, t: Traduire, budget: b
         { cle: 'synthese', libelle: t('fiche.onglet.synthese') },
         ...(fiche === undefined || estDecisionRefondue(fiche) ? [] : propres(fiche, t, budget)),
         { cle: 'commentaires', libelle: t('fiche.onglet.echanges'), compteur: (fiche?.commentaires.length ?? 0) + (fiche?.piecesJointes.length ?? 0) },
+        // Décision (porte, arbitrage, ADR) : la trace des transitions et les tâches d'instruction ont leur onglet, à côté d'Échanges (17 déc.).
+        ...(fiche?.type === 'decision' ? [{ cle: 'decisions', libelle: t('fiche.onglet.decisions_transitions') }] : []),
       ]

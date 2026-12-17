@@ -5,7 +5,7 @@ import type { OptionGesteApi } from '~/api/instances.types'
 import Pill from '~/components/socle/Pill.vue'
 import TexteAvecIds from '~/components/socle/TexteAvecIds.vue'
 import type { CritereDecisionApi, SaisieCritereApi } from '~/api/revues.types'
-import { LIGNES_EFFET, texteCellule, type LigneEffet } from '~/utils/geste-decision'
+import { CLE_AUJOURDHUI, LIGNES_EFFET, texteCellule, VALEUR_CRITERE_MAX, type LigneEffet } from '~/utils/geste-decision'
 
 /**
  * Les options d'une décision, côte à côte (UX-E29-F02, PNG `fiche-decision`) : la colonne choisie (un clic) est en vert léger avec un point plein, sans cadre ; la recommandée porte sa pastille.
@@ -38,6 +38,12 @@ const saisirValeur = (c: CritereDecisionApi, option: string, texte: string): voi
   if (texte.trim() === valeurDe(c, option)) return
   emit('definirCriteres', saisies.value.map((x) => (x.id === c.id ? { ...x, valeurs: { ...x.valeurs, [option]: texte.trim() } } : x)))
 }
+/** Zone de texte qui s'agrandit avec son contenu (critères sur plusieurs lignes). */
+const vAjuste = {
+  mounted: (el: HTMLElement): void => ajuster(el),
+  updated: (el: HTMLElement): void => ajuster(el),
+}
+const ajuster = (el: HTMLElement): void => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px` }
 const retirable = computed(() => props.modifiable === true && !props.figee && props.options.length > 2)
 /** Lignes calculées par Cadre (pastille « Cadre ») ; « Ce qu'on accepte » est saisi. */
 const calculee = (l: LigneEffet): boolean => l !== 'accepte'
@@ -206,7 +212,22 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               </button>
             </th>
             <td class="auj">
-              {{ t('geste_decision.options.vide') }}
+              <textarea
+                v-if="avecCriteres === true"
+                v-ajuste
+                class="champ zone"
+                rows="2"
+                :maxlength="VALEUR_CRITERE_MAX"
+                :value="valeurDe(c, CLE_AUJOURDHUI)"
+                :aria-label="t('geste_decision.options.valeur_critere_aujourdhui', { critere: c.libelle })"
+                :placeholder="t('geste_decision.options.a_renseigner')"
+                :data-testid="`valeur-${c.id}-${CLE_AUJOURDHUI}`"
+                @input="ajuster($event.target as HTMLElement)"
+                @change="saisirValeur(c, CLE_AUJOURDHUI, ($event.target as HTMLTextAreaElement).value)"
+              />
+              <template v-else>
+                {{ valeurDe(c, CLE_AUJOURDHUI) === '' ? t('geste_decision.options.vide') : valeurDe(c, CLE_AUJOURDHUI) }}
+              </template>
             </td>
             <td
               v-for="o in options"
@@ -214,19 +235,21 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
               class="o"
               :class="{ choisie: choisie === o.id }"
             >
-              <input
+              <textarea
                 v-if="avecCriteres === true"
-                type="text"
-                class="champ"
-                maxlength="200"
+                v-ajuste
+                class="champ zone"
+                rows="2"
+                :maxlength="VALEUR_CRITERE_MAX"
                 :value="valeurDe(c, o.id)"
                 :aria-label="t('geste_decision.options.valeur_critere', { critere: c.libelle, option: o.titre })"
                 :placeholder="t('geste_decision.options.a_renseigner')"
                 :data-testid="`valeur-${c.id}-${o.id}`"
-                @change="saisirValeur(c, o.id, ($event.target as HTMLInputElement).value)"
-              >
+                @input="ajuster($event.target as HTMLElement)"
+                @change="saisirValeur(c, o.id, ($event.target as HTMLTextAreaElement).value)"
+              />
               <template v-else>
-                {{ valeurDe(c, o.id) === '' ? t('geste_decision.options.a_renseigner') : valeurDe(c, o.id) }}
+                <span class="multi">{{ valeurDe(c, o.id) === '' ? t('geste_decision.options.a_renseigner') : valeurDe(c, o.id) }}</span>
               </template>
             </td>
           </tr>
@@ -287,11 +310,12 @@ const cellule = (o: OptionGesteApi, l: LigneEffet): { texte: string; precision: 
 h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
 .autres { margin: 0.6rem 0 0; }
-.defile { overflow-x: auto; }
+.defile { overflow-x: auto; max-width: 100%; }
+.carte[data-testid="options-cote-a-cote"] { min-width: 0; max-width: 100%; }
 .cmp { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 46rem; table-layout: auto; }
 .cmp th, .cmp td { padding: 0.45rem 0.7rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bordure); font-weight: 400; }
 .etiquette { width: 11rem; color: var(--texte-secondaire); font-size: 0.875rem; }
-.auj { width: 10rem; color: var(--texte-secondaire); }
+.auj { width: 14rem; color: var(--texte-secondaire); }
 .o { min-width: 14rem; position: relative; }
 .cmp th.o { padding-right: 2.4rem; }
 .phrase-tete { flex: 1 1 6rem; min-width: 0; overflow-wrap: break-word; word-break: normal; hyphens: manual; }
@@ -302,6 +326,8 @@ h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .ajout { margin: 0.6rem 0 0; display: flex; gap: 1.2rem; align-items: baseline; flex-wrap: wrap; }
 .critere { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.4rem; flex-wrap: wrap; }
+.zone { display: block; width: 100%; min-height: 3rem; resize: none; overflow: hidden; line-height: 1.35; }
+.multi { white-space: pre-line; }
 .champ { padding: 0.3rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
 .reco-bouton { font: inherit; font-size: 0.8125rem; margin-left: 0.4rem; padding: 0 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .choix { all: unset; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; cursor: pointer; font-weight: 600; width: 100%; }

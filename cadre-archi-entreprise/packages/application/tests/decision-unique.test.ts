@@ -32,6 +32,15 @@ describe('critères libres d\'une décision', () => {
     expect(await definirCriteresDecision(deps(m))({ decision: ADR, criteres: [{ libelle: 'Coût' }, { libelle: 'coût' }] })).toMatchObject({ ok: false, erreur: { code: 'critere_libelle_double' } })
     expect(await definirCriteresDecision(deps(m))({ decision: ADR, criteres: [{ libelle: 'Coût', valeurs: { O9: 'x' } }] })).toMatchObject({ ok: false, erreur: { detail: 'option_inconnue' } })
   })
+  it('la colonne « Aujourd\'hui » (AUJ) se saisit, les retours à la ligne sont gardés, et AUJ survit au retrait d\'une option', async () => {
+    const m = monde(['architecte']); await m.poser(objets.adr({ typeDecision: 'adr', statut: 'brouillon', options: [...DEUX, { id: 'O3', titre: 'Option 3', recommandee: false, effet: null }], compteurOptions: 3 }))
+    const r = await definirCriteresDecision(deps(m))({ decision: ADR, criteres: [{ libelle: 'Coût', valeurs: { AUJ: 'Rien\r\nà la main', O1: 'a', O3: 'c' } }] })
+    expect(r.ok).toBe(true)
+    expect((await relu(m)).criteres[0]?.valeurs).toEqual({ AUJ: 'Rien\nà la main', O1: 'a', O3: 'c' })
+    await definirOptionsDecision(deps(m))({ decision: ADR, options: [{ id: 'O1' as never, titre: 'Option 1' }, { id: 'O2' as never, titre: 'Option 2' }] })
+    expect((await relu(m)).criteres[0]?.valeurs).toEqual({ AUJ: 'Rien\nà la main', O1: 'a' })
+    expect(await definirCriteresDecision(deps(m))({ decision: ADR, criteres: [{ libelle: 'Coût', valeurs: { O1: 'x'.repeat(601) } }] })).toMatchObject({ ok: false })
+  })
   it('retirer une option retire ses valeurs', async () => {
     const m = monde(['architecte']); await m.poser(objets.adr({ typeDecision: 'arbitrage', statut: 'brouillon', options: [...DEUX, { id: 'O3', titre: 'Option 3', recommandee: false, effet: null }], compteurOptions: 3 }))
     await definirCriteresDecision(deps(m))({ decision: ADR, criteres: [{ libelle: 'Coût', valeurs: { O1: 'a', O3: 'c' } }] })

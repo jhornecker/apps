@@ -67,5 +67,6 @@ h2 { margin: 0; font-size: 1rem; }
 .resume, .quand { color: var(--texte-secondaire); font-size: 0.875rem; }
 .modifier { margin-left: auto; all: unset; cursor: pointer; color: var(--couleur-accent); font-size: 0.875rem; margin-inline-start: auto; }
 .modifier:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
-.corps, .plat { display: grid; gap: 1rem; }
+.corps, .plat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.etape { min-width: 0; }
 </style>

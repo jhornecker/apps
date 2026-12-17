@@ -120,6 +120,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
                 :titre="s.titre"
               />
               <span class="meta">{{ libelleType(s.typeInstance) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }}</span>
+              <span class="meta remplissage"><span>{{ t('instances.sujets', s.decisions) }}</span> · <span :class="{ pleine: s.pleine }">{{ t(s.pleine ? 'instances.pleine' : 'instances.non_pleine') }}</span></span>
               <span class="meta detail">{{ enTete(s) }} · {{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
             </li>
           </ul>
@@ -190,6 +191,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
                   :titre="s.titre"
                 />
                 <span class="meta">{{ libelleType(s.typeInstance) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }}</span>
+                <span class="meta remplissage"><span>{{ t('instances.sujets', s.decisions) }}</span> · <span :class="{ pleine: s.pleine }">{{ t(s.pleine ? 'instances.pleine' : 'instances.non_pleine') }}</span></span>
                 <span class="meta detail">{{ enTete(s) }} · {{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
               </li>
             </ul>
@@ -207,6 +209,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 </template>
 
 <style scoped>
+.remplissage .pleine { font-weight: 700; color: var(--texte-ecart, var(--texte)); }
 .seance .detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Pas de survol au doigt : sous 40 rem les jours sont empilés, il y a la place, le détail reste visible. */
 @media (max-width: 40rem) { .seance .detail { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } }

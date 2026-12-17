@@ -31,6 +31,8 @@ export type SeanceAgenda = {
   readonly dureeMin: number
   /** Décisions inscrites à cette séance (lien `inscrit_a`). */
   readonly decisions: number
+  /** Séance pleine : les durées prévues pour les points atteignent ou dépassent la durée de la séance (calculé par le serveur). */
+  readonly pleine: boolean
 }
 export type AgendaInstance = {
   readonly typeInstance: TypeInstance
@@ -56,7 +58,11 @@ export const lireAgenda =
     )
     const decisions = await tousVisibles(deps, 'decision')
     const inscrites = new Map<string, number>()
-    for (const d of decisions) for (const l of d.liens) if (l.type === 'inscrit_a') inscrites.set(l.cible, (inscrites.get(l.cible) ?? 0) + 1)
+    const minutes = new Map<string, number>()
+    for (const d of decisions) for (const l of d.liens) if (l.type === 'inscrit_a') {
+      inscrites.set(l.cible, (inscrites.get(l.cible) ?? 0) + 1)
+      minutes.set(l.cible, (minutes.get(l.cible) ?? 0) + (l.dureeMin ?? 0))
+    }
     const cles = new Map<string, { typeInstance: TypeInstance; portefeuille: CodeParametre | null }>()
     for (const s of toutes) cles.set(`${s.typeInstance}|${s.portefeuille ?? ''}`, { typeInstance: s.typeInstance, portefeuille: s.portefeuille })
     const agendas: AgendaInstance[] = []
@@ -66,7 +72,7 @@ export const lireAgenda =
       const prochaine = triees.find((s) => s.statut === 'planifiee' && s.date >= aujourdhui)
       agendas.push({
         ...cle,
-        seances: triees.map((s) => ({ id: s.id, titre: s.titre, date: s.date, statut: s.statut, dureeMin: s.dureeMin, decisions: inscrites.get(s.id) ?? 0 })),
+        seances: triees.map((s) => ({ id: s.id, titre: s.titre, date: s.date, statut: s.statut, dureeMin: s.dureeMin, decisions: inscrites.get(s.id) ?? 0, pleine: (minutes.get(s.id) ?? 0) >= s.dureeMin })),
         prochaine: prochaine?.id ?? null,
       })
     }
@@ -83,6 +89,8 @@ export type EcheanceInstance = {
   readonly portefeuille: CodeParametre | null
   /** Décisions inscrites à cette séance (lien `inscrit_a`), dans l'ordre de l'ordre du jour. */
   readonly decisions: readonly { readonly id: DecisionId; readonly titre: string; readonly statut: string }[]
+  /** Séance pleine : les durées prévues pour les points atteignent ou dépassent la durée de la séance (calculé par le serveur). */
+  readonly pleine: boolean
 }
 export type EcheancesInstances = {
   readonly aujourdhui: DateIso
@@ -114,6 +122,7 @@ export const lireEcheancesInstances =
           .flatMap((d) => d.liens.flatMap((l) => (l.type === 'inscrit_a' && l.cible === s.id ? [{ d, ordre: l.ordre ?? Number.MAX_SAFE_INTEGER }] : [])))
           .toSorted((a, b) => a.ordre - b.ordre || Number(a.d.id > b.d.id) - Number(a.d.id < b.d.id))
           .map(({ d }) => ({ id: d.id, titre: d.titre, statut: d.statut })),
+        pleine: decisions.reduce((n, d) => n + d.liens.reduce((m, l) => m + (l.type === 'inscrit_a' && l.cible === s.id ? (l.dureeMin ?? 0) : 0), 0), 0) >= s.dureeMin,
       })),
     })
   }

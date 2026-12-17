@@ -151,7 +151,7 @@ export const SortiePortefeuilles = z.object({
 export const SortieAgenda = z.array(z.object({
   typeInstance: TypeInstance,
   portefeuille: CodeParametre.nullable(),
-  seances: z.array(z.object({ id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), decisions: z.number().int() })),
+  seances: z.array(z.object({ id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), decisions: z.number().int(), pleine: z.boolean() })),
   prochaine: InstanceId.nullable(),
 }))
 
@@ -161,7 +161,7 @@ export const SortieEcheancesInstances = z.object({
   horizonJours: z.number().int(),
   seances: z.array(z.object({
     id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), typeInstance: TypeInstance, portefeuille: CodeParametre.nullable(),
-    decisions: z.array(z.object({ id: DecisionId, titre: z.string(), statut: z.string() })),
+    decisions: z.array(z.object({ id: DecisionId, titre: z.string(), statut: z.string() })), pleine: z.boolean(),
   })),
 })
 

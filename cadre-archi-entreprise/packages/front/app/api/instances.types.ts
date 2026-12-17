@@ -2,12 +2,13 @@
 import type { NomsApi, PersonneApi } from '~/utils/personnes'
 
 /** Une séance de l'agenda d'une instance, telle que la rend `GET /agenda` (calculée par le serveur). */
-export type SeanceApi = { id: string; titre: string; date: string; statut: string; dureeMin: number; decisions: number }
+export type SeanceApi = { id: string; titre: string; date: string; statut: string; dureeMin: number; decisions: number; pleine: boolean }
 export type AgendaApi = { typeInstance: string; portefeuille: string | null; seances: readonly SeanceApi[]; prochaine: string | null }
 /** Les échéances des 30 prochains jours, telles que les rend `GET /agenda/echeances` (fenêtre bornée par le serveur). */
 export type EcheanceApi = {
   id: string; titre: string; date: string; statut: string; dureeMin: number; typeInstance: string; portefeuille: string | null
   decisions: readonly { id: string; titre: string; statut: string }[]
+  pleine: boolean
 }
 export type EcheancesApi = { aujourdhui: string; jusquau: string; horizonJours: number; seances: readonly EcheanceApi[] }
 

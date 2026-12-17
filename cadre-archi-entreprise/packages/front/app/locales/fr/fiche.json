@@ -26,7 +26,8 @@
     "planning_budget": "Planning et budget",
     "realisation": "Réalisation",
     "architecture": "Architecture",
-    "echanges": "Échanges"
+    "echanges": "Échanges",
+    "decisions_transitions": "Décisions et transitions"
   },
   "type": {
     "regle": "Règle",

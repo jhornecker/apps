@@ -154,5 +154,23 @@
     "p2": "P2",
     "p3": "P3"
   },
-  "cellule_conflit_priorite": "prérequis moins prioritaire que le projet"
+  "cellule_conflit_priorite": "prérequis moins prioritaire que le projet",
+  "dependance_posee": "Dépendance posée : {a} dépend de {b}.",
+  "dependance_modifiee": "Type de la dépendance modifié.",
+  "dependance_supprimee": "Dépendance supprimée. Vous pouvez en poser une autre.",
+  "dependance_posee_titre": "Dépendance posée",
+  "depend_de": "dépend de",
+  "type": {
+    "bloquante": "Bloquante",
+    "souhaitable": "Non bloquante"
+  },
+  "rendre_non_bloquante": "Rendre non bloquante",
+  "rendre_bloquante": "Rendre bloquante",
+  "supprimer_dependance": "Supprimer la dépendance",
+  "poser_titre": "Poser une dépendance",
+  "poser_sens": "Sens",
+  "poser_type": "Type",
+  "poser_motif": "Motif (facultatif)",
+  "poser_valider": "Poser",
+  "action_ignorer_signal": "Ignorer"
 }

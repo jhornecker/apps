@@ -14,7 +14,7 @@ const route = useRoute()
 const router = useRouter()
 definirEcran({ titre: t('ideation.titre') })
 const VUES = ['matcher', 'mes_matchs', 'toutes'] as const
-const vue = ref<string>(VUES.find((v) => v === route.query['vue']) ?? 'toutes')
+const vue = ref<string>(VUES.find((v) => v === route.query['vue']) ?? 'matcher')
 watch(vue, (v) => { void router.replace({ query: { vue: v } }) })
 const resume = ref<SortieListeIdees | null>(null)
 const cle = ref(0)

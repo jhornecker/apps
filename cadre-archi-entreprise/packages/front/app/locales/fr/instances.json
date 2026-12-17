@@ -45,5 +45,8 @@
     "inscrit": "Inscrit à l'ordre du jour",
     "aucune_decision": "Aucune décision inscrite",
     "liste_etiquette": "Séances à venir"
-  }
+  },
+  "sujets": "aucun sujet | 1 sujet | {n} sujets",
+  "pleine": "Pleine",
+  "non_pleine": "Non pleine"
 }

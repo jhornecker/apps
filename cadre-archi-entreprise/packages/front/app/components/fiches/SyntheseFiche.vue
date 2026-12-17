@@ -20,7 +20,6 @@ import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
-import OngletDecisions from '~/components/fiches/OngletDecisions.vue'
 
 /**
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
@@ -62,8 +61,8 @@ const attributsInitiative = computed(() => {
 })
 /** Règle et non-conformité : les faits courts passent en tuiles (4 au plus, comme sur les autres fiches) ; la carte garde le reste. */
 const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'], decision: ['decideur', 'dateDecision', 'validePar'] }
-/** Décision rendue : le décideur est déjà dans le bandeau et la validation ; la tuile du bas ferait doublon. */
-const masquees = computed<readonly string[]>(() => (props.fiche.type === 'decision' && (props.fiche.statut === 'acceptee' || props.fiche.statut === 'rejetee') ? ['decideur'] : []))
+/** Décision : le décideur est déjà dans le cartouche d'en-tête (et dans la validation) ; la tuile du bas ferait doublon (17 déc.). */
+const masquees = computed<readonly string[]>(() => (props.fiche.type === 'decision' ? ['decideur'] : []))
 const clesTuiles = computed(() => (TUILES_PAR_TYPE[props.fiche.type] ?? []).filter((c) => !masquees.value.includes(c)))
 const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
 const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle) && !masquees.value.includes(a.cle)))
@@ -263,13 +262,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
     <CitePar
       v-if="fiche.type !== 'initiative' && fiche.type !== 'application' && fiche.type !== 'instance' && !decisionRefondue"
       :groupes="fiche.citePar"
-      @change="emit('change')"
-    />
-    <!-- Sorties de la décision, à la fin du parcours de choix : tâches à faire et trace des issues (plus d'onglet séparé). -->
-    <OngletDecisions
-      v-if="!edition && fiche.type === 'decision'"
-      :fiche="fiche"
-      data-testid="suites-decision"
       @change="emit('change')"
     />
     <p

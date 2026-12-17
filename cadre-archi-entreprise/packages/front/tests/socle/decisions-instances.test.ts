@@ -27,11 +27,11 @@ const AGENDA: AgendaApi[] = [
   {
     typeInstance: 'comite_portefeuille', portefeuille: 'digital', prochaine: 'INS-02',
     seances: [
-      { id: 'INS-01', titre: 'Comité de novembre', date: '2026-11-10', statut: 'close', dureeMin: 60, decisions: 0 },
-      { id: 'INS-02', titre: 'Comité de décembre', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 2 },
+      { id: 'INS-01', titre: 'Comité de novembre', date: '2026-11-10', statut: 'close', dureeMin: 60, decisions: 0, pleine: false },
+      { id: 'INS-02', titre: 'Comité de décembre', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 2, pleine: false },
     ],
   },
-  { typeInstance: 'comite_dsi', portefeuille: null, prochaine: null, seances: [{ id: 'INS-03', titre: 'Comité DSI', date: '2026-10-01', statut: 'close', dureeMin: 90, decisions: 1 }] },
+  { typeInstance: 'comite_dsi', portefeuille: null, prochaine: null, seances: [{ id: 'INS-03', titre: 'Comité DSI', date: '2026-10-01', statut: 'close', dureeMin: 90, decisions: 1, pleine: false }] },
 ]
 
 const stubsGlobaux = (lire: (chemin: string) => Promise<unknown>, parametrage: unknown = { portefeuilles: [{ code: 'digital', libelle: 'Digital', instanceLien: { id: 'INS-01', titre: 'Comité de référence' } }], origines: [], erreur: null, source: 'fichier' }) => {

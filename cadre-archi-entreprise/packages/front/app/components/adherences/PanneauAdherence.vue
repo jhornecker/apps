@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type StyleValue } from 'vue'
+import type { DependanceMatriceApi } from '~/utils/adherences'
 import type { PropositionAdherenceApi } from '~/api/adherences.types'
 import { useApiAdherences } from '~/api/adherences'
 import { useI18n } from 'vue-i18n'
@@ -9,11 +10,10 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 
 /**
  * Popup d'une paire d'initiatives (ligne = `a`, colonne = `b`), ancrée sur la case cliquée (maquettes 16 et 15), sans voile.
- * Étape 1 : les deux initiatives, le score avec sa note, les signaux, le bloc « Assistant » (seulement si le serveur l'annonce actif ; il ne crée
- * rien : la dépendance proposée se crée à confirmer, avec le sens, la nature et la criticité de la proposition ; « Autre suggestion » exclut
- * ce qui a déjà été vu) et trois actions : demander à l'assistant, ignorer l'adhérence (voisinage, réversible), abandonner l'initiative de la ligne.
- * Étape 2 : l'abandon (motif obligatoire, conséquences listées ; Échap revient à l'étape 1 sans perdre le motif). Fermeture par ×, Échap ou clic hors
- * de la popup (sauf sur un contrôle marqué `data-garde-popup`, comme la pastille « à traiter ») ; le focus revient sur la case.
+ * Une case vide : poser une dépendance (sens, bloquante ou non, motif facultatif). Une case déjà remplie : changer le type de la dépendance ou la supprimer.
+ * Un signal détecté : « Ignorer » (voisinage, réversible) ou poser la dépendance ; le bloc « Assistant » (seulement si le serveur l'annonce actif) ne crée
+ * rien sans confirmation. L'abandon d'initiative n'est plus proposé ici. Fermeture par ×, Échap ou clic hors de la popup (sauf sur un contrôle marqué
+ * `data-garde-popup`) ; le focus revient sur la case.
  * Le serveur contrôle les rôles ; le front masque.
  */
 const props = defineProps<{ matrice: MatriceAdherencesApi; a: string; b: string; adherence: AdherenceApi | undefined; ancre?: HTMLElement | null }>()
@@ -24,7 +24,6 @@ const { aRole } = useSession()
 
 const titre = (id: string): string => props.matrice.initiatives.find((i) => i.id === id)?.titre ?? id
 const peutQualifier = computed(() => aRole('architecte') || aRole('porteur'))
-const peutAbandonner = computed(() => aRole('architecte'))
 const occupe = ref(false)
 const erreur = ref('')
 const info = ref('')
@@ -32,11 +31,10 @@ const proposition = ref<PropositionAdherenceApi | null>(null)
 /** Tout ce que l'assistant a déjà proposé pour cette paire : renvoyé en `exclure` pour obtenir « une autre suggestion ». */
 const vues = ref<{ qualification: string; sens?: string }[]>([])
 const raisonProposition = ref('')
-const etape = ref<'detail' | 'abandon'>('detail')
+const sens = ref<'a_depend_de_b' | 'b_depend_de_a'>('a_depend_de_b')
+const criticite = ref<'bloquante' | 'souhaitable'>('bloquante')
 const motif = ref('')
-const motifManquant = ref(false)
 const popup = ref<HTMLElement | null>(null)
-const champMotif = ref<HTMLTextAreaElement | null>(null)
 
 watch(() => [props.a, props.b], () => {
   erreur.value = ''
@@ -44,9 +42,9 @@ watch(() => [props.a, props.b], () => {
   proposition.value = null
   vues.value = []
   raisonProposition.value = ''
-  etape.value = 'detail'
+  sens.value = 'a_depend_de_b'
+  criticite.value = 'bloquante'
   motif.value = ''
-  motifManquant.value = false
 })
 
 const messageErreur = (e: unknown): string => {
@@ -112,30 +110,21 @@ const creerDependance = (): Promise<void> => {
   }, t('adherences.dependance_creee', { a: d.source, b: d.cible }))
 }
 
-const ouvrirAbandon = async (): Promise<void> => {
-  erreur.value = ''
-  info.value = ''
-  etape.value = 'abandon'
-  await nextTick()
-  champMotif.value?.focus({ preventScroll: true })
-}
-const annulerAbandon = (): void => {
-  etape.value = 'detail'
-  motifManquant.value = false
-  erreur.value = ''
-}
-const abandonner = (): Promise<void> => {
-  if (motif.value.trim() === '') {
-    motifManquant.value = true
-    erreur.value = t('adherences.abandon_motif_requis')
-    return Promise.resolve()
-  }
-  motifManquant.value = false
-  return agir(async () => {
-    await api.abandonnerInitiative({ initiative: props.a, autre: props.b, motif: motif.value.trim() })
-    etape.value = 'detail'
-  }, t('adherences.abandonnee', { id: props.a }))
-}
+/** Dépendances déjà posées entre les deux initiatives (dans un sens ou dans l'autre, au niveau de l'initiative ou d'un de ses lots). */
+const liens = computed(() => props.matrice.dependances.filter((d) => (d.sourceInitiative === props.a && d.cibleInitiative === props.b) || (d.sourceInitiative === props.b && d.cibleInitiative === props.a)))
+const aDependance = computed(() => liens.value.length > 0)
+
+/** « Poser » : dépendance de la case (sens et type choisis, motif facultatif), créée sans attente de confirmation. */
+const poser = (): Promise<void> =>
+  agir(async () => {
+    await api.qualifierAdherence({ a: props.a, b: props.b, qualification: 'dependance', sens: sens.value, nature: 'fin_debut', criticite: criticite.value, aConfirmer: false, justification: motif.value.trim() === '' ? null : motif.value.trim() })
+    motif.value = ''
+  }, t('adherences.dependance_posee', { a: sens.value === 'a_depend_de_b' ? props.a : props.b, b: sens.value === 'a_depend_de_b' ? props.b : props.a }))
+/** Change le type d'une dépendance existante (même source, cible et nature). */
+const rendre = (d: DependanceMatriceApi, valeur: 'bloquante' | 'souhaitable'): Promise<void> =>
+  agir(async () => { await api.declarerDependance({ source: d.source, cible: d.cible, nature: d.nature, criticite: valeur }) }, t('adherences.dependance_modifiee'))
+const supprimer = (d: DependanceMatriceApi): Promise<void> =>
+  agir(async () => { await api.retirerDependance({ source: d.source, cible: d.cible }) }, t('adherences.dependance_supprimee'))
 
 /* Ancrage : à gauche de la case, rabattue à droite ou dessous si elle sort de l'écran ; recalculée au défilement, au redimensionnement et quand le contenu change. */
 const position = ref<PositionPopup | null>(null)
@@ -150,7 +139,7 @@ const styleFleche = computed<StyleValue>(() => {
   if (position.value === null) return {}
   return position.value.cote === 'gauche' || position.value.cote === 'droite' ? { top: `${String(position.value.fleche)}px` } : { left: `${String(position.value.fleche)}px` }
 })
-watch([etape, proposition, raisonProposition, info, erreur, () => props.adherence], () => { void nextTick(positionner) })
+watch([proposition, raisonProposition, info, erreur, () => props.adherence], () => { void nextTick(positionner) })
 
 const dehors = (e: Event): void => {
   const cible = e.target
@@ -160,15 +149,9 @@ const dehors = (e: Event): void => {
   if (popup.value?.contains(cible) === true || props.ancre?.contains(cible) === true) return
   emit('ferme')
 }
-/** Échap : à l'étape d'abandon, revient d'abord au détail (le motif saisi est gardé) ; sinon ferme. Ignoré si un autre contrôle l'a déjà pris (liste « Classement »). */
+/** Échap ferme. Ignoré si un autre contrôle l'a déjà pris (liste « Classement »). */
 const echap = (e: KeyboardEvent): void => {
   if (e.key !== 'Escape' || e.defaultPrevented) return
-  if (etape.value === 'abandon') {
-    e.preventDefault()
-    annulerAbandon()
-    popup.value?.focus({ preventScroll: true })
-    return
-  }
   emit('ferme')
 }
 onMounted(() => {
@@ -242,185 +225,217 @@ onBeforeUnmount(() => {
         />
       </p>
 
-      <template v-if="etape === 'detail'">
-        <template v-if="adherence">
-          <details
-            class="info"
-            open
+      <template v-if="adherence">
+        <details
+          class="info"
+          open
+        >
+          <summary>{{ t('adherences.score_titre') }}</summary>
+          <div class="note">
+            <p><b>{{ t('adherences.score_texte_1_titre') }}</b> {{ t('adherences.score_texte_1') }}</p>
+            <p>{{ t('adherences.score_texte_2', { seuil: matrice.seuil }) }}</p>
+          </div>
+        </details>
+        <h3>{{ t('adherences.panneau_signaux') }}</h3>
+        <ul
+          v-if="adherence.signaux.length > 0"
+          class="signaux"
+        >
+          <li
+            v-for="s in adherence.signaux"
+            :key="s.code"
           >
-            <summary>{{ t('adherences.score_titre') }}</summary>
-            <div class="note">
-              <p><b>{{ t('adherences.score_texte_1_titre') }}</b> {{ t('adherences.score_texte_1') }}</p>
-              <p>{{ t('adherences.score_texte_2', { seuil: matrice.seuil }) }}</p>
-            </div>
-          </details>
-          <h3>{{ t('adherences.panneau_signaux') }}</h3>
-          <ul
-            v-if="adherence.signaux.length > 0"
-            class="signaux"
-          >
-            <li
-              v-for="s in adherence.signaux"
-              :key="s.code"
-            >
-              <strong>{{ t(`adherences.signal.${s.code}`) }}</strong> <span class="discret">({{ t('adherences.poids', { n: s.poids }) }})</span>
-              <code class="elements">{{ s.elements.join(', ') }}</code>
-            </li>
-          </ul>
-          <p
-            v-else
-            class="discret"
-          >
-            {{ t('adherences.panneau_aucun_signal') }}
-          </p>
-        </template>
+            <strong>{{ t(`adherences.signal.${s.code}`) }}</strong> <span class="discret">({{ t('adherences.poids', { n: s.poids }) }})</span>
+            <code class="elements">{{ s.elements.join(', ') }}</code>
+          </li>
+        </ul>
         <p
           v-else
           class="discret"
         >
           {{ t('adherences.panneau_aucun_signal') }}
         </p>
+      </template>
+      <p
+        v-else
+        class="discret"
+      >
+        {{ t('adherences.panneau_aucun_signal') }}
+      </p>
 
-        <section
-          v-if="matrice.assistantActif && proposition"
-          class="proposition"
-          data-test="assistant"
-        >
-          <h3>{{ t('adherences.assistant_titre') }}</h3>
-          <p>
-            <strong>{{ t('adherences.suggestion', { qualification: t(`adherences.qualification_minuscule.${proposition.qualification}`) }) }}</strong> {{ proposition.justification }}
-            <small
-              v-if="proposition.dependance"
-              class="sens"
-            >
-              <i18n-t
-                keypath="adherences.sens"
-                tag="span"
-              >
-                <template #source>
-                  <IdLink :id="proposition.dependance.source" />
-                </template>
-                <template #cible>
-                  <IdLink :id="proposition.dependance.cible" />
-                </template>
-                <template #nature>
-                  {{ t(`lots.nature.${proposition.dependance.nature}`) }}
-                </template>
-                <template #criticite>
-                  {{ t(`lots.criticite.${proposition.dependance.criticite}`) }}
-                </template>
-              </i18n-t>
-            </small>
-          </p>
-          <div
-            v-if="peutQualifier"
-            class="boutons"
+      <section
+        v-if="matrice.assistantActif && proposition"
+        class="proposition"
+        data-test="assistant"
+      >
+        <h3>{{ t('adherences.assistant_titre') }}</h3>
+        <p>
+          <strong>{{ t('adherences.suggestion', { qualification: t(`adherences.qualification_minuscule.${proposition.qualification}`) }) }}</strong> {{ proposition.justification }}
+          <small
+            v-if="proposition.dependance"
+            class="sens"
           >
-            <button
-              v-if="proposition.dependance"
-              type="button"
-              class="principale"
-              :disabled="occupe"
-              @click="creerDependance"
+            <i18n-t
+              keypath="adherences.sens"
+              tag="span"
             >
-              {{ t('adherences.action_dependance_confirmer') }}
-            </button>
-            <button
-              type="button"
-              :disabled="occupe"
-              @click="autreSuggestion"
-            >
-              {{ t('adherences.action_autre_suggestion') }}
-            </button>
-          </div>
-        </section>
-        <p
-          v-if="matrice.assistantActif && raisonProposition"
-          role="status"
-          class="discret"
-        >
-          {{ raisonProposition }}
-        </p>
-
-        <p
-          v-if="!peutQualifier"
-          class="discret"
-        >
-          {{ t('adherences.lecture_seule') }}
+              <template #source>
+                <IdLink :id="proposition.dependance.source" />
+              </template>
+              <template #cible>
+                <IdLink :id="proposition.dependance.cible" />
+              </template>
+              <template #nature>
+                {{ t(`lots.nature.${proposition.dependance.nature}`) }}
+              </template>
+              <template #criticite>
+                {{ t(`lots.criticite.${proposition.dependance.criticite}`) }}
+              </template>
+            </i18n-t>
+          </small>
         </p>
         <div
-          v-else
-          class="actions"
+          v-if="peutQualifier"
+          class="boutons"
         >
           <button
-            v-if="matrice.assistantActif"
+            v-if="proposition.dependance"
+            type="button"
+            class="principale"
+            :disabled="occupe"
+            @click="creerDependance"
+          >
+            {{ t('adherences.action_dependance_confirmer') }}
+          </button>
+          <button
             type="button"
             :disabled="occupe"
-            @click="demanderAssistant"
+            @click="autreSuggestion"
           >
-            {{ t('adherences.action_assistant') }}
+            {{ t('adherences.action_autre_suggestion') }}
           </button>
-          <span class="espace" />
+        </div>
+      </section>
+      <p
+        v-if="matrice.assistantActif && raisonProposition"
+        role="status"
+        class="discret"
+      >
+        {{ raisonProposition }}
+      </p>
+
+      <p
+        v-if="!peutQualifier"
+        class="discret"
+      >
+        {{ t('adherences.lecture_seule') }}
+      </p>
+      <section
+        v-for="d in liens"
+        :key="`${d.source}>${d.cible}`"
+        class="existante"
+        data-test="dependance-posee"
+      >
+        <h3>{{ t('adherences.dependance_posee_titre') }}</h3>
+        <p>
+          <IdLink :id="d.sourceInitiative" /> {{ t('adherences.depend_de') }} <IdLink :id="d.cibleInitiative" />
+          <span
+            class="type"
+            :class="d.criticite === 'bloquante' ? 'plein' : 'contour'"
+          >{{ t(`adherences.type.${d.criticite}`) }}</span>
+        </p>
+        <div
+          v-if="peutQualifier"
+          class="boutons"
+        >
           <button
             type="button"
             :disabled="occupe"
-            @click="ignorer"
+            @click="rendre(d, d.criticite === 'bloquante' ? 'souhaitable' : 'bloquante')"
           >
-            {{ t('adherences.action_ignorer') }}
+            {{ t(d.criticite === 'bloquante' ? 'adherences.rendre_non_bloquante' : 'adherences.rendre_bloquante') }}
           </button>
           <button
-            v-if="peutAbandonner"
             type="button"
             class="danger"
             :disabled="occupe"
-            @click="ouvrirAbandon"
+            @click="supprimer(d)"
           >
-            {{ t('adherences.action_abandonner', { id: a }) }}
+            {{ t('adherences.supprimer_dependance') }}
           </button>
         </div>
-      </template>
-
+      </section>
       <form
-        v-else
-        class="abandon"
-        @submit.prevent="abandonner"
+        v-if="peutQualifier && !aDependance"
+        class="poser"
+        data-test="poser"
+        @submit.prevent="poser"
       >
-        <h3>{{ t('adherences.abandon_titre', { id: a, titre: titre(a) }) }}</h3>
-        <label>{{ t('adherences.abandon_motif') }}
-          <textarea
-            ref="champMotif"
+        <h3>{{ t('adherences.poser_titre') }}</h3>
+        <fieldset class="seg">
+          <legend>{{ t('adherences.poser_sens') }}</legend>
+          <label><input
+            v-model="sens"
+            type="radio"
+            value="a_depend_de_b"
+          > {{ a }} {{ t('adherences.depend_de') }} {{ b }}</label>
+          <label><input
+            v-model="sens"
+            type="radio"
+            value="b_depend_de_a"
+          > {{ b }} {{ t('adherences.depend_de') }} {{ a }}</label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>{{ t('adherences.poser_type') }}</legend>
+          <label><input
+            v-model="criticite"
+            type="radio"
+            value="bloquante"
+          > {{ t('adherences.type.bloquante') }}</label>
+          <label><input
+            v-model="criticite"
+            type="radio"
+            value="souhaitable"
+          > {{ t('adherences.type.souhaitable') }}</label>
+        </fieldset>
+        <label class="motif">{{ t('adherences.poser_motif') }}
+          <input
             v-model="motif"
-            rows="3"
-            maxlength="1000"
-            aria-required="true"
-            :aria-invalid="motifManquant"
-          /></label>
-        <div class="consequences">
-          <p>{{ t('adherences.abandon_effets_intro') }}</p>
-          <ul>
-            <li>{{ t('adherences.abandon_effet_1', { id: a }) }}</li>
-            <li>{{ t('adherences.abandon_effet_2', { id: a, autre: b }) }}</li>
-            <li>{{ t('adherences.abandon_effet_3') }}</li>
-          </ul>
-        </div>
+            type="text"
+            maxlength="500"
+          ></label>
         <div class="actions">
           <span class="espace" />
           <button
-            type="button"
-            class="annuler"
-            @click="annulerAbandon"
-          >
-            {{ t('adherences.annuler') }}
-          </button>
-          <button
             type="submit"
-            class="danger"
+            class="principale"
             :disabled="occupe"
           >
-            {{ occupe ? t('adherences.occupe') : t('adherences.abandon_valider', { id: a }) }}
+            {{ t('adherences.poser_valider') }}
           </button>
         </div>
       </form>
+      <div
+        v-if="peutQualifier && adherence && adherence.etat !== 'qualifiee'"
+        class="actions"
+      >
+        <button
+          v-if="matrice.assistantActif"
+          type="button"
+          :disabled="occupe"
+          @click="demanderAssistant"
+        >
+          {{ t('adherences.action_assistant') }}
+        </button>
+        <span class="espace" />
+        <button
+          type="button"
+          :disabled="occupe"
+          @click="ignorer"
+        >
+          {{ t('adherences.action_ignorer_signal') }}
+        </button>
+      </div>
 
       <p
         v-if="info"
@@ -464,12 +479,6 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .proposition button.principale { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 .actions button.danger { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); border-color: color-mix(in srgb, var(--statut-ecart) 45%, var(--surface)); }
 .actions button:disabled, .proposition button:disabled { opacity: 0.6; cursor: default; }
-.abandon label { display: grid; gap: 0.25rem; font-size: 0.85rem; color: var(--texte-secondaire); margin-top: 0.4rem; }
-@media (max-width: 56.25rem) { .abandon label { grid-template-columns: minmax(0, 1fr); } }
-.abandon textarea { width: 100%; box-sizing: border-box; padding: 0.5rem 0.65rem; font: inherit; font-size: 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-accent) 20%, var(--surface)); resize: vertical; }
-.consequences { margin-top: 0.7rem; padding: 0.55rem 0.75rem; font-size: 0.84rem; color: var(--texte-secondaire); border-radius: var(--rayon-petit); border: 1px solid color-mix(in srgb, var(--statut-ecart) 30%, var(--surface)); background: color-mix(in srgb, var(--statut-ecart) 6%, var(--surface)); }
-.consequences p { margin: 0; }
-.consequences ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
 .proposition { background: color-mix(in srgb, var(--statut-nuance) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-nuance) 30%, var(--surface)); border-radius: var(--rayon); padding: 0.6rem 0.9rem; margin-top: 0.8rem; }
 .proposition h3 { margin-top: 0; color: color-mix(in srgb, var(--statut-nuance) 75%, var(--texte)); }
 .proposition p { margin: 0.25rem 0 0.5rem; font-size: 0.88rem; }
@@ -477,5 +486,19 @@ h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; colo
 .proposition .sens :deep(.id-link) { font-size: inherit; padding: 0; background: none; }
 .boutons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .lien { position: absolute; right: 0.7rem; top: 0.5rem; background: none; border: 0; cursor: pointer; font-size: 1.3rem; line-height: 1; color: var(--texte-secondaire); }
+.existante { margin-top: 0.6rem; }
+.existante p { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0.2rem 0 0.5rem; font-size: 0.9rem; }
+.existante .boutons button, .poser .actions button { padding: 0.4rem 0.6rem; font: inherit; font-size: 0.85rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
+.existante .boutons button.danger { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); border-color: color-mix(in srgb, var(--statut-ecart) 45%, var(--surface)); }
+.type { padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; border: 2px solid var(--couleur-accent); }
+.type.plein { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
+.type.contour { color: var(--couleur-accent); background: transparent; }
+.poser { margin-top: 0.4rem; }
+.seg { border: 0; padding: 0; margin: 0.3rem 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; }
+.seg legend { font-size: 0.8rem; color: var(--texte-secondaire); padding: 0; margin-bottom: 0.2rem; }
+.motif { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--texte-secondaire); margin-top: 0.3rem; }
+.motif input { padding: 0.4rem 0.6rem; font: inherit; font-size: 0.88rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.poser .actions { margin-top: 0.5rem; padding-top: 0; border-top: 0; }
+.poser .actions button.principale { background: var(--couleur-accent); color: var(--couleur-sur-accent); border-color: var(--couleur-accent); }
 .erreur { color: var(--texte-ecart); }
 </style>
