@@ -6,6 +6,7 @@ import DialogueVersion from '~/components/technologies/DialogueVersion.vue'
 import PastillePosition from '~/components/technologies/PastillePosition.vue'
 import DialogueModification from '~/components/technologies/DialogueModification.vue'
 import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
 import type { Geste } from '~/utils/notation'
 import { COULEUR_POSITION, POSITIONS_TECHNOLOGIE, type LectureTechnologieApi, type VersionApi } from '~/utils/technologies'
@@ -19,6 +20,7 @@ const emit = defineEmits<{ fermer: []; change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiTechnologies()
+const { erreur, executer } = useEnvoi()
 const lu = ref<LectureTechnologieApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const correction = ref<VersionApi | null>(null)
@@ -52,18 +54,13 @@ const raison = (a: { raison: string; finRetenue: string | null }): string =>
   t(`technologie.ecran.detail.raison_${a.raison}`, { date: a.finRetenue ? date(a.finRetenue, 'mois') : '' })
 /** L'origine des dates vient du serveur (`source`, `corrigee`, `manuelle`) : le front ne la déduit plus. */
 const origine = (cycle: string): string => t(`technologie.ecran.detail.origine_${lecture(cycle)?.origine ?? 'manuelle'}`)
-const confirmer = async (cycle: string, position: string | null): Promise<void> => {
-  await api.positionnerVersion({ id: props.id, cycle, position })
-  await apres()
+/** Gestes du panneau : un refus du serveur est affiché (message traduit) au lieu d'être perdu ; la relecture ne suit qu'un succès. */
+const faire = async (appel: () => Promise<unknown>): Promise<void> => {
+  if (await executer(appel)) await apres()
 }
-const revenir = async (cycle: string): Promise<void> => {
-  await api.enregistrerVersion({ id: props.id, cycle, suivreSource: true })
-  await apres()
-}
-const garder = async (cycle: string): Promise<void> => {
-  await api.garderCorrection({ id: props.id, cycle })
-  await apres()
-}
+const confirmer = (cycle: string, position: string | null): Promise<void> => faire(() => api.positionnerVersion({ id: props.id, cycle, position }))
+const revenir = (cycle: string): Promise<void> => faire(() => api.enregistrerVersion({ id: props.id, cycle, suivreSource: true }))
+const garder = (cycle: string): Promise<void> => faire(() => api.garderCorrection({ id: props.id, cycle }))
 const apres = async (): Promise<void> => {
   await charger()
   emit('change')
@@ -132,6 +129,7 @@ const apres = async (): Promise<void> => {
         </template>
       </p>
       <h3>{{ t('technologie.ecran.detail.versions') }}</h3>
+      <MessageErreur :message="erreur" />
       <p class="discret">
         {{ t('technologie.ecran.detail.positions_aide') }}
       </p>
@@ -196,6 +194,7 @@ const apres = async (): Promise<void> => {
                 v-if="lecture(v.cycle)?.gestes.positionner.permis && v.position"
                 type="button"
                 class="bouton petit"
+                :aria-label="t('technologie.ecran.a_traiter.geste.confirmer_libelle', { titre: `${tec.titre} ${v.cycle}` })"
                 @click="confirmer(v.cycle, v.position)"
               >
                 {{ t('technologie.ecran.detail.confirmer') }}
@@ -204,13 +203,13 @@ const apres = async (): Promise<void> => {
             <p
               v-if="lecture(v.cycle)?.sourceChangeeLe"
               class="source-changee"
-              role="status"
             >
               {{ t('technologie.ecran.detail.source_changee', { le: date(lecture(v.cycle)?.sourceChangeeLe) }) }}
               <button
                 v-if="lecture(v.cycle)?.gestes.revenirALaSource.permis"
                 type="button"
                 class="bouton petit"
+                :aria-label="t('technologie.ecran.a_traiter.geste.revenir_libelle', { titre: `${tec.titre} ${v.cycle}` })"
                 @click="revenir(v.cycle)"
               >
                 {{ t('technologie.ecran.detail.revenir_source') }}
@@ -219,6 +218,7 @@ const apres = async (): Promise<void> => {
                 v-if="lecture(v.cycle)?.gestes.garderCorrection.permis"
                 type="button"
                 class="bouton petit"
+                :aria-label="t('technologie.ecran.a_traiter.geste.garder_libelle', { titre: `${tec.titre} ${v.cycle}` })"
                 @click="garder(v.cycle)"
               >
                 {{ t('technologie.ecran.detail.garder_correction') }}

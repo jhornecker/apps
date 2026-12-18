@@ -95,30 +95,35 @@ const choisir = (e: EntreeATraiterApi): void => {
               v-if="e.gestes.choisirProduit?.permis && e.type === 'erreur_synchronisation'"
               type="button"
               class="bouton petit"
+              :aria-label="t('technologie.ecran.a_traiter.geste.choisir_libelle', { titre: intitule(e) })"
               @click="choisir(e)"
             >{{ t('technologie.ecran.a_traiter.geste.choisir') }}</button>
             <button
               v-if="e.gestes.revenirALaSource?.permis"
               type="button"
               class="bouton petit"
+              :aria-label="t('technologie.ecran.a_traiter.geste.revenir_libelle', { titre: intitule(e) })"
               @click="revenir(e)"
             >{{ t('technologie.ecran.detail.revenir_source') }}</button>
             <button
               v-if="e.gestes.garderCorrection?.permis"
               type="button"
               class="bouton petit"
+              :aria-label="t('technologie.ecran.a_traiter.geste.garder_libelle', { titre: intitule(e) })"
               @click="garder(e)"
             >{{ t('technologie.ecran.detail.garder_correction') }}</button>
             <button
               v-if="e.type === 'position_a_confirmer' && e.gestes.positionner?.permis"
               type="button"
               class="bouton petit"
+              :aria-label="t('technologie.ecran.a_traiter.geste.confirmer_libelle', { titre: intitule(e) })"
               @click="confirmer(e)"
             >{{ t('technologie.ecran.detail.confirmer') }}</button>
             <button
               v-if="e.gestes.marquerRelue?.permis"
               type="button"
               class="bouton petit"
+              :aria-label="t('technologie.ecran.a_traiter.geste.relue_libelle', { titre: intitule(e) })"
               @click="relue(e)"
             >{{ t('technologie.ecran.a_traiter.geste.relue') }}</button>
           </span>

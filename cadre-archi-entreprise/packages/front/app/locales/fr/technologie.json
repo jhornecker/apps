@@ -310,7 +310,9 @@
         "indisponible": "la source est injoignable",
         "catalogue_versions_plein": "le catalogue de versions est plein",
         "hors_support": "hors support depuis {fin}",
+        "fin_atteinte": "hors support (fin atteinte, date non publiée)",
         "source_changee": "la source annonce le {finSource} (vous : {fin})",
+        "source_changee_autre": "la source a changé une date le {depuis}",
         "position_a_confirmer": "position reprise de la version précédente",
         "sans_position": "aucune position",
         "sans_proposition": "aucun produit proposé",
@@ -319,7 +321,12 @@
       },
       "geste": {
         "choisir": "Choisir…",
-        "relue": "Relue"
+        "relue": "Relue",
+        "choisir_libelle": "Choisir le produit de {titre}",
+        "revenir_libelle": "Revenir à la source pour {titre}",
+        "garder_libelle": "Garder ma correction pour {titre}",
+        "confirmer_libelle": "Confirmer la position de {titre}",
+        "relue_libelle": "Relue : {titre}"
       }
     },
     "source_menu": "endoflife.date · à jour le {le}",
