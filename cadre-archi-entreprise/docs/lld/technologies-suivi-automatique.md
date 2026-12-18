@@ -15,17 +15,17 @@ Principe : **la source travaille, l'architecte traite les exceptions**. Tout ce 
 | Modèle `Technologie`, `VersionTechnologie` | `domaine/src/objets/technologie.ts` | `produitEndoflife`, `suiviEndoflife: 'manuel'`, versions avec `source` `endoflife` / `manuelle`, `valeurSource` (correction), `position`, `synchroniseeLe`, `finModifieeLe` | 4 champs ajoutés (§ 2) ; rien de retiré |
 | Proposition de produit | `domaine/src/rattachement.ts` `propositionProduit` | `verifie: true` aussi pour le **produit le plus proche** (distance d'édition) | Distinguer `exacte` (nom deviné présent dans la liste) : seule une proposition exacte rattache d'office (R1) |
 | Création | `application/commandes/creer-technologie.ts` | Sans produit ni `manuel` : « non rattachée » (N15-6) | Rattachement automatique si proposition exacte (R1) |
-| Synchronisation | `domaine/src/cycle-de-vie.ts` `synchroniserTechnologie`, `application/commandes/synchroniser-technologies.ts`, `api/src/planificateur.ts` (vérification toutes les 6 h, passage tous les 7 jours) | Met à jour les dates ; nouvelles versions **signalées, non ajoutées** (`nouvellesVersions`, N5-3) ; corrigée : seule `valeurSource` change, sans signal à l'architecte | Rattache d'office (R1), ajoute les versions (R2), hérite la position (R3), marque « source changée » (R4) ; journal enrichi |
+| Synchronisation | `domaine/src/cycle-de-vie.ts` `synchroniserTechnologie`, `application/commandes/synchroniser-technologies.ts`, `api/src/planificateur.ts` (vérification toutes les 6 h, passage tous les 7 jours) | Met à jour les dates ; nouvelles versions **signalées, non ajoutées** (`nouvellesVersions`, N5-3) ; corrigée : seule `valeurSource` change, sans signal à l'architecte | Rattache d'office (R1), ne met à jour que nos versions et n'annonce plus de nouvelles versions (R2), marque « source changée » (R4) |
 | Saisie d'une version | `domaine/src/technologies.ts` `enregistrerVersionDans` | Ajout, correction avec motif, retour à la source (`suivreSource`) ; doublon refusé (`ajout`, maquette) | Inchangé ; « Revenir à la source » = `suivreSource` existant ; nouveau geste « Garder ma correction » (R4) |
 | Position | `positionnerVersionDans` | Écrit `position` | Efface aussi `positionAConfirmer` (confirmer = repositionner, même valeur permise) |
-| Retrait d'une version | `application/commandes/retirer-version.ts` | Refus si utilisée | Ajoute le cycle à `cyclesEcartes` si la technologie est rattachée, pour que la synchronisation ne le remette pas (R2) |
+| Retrait d'une version | `application/commandes/retirer-version.ts` | Refus si utilisée | Inchangé (la synchronisation n'ajoute rien d'elle-même, R2) |
 | Écran | `application/requetes/ecran-technologies.ts` | `alerte`, `changements`, `nouvellesVersions`, `manuelles`, `rattachement`, `synchronisation`, catalogue | Nouveau bloc `aTraiter` + en-tête `suivi` ; `alerte`, `changements`, `nouvellesVersions`, `manuelles` retirés en fin de lot (étape T6) ; `rattachement` garde ses lignes pour le dialogue « Choisir… » |
 | Panneau | `application/requetes/lire-technologie.ts` | `applicationsImpactees` (maquette, déjà côté serveur), versions avec niveau et applications, `synchroniseeLe` | + `suivi`, + par version `origine`, `positionAConfirmer`, `sourceChangee`, gestes |
 | Fiche `/fiches/TEC-…` | front `pages/fiches/[id].vue`, `utils/fiches/configuration.ts`, `utils/ids.ts` | Redirection et retrait faits dans la maquette | Rien côté serveur ; à verser tel quel (T6) |
 | Origine d'une version dans le panneau | front `DetailTechnologie.vue` (maquette, ligne `origine`) | **Faux** : « corrigée » dès que `source === 'manuelle'` **ou** `finModifieeLe !== null` ; or `finModifieeLe` date un changement de la source (signal N4-6), pas une correction, et une version d'une technologie suivie à la main n'est pas « corrigée » | Le front lit `origine` servi par le serveur (`origineVersion`, § 2) : `source`, `corrigee` (manuelle avec `valeurSource`) ou `manuelle` |
 | Simulé front | `front/app/utils/a-traiter-technologies.ts` | Calcule « À traiter » à partir de l'écran | Supprimé (T6) |
 | Bug N10 « Fin de support : redis » | front (ancienne fiche) | Produit affiché sous le libellé « Fin de support » | Disparaît avec la fiche ; le panneau lit `suivi.produit` sous « Suivi » |
-| Faux serveur | `maquette/src/serveur.ts` | Pas de source : `synchroniserTechnologies` répond « non disponible en maquette » | Une `SourceCycleDeVieMemoire` à données fixes (fictives) dans la maquette, pour montrer l'ajout d'office et « source changée » (T6) |
+| Faux serveur | `maquette/src/serveur.ts` | Pas de source : `synchroniserTechnologies` répond « non disponible en maquette » | Une `SourceCycleDeVieMemoire` à données fixes (fictives) dans la maquette, pour montrer l'ajout avec dates lues et « source changée » (T6) |
 
 ---
 
@@ -33,11 +33,10 @@ Principe : **la source travaille, l'architecte traite les exceptions**. Tout ce 
 
 ```ts
 // VersionTechnologie (ajouts ; tous facultatifs à la lecture, défaut neutre : aucune conversion forcée)
-positionAConfirmer: z.boolean().default(false)   // position reprise de la version précédente par la synchronisation (R3)
+positionAConfirmer: z.boolean().default(false)   // position reprise de la version précédente à l'ajout (R3)
 sourceChangeeLe: DateIso.nullable().default(null) // version corrigée dont la source a changé une date depuis la correction (R4)
 
 // Technologie (ajouts)
-cyclesEcartes: z.array(CycleTechnologie).max(MAX_VERSIONS_TECHNOLOGIE).default([]) // retirés par l'architecte : jamais réajoutés (R2)
 relueLe: DateIso.nullable().default(null)          // dernière relecture des dates d'une technologie suivie à la main (R6)
 ```
 
@@ -63,19 +62,17 @@ Pas de nouvel état « rattachement à trancher » stocké : c'est `etatRattache
 - Jamais d'office sur une technologie `manuel` (choix explicite de l'architecte), ni si deux technologies actives donnent le même produit exact (cas ambigu, ex. « Java » et « Java SE ») : les deux vont dans « À traiter ».
 - Le choix explicite « Pas suivi » et « Choisir… » restent ceux de UX-E10-F15 (`rattacherTechnologie`).
 
-### R2 · Versions de la source ajoutées d'office
+### R2 · On ne suit que nos versions ; un ajout va chercher ses dates à la source
 
-Dans `synchroniserTechnologie`, un cycle lu absent du catalogue est **ajouté** (`source: 'endoflife'`, dates de la source, `synchroniseeLe` = jour) s'il remplit **les deux** conditions :
-1. il n'est pas dans `cyclesEcartes` ;
-2. **(proposé, Q1)** il n'est pas déjà hors support à la date du passage (`niveauVersion ≠ 'hors_support'`), **ou** il est plus récent que la plus récente version au catalogue.
+**Tranché par le porteur (Q1, 18 déc.)** : « seules à notre catalogue ». La synchronisation ne met à jour que les versions déjà au catalogue ; elle n'ajoute **jamais** d'elle-même une version de la source. Quand l'architecte ajoute une version (ex. Redis 6), Cadre **va chercher ses dates à la source tout de suite**, sans saisie.
 
-Une version ancienne déjà hors support (Redis 5, Node 12) n'entre donc pas d'office ; si une application l'utilise, l'architecte l'ajoute par « + Ajouter une version » (dates reprises de la source au passage suivant, `suivreSource`). Borne : `MAX_VERSIONS_TECHNOLOGIE` (100) ; au-delà, les plus anciennes ne sont pas ajoutées et le passage note `catalogue_versions_plein` pour la technologie (ligne d'erreur dans « À traiter »).
-
-« Signalée, non ajoutée » disparaît : `nouvellesVersions` du journal devient `versionsAjoutees` (lecture des anciens journaux : `nouvellesVersions` accepté et ignoré).
+- **Nouvelle requête** `lireCyclesSource({ id })` (tout rôle qui peut ajouter : architecte ; `GET /technologies/{id}/source-cycles`) : technologie rattachée → `lireProduit(produit)` (mêmes garde-fous, même double verrou) → `{ etat: 'lu' | 'indisponible' | 'desactive' | 'non_rattachee', cycles: { cycle, sortie, finRetenue, niveau, auCatalogue }[] }`, triés du plus récent au plus ancien. Le dialogue « + Ajouter une version » les propose (ceux déjà au catalogue grisés) ; le front n'en calcule rien.
+- **Ajout** : `enregistrerVersion({ id, cycle, ajout: true, suivreSource: true })` lit le produit **avant** le verrou (comme la synchronisation, N5-7), puis écrit la version avec les dates de la source (`source: 'endoflife'`, `synchroniseeLe` = jour). Cycle absent de la source : refus `cycle_absent_source` (l'architecte peut l'ajouter en `manuelle` avec ses dates et un motif). Source indisponible ou désactivée : la version est ajoutée **sans date**, comme aujourd'hui, et le passage suivant la complète ; l'écran le dit (`dates_en_attente`).
+- `nouvellesVersions` du journal (« signalée, non ajoutée ») et son affichage sont **retirés** (lecture des anciens journaux : champ accepté et ignoré). L'écran n'annonce plus les nouvelles versions de la source.
 
 ### R3 · Position héritée « à confirmer »
 
-Une version ajoutée par R2 reprend la position de la **version précédente** : la plus récente version positionnée du catalogue dont la sortie (sinon l'ordre des cycles, comparaison numérique) est antérieure. Elle est marquée `positionAConfirmer: true`. Sans version précédente positionnée : `position: null`.
+Une version ajoutée (R2) reprend la position de la **version précédente** : la plus récente version positionnée du catalogue dont la sortie (sinon l'ordre des cycles, comparaison numérique) est antérieure. Elle est marquée `positionAConfirmer: true`. Sans version précédente positionnée : `position: null`.
 
 `positionnerVersion` (même valeur comprise) remet `positionAConfirmer` à `false` : c'est le geste « Confirmer ».
 
@@ -133,10 +130,10 @@ Dates saisies, aucune source. Rappel de relecture **annuel** (12 mois, constante
 | Use case | Type | Rôle | Changement |
 | --- | --- | --- | --- |
 | `creerTechnologie` | commande | architecte | R1 à la création |
-| `synchroniserTechnologies` | commande | architecte / système | R1, R2, R3, R4 ; journal `{ …, rattachements: { technologie, produit }[], versionsAjoutees: { technologie, cycle, positionHeritee }[] }` |
+| `synchroniserTechnologies` | commande | architecte / système | R1, R4 ; journal `{ …, rattachements: { technologie, produit }[] }`, `nouvellesVersions` retiré |
 | `positionnerVersion` | commande | architecte | Efface `positionAConfirmer` |
-| `enregistrerVersion` | commande | architecte | `suivreSource` efface `sourceChangeeLe` ; pose `relueLe` sur une technologie `manuel` |
-| `retirerVersion` | commande | architecte | Ajoute le cycle à `cyclesEcartes` (technologie rattachée) |
+| `enregistrerVersion` | commande | architecte | Ajout : dates lues à la source (R2), position héritée (R3) ; `suivreSource` efface `sourceChangeeLe` ; pose `relueLe` sur une technologie `manuel` |
+| `lireCyclesSource` | **nouvelle** requête | architecte | R2 |
 | `garderCorrection` | **nouvelle** commande | architecte | R4 |
 | `marquerRelue` | **nouvelle** commande | architecte | R6 |
 | `lireEcranTechnologies` | requête | tout rôle | + `aTraiter`, + `synchronisation.aJourLe` ; − `alerte`, `changements`, `nouvellesVersions`, `manuelles` (T6) |
@@ -166,7 +163,7 @@ Script `packages/api/scripts/migrer-technologies-endoflife.ts`, **à blanc par d
    - dates identiques à la source → passe `source: 'endoflife'` (motif effacé) ;
    - **(proposé, Q4)** dates différentes → devient `corrigee` : dates saisies gardées, `valeurSource` = source, motif « Saisie reprise avant le suivi automatique » si vide, `sourceChangeeLe` = jour → elle apparaît dans « À traiter » ;
    - cycle absent de la source → reste `manuelle`.
-3. Aucune version ajoutée par la conversion : c'est le premier passage de synchronisation qui les ajoute (R2), avec positions héritées.
+3. Aucune version ajoutée par la conversion (R2).
 
 Le rapport à blanc liste, par technologie : rattachement posé, versions passées à la source, versions devenues corrigées, versions laissées manuelles. Le porteur le relit avant `--appliquer`. Les jeux fictifs (`infrastructure/jeux-demo/*`, `packages/maquette` `jeu.json`, seeds) sont convertis par le même script et versés.
 
@@ -176,9 +173,9 @@ Le rapport à blanc liste, par technologie : rattachement posé, versions passé
 
 | Étape | Contenu | Fichiers (frontière avec le fil wizards : aucun fichier commun) | Tests ciblés |
 | --- | --- | --- | --- |
-| T1 Domaine | Champs du § 2, `origineVersion`, `suiviTechnologie`, `propositionProduit.exacte`, R2 et R3 dans `synchroniserTechnologie`, R4 (`sourceChangeeLe`), `garderCorrectionDans`, `aTraiterTechnologies` (R5, R6) | `domaine/src/objets/technologie.ts`, `technologies.ts`, `cycle-de-vie.ts`, `rattachement.ts` (+ tests) | `domaine/tests/technologies*.test.ts`, `cycle-de-vie*.test.ts`, `rattachement*.test.ts` |
-| T2 Synchronisation | R1 dans le passage, journal enrichi (lecture des anciens journaux), `retirerVersion` → `cyclesEcartes` | `application/commandes/synchroniser-technologies.ts`, `retirer-version.ts`, `adaptateurs/fichiers` (journal) | `application/tests/technologies.test.ts`, `rattachement-technologies.test.ts`, contrat du journal |
-| T3 Création et gestes | R1 à la création, `garderCorrection`, `marquerRelue`, `positionnerVersion`, `enregistrerVersion` ; permissions ; routes | `creer-technologie.ts`, 2 nouvelles commandes, `positionner-version.ts`, `enregistrer-version.ts`, `permissions.ts`, `api/src/routes-technologies.ts` | tests des commandes, `controle-acces.test.ts`, `api/tests/technologies.test.ts` |
+| T1 Domaine | Champs du § 2, `origineVersion`, `suiviTechnologie`, `propositionProduit.exacte`, plus d'annonce de nouvelles versions dans `synchroniserTechnologie`, R3 à l'ajout, R4 (`sourceChangeeLe`), `garderCorrectionDans`, `aTraiterTechnologies` (R5, R6) | `domaine/src/objets/technologie.ts`, `technologies.ts`, `cycle-de-vie.ts`, `rattachement.ts` (+ tests) | `domaine/tests/technologies*.test.ts`, `cycle-de-vie*.test.ts`, `rattachement*.test.ts` |
+| T2 Synchronisation | R1 dans le passage, journal (rattachements, `nouvellesVersions` lu et ignoré) | `application/commandes/synchroniser-technologies.ts`, `retirer-version.ts`, `adaptateurs/fichiers` (journal) | `application/tests/technologies.test.ts`, `rattachement-technologies.test.ts`, contrat du journal |
+| T3 Création et gestes | R1 à la création, R2 (`lireCyclesSource`, ajout qui lit la source), `garderCorrection`, `marquerRelue`, `positionnerVersion`, `enregistrerVersion` ; permissions ; routes | `creer-technologie.ts`, 2 nouvelles commandes, `positionner-version.ts`, `enregistrer-version.ts`, `permissions.ts`, `api/src/routes-technologies.ts` | tests des commandes, `controle-acces.test.ts`, `api/tests/technologies.test.ts` |
 | T4 Lectures | `aTraiter` et `aJourLe` dans l'écran, `suivi` et versions enrichies dans le panneau (anciens champs encore servis) | `requetes/ecran-technologies.ts`, `lire-technologie.ts`, `synchronisation-technologies.ts` | `application/tests/technologies.test.ts`, `ecrans-l5.test.ts` |
 | T5 Conversion | Script à blanc / `--appliquer`, jeux fictifs convertis | `api/scripts/migrer-technologies-endoflife.ts`, `infrastructure/jeux-demo/*/referentiel/technologies/`, `maquette` `jeu.json` | test du script sur un dossier fictif |
 | T6 Front et nettoyage | Versement de la maquette `6rc6sa` ; `BlocATraiter` lit `aTraiter`, panneau lit `suivi`/`origine`/gestes (fin du calcul de « corrigée » par `finModifieeLe`) ; `utils/a-traiter-technologies.ts` supprimé ; `alerte`, `changements`, `nouvellesVersions`, `manuelles` retirés du serveur et de l'outil assistant ; source mémoire fixe dans le faux serveur | front `technologies/*`, `api/technologies.types.ts`, `outils-catalogue.ts`, `maquette/src/serveur.ts` | `front/tests/socle/technologies-ecran.test.ts`, tests touchés |
@@ -193,7 +190,7 @@ T1 → T2 → T3 → T4 en séquence (même domaine) ; T5 après T2 ; T6 après 
 - **Lien et panneau** : un lien `TEC-007` ouvre `/technologies?tec=TEC-007` ; `/fiches/TEC-007` redirige ; panneau de Redis : `suivi = endoflife · redis · à jour le 2026-12-14`.
 - **Applications impactées** : APP-002 sur Node.js 16 (hors support depuis 2023-09-11) → `hors_support` ; APP-009 sur Node.js 20 (fin 2026-04-30, à 4 mois) → `moins_de_2_ans` ; APP-011 à décommissionner sur Node.js 22 → `a_decommissionner` ; technologie sans application → « Aucune application impactée » (liste vide).
 - **Rattachement automatique** : « Redis » créé, `redis` dans la liste → rattaché, note `rattachementAutomatique` ; « Postgre » → proposition `postgresql` approchée, non rattaché, entrée `rattachement` ; « Progiciel RH maison » → aucune proposition, entrée `rattachement` ; liste indisponible → non rattaché, rattaché au passage suivant ; « Java » et « Java SE » → aucun des deux, deux entrées.
-- **Ajout d'office** : Redis au catalogue avec 7.2 Strategic ; la source publie 7.4 → 7.4 ajoutée, `position: strategic`, `positionAConfirmer` ; utilisée par APP-004 → entrée `position_a_confirmer` ; non utilisée → aucune entrée ; `positionnerVersion(7.4, strategic)` → `positionAConfirmer: false`. Redis 5 (hors support) absent → non ajouté ; cycle dans `cyclesEcartes` → non ajouté ; idempotence : second passage sans changement n'écrit rien.
+- **Ajout d'une version** : Redis au catalogue avec 7.2 Strategic ; « + Ajouter » propose les cycles de la source (7.2 grisé) ; ajout de 6 → dates de la source tout de suite, `source: endoflife`, `position: strategic` héritée seulement si une version plus ancienne est positionnée, sinon nulle ; ajout de 7.4 → `strategic`, `positionAConfirmer` ; utilisée par APP-004 → entrée `position_a_confirmer` ; non utilisée → aucune ; `positionnerVersion(7.4, strategic)` → confirmée. Cycle inconnu de la source → `cycle_absent_source` ; source indisponible → ajoutée sans date, complétée au passage suivant. La source publie 8.0 → **rien n'est ajouté** par la synchronisation ; idempotence du passage.
 - **Source changée** : Node.js 18 corrigée (fin 2026-12-31, motif « contrat éditeur »), la source passe de 2025-04-30 à 2025-05-30 → `sourceChangeeLe`, entrée `source_changee` ; `garderCorrection` → entrée retirée ; « Revenir à la source » → version `source`, entrée retirée ; `derniereVersion` seule changée → rien.
 - **« À traiter » ne liste que l'utilisé** pour `position_a_confirmer`, `sans_position`, `relecture` ; une technologie retirée n'y figure jamais.
 - **Synchronisation en échec** : `produit_inconnu` sur `redis-stack` → entrée `erreur_synchronisation` avec « Choisir… » ; tous les produits `indisponible` → une entrée ; journal illisible → une entrée ; réglage désactivé → aucun rattachement ni ajout (aucun appel).
@@ -206,7 +203,7 @@ T1 → T2 → T3 → T4 en séquence (même domaine) ; T5 après T2 ; T6 après 
 
 | # | Question | Proposé |
 | --- | --- | --- |
-| Q1 | Quelles versions de la source ajouter d'office ? | Celles encore supportées, plus toute version plus récente que la dernière du catalogue ; jamais une version retirée par l'architecte ; une ancienne version hors support s'ajoute à la main si une application l'utilise |
+| Q1 | Quelles versions de la source ajouter d'office ? | **Tranchée (18 déc.)** : aucune ; on ne suit que nos versions ; un ajout à la main va chercher ses dates à la source (R2) |
 | Q2 | Quand la source change une date que l'architecte avait corrigée, que propose « À traiter » ? | Deux gestes : « Revenir à la source » et « Garder ma correction » ; la ligne revient au prochain changement de la source |
 | Q3 | Rappel annuel des technologies suivies à la main : pour toutes ou seulement les utilisées ? | Seulement celles qu'une application utilise, comme les positions |
 | Q4 | À la conversion, une version saisie à la main dont la date diffère de la source : laquelle garder ? | Garder la date saisie, marquée « corrigée », et la mettre dans « À traiter » pour que l'architecte tranche |

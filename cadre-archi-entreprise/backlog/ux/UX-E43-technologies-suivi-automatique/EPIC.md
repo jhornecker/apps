@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | F01 | Fiche d'une technologie = panneau latéral (redirection `/fiches/TEC-…`, applications impactées, suivi, versions, nom et catégorie) | T4, T6 |
 | F02 | Rattachement automatique à endoflife.date (création et passage), « rattachement à trancher » sinon | T1, T2, T3 |
-| F03 | Versions de la source ajoutées d'office, position héritée « à confirmer » | T1, T2 |
+| F03 | On ne suit que nos versions ; un ajout va chercher ses dates à la source (Q1 tranchée) ; position héritée « à confirmer » | T1, T3 |
 | F04 | Correction à la main = exception (« corrigée », « Revenir à la source », « Garder ma correction », source changée → à traiter) | T1, T3 |
 | F05 | Technologie suivie à la main : rappel de relecture annuel | T1, T3 |
 | F06 | Bloc « À traiter » servi par le serveur, légendes en infobulle, « Synchroniser » dans un menu | T4, T6 |
@@ -18,7 +18,7 @@
 
 ## Questions au porteur (une à la fois, LLD § 9)
 
-Q1 versions ajoutées d'office ; Q2 gestes quand la source change une date corrigée ; Q3 rappel annuel pour les seules technologies utilisées ; Q4 conversion d'une date saisie différente de la source. Réponses à reporter ici.
+Q1 TRANCHÉE (18 déc.) : aucune version ajoutée d'office, un ajout lit ses dates à la source ; Q2 gestes quand la source change une date corrigée ; Q3 rappel annuel pour les seules technologies utilisées ; Q4 conversion d'une date saisie différente de la source. Réponses à reporter ici.
 
 ## Règles de travail
 
