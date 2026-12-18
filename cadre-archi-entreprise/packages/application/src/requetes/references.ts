@@ -14,17 +14,24 @@ export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefine
 /** Codes calculés des enjeux (S1, O1.1…), par identifiant : une seule définition, celle du domaine (UX-E20-F08, RG-INI-063). */
 export const codesEnjeuxIndex = async (deps: DepsRequete): Promise<ReadonlyMap<string, string>> => codesEnjeux(await tous(deps.index, 'enjeu'))
 
-const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'] as const
+export const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'] as const
 
 /** Minuscules, sans accents ni ponctuation de bord : « Décembre » et « decembre » se valent. */
-const normaliser = (s: string): string =>
+export const normaliser = (s: string): string =>
   s.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/\s+/g, ' ').trim()
 
 /** Textes sous lesquels une revue se retrouve : `2026-12-03`, `3 decembre 2026`, `decembre 2026`. */
-const formesDeDate = (date: DateIso): string[] => {
+export const formesDeDate = (date: DateIso): string[] => {
   const [a = '', m = '', j = ''] = date.split('-')
   const mois = MOIS[Number(m) - 1] ?? ''
   return [date, `${String(Number(j))} ${mois} ${a}`, `${mois} ${a}`, `${j} ${mois}`]
+}
+
+/** Date en clair, à la française : `2027-01-14` → `14 janvier 2027` (accents rendus ; jamais d'ISO à l'écran). */
+export const dateEnClair = (date: DateIso): string => {
+  const [a = '', m = '', j = ''] = date.split('-')
+  const mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][Number(m) - 1] ?? ''
+  return `${String(Number(j))}${Number(j) === 1 ? 'er' : ''} ${mois} ${a}`
 }
 
 type Candidat = { readonly resume: ResumeReference; readonly cle: string; readonly titre: string; readonly id: string; readonly autres: readonly string[] }
