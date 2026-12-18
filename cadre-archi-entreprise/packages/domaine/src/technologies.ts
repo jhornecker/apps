@@ -135,6 +135,8 @@ export type SaisieVersion = {
   /** Dates lues à la source pour une version ajoutée avec `suivreSource` (UX-E43 R2) ; `jour` date la lecture. Absentes : version ajoutée sans date. */
   readonly datesSource?: DatesVersion | null | undefined
   readonly jour?: string | undefined
+  /** Vrai : c'est un ajout (« + Ajouter une version ») ; une version déjà au catalogue est refusée (`cycle_en_double`) au lieu d'être corrigée en silence. */
+  readonly ajout?: boolean | undefined
   readonly dates?: unknown
   readonly motif?: string | null | undefined
 }
@@ -213,6 +215,7 @@ export const enregistrerVersionDans = (tech: Technologie, saisie: SaisieVersion)
   const cycle = CycleTechnologie.safeParse(saisie.cycle)
   if (!cycle.success) return refus('cycle', 'valeur_invalide')
   const existante = tech.versions.find((v) => v.cycle === cycle.data)
+  if (saisie.ajout === true && existante !== undefined) return refus('cycle', 'cycle_en_double')
   const lue = saisie.suivreSource === true ? versionQuiSuitLaSource(tech, existante, saisie, cycle.data) : versionSaisieManuellement(saisie, existante, cycle.data)
   if (!lue.ok) return lue
   const version = lue.valeur
@@ -459,6 +462,49 @@ export const DetailTechnologie = z.strictObject({
   })),
 })
 export type DetailTechnologie = z.infer<typeof DetailTechnologie>
+
+/** Raison pour laquelle une application est impactée par une technologie, de la plus grave à la moins grave. */
+export const RaisonImpact = z.enum(['hors_support', 'moins_de_2_ans', 'a_decommissionner'])
+export type RaisonImpact = z.infer<typeof RaisonImpact>
+export const ApplicationImpactee = z.strictObject({
+  id: AppId,
+  titre: z.string(),
+  criticite: z.enum(['basse', 'moyenne', 'haute']),
+  /** Versions de la technologie utilisées par l'application. */
+  versions: z.array(CycleTechnologie),
+  raison: RaisonImpact,
+  /** Fin retenue de la version la plus à risque (`null` pour « à décommissionner » sans version en risque). */
+  finRetenue: DateIso.nullable(),
+})
+export type ApplicationImpactee = z.infer<typeof ApplicationImpactee>
+const GRAVITE: Record<RaisonImpact, number> = { hors_support: 0, moins_de_2_ans: 1, a_decommissionner: 2 }
+const CRITICITE: Record<string, number> = { haute: 0, moyenne: 1, basse: 2 }
+
+/**
+ * Applications impactées par une technologie : celles qui utilisent une version hors support, en fin de support dans moins de 2 ans,
+ * ou qui sont à décommissionner. Triées par gravité puis criticité (calcul serveur, le front affiche).
+ */
+export const applicationsImpactees = (
+  tech: Pick<Technologie, 'id' | 'versions'>,
+  applications: readonly (AvecLiens & { readonly id: string; readonly titre: string; readonly criticite: 'basse' | 'moyenne' | 'haute'; readonly statut: string })[],
+  aujourdhui: string,
+): ApplicationImpactee[] => {
+  const res: ApplicationImpactee[] = []
+  for (const a of applications) {
+    if (a.statut === 'decommissionnee') continue
+    const utilisees = tech.versions.filter((v) => applicationsDeVersion([a], tech.id, v.cycle).length > 0)
+    if (utilisees.length === 0) continue
+    const risque = utilisees
+      .map((v) => ({ v, niveau: niveauVersion(v, aujourdhui) }))
+      .filter((x) => x.niveau === 'hors_support' || x.niveau === 'moins_de_2_ans')
+      .sort((x, y) => (x.niveau === y.niveau ? 0 : x.niveau === 'hors_support' ? -1 : 1))
+    const premier = risque[0]
+    const raison: RaisonImpact | null = premier ? (premier.niveau as RaisonImpact) : a.statut === 'a_decommissionner' ? 'a_decommissionner' : null
+    if (raison === null) continue
+    res.push({ id: a.id as AppId, titre: a.titre, criticite: a.criticite, versions: utilisees.map((v) => v.cycle), raison, finRetenue: premier ? finRetenue(premier.v) : null })
+  }
+  return res.sort((x, y) => GRAVITE[x.raison] - GRAVITE[y.raison] || (CRITICITE[x.criticite] ?? 3) - (CRITICITE[y.criticite] ?? 3) || x.id.localeCompare(y.id))
+}
 
 /** Détail d'une technologie (RG-TEC-10) : par version, fin retenue, niveau et applications. */
 export const detailTechnologie = (tech: Technologie, applications: readonly (AvecLiens & { readonly id: string; readonly titre: string })[], aujourdhui: string): DetailTechnologie => ({

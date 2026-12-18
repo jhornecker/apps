@@ -1,4 +1,4 @@
-import { DateIso, detailTechnologie, err, ok, origineVersion, OrigineVersion, TecId, Technologie, DetailTechnologie, type Result } from '@cadre/domaine'
+import { ApplicationImpactee, applicationsImpactees, DateIso, detailTechnologie, err, ok, origineVersion, OrigineVersion, TecId, Technologie, DetailTechnologie, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -26,6 +26,8 @@ export const LectureTechnologie = z.strictObject({
   suivi: SuiviTechnologie,
   /** Dernière synchronisation d'une de ses versions avec la source (UX-E10-F10, détail « Voir la source »), `null` jamais. */
   synchroniseeLe: DateIso.nullable(),
+  /** Applications qui utilisent une version hors support, en fin de support sous 2 ans, ou sont à décommissionner (gravité puis criticité). */
+  applicationsImpactees: z.array(ApplicationImpactee),
 })
 export type LectureTechnologie = z.infer<typeof LectureTechnologie>
 
@@ -55,5 +57,8 @@ export const lireTechnologie =
         },
       }
     })
-    return ok({ technologie, ...detail, versions, synchroniseeLe, suivi: suiviTechnologie(technologie, { derniere: journal.dernier }) })
+    return ok({
+      technologie, ...detail, versions, synchroniseeLe, suivi: suiviTechnologie(technologie, { derniere: journal.dernier }),
+      applicationsImpactees: applicationsImpactees(technologie, applications, deps.horloge.aujourdhui()),
+    })
   }

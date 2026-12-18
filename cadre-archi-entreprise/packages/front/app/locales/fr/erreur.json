@@ -216,7 +216,7 @@
     "version_inconnue": "Cette version n'est pas au catalogue de la technologie : ajoutez-la d'abord.",
     "version_utilisee": "Des applications utilisent encore cette version : retirez-la d'abord de leurs liens.",
     "version_en_double": "Une version est citée deux fois.",
-    "cycle_en_double": "Cette version est déjà au catalogue.",
+    "cycle_en_double": "La version {champ} existe déjà.",
     "produit_absent": "Cette technologie n'est pas rattachée à un produit endoflife.date.",
     "dates_incoherentes": "Les dates de la version sont incohérentes (fin avant la sortie).",
     "catalogue_versions_plein": "Cette technologie a atteint le nombre maximal de versions.",

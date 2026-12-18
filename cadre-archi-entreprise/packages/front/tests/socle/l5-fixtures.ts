@@ -1765,7 +1765,19 @@ export const technologieNode: LectureTechnologieApi = {
     "mode": "endoflife",
     "produit": "nodejs",
     "aJourLe": "2026-12-06"
-  }
+  },
+  "applicationsImpactees": [
+    {
+      "id": "APP-002",
+      "titre": "Portail distributeurs",
+      "criticite": "haute",
+      "versions": [
+        "22"
+      ],
+      "raison": "moins_de_2_ans",
+      "finRetenue": "2027-04-30"
+    }
+  ]
 }
 
 export const ecranSeuils: EcranSeuilsApi = {

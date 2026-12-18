@@ -10,6 +10,8 @@ export type EntreeEnregistrerVersion = {
   cycle: string
   /** Vrai : la version suit endoflife.date (ajout sans date, ou retour à la source d'une version corrigée). */
   suivreSource?: boolean | undefined
+  /** Vrai pour un ajout : une version déjà au catalogue est refusée (`cycle_en_double`). */
+  ajout?: boolean | undefined
   /** Dates saisies à la main ; non fournies = nulles. */
   dates?: unknown
   motif?: string | null | undefined
