@@ -472,6 +472,19 @@ def test_roadmap_projetee_hachuree_et_non_retenue_claire() -> None:
     assert noms["barre-INI-041"].line.dash_style is not None  # type: ignore[attr-defined]
 
 
+def test_roadmap_legende_echantillons_sans_texte_de_gabarit() -> None:
+    contenu = client.post("/rendu/roadmap", json=ROADMAP).content
+    tout = "\n".join(textes(contenu))
+    assert "XXX" not in tout
+    for libelle in ("Retenue", "Projetée (hachurée)", "Non retenue (claire)"):
+        assert libelle in tout
+    noms = noms_formes(contenu)
+    assert noms["legende-projetee"].fill.type == MSO_FILL.PATTERNED  # type: ignore[attr-defined]
+    assert noms["legende-retenue"].fill.type == MSO_FILL.SOLID  # type: ignore[attr-defined]
+    assert noms["legende-non_retenue"].line.dash_style is not None  # type: ignore[attr-defined]
+    assert all(noms[f"legende-{s}"].text_frame.text == "" for s in ("retenue", "projetee", "non_retenue"))  # type: ignore[attr-defined]
+
+
 def test_roadmap_bandes_priorite_sans_budget_et_sans_portefeuille() -> None:
     demande = {**ROADMAP, "exercice": None, "bandes": [
         {"genre": "priorite", "code": "p1", "libelle": None, "lignes": [ligne("INI-001", "Un", "2027-T1", 2)]},
