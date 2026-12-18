@@ -16,6 +16,11 @@ const { erreur, retenir, projeter } = useChoixCampagne(() => emit('modifie'))
 const c = computed(() => props.fiche.campagne)
 const retenue = computed(() => c.value.retenueDans !== null)
 const cible = computed(() => ({ initiative: props.fiche.initiative, empreinte: props.fiche.budget.empreinte }))
+/** Raison du grisage : seulement si c'est le serveur qui interdit (en lecture, la page n'est pas en édition : rien à expliquer). */
+const raison = (cle: 'retenir' | 'projeter'): string => {
+  const r = props.edition ? c.value.raisons[cle] : null
+  return r === null ? '' : t(`budget.fiche.raison.${r}`)
+}
 const changerRetenue = (coche: boolean): void => {
   const campagne = coche ? props.campagne : c.value.retenueDans
   if (campagne !== null) void retenir(cible.value, campagne, coche)
@@ -31,20 +36,36 @@ const changerRetenue = (coche: boolean): void => {
         type="checkbox"
         :checked="retenue"
         :disabled="!(edition && c.droits.retenir)"
+        :title="raison('retenir')"
+        :aria-describedby="raison('retenir') === '' ? undefined : 'raison-retenir'"
         data-testid="fiche-retenue"
         @change="changerRetenue(($event.target as HTMLInputElement).checked)"
       >
     </label>
+    <small
+      v-if="raison('retenir') !== ''"
+      id="raison-retenir"
+      class="raison"
+      data-testid="fiche-retenue-raison"
+    >{{ raison('retenir') }}</small>
     <label>
       <span>{{ t('budget.fiche.projetee_annuelle') }}</span>
       <input
         type="checkbox"
         :checked="retenue || c.projetee"
         :disabled="retenue || !(edition && c.droits.projeter)"
+        :title="raison('projeter')"
+        :aria-describedby="raison('projeter') === '' ? undefined : 'raison-projeter'"
         data-testid="fiche-projetee"
         @change="projeter(cible, fiche.exercice, ($event.target as HTMLInputElement).checked)"
       >
     </label>
+    <small
+      v-if="raison('projeter') !== ''"
+      id="raison-projeter"
+      class="raison"
+      data-testid="fiche-projetee-raison"
+    >{{ raison('projeter') }}</small>
   </div>
 </template>
 
@@ -52,5 +73,6 @@ const changerRetenue = (coche: boolean): void => {
 .cases { display: grid; gap: 0.5rem; }
 @media (max-width: 56.25rem) { .cases { grid-template-columns: minmax(0, 1fr); } }
 label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--texte-secondaire); }
+small.raison { color: var(--texte-secondaire); font-size: 0.8rem; margin-top: -0.25rem; }
 input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-accent); }
 </style>

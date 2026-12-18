@@ -5,6 +5,8 @@ import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
 
+const RaisonCase = z.enum(['exercice_clos', 'initiative_close', 'retenue_dans_campagne', 'reliquat_engage', 'campagne_inconnue', 'regle_retenue', 'droit_manquant'])
+
 const Bornes = z.strictObject({ debut: Trimestre, fin: Trimestre })
 
 const ResumeExerciceSortie = z.object({ id: ExerciceId, titre: z.string(), annee: z.number().int(), debutMois: z.number().int(), statut: z.string() })
@@ -171,6 +173,7 @@ export const SortieFicheArbitrage = z.strictObject({
   }),
   campagne: z.strictObject({
     retenueDans: CampagneId.nullable(), projetee: z.boolean(), droits: z.strictObject({ retenir: z.boolean(), projeter: z.boolean() }),
+    raisons: z.strictObject({ retenir: RaisonCase.nullable(), projeter: RaisonCase.nullable() }),
     atterrissage: z.strictObject({ total: z.number().nullable(), ecart: z.number().nullable() }),
   }),
   lots: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: StatutLot, dureeTrimestres: z.number().int().nullable() })),

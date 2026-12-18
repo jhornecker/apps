@@ -136,7 +136,7 @@ describe('lireGrilleCampagne', () => {
     expect(g.blocs[0]?.ligneBase?.reste).toBe(b?.etat === 'depasse' ? -(b.total ?? 0) : b?.total)
   })
 
-  it('annuelle : le serveur sert les statuts de la pastille (TECH-E02-F08) ; une période n’en sert aucun', async () => {
+  it('annuelle : le serveur sert les statuts de la pastille (TECH-E02-F08) ; une période sert la même pastille (T2 aligné sur l’annuelle)', async () => {
     const m = await monter()
     const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-A' }))
     // Planifiée en T1 : seulement repasser en non retenue.
@@ -153,7 +153,13 @@ describe('lireGrilleCampagne', () => {
     expect(s1?.indisponible).toBe(l?.portefeuille === 'fin' ? null : 'hors_portefeuille')
     expect(choix.filter((c) => c.statut === 'planifiee' && c.indisponible === 'campagne_a_ouvrir').every((c) => c.campagne !== 'EXE-2027-T1' && c.campagne !== 'EXE-2027-S1')).toBe(true)
     const t = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
-    expect(t.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).every((x) => x.choixRetention.length === 0)).toBe(true)
+    const lignesT1 = t.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes))
+    // Même pastille en période : une planifiée de la campagne n'offre que « non retenue » ; toute ligne a ses statuts et le droit suit `modifiable.retention`.
+    expect(lignesT1.every((x) => x.choixRetention.length > 0)).toBe(true)
+    expect(ligne(t, 'INI-001')?.choixRetention).toEqual([
+      { statut: 'planifiee', campagne: 'EXE-2027-T1', courant: true, indisponible: null }, { statut: 'non_retenue', campagne: null, courant: false, indisponible: null },
+    ])
+    expect(lignesT1.filter((x) => x.choix.campagne === null).every((x) => x.choixRetention.slice(0, 2).map((c) => c.statut).join() === 'non_retenue,retenue')).toBe(true)
   })
 
   it('campagne absente : objet_introuvable ; identifiant invalide : validation ; extension inactive', async () => {
@@ -183,12 +189,14 @@ describe('fiche latérale (F20)', () => {
   it('cases retenue et projetée, droits, atterrissage, revue du reste à faire', async () => {
     const m = await monter()
     const f = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-001', exercice: EXE, campagne: 'EXE-2027-T1' }))
-    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, atterrissage: { total: 10_400 * K, ecart: 400 * K } })
+    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, atterrissage: { total: 10_400 * K, ecart: 400 * K } })
     expect(f.droits.resteAFaire).toBe(true)
     const p = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE, campagne: 'EXE-2027-T1' }))
     expect(p.campagne).toMatchObject({ retenueDans: null, projetee: true, droits: { retenir: true, projeter: true } })
     // Sans campagne désignée, on ne peut pas retenir ; un lecteur ne peut rien.
-    expect(ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE })).campagne.droits.retenir).toBe(false)
+    const refusee = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE })).campagne
+    expect(refusee.droits.retenir).toBe(false)
+    expect(refusee.raisons.retenir).not.toBeNull()
     const l = ok(await lireFicheArbitrage(deps(await monter(['lecteur'])))({ id: 'INI-001', exercice: EXE, campagne: 'EXE-2027-T1' }))
     expect([l.campagne.droits, l.droits.resteAFaire]).toEqual([{ retenir: false, projeter: false }, false])
   })

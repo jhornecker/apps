@@ -633,6 +633,15 @@
     "dependances": "Dépendances non tenues",
     "stylo": "Modifier cette initiative seulement, sans passer toute la page en édition",
     "ouvrir_nouvel_onglet": "(ouvrir la fiche de l'initiative dans un nouvel onglet)",
+    "raison": {
+      "exercice_clos": "Exercice clos : plus de modification.",
+      "initiative_close": "Initiative clôturée ou abandonnée.",
+      "retenue_dans_campagne": "Déjà planifiée dans une campagne : elle est retenue de fait. Retirez-la de la campagne pour changer.",
+      "reliquat_engage": "Reliquat d'une campagne précédente : déjà déduit du budget.",
+      "campagne_inconnue": "Aucune campagne de période ouverte pour la planifier.",
+      "regle_retenue": "Une règle de la campagne l'empêche (portefeuille hors campagne, état de l'initiative…).",
+      "droit_manquant": "Votre rôle ne permet pas ce changement."
+    },
     "retenue_periode": "Planifiée dans la campagne de période",
     "projetee_annuelle": "Retenue dans l'annuelle",
     "dont_anterieures": "dont années précédentes (k€)",
@@ -1062,6 +1071,7 @@
     }
   },
   "arbitrer": {
+    "courante": { "etiquette": "Campagne en cours de travail" },
     "fil": "Budget {annee}",
     "separateur": "›",
     "fil_mois": "· {debut} → {fin}",

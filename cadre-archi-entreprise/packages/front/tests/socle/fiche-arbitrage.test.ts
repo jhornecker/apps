@@ -25,7 +25,7 @@ const fiche = (droits: Partial<FicheArbitrageApi['droits']> = {}, arbitrage: Par
   lots: [{ id: 'INI-009-L1', titre: 'Lot socle', statut: 'planifie', dureeTrimestres: 2 }],
   options: { demarrages: ['2027-T1', '2027-T2'], durees: [2, 4, 6] },
   droits: { priorite: true, planification: true, statut: true, etalement: true, ajustement: true, annotation: true, chiffrage: true, resteAFaire: true, ...droits },
-  campagne: { retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, atterrissage: { total: 10_400 * K, ecart: 400 * K } },
+  campagne: { retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, atterrissage: { total: 10_400 * K, ecart: 400 * K } },
   valeur: valeurFiche.valeur,
 })
 const avecEcart = (f: FicheArbitrageApi, reduction = 0): FicheArbitrageApi => ({ ...f, budget: { ...f.budget, montants: { ...f.budget.montants, reduction } } })
@@ -159,11 +159,14 @@ describe('FicheArbitrage (F07)', () => {
     const retenue = w.get('[data-testid="fiche-retenue"]')
     const projetee = w.get('[data-testid="fiche-projetee"]')
     expect([(retenue.element as HTMLInputElement).checked, (projetee.element as HTMLInputElement).checked, projetee.attributes('disabled')]).toEqual([true, true, ''])
+    // La raison du grisage vient du serveur et s'affiche sous la case figée.
+    expect(w.get('[data-testid="fiche-projetee-raison"]').text()).toContain('Déjà planifiée')
+    expect(w.find('[data-testid="fiche-retenue-raison"]').exists()).toBe(false)
     await retenue.setValue(false)
     await flushPromises()
     expect(api.ecrire).toHaveBeenCalledWith('commandes/retirerDeCampagne', 'POST', { id: 'INI-009', empreinte: 'emp-ini' })
     expect(w.emitted('modifie')).toHaveLength(1)
-    const non = await monter({ campagne: { retenueDans: null, projetee: false, droits: { retenir: true, projeter: true } } })
+    const non = await monter({ campagne: { retenueDans: null, projetee: false, droits: { retenir: true, projeter: true }, raisons: { retenir: null, projeter: null } } })
     await non.get('[data-testid="fiche-retenue"]').setValue(true)
     await non.get('[data-testid="fiche-projetee"]').setValue(true)
     await flushPromises()

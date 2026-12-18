@@ -53,6 +53,8 @@ export type FicheArbitrage = {
     readonly retenueDans: CampagneId | null
     readonly projetee: boolean
     readonly droits: { readonly retenir: boolean; readonly projeter: boolean }
+    /** Pourquoi une case est grisée (`null` quand elle est permise) : le serveur dit, l'écran affiche. */
+    readonly raisons: { readonly retenir: RaisonCase | null; readonly projeter: RaisonCase | null }
     readonly atterrissage: { readonly total: number | null; readonly ecart: number | null }
   }
   readonly lots: readonly { readonly id: string; readonly titre: string; readonly statut: StatutLot; readonly dureeTrimestres: number | null }[]
@@ -84,22 +86,43 @@ const periodeCiblee = (campagne: CampagneId | undefined, exercice: ExerciceId): 
 const peutAnnoter = (i: Parameters<typeof roleSurObjet>[0], utilisateur: UtilisateurFiche): boolean =>
   roleSurObjet(i, utilisateur) || utilisateur.roles.some((r) => r === 'decideur')
 
+export type RaisonCase = 'exercice_clos' | 'initiative_close' | 'retenue_dans_campagne' | 'reliquat_engage' | 'campagne_inconnue' | 'regle_retenue' | 'droit_manquant'
+
 const campagneDeFiche = (c: {
   retenueDans: FicheArbitrage['campagne']['retenueDans']
   projetee: boolean
   possible: boolean
   reliquat: boolean
   peutRetenir: boolean
+  ouvert: boolean
+  cibleConnue: boolean
   atterrissage: { total: number | null; ecart: number | null }
   permis: (action: keyof typeof PERMISSIONS) => boolean
-}): FicheArbitrage['campagne'] => ({
-  retenueDans: c.retenueDans, projetee: c.projetee,
-  droits: {
-    retenir: c.possible && (c.retenueDans !== null ? c.permis('retirerDeCampagne') : c.peutRetenir),
-    projeter: c.possible && c.retenueDans === null && !c.reliquat && c.permis(c.projetee ? 'definirStatutBudget' : 'retenirInitiative'),
-  },
-  atterrissage: { total: arrondi(c.atterrissage.total), ecart: arrondi(c.atterrissage.ecart) },
-})
+}): FicheArbitrage['campagne'] => {
+  const retenir = c.possible && (c.retenueDans !== null ? c.permis('retirerDeCampagne') : c.peutRetenir)
+  const projeter = c.possible && c.retenueDans === null && !c.reliquat && c.permis(c.projetee ? 'definirStatutBudget' : 'retenirInitiative')
+  const ferme: RaisonCase | null = !c.ouvert ? 'exercice_clos' : !c.possible ? 'initiative_close' : null
+  const raisonRetenir = (): RaisonCase | null => {
+    if (retenir) return null
+    if (ferme !== null) return ferme
+    if (c.retenueDans !== null) return 'droit_manquant'
+    if (!c.cibleConnue) return 'campagne_inconnue'
+    return c.permis('retenirDansCampagne') ? 'regle_retenue' : 'droit_manquant'
+  }
+  const raisonProjeter = (): RaisonCase | null => {
+    if (projeter) return null
+    if (ferme !== null) return ferme
+    if (c.retenueDans !== null) return 'retenue_dans_campagne'
+    if (c.reliquat) return 'reliquat_engage'
+    return 'droit_manquant'
+  }
+  return {
+    retenueDans: c.retenueDans, projetee: c.projetee,
+    droits: { retenir, projeter },
+    raisons: { retenir: raisonRetenir(), projeter: raisonProjeter() },
+    atterrissage: { total: arrondi(c.atterrissage.total), ecart: arrondi(c.atterrissage.ecart) },
+  }
+}
 
 /**
  * La fiche d'une initiative sur un exercice : montants (F02), situation d'arbitrage, alertes de la grille (RG-FIC-02), lots, options et droits (RG-FIC-01).
@@ -149,7 +172,7 @@ export const lireFicheArbitrage =
         buildExercice: budget.montants.buildExercice, buildNominalExercice: budget.montants.buildNominalExercice, plafondBuildExercice: budget.montants.plafondBuildExercice, report: budget.montants.report,
         ajuste: ajustementAffiche(m) !== null, annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,
       },
-      campagne: campagneDeFiche({ retenueDans, projetee, possible, reliquat: m.reliquatEngage, peutRetenir, atterrissage, permis }),
+      campagne: campagneDeFiche({ retenueDans, projetee, possible, reliquat: m.reliquatEngage, peutRetenir, ouvert, cibleConnue: cible !== null, atterrissage, permis }),
       lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: l.dureeTrimestres })),
       options: { demarrages: demarragesProposes(campagne.trimestres), durees: [...DUREES_PROPOSEES] },
       droits: {

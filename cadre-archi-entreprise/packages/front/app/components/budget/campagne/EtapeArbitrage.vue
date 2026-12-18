@@ -5,6 +5,7 @@ import { messageErreur } from '~/utils/erreurs'
 import ListeAffichages from '~/components/budget/ListeAffichages.vue'
 import BandeauCampagnePeriode from '~/components/budget/campagne/BandeauCampagnePeriode.vue'
 import EtapeArbitrer from '~/components/budget/campagne/EtapeArbitrer.vue'
+import BandeauCampagneCourante from '~/components/budget/campagne/BandeauCampagneCourante.vue'
 import EtapePlanifier from '~/components/budget/campagne/EtapePlanifier.vue'
 import SelecteurCampagne from '~/components/budget/campagne/SelecteurCampagne.vue'
 import RecapVoyants from '~/components/budget/exercice/RecapVoyants.vue'
@@ -95,7 +96,7 @@ const version = ref(0)
 const resume = computed(() => props.resume)
 const clos = computed(() => resume.value?.statut === 'clos')
 const synthese = computed(() => campagnes.synthese.value?.synthese)
-const { annuelle, nom, portee } = useLibellesCampagne(synthese, resume, etape, libelle)
+const { annuelle, nom, portee, mois } = useLibellesCampagne(synthese, resume, etape, libelle)
 // L'assistant connaît la campagne affichée (UX-E13-F01).
 useContextePage(() => (etat.value === 'pret' && campagnes.campagne.value !== null ? declarationCampagne(campagnes.campagne.value) : null))
 const avecCapacite = computed(() => active('capacite'))
@@ -238,6 +239,13 @@ watch(() => route.query, () => {
         @reessayer="campagnes.relire(tableau)"
       />
       <template v-else>
+        <BandeauCampagneCourante
+          v-if="campagnes.synthese.value && nom !== ''"
+          :nom="nom"
+          :mois="mois"
+          :portee="portee"
+          :etat="synthese?.etat ?? null"
+        />
         <BandeauCampagnePeriode
           v-if="campagnes.synthese.value"
           :synthese="campagnes.synthese.value"
