@@ -292,7 +292,7 @@ Le front (W5, W6) peut démarrer dès W2 versée (lectures servies), en parallè
 
 ## 8. Questions ouvertes (une à la fois)
 
-- **O1** : validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
+- **O1** : Q6 et Q7 **tranchées 11h07 (garder les deux)** ; validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
 - **O2** : seuils de routage de « Je dépasse » (recommandé : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; retard selon RG-PB-01).
 - Contradictions C1 à C5 : toutes tranchées.
 
