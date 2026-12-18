@@ -112,3 +112,12 @@ describe('séances, cohérence, directions, schéma du lot', () => {
     expect(LotInitiative.safeParse({ ...base, budget: -1 }).success).toBe(false)
   })
 })
+
+describe('attendus de la porte B sans porte A (RG-PB-02)', () => {
+  it('ajoute en tête ceux de la demande et de A, sans doublon ; rien de plus après une porte A franchie ou pour A', async () => {
+    const { attendusDeLaPreparation } = await import('../src/index.ts')
+    expect(attendusDeLaPreparation('b', ['valeur', 'lots', 'hld'], true)).toEqual(['qualification', 'valeur', 'objectifs', 'complexite', 'macro_chiffrage', 'lots', 'hld'])
+    expect(attendusDeLaPreparation('b', ['valeur', 'lots'], false)).toEqual(['valeur', 'lots'])
+    expect(attendusDeLaPreparation('a', ['valeur'], true)).toEqual(['valeur'])
+  })
+})

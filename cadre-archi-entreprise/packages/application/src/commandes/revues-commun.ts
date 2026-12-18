@@ -102,6 +102,8 @@ export const contexteAttendusRevue = (deps: Pick<DepsRevues, 'horloge' | 'extens
   aujourdhui: deps.horloge.aujourdhui(),
   budgetActif: budgetActif(deps),
   debutsLots: Object.fromEntries(Object.entries(placementsDeInitiative(i)).map(([lot, p]) => [lot, p.debut])),
+  // Attendu `objectifs` : enjeux servis en direct. Un enjeu servi seulement par un gap n'est pas compté ici (contexte synchrone, sans lecture des gaps) : limite connue, à lever en W2.
+  enjeuxServis: i.liens.filter((l) => l.type === 'sert').length,
 })
 
 /** Attendus du paramétrage du type : porte A ou B, ou revue intermédiaire. */
