@@ -90,8 +90,8 @@ Spec de référence : `spec-2026-12-18.md` (ce dossier). Maquettes : `docs/maque
 | W5 | F12 | Front : création, reprise, bandeau unique de la Synthèse |
 | W6 | F13 | Front : portes A et B transposées des maquettes |
 | W7 | F14 | Relecture Opus et tests de concordance |
-| W8 | F17 | « Je dépasse » (après validation du parcours et des seuils, O2) |
+| W8 | F17 | « Je dépasse » (après validation du parcours ; seuils tranchés : 10 %, même exercice) |
 
 Décisions structurantes reportées dans `docs/conventions/typage.md` (budget du lot, build servi, jours productifs, charge des équipes, attendus `qualification` et `objectifs`) et `docs/conventions/stockage.md` (clé `budget` du lot omise tant que nulle, `parametrage/directions.yaml`).
 
-Questions ouvertes : O1 (validation de Q6 et Q7), O2 (seuils de « Je dépasse »), une à la fois après les contradictions.
+Questions : toutes tranchées le 18 déc. (C1-C5, O1 Q6 et Q7 gardées, O2 = 10 % et même exercice). Reste à valider : le parcours « Je dépasse » (spec § 3.6) avant W8.

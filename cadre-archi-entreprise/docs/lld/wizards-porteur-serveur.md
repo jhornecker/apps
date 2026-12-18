@@ -29,7 +29,7 @@ Les sections touchées par une contradiction ouverte décrivent l'option recomma
 - **Une seule source pour la qualification** : « n sur 10 », servi, le même sur la tuile, le bandeau, « À compléter » et le wizard.
 - **Création atomique** (`creerInitiative` étendue) et **aperçu de création** (titre voisin, applications proposées, place sur coût × valeur).
 - **Directions au Paramétrage** (admin), proposées au champ sponsor.
-- **« Je dépasse »** : lecture des conséquences et du routage, puis une commande d'envoi ; seuils au Paramétrage (O2 ouverte). Dernière étape, après validation du parcours proposé.
+- **« Je dépasse »** : lecture des conséquences et du routage, puis une commande d'envoi ; seuils au Paramétrage (O2 tranchée 11h08 : 10 % et même exercice). Dernière étape, après validation du parcours proposé.
 
 ## 1. Inventaire : ce qui est simulé ou faux aujourd'hui
 
@@ -254,11 +254,11 @@ Entrée existante plus, facultatifs : `enjeux` (0-3), `applications` (0-20), `va
 
 Servie par la fiche initiative : `{ genre: 'completer_opportunite' | 'preparer' | 'reprendre' | 'inscrire' | 'aucune', porte: 'a' | 'b' | null, etape: string | null, comite: { seance, date } | null, jauge: ScoreRevue | null, lien: string }` (`lien` = `?preparer=a|b|prochaine&etape=<attendu>`). Règle : revue en préparation → `reprendre` (ou `inscrire` si tout est fourni) ; sinon étape servie (idée → A, avant-projet → B) ; demande d'opportunité incomplète **et** aucune revue B en préparation → `completer_opportunite`. Le front n'affiche qu'**une** entrée (le bandeau « Prochaine étape » sous la frise) ; le bouton d'en-tête, la ligne « Reprendre la préparation → » et la carte « À compléter → » disparaissent. Statut affiché = celui de la frise (même source).
 
-### 4.11 « Je dépasse » (F17, après validation du § 3.6 de la spec et de O2)
+### 4.11 « Je dépasse » (F17, après validation du § 3.6 de la spec ; O2 tranchée)
 
 - `GET /initiatives/:id/overrun/preview?causes=cout,delai,charge,perimetre&...` — `apercuDepassement` : conséquences en cascade calculées (retard → prolongation de l'équipe → coût = jours × TJM du portefeuille ; surcharge sans renfort → décalage ; périmètre → coût et délai), **routes** (`ajustement` si coût ≤ seuil et dans l'exercice ; `demande_budgetaire` au-delà (UX-E39) ; `revue_intermediaire` si le glissement change d'exercice ou passe une échéance de gouvernance (RG-PB-01, qui l'emporte sur le « plus d'un trimestre » de la maquette) ; `demande_gouvernance` pour une surcharge sans équipe disponible ; `avis_architecte` pour une nouvelle application ou des données sensibles), regroupées en une demande ; « Et après » (qui est prévenu, qui décide, quand).
 - `POST /initiatives/:id/overrun` — `declarerDepassement { id, empreinte, causes, saisies, confirmation }` : rien avant « Envoyer » ; écrit par les commandes existantes (`reviserResteAFaire`, `modifierLot`, demande budgétaire, `preparerRevue` intermédiaire, `demanderAvisArchitectureRevue`) dans l'ordre, avec retour arrière des écritures faites si l'une échoue.
-- Seuils : `parametrage/depassement.yaml` (`seuilAjustementPct: 10`, défauts de la maquette ; O2).
+- Seuils : `parametrage/depassement.yaml` (`seuilAjustementPct: 10`). O2 tranchée 11h08 : jusqu'à 10 % du coût accordé et dans l'exercice en cours = ajustement direct ; au-delà, ou sur un autre exercice = demande budgétaire au comité ; retard selon RG-PB-01.
 
 ## 5. Front : règles communes aux wizards
 
@@ -286,14 +286,14 @@ Servie par la fiche initiative : `{ genre: 'completer_opportunite' | 'preparer' 
 | **W5 Front création et fiche** | création transposée (ordre C1), reprise, bandeau unique de la Synthèse (`fiche.html`) | création sans quitter le wizard ; reprise au premier manque |
 | **W6 Front portes A et B** | portes transposées, étapes servies, lots avec budget, encart de charge servi, prévisions avec phasage, documents en une étape | parcours Haiku porteur < 60 actions jusqu'à l'inscription A, puis B (scénario 4 sans porte A) |
 | **W7 Relecture Opus** | sécurité, droits, règles serveur, accessibilité, tests de concordance maquette ↔ serveur pour chaque lecture et commande | `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` sur les paquets touchés |
-| **W8 « Je dépasse »** | § 4.11, après validation du parcours (§ 3.6 de la spec) et O2 | une demande regroupée, rien avant « Envoyer » |
+| **W8 « Je dépasse »** | § 4.11, après validation du parcours (§ 3.6 de la spec) ; seuils tranchés (O2) | une demande regroupée, rien avant « Envoyer » |
 
 Le front (W5, W6) peut démarrer dès W2 versée (lectures servies), en parallèle de W3 si les fichiers sont disjoints (`components/preparation/` contre `packages/application`). La page « Simulé » de chaque point disparaît au fil des étapes.
 
 ## 8. Questions ouvertes (une à la fois)
 
 - **O1** : Q6 et Q7 **tranchées 11h07 (garder les deux)** ; validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
-- **O2** : seuils de routage de « Je dépasse » (recommandé : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; retard selon RG-PB-01).
+- **O2** : **tranchée 11h08** : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; au-delà, comité ; retard selon RG-PB-01.
 - Contradictions C1 à C5 : toutes tranchées.
 
 ## 9. Après arbitrage
