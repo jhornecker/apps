@@ -6,7 +6,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
 import { LIBELLES_CHAMPS } from '../chat/modele/libelles-codes.ts'
 import { tous } from './commun.ts'
-import { codesEnjeuxIndex, dateEnClair, formesDeDate, normaliser, type ResumeReference } from './references.ts'
+import { codesEnjeuxIndex, dateEnClair, formesDeDate, normaliserRecherche, type ResumeReference } from './references.ts'
 
 export const RESULTATS_MAX = 50
 
@@ -45,11 +45,11 @@ export const rechercher =
     }
     // Séances : une revue se retrouve par sa date en clair (« janvier 2027 », « 14 janvier ») et par son type (« séance », « comité », « design authority »).
     const dejaCodes = new Set<string>([...dejaTrouves, ...parCode.map((r) => r.id)])
-    const nq = normaliser(texte)
+    const nq = normaliserRecherche(texte)
     const parDate: ResumeReference[] = []
     for (const i of await tous(deps.index, 'instance')) {
       if (dejaCodes.has(i.id)) continue
-      const type = normaliser(LIBELLES_CHAMPS['typeInstance']?.[i.typeInstance] ?? '')
+      const type = normaliserRecherche(LIBELLES_CHAMPS['typeInstance']?.[i.typeInstance] ?? '')
       const parType = nq.length >= 3 && ('seance'.startsWith(nq) || type.includes(nq))
       if (parType || formesDeDate(i.date).some((f) => f.includes(nq))) parDate.push({ id: i.id, type: i.type, titre: i.titre, statut: i.statut })
     }

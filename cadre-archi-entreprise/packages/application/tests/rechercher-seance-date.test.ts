@@ -16,3 +16,17 @@ describe('rechercher : séances', () => {
     expect(aucun.ok && aucun.valeur.map((x) => x.id)).not.toContain('REV-2027-01')
   })
 })
+
+describe('chercherReferences : capacités', () => {
+  it('rend le chemin des ancêtres (Zone › Quartier) à côté de la capacité', async () => {
+    const { chercherReferences } = await import('../src/index.ts')
+    const m = monde(['architecte'])
+    await m.poser(
+      objets.capacite({ id: 'CAP-01', titre: 'Distribution', niveau: 'zone', parent: null }),
+      objets.capacite({ id: 'CAP-02', titre: 'Vente', niveau: 'quartier', parent: 'CAP-01' }),
+      objets.capacite({ id: 'CAP-03', titre: 'Devis', niveau: 'ilot', parent: 'CAP-02' }),
+    )
+    const r = await chercherReferences(m.deps)({ texte: 'CAP-03', types: ['capacite'] })
+    expect(r.ok && r.valeur[0]?.chemin).toBe('Distribution › Vente')
+  })
+})

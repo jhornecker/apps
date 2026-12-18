@@ -9,15 +9,15 @@ export const REFERENCES_MAX = 20
 export const REFERENCES_DEFAUT = 10
 
 /** Suggestion d'un champ de recherche d'objet lié. `date` et `instance` : revues seulement (elles se retrouvent par leur date). */
-export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined; /** Recherche par synonyme du client : `V360 → CRM` (F03). */ readonly via?: string | undefined }
+export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined; /** Recherche par synonyme du client : `V360 → CRM` (F03). */ readonly via?: string | undefined; /** Capacité : ses ancêtres, du plus haut au plus proche (`Zone › Quartier`), pour la situer sans lire son code. */ readonly chemin?: string | undefined }
 
 /** Codes calculés des enjeux (S1, O1.1…), par identifiant : une seule définition, celle du domaine (UX-E20-F08, RG-INI-063). */
 export const codesEnjeuxIndex = async (deps: DepsRequete): Promise<ReadonlyMap<string, string>> => codesEnjeux(await tous(deps.index, 'enjeu'))
 
-export const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'] as const
+const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'] as const
 
 /** Minuscules, sans accents ni ponctuation de bord : « Décembre » et « decembre » se valent. */
-export const normaliser = (s: string): string =>
+const normaliser = (s: string): string =>
   s.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/\s+/g, ' ').trim()
 
 /** Textes sous lesquels une revue se retrouve : `2026-12-03`, `3 decembre 2026`, `decembre 2026`. */
@@ -26,6 +26,9 @@ export const formesDeDate = (date: DateIso): string[] => {
   const mois = MOIS[Number(m) - 1] ?? ''
   return [date, `${String(Number(j))} ${mois} ${a}`, `${mois} ${a}`, `${j} ${mois}`]
 }
+
+/** Texte de recherche normalisé (sans accents, en minuscules), partagé avec la recherche globale. */
+export const normaliserRecherche = normaliser
 
 /** Date en clair, à la française : `2027-01-14` → `14 janvier 2027` (accents rendus ; jamais d'ISO à l'écran). */
 export const dateEnClair = (date: DateIso): string => {
@@ -87,6 +90,16 @@ const candidatDe = async (deps: DepsRequete, type: TypeObjet, r: ResumeObjet, co
   if (code !== undefined) {
     resume = { ...r, code }
     autres = [normaliser(code)]
+  }
+  if (type === 'capacite') {
+    const ancetres: string[] = []
+    let courant = await deps.index.lire(r.id)
+    // Au plus 5 niveaux ; un cycle de données ne boucle pas.
+    for (let n = 0; n < 5 && courant?.type === 'capacite' && courant.parent !== null; n++) {
+      courant = await deps.index.lire(courant.parent)
+      if (courant?.type === 'capacite') ancetres.unshift(courant.titre)
+    }
+    if (ancetres.length > 0) resume = { ...r, chemin: ancetres.join(' › ') }
   }
   if (type === 'instance') {
     const revue = await deps.index.lire(r.id)
