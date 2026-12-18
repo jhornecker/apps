@@ -55613,6 +55613,9 @@
                       },
                       "instance": {
                         "type": "string"
+                      },
+                      "chemin": {
+                        "type": "string"
                       }
                     },
                     "required": [

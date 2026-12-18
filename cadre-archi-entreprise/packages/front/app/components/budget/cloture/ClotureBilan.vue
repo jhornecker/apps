@@ -20,7 +20,7 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'nom', libelle: t('budget.param.portefeuille'), entete: true, tri: true },
   { cle: 'base', libelle: t('budget.cloture.colonne.base'), aligne: 'droite', tri: true },
   { cle: 'retenu', libelle: t('budget.cloture.colonne.retenu'), aligne: 'droite', tri: true },
-  { cle: 'ecart', libelle: t('budget.cloture.colonne.ecart'), aligne: 'droite', tri: true },
+  { cle: 'ecart', libelle: t('budget.cloture.colonne.ecart'), aide: t('definitions_budget.ecart_base'), aligne: 'droite', tri: true },
 ])
 const lignes = computed<Ligne[]>(() => trierAvecFixes([
   ...props.apercu.bilan.portefeuilles.map((p) => ({ cle: p.portefeuille, nom: props.libelle(p.portefeuille), base: p.base, retenu: p.retenu, ecart: p.ecart, fixe: false })),

@@ -23,5 +23,8 @@
     "egal_atterrissage": "= Atterrissage",
     "moins_enveloppe": "− Enveloppe",
     "egal_ecart": "= Écart"
-  }
+  },
+  "reliquat": "Part de l'exercice d'une initiative engagée avant lui : elle consomme déjà de l'enveloppe et ne se rearbitre pas.",
+  "atterrissage_alors": "Ce que l'exercice devait coûter au total au moment de cette clôture, à périmètre constant.",
+  "ecart_base": "Retenu moins base : positif, la campagne a retenu plus de build que sa base ; négatif, moins."
 }

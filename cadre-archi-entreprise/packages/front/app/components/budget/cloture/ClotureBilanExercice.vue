@@ -26,7 +26,7 @@ const colonnesPeriodes = computed<readonly Colonne[]>(() => [
   { cle: 'portee', libelle: t('budget.cloture.annuelle.portee'), tri: true },
   { cle: 'etat', libelle: t('budget.cloture.annuelle.etat'), tri: true },
   { cle: 'projection', libelle: t('budget.cloture.annuelle.projection'), aligne: 'droite', tri: true },
-  { cle: 'atterrissage', libelle: t('budget.cloture.annuelle.atterrissage_alors'), aligne: 'droite', tri: true },
+  { cle: 'atterrissage', libelle: t('budget.cloture.annuelle.atterrissage_alors'), aide: t('definitions_budget.atterrissage_alors'), aligne: 'droite', tri: true },
 ])
 const lignesPeriodes = computed<Ligne[]>(() => trierAvecFixes(props.annuelle.periodes.map((p) => ({
   cle: p.campagne, nom: t('budget.arbitrer.nom', { periode: t(`budget.periode_campagne.${periodeDeCampagne(p.campagne) ?? 'annuelle'}`), annee: props.annee }),

@@ -86,11 +86,15 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
     class="titre"
   >
     {{ l.titre }}
-    <Pill
+    <Infobulle
       v-if="l.reliquat && !(annuelle && l.choix.nature === 'retenue')"
-      :libelle="t('budget.grille.reliquat')"
-      couleur="brouillon"
-    />
+      :titre="t('definitions_budget.reliquat')"
+    >
+      <Pill
+        :libelle="t('budget.grille.reliquat')"
+        couleur="brouillon"
+      />
+    </Infobulle>
     <Infobulle
       v-if="l.alertes.length > 0"
       :titre="t('budget.arbitrer.alertes')"
