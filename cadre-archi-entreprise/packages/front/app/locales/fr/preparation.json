@@ -348,7 +348,6 @@
     "voisin": "Un titre voisin existe déjà : {id} · {titre} ({statut}). Vérifiez qu'il ne s'agit pas du même projet.",
     "applis_proposees": "Cadre propose :",
     "sponsor_rechercher": "Tapez pour chercher une direction",
-    "sponsor_simule": "(Liste des directions simulée : le Paramétrage n'en a pas encore ; une direction tapée est ajoutée.)",
     "repondu_plus_loin": "Vous y répondrez à l'étape « {etape} » : {source}.",
     "champ_deduit": {
       "sponsor": "sponsor",

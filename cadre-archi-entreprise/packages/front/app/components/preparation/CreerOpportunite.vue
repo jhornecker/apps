@@ -348,7 +348,7 @@ const creer = async (): Promise<void> => {
                 />
               </datalist>
               <div class="aide">
-                {{ t('preparation.creation.sponsor_aide') }} {{ t('preparation.creation.sponsor_simule') }}
+                {{ t('preparation.creation.sponsor_aide') }}
               </div>
             </div>
           </div>

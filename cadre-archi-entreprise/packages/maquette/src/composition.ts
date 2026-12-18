@@ -42,6 +42,13 @@ import { jouerScenarioIdeation } from './scenario-ideation.ts'
 import { jouerScenarioRapprochement } from './scenario-rapprochement.ts'
 
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
+/** Directions du Paramétrage de la maquette (fictives, RG-PB-08) : celles que les sponsors des initiatives du jeu utilisent. */
+const DIRECTIONS_DEMO = [
+  { code: 'dg', libelle: 'Direction générale', active: true }, { code: 'commerciale', libelle: 'Direction commerciale et ADV', active: true },
+  { code: 'financiere', libelle: 'Direction financière', active: true }, { code: 'support', libelle: 'Direction du support', active: true },
+  { code: 'dsi', libelle: 'DSI', active: true }, { code: 'rssi', libelle: 'RSSI', active: true },
+]
+
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
 
 /** Levée par un adaptateur que le navigateur n'a pas (classeur xlsx, gabarits, lecture de documents) : le faux serveur répond alors « non disponible en maquette ». */
@@ -112,7 +119,7 @@ export const composer = async () => {
     preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
-    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), directions: new ParametrageDirectionsMemoire(), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, ecrivainTjm: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), directions: new ParametrageDirectionsMemoire({ directions: DIRECTIONS_DEMO }), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, ecrivainTjm: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
     // Chargement d'un jeu de données : les vrais use cases, le vrai lecteur de zip, le remplacement et l'export sur le dépôt en mémoire (la sauvegarde est un vrai zip).
     lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielMemoire(depot, LECTEUR_JEU), journalChargement: new JournalChargementMemoire(), exportReferentiel: new ExportReferentielMaquette(depot),
     ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), pairesRapprochement: new DepotPairesRapprochementMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), parametrageChecklistMep: new ParametrageChecklistMepMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
