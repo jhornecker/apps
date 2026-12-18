@@ -139,7 +139,7 @@ describe('détail d’une technologie et écritures', () => {
     await flushPromises()
     const titres = w.findAll('h3').map((h) => h.text())
     expect(titres[0]).toBe('Applications impactées (1)')
-    expect(w.find('.impactees').text()).toContain('Portail clients')
+    expect(w.find('.impactees').text()).toContain('Portail distributeurs')
     expect(w.find('.impactees').text()).toContain('haute')
     expect(w.text()).toContain('endoflife.date · nodejs')
     expect(w.text()).toContain('Historique')
