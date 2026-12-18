@@ -7,6 +7,7 @@ import Dialogue from '~/components/socle/Dialogue.vue'
 import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
+import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
 import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
@@ -19,7 +20,7 @@ import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import type { ParentCapacite } from '~/utils/capacites-ajout'
 import { afficheEnArbre } from '~/utils/environnement'
 import type { FicheVue } from '~/utils/fiches/types'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
@@ -32,6 +33,8 @@ import { nomAffiche } from '~/utils/personnes'
 const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: []; optionChoisie: [boolean]; nbOptions: [number] }>()
 const { t } = useI18n()
 const preparation = usePreparationPorte()
+/** « Compléter la demande d'opportunité » : le parcours de création rouvert sur cette initiative. */
+const completer = ref(false)
 const formater = useFormatChamp()
 const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number; decisionRevue?: DecisionRevueApi | null }>()
 
@@ -89,6 +92,13 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
       :ouvert="preparation.ouverte.value"
       @ouvrir="emit('ouvrir', $event)"
+      @completer="completer = true"
+    />
+    <CreerOpportunite
+      v-if="completer && !edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      @ferme="completer = false"
+      @fait="completer = false; emit('change')"
     />
     <Dialogue
       v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"

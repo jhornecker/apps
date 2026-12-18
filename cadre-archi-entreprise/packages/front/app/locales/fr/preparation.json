@@ -354,7 +354,9 @@
       "nature": "nature du changement",
       "applis": "applications touchées",
       "objectifs": "objectifs servis et valeur attendue"
-    }
+    },
+    "titre_reprise": "Compléter la demande d'opportunité · {id}",
+    "enregistrer": "Enregistrer"
   },
   "erreur": {
     "ecriture": "L'enregistrement a échoué, rien n'est perdu : réessayez."

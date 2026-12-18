@@ -13,7 +13,8 @@ import type { FicheVue } from '~/utils/fiches/types'
  * libellé suit l'état (compléter la demande, préparer ou reprendre la porte A puis B, inscrire). Tout vient des lectures du serveur ; aucune règle ici.
  */
 const props = defineProps<{ fiche: FicheVue; /** Le parcours est ouvert juste dessous : le bouton disparaît, le bandeau reste comme repère. */ ouvert?: boolean }>()
-const emit = defineEmits<{ ouvrir: [onglet: string] }>()
+/** `completer` : la demande d'opportunité est incomplète ; la Synthèse rouvre le parcours de création sur cette initiative. */
+const emit = defineEmits<{ ouvrir: [onglet: string]; completer: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiRevues()
@@ -88,7 +89,7 @@ const libelleBouton = computed(() => {
           type="button"
           class="btn p"
           data-testid="bandeau-bouton"
-          @click="emit('ouvrir', 'qualification-valeur')"
+          @click="emit('completer')"
         >
           {{ libelleBouton }}
         </button>
