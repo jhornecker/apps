@@ -20,7 +20,7 @@ import { criteresDe, requeteEcran, type EcranTechnologiesApi } from '~/utils/tec
 const { t, d } = useI18n()
 const api = useApiTechnologies()
 const route = useRoute()
-const { envoi, erreur, executer } = useEnvoi()
+const { erreur, executer } = useEnvoi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const ecran = ref<EcranTechnologiesApi | null>(null)
 const creation = ref(false)
@@ -188,7 +188,6 @@ const kpis = computed(() => {
           @fermer="aller({ tec: undefined })"
           @change="charger"
         />
-
       </div>
     </div>
     <DialogueTechnologie
