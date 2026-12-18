@@ -371,6 +371,9 @@
     }
   },
   "annuaire": "annuaire",
+  "portefeuille": {
+    "aucun": "Sans portefeuille"
+  },
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
   "planning_budget": {
     "calendrier": "Calendrier",

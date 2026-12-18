@@ -24,6 +24,7 @@ import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
+import PastillePortefeuille from './PastillePortefeuille.vue'
 
 /**
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
@@ -196,7 +197,16 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
           >
             <dt>{{ a.libelle }}</dt>
             <dd>
-              {{ a.texte }}
+              <PastillePortefeuille
+                v-if="a.cle === 'portefeuille' && !edition"
+                :objet="fiche.brut"
+                :modifiable="fiche.modifiable"
+                :empreinte="fiche.empreinte"
+                @change="emit('change')"
+              />
+              <template v-else>
+                {{ a.texte }}
+              </template>
               <Pill
                 v-if="a.annuaire"
                 couleur="conforme"
