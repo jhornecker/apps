@@ -45,7 +45,7 @@ export const verifierBlocs = async (deps: DepsEcriture, blocs: BlocsOpportunite)
     for (const id of blocs.enjeux) {
       const e = await deps.depot.lire(id)
       if (!e.ok) return err({ code: 'objet_introuvable', id })
-      if (e.valeur.type === 'enjeu' && e.valeur.statut === 'abandonne') return err(validation('enjeux', 'enjeu_abandonne'))
+      if (e.valeur.type === 'enjeu' && e.valeur.depreciation !== null) return err(validation('enjeux', 'cible_depreciee'))
     }
   }
   if (blocs.applications !== undefined) {

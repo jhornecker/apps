@@ -21,6 +21,7 @@ import { analyser } from '../../adaptateurs/fichiers/src/format.ts'
 import { versCamelCase } from '../../adaptateurs/fichiers/src/casse.ts'
 import { ExportReferentielMaquette } from './export-maquette.ts'
 import jeu from './jeu.json'
+import { objetsDuJeu } from './jeu-objets.ts'
 import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
 import { jouerScenario } from './scenario.ts'
@@ -100,7 +101,7 @@ export const composer = async () => {
   const horloge = new HorlogeMaquette('2026-11-01T09:00:00.000Z')
   const depot = new DepotObjetsMemoire(horloge)
   const index = new IndexMemoire()
-  for (const o of jeu.objets as unknown as Objet[]) {
+  for (const o of objetsDuJeu()) {
     await depot.ecrire(o, 'seeds')
     await index.indexer(o)
   }

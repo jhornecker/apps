@@ -7,7 +7,7 @@ const INITIAL: Record<TypeObjet, string> = {
 }
 
 const FINAUX: Record<TypeObjet, readonly string[]> = {
-  regle: ['retiree'], enjeu: ['abandonne'], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
+  regle: ['retiree'], enjeu: ['valide'], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
   initiative: ['cloturee', 'abandonnee'], decision: ['rejetee', 'remplacee', 'depreciee'], instance: ['close'], nc: ['levee'], exercice: ['clos'], technologie: [], idee: [], donnee_maitre: [],
 }
 
@@ -81,7 +81,7 @@ describe('transitions marquantes', () => {
     ['instance', 'close', 'tenue'],
     ['instance', 'planifiee', 'tenue'],
     ['gap', 'resorbe', 'ouvert'],
-    ['enjeu', 'abandonne', 'valide'],
+    ['enjeu', 'valide', 'propose'],
     ['application', 'decommissionnee', 'actuelle'],
   ]
   const acceptees: ReadonlyArray<readonly [TypeObjet, string, string]> = [

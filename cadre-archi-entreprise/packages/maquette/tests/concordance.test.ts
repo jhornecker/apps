@@ -3,7 +3,6 @@ import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Objet } from '@cadre/domaine'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 // Ce test est le seul à connaître à la fois le faux serveur et le vrai : il joue le même scénario sur les deux (garde-fou du cycle maquette).
@@ -24,6 +23,7 @@ import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerAnnuaireMaquette } from '../src/donnees-utilisateurs.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
+import { objetsDuJeu } from '../src/jeu-objets.ts'
 import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
 type Reponse = { statut: number; corps: unknown }
@@ -75,7 +75,7 @@ const creerVraiServeur = async (equipes = false) => {
   // Les instances que les portefeuilles désignent (`instanceLien`) : les objets du jeu fictif, comme dans la maquette.
   const depot = new DepotObjetsMemoire(horloge)
   // Le jeu fictif entier, comme le faux serveur (sans le scénario d'initialisation, qui ne concerne que le faux) : les applications existent des deux côtés.
-  for (const o of jeu.objets as unknown as Objet[]) {
+  for (const o of objetsDuJeu()) {
     await depot.ecrire(o, 'seeds')
     await index.indexer(o)
   }
@@ -918,7 +918,7 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees'].map((r) => {
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/deprecierResultatCle', 'POST /api/commandes/deprecierEnjeu', 'POST /api/commandes/retablirEnjeu', 'POST /api/commandes/supprimerEnjeu', 'GET /api/stakes/:id/deprecation/preview', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees'].map((r) => {
   // Une commande est rejouée sur son chemin par ressource (gabarit de la table des chemins).
   const c = /^POST \/api\/commandes\/(\w+)$/.exec(r)
   const cible = c?.[1] === undefined ? undefined : CHEMINS[c[1]]

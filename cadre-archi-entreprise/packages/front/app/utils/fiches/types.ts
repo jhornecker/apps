@@ -43,7 +43,15 @@ export type FicheApi = {
   qualificationDeduite?: { sponsor?: string; nature?: string } | null
   /** UX-E32 : état de chaque champ suivi, rendu par le serveur. */
   etats?: Record<string, unknown> | null
+  /** UX-E42 : liens de l'objet vers un enjeu déprécié (alerte non bloquante, calculée par le serveur). */
+  alertesLiens?: readonly AlerteLienApi[]
+  /** Application seulement : la seule fin de support de l'application, calculée par le serveur (version de technologie la plus proche, sinon l'année saisie). */
+  finDeSupport?: FinDeSupportApi | null
+  /** UX-E42, enjeu seulement : gestes permis (déprécier, rétablir, supprimer) ; `null` pour un autre type. */
+  gestesEnjeu?: GestesEnjeuApi | null
 }
+export type AlerteLienApi = { lien: string; cible: string; titre: string; code: string | null; depreciele: string; motif: string }
+export type GestesEnjeuApi = { deprecier: boolean; retablir: boolean; supprimer: boolean }
 /** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
 export type CalendrierApi = { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
 export type CalculesApi = { chargeInterneJh?: number; chargeTransverseJh?: number; coutDemande?: number; taille?: string; accompagnementPct?: number }
@@ -75,6 +83,7 @@ export type LigneLienVue = { id: string; type: TypeObjet | undefined; titre: str
 /** `gerable` : la liste peut recevoir et perdre des liens (type de lien et types de cibles admis). Seules les listes sortantes le sont. */
 export type SectionVue = { cle: string; sens: 'sortant' | 'entrant'; colonnes: readonly ChampConfig[]; lignes: readonly LigneLienVue[]; gerable?: { lien: string; cibles: readonly TypeObjet[]; inverse?: boolean } }
 export type GroupeCiteVue = { type: TypeObjet; lignes: readonly LigneLienVue[] }
+export type FinDeSupportApi = { le: string | null; atteinte: boolean; niveau: string | null; niveauLibelle: string | null; delaiLibelle: string | null; technologie: { id: string; titre: string } | null }
 export type FicheVue = {
   statutsAtteignables: readonly string[]
   id: string
@@ -102,4 +111,8 @@ export type FicheVue = {
   maturiteChiffrage?: string | null
   qualificationDeduite?: { sponsor?: string; nature?: string }
   etats?: Record<string, unknown> | null
+  /** UX-E42 : alertes « lien vers un enjeu déprécié » et gestes de dépréciation d'un enjeu, tels que le serveur les rend. */
+  alertesLiens?: readonly AlerteLienApi[]
+  finDeSupport?: FinDeSupportApi | null
+  gestesEnjeu?: GestesEnjeuApi | null
 }

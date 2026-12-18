@@ -144,7 +144,7 @@ export const EntreeLireTableau = z.strictObject({
 export type EntreeLireTableau = z.infer<typeof EntreeLireTableau>
 
 /** Refus de `lire_tableau` rendus au modèle (§ 12) ; `non_implemente` : bouchon de l'étape Contrat. */
-export const REFUS_LIRE_TABLEAU = ['source_illisible', 'plage_invalide', 'trop_de_cellules', 'non_implemente'] as const
+export const REFUS_LIRE_TABLEAU = ['source_illisible', 'plage_invalide', 'trop_de_cellules', 'trop_de_lectures', 'non_implemente'] as const
 export type RefusLireTableau = (typeof REFUS_LIRE_TABLEAU)[number]
 
 /** § 22 : entrée de la commande `retirerFichierChat`. `fichier` est un rang `F<n>`, jamais un nom ni un chemin. */

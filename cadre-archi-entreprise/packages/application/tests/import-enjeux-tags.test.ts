@@ -43,7 +43,7 @@ describe('import des enjeux servis et des tags', () => {
   it('refuse à l’intégration un enjeu abandonné (RG-IEJ-03) et un enjeu déjà servi par un gap visé (RG-IEJ-04), sans bloquer un gap abandonné', async () => {
     const m = monde()
     await m.poser(
-      objets.enjeu({ id: 'ENJ-02', statut: 'abandonne' }), objets.enjeu({ id: 'ENJ-03' }), objets.enjeu({ id: 'ENJ-04' }),
+      objets.enjeu({ id: 'ENJ-02', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné' } }), objets.enjeu({ id: 'ENJ-03' }), objets.enjeu({ id: 'ENJ-04' }),
       objets.gap({ id: 'G-03', liens: [{ type: 'sert', cible: 'ENJ-03', couverture: null }] }),
       objets.gap({ id: 'G-04', statut: 'abandonne', liens: [{ type: 'sert', cible: 'ENJ-04', couverture: null }] }),
     )
@@ -54,7 +54,7 @@ describe('import des enjeux servis et des tags', () => {
     const r = await importerDocuments(m.deps)({ nom: 'i.xlsx', contenu })
     if (!r.ok) throw new Error(JSON.stringify(r.erreur))
     const valider = async (i: number) => validerObjetImporte(m.deps)({ lot: r.valeur.id, cle: r.valeur.objets[i]?.cle ?? '' })
-    expect(await valider(0)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'enjeu_abandonne' } })
+    expect(await valider(0)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'cible_depreciee' } })
     expect(await valider(1)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'deja_servi_via_gap' } })
     expect((await valider(2)).ok).toBe(true)
   })

@@ -719,12 +719,12 @@
                       "additionalProperties": false
                     },
                     "initiative": {
-                      "$ref": "#/components/schemas/S_b5abeaa9bfbf"
+                      "$ref": "#/components/schemas/S_de92c2b2aa7d"
                     },
                     "decision": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_b5abeaa9bfbf"
+                          "$ref": "#/components/schemas/S_de92c2b2aa7d"
                         },
                         {
                           "type": "null"
@@ -2356,7 +2356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -2532,7 +2532,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -2930,7 +2930,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -3012,7 +3012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -3650,7 +3650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -3738,7 +3738,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -3823,7 +3823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -3912,7 +3912,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -3984,7 +3984,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -4056,7 +4056,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -4158,7 +4158,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -6108,7 +6108,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -6656,7 +6656,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -6749,7 +6749,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -7050,7 +7050,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -7184,12 +7184,12 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_b5abeaa9bfbf"
+                      "$ref": "#/components/schemas/S_de92c2b2aa7d"
                     },
                     "nc": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_b5abeaa9bfbf"
+                        "$ref": "#/components/schemas/S_de92c2b2aa7d"
                       }
                     }
                   },
@@ -7376,7 +7376,7 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_2e774dc6f0e721b9"
+                      "$ref": "#/components/schemas/S_8cc3d13a123b18c8"
                     },
                     "retenues": {
                       "type": "array",
@@ -7595,7 +7595,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -7776,7 +7776,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -7859,7 +7859,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -10448,7 +10448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -14098,7 +14098,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -14579,7 +14579,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -14961,7 +14961,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -15066,7 +15066,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -16250,7 +16250,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -17441,7 +17441,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -17525,7 +17525,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -17679,7 +17679,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -17868,7 +17868,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -18322,7 +18322,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -18415,7 +18415,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -18749,7 +18749,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -18871,7 +18871,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -18981,7 +18981,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19098,7 +19098,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19222,7 +19222,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19315,7 +19315,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19400,7 +19400,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19492,7 +19492,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19593,7 +19593,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -19699,7 +19699,7 @@
                           "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
                         },
                         {
-                          "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
+                          "$ref": "#/components/schemas/S_373167818c37968d"
                         },
                         {
                           "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
@@ -20469,7 +20469,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -21123,7 +21123,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -21247,7 +21247,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -21413,7 +21413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -25453,7 +25453,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -26128,7 +26128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -26301,7 +26301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -26512,7 +26512,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -26789,7 +26789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -28721,7 +28721,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -28800,7 +28800,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -30385,7 +30385,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -30496,7 +30496,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -30789,7 +30789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -30866,7 +30866,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -30944,7 +30944,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31023,7 +31023,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31197,7 +31197,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31314,7 +31314,7 @@
                   "type": "object",
                   "properties": {
                     "decision": {
-                      "$ref": "#/components/schemas/S_2e774dc6f0e721b9"
+                      "$ref": "#/components/schemas/S_8cc3d13a123b18c8"
                     },
                     "corps": {
                       "type": "string",
@@ -31408,7 +31408,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31490,7 +31490,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31619,7 +31619,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31702,7 +31702,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31831,7 +31831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31912,7 +31912,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -31993,7 +31993,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -34198,7 +34198,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -38916,7 +38916,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -39894,7 +39894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -39999,7 +39999,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -40321,7 +40321,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -40409,7 +40409,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -40532,7 +40532,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -40760,7 +40760,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -40832,7 +40832,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -41166,7 +41166,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -41250,7 +41250,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -42476,7 +42476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -42586,7 +42586,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -42774,7 +42774,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -42896,7 +42896,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -43170,7 +43170,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -43305,7 +43305,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -43423,7 +43423,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -43876,7 +43876,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -43962,10 +43962,10 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_b5abeaa9bfbf"
+                      "$ref": "#/components/schemas/S_de92c2b2aa7d"
                     },
                     "decision": {
-                      "$ref": "#/components/schemas/S_b5abeaa9bfbf"
+                      "$ref": "#/components/schemas/S_de92c2b2aa7d"
                     }
                   },
                   "required": [
@@ -44059,7 +44059,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -44166,7 +44166,7 @@
                   "type": "object",
                   "properties": {
                     "adr": {
-                      "$ref": "#/components/schemas/S_2e774dc6f0e721b9"
+                      "$ref": "#/components/schemas/S_8cc3d13a123b18c8"
                     },
                     "degrade": {
                       "type": "boolean"
@@ -44417,7 +44417,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -44583,7 +44583,7 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_2e774dc6f0e721b9"
+                      "$ref": "#/components/schemas/S_8cc3d13a123b18c8"
                     }
                   },
                   "required": [
@@ -45468,7 +45468,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -45604,7 +45604,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_babd6aa188363371"
+                  "$ref": "#/components/schemas/S_6914529c2e2b1a9a"
                 }
               }
             }
@@ -45702,7 +45702,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_babd6aa188363371"
+                  "$ref": "#/components/schemas/S_6914529c2e2b1a9a"
                 }
               }
             }
@@ -49571,7 +49571,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -49654,7 +49654,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -49733,7 +49733,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -49805,7 +49805,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -49878,7 +49878,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -49957,7 +49957,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -50043,7 +50043,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -51007,7 +51007,7 @@
                           "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
                         },
                         {
-                          "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
+                          "$ref": "#/components/schemas/S_373167818c37968d"
                         },
                         {
                           "type": "object",
@@ -52490,6 +52490,71 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "alertesLiens": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lien": {
+                            "type": "string"
+                          },
+                          "cible": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "depreciele": {
+                            "$ref": "#/components/schemas/S_80543b2a5e88"
+                          },
+                          "motif": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "lien",
+                          "cible",
+                          "titre",
+                          "code",
+                          "depreciele",
+                          "motif"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "gestesEnjeu": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "deprecier": {
+                              "type": "boolean"
+                            },
+                            "retablir": {
+                              "type": "boolean"
+                            },
+                            "supprimer": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "deprecier",
+                            "retablir",
+                            "supprimer"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -52507,7 +52572,9 @@
                     "maturiteChiffrage",
                     "qualificationDeduite",
                     "finDeSupport",
-                    "etats"
+                    "etats",
+                    "alertesLiens",
+                    "gestesEnjeu"
                   ],
                   "additionalProperties": false
                 }
@@ -52594,7 +52661,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -52761,7 +52828,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58164,7 +58231,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58237,7 +58304,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58361,7 +58428,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58434,7 +58501,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58539,7 +58606,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58625,7 +58692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58731,7 +58798,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58849,7 +58916,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -58929,7 +58996,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59057,7 +59124,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59257,7 +59324,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59336,7 +59403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59428,7 +59495,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59511,7 +59578,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59817,7 +59884,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -59990,7 +60057,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -60069,7 +60136,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -60183,7 +60250,7 @@
                   "type": "object",
                   "properties": {
                     "revue": {
-                      "$ref": "#/components/schemas/S_2e774dc6f0e721b9"
+                      "$ref": "#/components/schemas/S_8cc3d13a123b18c8"
                     },
                     "adrNonPrets": {
                       "type": "array",
@@ -61343,7 +61410,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -61469,7 +61536,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -64511,7 +64578,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -64588,7 +64655,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -64618,85 +64685,6 @@
       }
     },
     "/stakes/{enjeu}/key-results/{resultat}": {
-      "delete": {
-        "operationId": "retirerResultatCle",
-        "summary": "Retirer resultat cle",
-        "tags": [
-          "referentiel"
-        ],
-        "x-cadre-nature": "commande",
-        "x-cadre-action": "retirerResultatCle",
-        "x-cadre-roles": [
-          "architecte"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {},
-                "required": [],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "enjeu",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^ENJ-\\d{2,}$"
-            }
-          },
-          {
-            "name": "resultat",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^KR-\\d{1,2}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Succès.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/erreur400"
-          },
-          "401": {
-            "$ref": "#/components/responses/erreur401"
-          },
-          "403": {
-            "$ref": "#/components/responses/erreur403"
-          },
-          "404": {
-            "$ref": "#/components/responses/erreur404"
-          },
-          "409": {
-            "$ref": "#/components/responses/erreur409"
-          },
-          "413": {
-            "$ref": "#/components/responses/erreur413"
-          },
-          "429": {
-            "$ref": "#/components/responses/erreur429"
-          }
-        }
-      },
       "patch": {
         "operationId": "modifierResultatCle",
         "summary": "Modifier resultat cle",
@@ -64750,7 +64738,619 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/stakes/{enjeu}/key-results/{resultat}/deprecate": {
+      "post": {
+        "operationId": "deprecierResultatCle",
+        "summary": "Deprecier resultat cle",
+        "tags": [
+          "referentiel"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "deprecierResultatCle",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "enjeu",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ENJ-\\d{2,}$"
+            }
+          },
+          {
+            "name": "resultat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^KR-\\d{1,2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/stakes/{enjeu}/key-results/{resultat}/restore": {
+      "post": {
+        "operationId": "retablirResultatCle",
+        "summary": "Retablir resultat cle",
+        "tags": [
+          "referentiel"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "retablirResultatCle",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "enjeu",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ENJ-\\d{2,}$"
+            }
+          },
+          {
+            "name": "resultat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^KR-\\d{1,2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/stakes/{id}/delete": {
+      "post": {
+        "operationId": "supprimerEnjeu",
+        "summary": "Supprimer enjeu",
+        "tags": [
+          "referentiel"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "supprimerEnjeu",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "empreinte": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ENJ-\\d{2,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^ENJ-\\d{2,}$"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/stakes/{id}/deprecate": {
+      "post": {
+        "operationId": "deprecierEnjeu",
+        "summary": "Deprecier enjeu",
+        "tags": [
+          "referentiel"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "deprecierEnjeu",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "empreinte": {
+                    "type": "string"
+                  },
+                  "operationnels": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "const": "deprecier"
+                          }
+                        },
+                        "required": [
+                          "mode"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "const": "rattacher"
+                          },
+                          "vers": {
+                            "$ref": "#/components/schemas/S_723ccc12f754"
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "vers"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "motif"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/S_723ccc12f754"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/stakes/{id}/deprecation/preview": {
+      "get": {
+        "operationId": "get_stakes_id_deprecation_preview",
+        "summary": "Apercu depreciation enjeu",
+        "tags": [
+          "lectures"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "apercuDepreciationEnjeu",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ENJ-\\d{2,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "niveau": {
+                      "type": "string",
+                      "enum": [
+                        "strategique",
+                        "operationnel"
+                      ]
+                    },
+                    "deprecie": {
+                      "type": "boolean"
+                    },
+                    "operationnels": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S_29be4b9ded1f"
+                      }
+                    },
+                    "strategiquesCibles": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/S_29be4b9ded1f"
+                      }
+                    },
+                    "liesActifs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "lien": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "titre",
+                          "lien"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "supprimable": {
+                      "type": "boolean"
+                    },
+                    "bloquants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "niveau",
+                    "deprecie",
+                    "operationnels",
+                    "strategiquesCibles",
+                    "liesActifs",
+                    "supprimable",
+                    "bloquants"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/stakes/{id}/restore": {
+      "post": {
+        "operationId": "retablirEnjeu",
+        "summary": "Retablir enjeu",
+        "tags": [
+          "referentiel"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "retablirEnjeu",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "motif": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "empreinte": {
+                    "type": "string"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^ENJ-\\d{2,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -64872,7 +65472,10 @@
                                   "$ref": "#/components/schemas/S_52bd4d11b31f"
                                 },
                                 "resultatsCles": {
-                                  "$ref": "#/components/schemas/S_b8f2628b02e4"
+                                  "$ref": "#/components/schemas/S_1533d119c8da"
+                                },
+                                "resultatsClesDeprecies": {
+                                  "$ref": "#/components/schemas/S_1533d119c8da"
                                 },
                                 "alertes": {
                                   "$ref": "#/components/schemas/S_91a361c48f5d"
@@ -64889,6 +65492,7 @@
                                 "statut",
                                 "nbGaps",
                                 "resultatsCles",
+                                "resultatsClesDeprecies",
                                 "alertes",
                                 "code"
                               ],
@@ -64932,7 +65536,10 @@
                             "$ref": "#/components/schemas/S_52bd4d11b31f"
                           },
                           "resultatsCles": {
-                            "$ref": "#/components/schemas/S_b8f2628b02e4"
+                            "$ref": "#/components/schemas/S_1533d119c8da"
+                          },
+                          "resultatsClesDeprecies": {
+                            "$ref": "#/components/schemas/S_1533d119c8da"
                           },
                           "alertes": {
                             "$ref": "#/components/schemas/S_91a361c48f5d"
@@ -64946,10 +65553,52 @@
                           "statut",
                           "nbGaps",
                           "resultatsCles",
+                          "resultatsClesDeprecies",
                           "alertes"
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "deprecies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "niveau": {
+                            "type": "string",
+                            "enum": [
+                              "strategique",
+                              "operationnel"
+                            ]
+                          },
+                          "strategique": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "depreciation": {
+                            "$ref": "#/components/schemas/S_b0fc255e9d8b"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "niveau",
+                          "strategique",
+                          "depreciation"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "plafondAtteint": {
+                      "type": "boolean"
                     },
                     "noms": {
                       "type": "object",
@@ -64981,6 +65630,8 @@
                     "maxStrategiques",
                     "strategiques",
                     "nonRattaches",
+                    "deprecies",
+                    "plafondAtteint",
                     "noms"
                   ],
                   "additionalProperties": false
@@ -66666,7 +67317,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -67006,7 +67657,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -67106,7 +67757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -67262,7 +67913,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -67343,7 +67994,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -67441,7 +68092,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -69163,7 +69814,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -69314,7 +69965,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -69400,7 +70051,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_0035f4ceeff630f3"
+                  "$ref": "#/components/schemas/S_d8dc7a335a8010f8"
                 }
               }
             }
@@ -69932,50 +70583,6 @@
           "enfants"
         ],
         "additionalProperties": false
-      },
-      "S_0035f4ceeff630f3": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_63cbacd29e366d29"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_87055aa1dc1865be"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
       },
       "S_004983fbf06a": {
         "default": [
@@ -70800,6 +71407,40 @@
           "face",
           "genese",
           "revision"
+        ],
+        "additionalProperties": false
+      },
+      "S_0bbfa061bc75": {
+        "type": "object",
+        "properties": {
+          "le": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "par": {
+            "$ref": "#/components/schemas/S_aca162020323"
+          },
+          "motif": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "cascade": {
+            "default": null,
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_723ccc12f754"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "le",
+          "par",
+          "motif",
+          "cascade"
         ],
         "additionalProperties": false
       },
@@ -71669,6 +72310,12 @@
           "externe"
         ],
         "additionalProperties": false
+      },
+      "S_1533d119c8da": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_75ebf4d82ddb"
+        }
       },
       "S_1537a42eca0a": {
         "type": "string",
@@ -73181,6 +73828,58 @@
           "minimum": 0,
           "maximum": 9007199254740991
         }
+      },
+      "S_1f8d42f17e86": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/S_563247439030"
+          },
+          "libelle": {
+            "$ref": "#/components/schemas/S_379b3d4cc275"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/S_6eb40ec8d9de"
+          },
+          "unite": {
+            "$ref": "#/components/schemas/S_04047543fb85"
+          },
+          "depart": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "actuel": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "cible": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "echeance": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          },
+          "calcul": {
+            "$ref": "#/components/schemas/S_94c3b32a4052"
+          },
+          "misAJourLe": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          },
+          "depreciation": {
+            "$ref": "#/components/schemas/S_d21fb50fd9b3"
+          }
+        },
+        "required": [
+          "id",
+          "libelle",
+          "mode",
+          "unite",
+          "depart",
+          "actuel",
+          "cible",
+          "echeance",
+          "calcul",
+          "misAJourLe",
+          "depreciation"
+        ],
+        "additionalProperties": false
       },
       "S_1f8e5f2f90d6": {
         "type": "object",
@@ -74809,112 +75508,6 @@
         ],
         "additionalProperties": false
       },
-      "S_28715376f21e0df8": {
-        "id": {
-          "$ref": "#/components/schemas/S_723ccc12f754"
-        },
-        "type": {
-          "type": "string",
-          "const": "enjeu"
-        },
-        "statut": {
-          "type": "string",
-          "enum": [
-            "propose",
-            "valide",
-            "abandonne"
-          ]
-        },
-        "niveau": {
-          "default": "operationnel",
-          "type": "string",
-          "enum": [
-            "strategique",
-            "operationnel"
-          ]
-        },
-        "origine": {
-          "type": "string",
-          "enum": [
-            "sdsi",
-            "initiative"
-          ]
-        },
-        "porteur": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_b21d122de4ee"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "indicateur": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "horizon": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 2000,
-              "maximum": 2100
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "resultatsCles": {
-          "default": [],
-          "maxItems": 5,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_71591a3a0c1d"
-          }
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_4388edc780bd"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_ba68356bded3"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
-      },
       "S_2901f9f3d2e2e89c": {
         "liens": {
           "maxItems": 200,
@@ -75204,6 +75797,29 @@
           "id",
           "email",
           "roles"
+        ],
+        "additionalProperties": false
+      },
+      "S_29be4b9ded1f": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "titre",
+          "code"
         ],
         "additionalProperties": false
       },
@@ -75951,49 +76567,6 @@
           },
           {
             "type": "null"
-          }
-        ]
-      },
-      "S_2e774dc6f0e721b9": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_63cbacd29e366d29"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_87055aa1dc1865be"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
           }
         ]
       },
@@ -77343,6 +77916,35 @@
           "nonLisibles",
           "par",
           "le"
+        ],
+        "additionalProperties": false
+      },
+      "S_373167818c37968d": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_a2ef58c18f43b6f8"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "niveau",
+          "origine",
+          "porteur",
+          "indicateur",
+          "horizon",
+          "resultatsCles",
+          "depreciation",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
         ],
         "additionalProperties": false
       },
@@ -84646,6 +85248,18 @@
         ],
         "additionalProperties": false
       },
+      "S_6914529c2e2b1a9a": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_f3b976aefa9ebef0"
+        },
+        "required": [
+          "initiative",
+          "cycle"
+        ],
+        "additionalProperties": false
+      },
       "S_6949ac331cd1": {
         "type": "string",
         "enum": [
@@ -85263,54 +85877,6 @@
           "$ref": "#/components/schemas/S_3670a5ee64c3"
         }
       },
-      "S_71591a3a0c1d": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/S_563247439030"
-          },
-          "libelle": {
-            "$ref": "#/components/schemas/S_379b3d4cc275"
-          },
-          "mode": {
-            "$ref": "#/components/schemas/S_6eb40ec8d9de"
-          },
-          "unite": {
-            "$ref": "#/components/schemas/S_04047543fb85"
-          },
-          "depart": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "actuel": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "cible": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "echeance": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          },
-          "calcul": {
-            "$ref": "#/components/schemas/S_94c3b32a4052"
-          },
-          "misAJourLe": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          }
-        },
-        "required": [
-          "id",
-          "libelle",
-          "mode",
-          "unite",
-          "depart",
-          "actuel",
-          "cible",
-          "echeance",
-          "calcul",
-          "misAJourLe"
-        ],
-        "additionalProperties": false
-      },
       "S_71d791fa1231": {
         "default": [],
         "maxItems": 100,
@@ -85589,24 +86155,6 @@
       "S_723ccc12f754": {
         "type": "string",
         "pattern": "^ENJ-\\d{2,}$"
-      },
-      "S_7267874e1bb5ebde": {
-        "initiative": {
-          "$ref": "#/components/schemas/S_2e774dc6f0e721b9"
-        },
-        "cycle": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
       },
       "S_72d1dcaa661d3fa5": {
         "type": "object",
@@ -86065,6 +86613,129 @@
         ],
         "additionalProperties": false
       },
+      "S_75ebf4d82ddb": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "calcule",
+              "saisi",
+              "jalon"
+            ]
+          },
+          "unite": {
+            "type": "string",
+            "enum": [
+              "pourcentage",
+              "nombre",
+              "euros",
+              "heures",
+              "jours",
+              "minutes"
+            ]
+          },
+          "depart": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "actuel": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cible": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "echeance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calcul": {
+            "$ref": "#/components/schemas/S_ff509d3c5847c31b"
+          },
+          "progression": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "misAJourLe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depreciation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_b0fc255e9d8b"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alertes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cible_egale_depart",
+                "valeur_negative"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "libelle",
+          "mode",
+          "unite",
+          "depart",
+          "actuel",
+          "cible",
+          "echeance",
+          "calcul",
+          "progression",
+          "misAJourLe",
+          "depreciation",
+          "alertes"
+        ],
+        "additionalProperties": false
+      },
       "S_7608fbaaa458": {
         "type": "object",
         "properties": {
@@ -86440,34 +87111,6 @@
         "items": {
           "$ref": "#/components/schemas/S_96e35dec000c877e"
         }
-      },
-      "S_7cc99ef7a0495a74": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_28715376f21e0df8"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "niveau",
-          "origine",
-          "porteur",
-          "indicateur",
-          "horizon",
-          "resultatsCles",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
       },
       "S_7d546497e627": {
         "type": "object",
@@ -87962,6 +88605,49 @@
           "saisie"
         ],
         "additionalProperties": false
+      },
+      "S_8cc3d13a123b18c8": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_373167818c37968d"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_63cbacd29e366d29"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_87055aa1dc1865be"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
       },
       "S_8cefab49b5c0832c": {
         "type": "object",
@@ -91098,6 +91784,122 @@
         "minLength": 1,
         "maxLength": 2000
       },
+      "S_a2ef58c18f43b6f8": {
+        "id": {
+          "$ref": "#/components/schemas/S_723ccc12f754"
+        },
+        "type": {
+          "type": "string",
+          "const": "enjeu"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "propose",
+            "valide"
+          ]
+        },
+        "niveau": {
+          "default": "operationnel",
+          "type": "string",
+          "enum": [
+            "strategique",
+            "operationnel"
+          ]
+        },
+        "origine": {
+          "type": "string",
+          "enum": [
+            "sdsi",
+            "initiative"
+          ]
+        },
+        "porteur": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_b21d122de4ee"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indicateur": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horizon": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resultatsCles": {
+          "default": [],
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_1f8d42f17e86"
+          }
+        },
+        "depreciation": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_0bbfa061bc75"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_4388edc780bd"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_ba68356bded3"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
+      },
       "S_a30f2d1559c9": {
         "type": "object",
         "properties": {
@@ -93441,6 +94243,33 @@
         ],
         "additionalProperties": false
       },
+      "S_b0fc255e9d8b": {
+        "type": "object",
+        "properties": {
+          "le": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "par": {
+            "type": "string"
+          },
+          "motif": {
+            "type": "string"
+          },
+          "cascade": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "le",
+          "par",
+          "motif",
+          "cascade"
+        ],
+        "additionalProperties": false
+      },
       "S_b15efe0e7108f098": {
         "regle": {
           "$ref": "#/components/schemas/S_4634de8da204"
@@ -93931,49 +94760,6 @@
         ],
         "additionalProperties": false
       },
-      "S_b5abeaa9bfbf": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_63cbacd29e366d29"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_87055aa1dc1865be"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
-      },
       "S_b680e4650df51a76": {
         "type": "object",
         "properties": {
@@ -94311,110 +95097,6 @@
           }
         ]
       },
-      "S_b8f2628b02e4": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "code": {
-              "type": "string"
-            },
-            "libelle": {
-              "type": "string"
-            },
-            "mode": {
-              "type": "string",
-              "enum": [
-                "calcule",
-                "saisi",
-                "jalon"
-              ]
-            },
-            "unite": {
-              "type": "string",
-              "enum": [
-                "pourcentage",
-                "nombre",
-                "euros",
-                "heures",
-                "jours",
-                "minutes"
-              ]
-            },
-            "depart": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "actuel": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "cible": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "echeance": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_80543b2a5e88"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "calcul": {
-              "$ref": "#/components/schemas/S_ff509d3c5847c31b"
-            },
-            "progression": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "misAJourLe": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_80543b2a5e88"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "code",
-            "libelle",
-            "mode",
-            "unite",
-            "depart",
-            "actuel",
-            "cible",
-            "echeance",
-            "calcul",
-            "progression",
-            "misAJourLe"
-          ],
-          "additionalProperties": false
-        }
-      },
       "S_b9064e7ba8488467": {
         "permis": {
           "type": "boolean"
@@ -94497,18 +95179,6 @@
           "coutIntegrationEtpJours",
           "portefeuilles",
           "transverses"
-        ],
-        "additionalProperties": false
-      },
-      "S_babd6aa188363371": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_7267874e1bb5ebde"
-        },
-        "required": [
-          "initiative",
-          "cycle"
         ],
         "additionalProperties": false
       },
@@ -96795,6 +97465,17 @@
         "type": "string",
         "maxLength": 200
       },
+      "S_d21fb50fd9b3": {
+        "default": null,
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_0bbfa061bc75"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_d276452d891b": {
         "anyOf": [
           {
@@ -98898,6 +99579,50 @@
           "null"
         ]
       },
+      "S_d8dc7a335a8010f8": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_373167818c37968d"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_63cbacd29e366d29"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_87055aa1dc1865be"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
+      },
       "S_d91955274626": {
         "type": "string",
         "enum": [
@@ -99673,6 +100398,49 @@
           "fin"
         ],
         "additionalProperties": false
+      },
+      "S_de92c2b2aa7d": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_373167818c37968d"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_63cbacd29e366d29"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_87055aa1dc1865be"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
       },
       "S_deed87649d6b": {
         "anyOf": [
@@ -102415,6 +103183,24 @@
           "texte"
         ],
         "additionalProperties": false
+      },
+      "S_f3b976aefa9ebef0": {
+        "initiative": {
+          "$ref": "#/components/schemas/S_8cc3d13a123b18c8"
+        },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       },
       "S_f3dd546f6296": {
         "default": null,

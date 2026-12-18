@@ -22,6 +22,8 @@ const { libelle, charger } = useParametrage()
 const creation = computed(() => props.proposition.creation)
 const objets = computed<readonly ObjetCreeApi[]>(() => creation.value?.objets ?? [])
 const f = computed<FormateurSaisie>(() => ({ t: (c, p) => t(c, p ?? {}), te, n, d, portefeuille: libelle }))
+/** C9 (5e passe) : une fois créé, l'objet est nommé par son identifiant sur la carte même (lu dans le résultat du serveur), plus seulement dans la phrase dessous. */
+const idCree = (cle: string): string | null => props.proposition.resultat.find((r) => r.cle === cle)?.id ?? null
 const enAttente = computed(() => props.proposition.statut === 'en_attente' && props.proposition.jeton !== null)
 const alertes = computed(() => objets.value.flatMap((o) => o.alertes))
 const infos = computed(() => [...objets.value.flatMap((o) => o.infos), ...(props.proposition.fondeeSurDonnees ? [{ code: 'fondee_sur_donnees', parametres: {} }] : [])])
@@ -60,7 +62,15 @@ onMounted(() => {
     >
       <p class="nom">
         <span class="type">{{ t(`fiche.type.${o.type}`) }}</span>
-        <span class="nouveau">{{ t('chat.creation.nouveau') }}</span>
+        <IdLink
+          v-if="idCree(o.cle) !== null"
+          :id="idCree(o.cle) as string"
+          en-ligne
+        />
+        <span
+          v-else
+          class="nouveau"
+        >{{ t('chat.creation.nouveau') }}</span>
         <span class="titre-objet">{{ o.titre }}</span>
       </p>
       <Tableau

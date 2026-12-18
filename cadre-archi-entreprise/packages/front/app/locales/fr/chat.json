@@ -372,6 +372,7 @@
       "autres_champs_vides": "Les autres champs restent vides ; vous les complétez ensuite sur la fiche.",
       "fichier_refuse": "Un fichier n'a pas pu être joint à l'objet créé : ajoutez-le depuis la fiche.",
       "lu_comme": "« {brut} » lu comme {code}",
+      "run_nature_par_defaut": "nature du run non dite : « autre » par défaut, à corriger si besoin",
       "lu_comme_choix": "« {brut} » lu comme {code}, à votre choix",
       "nouveau_portefeuille": "nouveau portefeuille",
       "precise_par_vous": "précisé par vous",

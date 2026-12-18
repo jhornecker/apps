@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { Initiative, LotInitiative, statutLotImplicite, Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Nc, type Objet } from '@cadre/domaine'
+import { Initiative, LotInitiative, statutLotImplicite, Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, MAX_RESULTATS_CLES, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -695,7 +695,8 @@ const traiterEnjeu = (ctx: ContexteMigration): Traitement => async (id, { texte,
   const idKr = `KR-${enjeu.resultatsCles.reduce((m, r) => Math.max(m, Number(r.id.slice(3))), 0) + 1}`
   // Contrôlé avant toute écriture, et aussi à blanc : le journal à blanc annonce exactement ce que fera la migration réelle.
   const valide = Enjeu.safeParse(candidatEnjeu(enjeu, idKr))
-  if (!valide.success) {
+  // RG-ENJ-04 : 5 résultats clés actifs au plus (UX-E42 : le schéma en garde davantage, dépréciés compris).
+  if (!valide.success || valide.data.resultatsCles.filter((r) => r.depreciation === null).length > MAX_RESULTATS_CLES) {
     entrees.push(erreur(etape, id, 'schema_invalide'))
     return
   }
@@ -719,6 +720,35 @@ export const etapeEnjeuxOkr: EtapeMigration = {
   appliquer: async (ctx) => {
     const dossier = dossierOuRefus(ctx.racine, 'enjeux')
     return parcourir('enjeux_okr', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterEnjeu(ctx))
+  },
+}
+
+const traiterDepreciation = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'depreciation_enjeux'
+  // Un fichier sans trace ancienne n'est ni écrit ni journalisé.
+  if (brut['statut'] !== 'abandonne') return
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'enjeu') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: 'abandonne>deprecie' })
+}
+
+/**
+ * UX-E42 (LLD depreciation § 4) : un enjeu `abandonne` devient `valide` et déprécié (date et auteur de sa dernière modification, motif fixe), ses
+ * résultats clés actifs emportés. La conversion est celle de la lecture tolérante (`depreciationDepuisAbandon`). Idempotente, à blanc possible.
+ */
+export const etapeDepreciationEnjeux: EtapeMigration = {
+  code: 'depreciation_enjeux',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'enjeux')
+    return parcourir('depreciation_enjeux', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterDepreciation(ctx))
   },
 }
 
@@ -1183,8 +1213,8 @@ export const etapeLotParDefaut: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires, etapeLotParDefaut]
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la dépréciation des enjeux `depreciation_enjeux` (UX-E42), la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeDepreciationEnjeux, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires, etapeLotParDefaut]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>
