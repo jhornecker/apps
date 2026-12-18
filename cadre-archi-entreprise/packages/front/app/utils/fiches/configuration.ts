@@ -62,11 +62,11 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     attributs: [],
     sections: [],
   },
-  // Référentiel des technologies (UX-E10-L2) : fiche de lecture, ouverte depuis les puces de l'onglet Notation (UX-E10-L4).
+  // Les technologies n'ont pas de fiche : leur panneau latéral s'ouvre dans /technologies?tec=<ID>.
   technologie: {
     bandeau: [],
-    attributs: [texte('produitEndoflife')],
-    sections: [entrant('utilise', ['application'], [{ cle: 'versions', format: 'liste' }])],
+    attributs: [],
+    sections: [],
   },
   // Données maîtres : l'écran dédié (`pages/donnees-maitres/`) tient lieu de fiche générique.
   donnee_maitre: {

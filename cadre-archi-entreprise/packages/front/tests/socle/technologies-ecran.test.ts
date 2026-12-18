@@ -28,10 +28,7 @@ describe('page Technologies', () => {
     expect(w.text()).toContain('Stratégique')
     expect(w.text()).toContain('Socles d\'exécution')
     expect(w.find('tr.choisie').exists()).toBe(true)
-    expect(w.text()).toContain('Position par version')
-    // Applications « à revoir » d'un changement : lien d'ID avec leur titre, rendus par le serveur.
-    const app = F.ecranTechnologies.changements.flatMap((c) => c.aRevoir)[0]
-    expect(w.find(`.a-revoir [title="${app?.id ?? ''} · ${app?.titre ?? ''}"]`).exists()).toBe(true)
+    expect(w.text()).toContain('Applications impactées')
     // Sous-titre pluralisé (vue-i18n).
     const [[{ sousTitre }]] = vi.mocked(definirEcran).mock.calls.slice(-1) as [[{ sousTitre: string }]]
     expect(sousTitre).toMatch(/^\d+ technologies? · .+ · /)
@@ -43,7 +40,8 @@ describe('page Technologies', () => {
     ecrire.mockImplementation(async () => ({ produits: [1, 2, 3] }))
     const w = mount(PageTechnologies, { global: global() })
     await flushPromises()
-    await w.findAll('button').find((b) => b.text().includes('Synchroniser'))?.trigger('click')
+    await w.get('.gestes button[aria-haspopup="menu"], button[aria-haspopup="menu"]').trigger('click')
+    await w.findAll('[role="menu"] button').find((b) => b.text().includes('Synchroniser'))?.trigger('click')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/synchroniserTechnologies', 'POST', {})
     expect(w.text()).toContain('3 produits lus')
@@ -60,7 +58,8 @@ describe('page Technologies', () => {
     ecrire.mockImplementation(async () => { throw refus('non_autorise') })
     const w = mount(PageTechnologies, { global: global() })
     await flushPromises()
-    await w.findAll('button').find((b) => b.text().includes('Synchroniser'))?.trigger('click')
+    await w.get('button[aria-haspopup="menu"]').trigger('click')
+    await w.findAll('[role="menu"] button').find((b) => b.text().includes('Synchroniser'))?.trigger('click')
     await flushPromises()
     expect(w.text()).toContain('Votre rôle ne permet pas cette action.')
     expect(lire.mock.calls.filter(([c]) => c.startsWith('technologies/ecran'))).toHaveLength(1)
@@ -108,36 +107,17 @@ describe('bandeau de compteurs : deux cases qui filtrent', () => {
   })
 })
 
-describe('source des dates : accordéon', () => {
-  it('fermé par défaut, état de la source sur la ligne du titre, détail inerte puis lisible à l\'ouverture', async () => {
+describe('bloc À traiter (maquette)', () => {
+  it('regroupe hors support utilisé, versions sans position et rattachements ; plus d’alerte rouge ni d’accordéon source', async () => {
     preparer({})
     api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
     const w = mount(PageTechnologies, { global: global() })
     await flushPromises()
-    const acc = w.findAll('section.accordeon').find((a) => a.text().includes('Source des dates de fin'))
-    if (acc === undefined) throw new Error('accordéon absent')
-    const entete = acc.find('button.entete')
-    expect(entete.attributes('aria-expanded')).toBe('false')
-    expect(entete.find('svg.info').exists()).toBe(true)
-    expect(entete.find('.resume').text()).not.toBe('')
-    expect(acc.find('.volet').attributes('inert')).toBeDefined()
-    await entete.trigger('click')
-    expect(entete.attributes('aria-expanded')).toBe('true')
-    expect(acc.find('.volet').attributes('inert')).toBeUndefined()
-  })
-})
-
-describe('source des dates : erreur de synchronisation', () => {
-  it('reste visible au-dessus de l\'accordéon fermé (hors du volet inerte)', async () => {
-    preparer({})
-    const ecran = { ...F.ecranTechnologies, synchronisation: { ...F.ecranTechnologies.synchronisation, erreur: 'indisponible' as const } }
-    api(async (c) => (c.startsWith('technologies/ecran') ? ecran : F.technologieNode))
-    const w = mount(PageTechnologies, { global: global() })
-    await flushPromises()
-    const alerte = w.get('.source-dates > [role="alert"]')
-    expect(alerte.text()).toBe('Source indisponible')
-    expect(w.get('.source-dates button.entete').attributes('aria-expanded')).toBe('false')
-    expect(w.find('.source-dates .volet [role="alert"]').exists()).toBe(false)
+    const bloc = w.get('section.a-traiter')
+    expect(bloc.get('h2').text()).toMatch(/^À traiter/)
+    expect(bloc.text()).toContain('rattachements à trancher')
+    expect(w.find('.alerte').exists()).toBe(false)
+    expect(w.find('.source-dates').exists()).toBe(false)
   })
 })
 
@@ -152,6 +132,24 @@ describe('détail d’une technologie et écritures', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/positionnerVersion', 'POST', { id: 'TEC-001', cycle: '22', position: 'tolerate' })
     expect(lire).toHaveBeenCalledTimes(2)
     expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('applications impactées en tête (serveur), suivi endoflife.date, historique ; plus de lien vers une fiche technologie', async () => {
+    api(async () => F.technologieNode)
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    const titres = w.findAll('h3').map((h) => h.text())
+    expect(titres[0]).toBe('Applications impactées (1)')
+    expect(w.find('.impactees').text()).toContain('Portail distributeurs')
+    expect(w.find('.impactees').text()).toContain('haute')
+    expect(w.text()).toContain('endoflife.date · nodejs')
+    expect(w.text()).toContain('Historique')
+    expect(w.find('a[href^="/fiches/TEC-"]').exists()).toBe(false)
+  })
+  it('aucune application impactée : message en clair', async () => {
+    api(async () => ({ ...F.technologieNode, applicationsImpactees: [] }))
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    expect(w.text()).toContain('Aucune application impactée.')
   })
   it('un petit crayon à droite de chaque numéro de version ouvre la fenêtre de correction ; absent sans droit', async () => {
     api(async () => F.technologieNode)
@@ -184,6 +182,16 @@ describe('détail d’une technologie et écritures', () => {
     await d.find('form').trigger('submit')
     await flushPromises()
     expect(ecrire).toHaveBeenCalledWith('commandes/enregistrerVersion', 'POST', expect.objectContaining({ id: 'TEC-001', cycle: '7.2' }))
+  })
+  it('version en double refusée par le serveur : « La version 1.0 existe déjà. », la fenêtre reste ouverte', async () => {
+    ecrire.mockImplementation(async () => { throw refus('validation', 'cycle_en_double') })
+    const w = mount(DialogueVersion, { props: { technologie: 'TEC-001', titre: 'Redis', version: { ...versionNode, cycle: '' }, nouvelle: true }, global: global() })
+    await w.find('input[type="text"]').setValue('1.0')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/enregistrerVersion', 'POST', expect.objectContaining({ cycle: '1.0', ajout: true }))
+    expect(w.text()).toContain('La version 1.0 existe déjà.')
+    expect(w.emitted('enregistre')).toBeUndefined()
   })
   it('sans numéro de version, rien n\'est envoyé', async () => {
     const w = mount(DialogueVersion, { props: { technologie: 'TEC-001', titre: 'Redis', version: { ...versionNode, cycle: '' }, nouvelle: true }, global: global() })

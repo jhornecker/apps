@@ -28,7 +28,7 @@ export const typeDeId = (id: string): TypeObjet | undefined => MOTIFS.find(([, m
 
 /** Route de la fiche d'un objet : un seul endroit à changer quand les rubriques auront les leurs (E08). */
 export const lienFiche = (id: string): string =>
-  id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : id.startsWith('DM-') ? `/donnees-maitres/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`
+  id.startsWith('TEC-') ? `/technologies?tec=${encodeURIComponent(id)}` : id.startsWith('IDE-') ? `/idees/${encodeURIComponent(id)}` : id.startsWith('DM-') ? `/donnees-maitres/${encodeURIComponent(id)}` : `/fiches/${encodeURIComponent(id)}`
 
 export type Morceau = { readonly texte: string; readonly id: boolean }
 
