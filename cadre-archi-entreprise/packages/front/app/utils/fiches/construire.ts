@@ -55,7 +55,7 @@ const gerables = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: re
  * dans son état actuel (le serveur annonce `liensGerables` non vide) ; le serveur revalide chaque écriture.
  */
 const inverse = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: readonly TypeObjet[]; inverse: true } | undefined =>
-  s.sens === 'entrant' && s.cle in LISTES_INVERSES && (fiche.liensGerables?.length ?? 0) > 0 ? { lien: s.type, cibles: s.cibles ?? [], inverse: true } : undefined
+  s.sens === 'entrant' && s.cle in LISTES_INVERSES && ((fiche.liensGerables?.length ?? 0) > 0 || (LISTES_INVERSES[s.cle]?.sansLienPropre === true && (fiche.modifiable?.length ?? 0) > 0)) ? { lien: s.type, cibles: s.cibles ?? [], inverse: true } : undefined
 
 /**
  * Modèle d'affichage d'une fiche : applique la configuration du type à la réponse de `LireFiche`. Pure, sans Vue :

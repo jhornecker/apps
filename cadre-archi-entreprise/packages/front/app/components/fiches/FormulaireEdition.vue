@@ -280,6 +280,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
             :min="c.kind === 'date' ? '1900-01-01' : undefined"
             :max="c.kind === 'date' ? '9999-12-31' : undefined"
             :inputmode="c.kind === 'nombre' ? 'decimal' : undefined"
+            :maxlength="c.kind === 'texte' ? 200 : undefined"
             :placeholder="c.exemple"
             :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
             :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"

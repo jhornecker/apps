@@ -75,6 +75,17 @@ const refuse = computed(() => {
   return geste?.permis === false ? geste : undefined
 })
 
+/** Titre déjà porté par un objet du même type (comparaison sans casse ni espaces autour) : on le dit avant l'envoi, le serveur ne l'interdit pas. */
+const titrePris = async (titre: unknown): Promise<{ id: string } | undefined> => {
+  const types = props.action.titreUniqueParmi
+  if (types === undefined || typeof titre !== 'string' || titre.trim() === '') return undefined
+  try {
+    const trouves = await api.listerReferences({ texte: titre.trim(), types, limite: 20 })
+    return trouves.find((r) => r.titre.trim().toLowerCase() === titre.trim().toLowerCase())
+  } catch {
+    return undefined
+  }
+}
 const valider = async (): Promise<void> => {
   if (envoi.value || refuse.value !== undefined) return
   const { corps, erreurs } = construireCorps(props.action, saisie.value as Saisie, props.idObjet)
@@ -83,7 +94,15 @@ const valider = async (): Promise<void> => {
   envoi.value = true
   message.value = ''
   try {
-    emit('fait', await api.executerCommande(props.action.commande, corps))
+    const pris = await titrePris(corps['titre'])
+    if (pris !== undefined) {
+      erreursChamp.value = { titre: t('action.titre_deja_pris', { id: pris.id }) }
+      return
+    }
+    const resultat = await api.executerCommande(props.action.commande, corps)
+    const suite = props.action.puis?.(resultat, props.idObjet)
+    if (suite !== undefined) await api.executerCommande(suite.commande, suite.corps)
+    emit('fait', resultat)
   } catch (e) {
     const err = lireErreurApi(e)
     // Un détail connu (ex. sortie de l'assistant invalide) a son propre message ; sinon le message du code.
@@ -204,6 +223,7 @@ const valider = async (): Promise<void> => {
         :max="c.kind === 'date' ? '9999-12-31' : undefined"
         :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
         :placeholder="c.exemple"
+        :maxlength="c.kind === 'texte' ? 200 : undefined"
         :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
         :aria-describedby="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
       >

@@ -8,10 +8,10 @@ import { useI18n } from 'vue-i18n'
  * l'onglet où le détail existe déjà. Composant d'affichage : le contenu des listes (colonnes, lignes, actions) vient du parent par le slot `liste`.
  */
 export type PastilleDepliable = { cle: string; libelle: string; /** Liste vide : la pastille est grisée (elle reste cliquable pour le dire). */ vide?: boolean; /** Renvoi vers un onglet de la fiche au lieu d'une liste dépliable. */ renvoi?: { onglet: string; vers: string } }
-defineProps<{ titre: string; pastilles: readonly PastilleDepliable[] }>()
+const props = defineProps<{ titre: string; pastilles: readonly PastilleDepliable[]; /** Liste dépliée à l'ouverture de la fiche : le geste principal (« + Rattacher ») se voit sans chercher. */ ouverteParDefaut?: string }>()
 const emit = defineEmits<{ ouvrir: [onglet: string]; deplie: [cle: string | undefined] }>()
 const { t } = useI18n()
-const ouverte = ref<string | undefined>(undefined)
+const ouverte = ref<string | undefined>(props.pastilles.some((p) => p.cle === props.ouverteParDefaut) ? props.ouverteParDefaut : undefined)
 const basculer = (cle: string): void => {
   ouverte.value = ouverte.value === cle ? undefined : cle
   emit('deplie', ouverte.value)

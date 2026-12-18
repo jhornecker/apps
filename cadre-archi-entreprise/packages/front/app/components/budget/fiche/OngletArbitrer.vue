@@ -179,11 +179,17 @@ const noteModifiee = computed(() => annotation.value.trim() !== (a.value.annotat
         <MessageErreur :message="erreurNote" />
         <BoutonFiche
           :disabled="!noteModifiee"
+          :title="noteModifiee ? undefined : t('budget.fiche.annotation_inchangee')"
           data-testid="annotation-enregistrer"
           @click="enregistrerNote"
         >
           {{ t('budget.fiche.annotation_enregistrer') }}
         </BoutonFiche>
+        <small
+          v-if="!noteModifiee"
+          class="discret"
+          data-testid="annotation-raison"
+        >{{ t('budget.fiche.annotation_inchangee') }}</small>
       </template>
     </section>
     <p

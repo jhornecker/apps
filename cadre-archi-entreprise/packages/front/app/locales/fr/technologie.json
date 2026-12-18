@@ -195,7 +195,9 @@
       "nom": "Nom",
       "categorie": "Catégorie",
       "valider": "Créer",
-      "annuler": "Annuler"
+      "annuler": "Annuler",
+      "raison_nom": "Saisissez le nom de la technologie pour pouvoir la créer.",
+      "raison_produit": "Choisissez un produit endoflife.date, ou cochez « Pas suivi par endoflife.date », pour pouvoir créer la technologie."
     },
     "effet": {
       "titre": "Effet sur les applications",

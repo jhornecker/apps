@@ -159,6 +159,7 @@
     "entrant_viole_nc": "Non-conformités de cette règle",
     "entrant_agit_sur_decision": "Décisions qui agissent sur cette règle",
     "entrant_sert_gap": "Écarts rattachés à cet enjeu",
+    "entrant_sert_initiative": "Initiatives qui servent cet enjeu",
     "sortant_sert": "Enjeux servis",
     "sortant_porte_sur": "Applications et capacités concernées",
     "entrant_vise_initiative": "Initiatives qui visent cet écart",

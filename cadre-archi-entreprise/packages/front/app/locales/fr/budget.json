@@ -624,6 +624,7 @@
     "annotation_placeholder": "Contexte, condition, arbitrage rendu…",
     "annotation_compteur": "{n} / 500",
     "annotation_enregistrer": "Enregistrer l'annotation",
+    "annotation_inchangee": "Saisissez ou modifiez la note pour pouvoir l'enregistrer.",
     "alertes": "Alertes",
     "aucune_alerte": "Aucune alerte.",
     "lots": "Lots",

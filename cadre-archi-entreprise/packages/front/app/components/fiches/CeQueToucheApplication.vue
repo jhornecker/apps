@@ -163,6 +163,7 @@ const termine = (): void => { fermerAjout(); emit('change') }
   <PastillesDepliables
     :titre="t('fiche.touche.titre_application')"
     :pastilles="pastilles"
+    :ouverte-par-defaut="gerable(SECTIONS.capacites) ? SECTIONS.capacites : undefined"
     @ouvrir="emit('ouvrir', $event)"
     @deplie="fermerAjout"
   >
