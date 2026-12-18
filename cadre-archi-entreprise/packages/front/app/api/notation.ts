@@ -39,7 +39,7 @@ export const creerApiNotation = (t: TransportApi) => ({
   // Écritures : adéquation (un onglet, une écriture, avis obligatoire)
   noterAdequationFonctionnelle: (e: { id: string; avis: string; retenue?: ChoixAxeApi } & SaisieFonctionnelleApi): Promise<void> =>
     t.ecrire<undefined>('commandes/noterAdequationFonctionnelle', 'POST', e),
-  noterAdequationTechnique: (e: { id: string; avis: string; retenue?: ChoixAxeApi } & SaisieTechniqueApi): Promise<void> =>
+  noterAdequationTechnique: (e: { id: string; avis?: string; retenue?: ChoixAxeApi } & SaisieTechniqueApi): Promise<void> =>
     t.ecrire<undefined>('commandes/noterAdequationTechnique', 'POST', e),
   validerGrapheApplication: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/validerGrapheApplication', 'POST', e),
   trancherContradictionApplication: (e: { id: string; cle: string; issue: string | null; retenue?: number | null; question?: string | null }): Promise<void> =>

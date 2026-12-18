@@ -42,7 +42,8 @@ export type GlobaleSaisie = { /** `null` : on suit le calcul. */ note: number | 
 
 export type EntreeNoterAdequationTechnique = {
   id: string
-  avis: string
+  /** Obligatoire dès que l'onglet porte autre chose que des verdicts, des niveaux de famille ou la note globale (écrits au clic, sans avis : UX-E19, 18 déc.). */
+  avis?: string | undefined
   criteres?: Partial<Record<(typeof CRITERES_TECHNIQUES)[number], string | null | undefined>> | undefined
   verdicts?: readonly VerdictSaisi[] | undefined
   familles?: readonly FamilleSaisie[] | undefined
@@ -137,7 +138,7 @@ type Onglet = 'fonctionnelle' | 'technique'
  * calcule sur ce qui est envoyé (critères, verdicts, niveaux), avec la cascade de l'architecture quand elle est renseignée.
  */
 const noterOnglet = async (
-  deps: DepsEcriture, onglet: Onglet, id: string, avisBrut: string, retenue: ChoixAxe | undefined,
+  deps: DepsEcriture, onglet: Onglet, id: string, avisBrut: string | undefined, retenue: ChoixAxe | undefined,
   appliquer: (app: Application, regles: ReglesLues, par: string, le: string) => Result<Application, ErreurCommande>,
 ): Promise<Result<Application, ErreurCommande>> => {
   const action = onglet === 'fonctionnelle' ? 'noterAdequationFonctionnelle' : 'noterAdequationTechnique'
@@ -145,7 +146,8 @@ const noterOnglet = async (
   if (!acces.ok) return acces
   const par = acces.valeur.id
   if (!AppId.safeParse(id).success) return err(validation('id', 'id_invalide'))
-  const avis = controlerAvis(avisBrut)
+  // Sans avis envoyé (écriture d'un verdict au clic) : l'avis en place est conservé tel quel.
+  const avis = avisBrut === undefined ? ok(null) : controlerAvis(avisBrut)
   if (!avis.ok) return avis
   const axe = onglet === 'fonctionnelle' ? 'adequation' : 'sante'
   return enEcriture(async () => {
@@ -169,8 +171,10 @@ const noterOnglet = async (
       }
     }
     const propose = avant.propositionsNotation?.avis?.[onglet === 'fonctionnelle' ? 'fonctionnel' : 'technique'] ?? null
-    const pose = avisPose(onglet === 'fonctionnelle' ? avant.avisFonctionnel : avant.avisTechnique, avis.valeur, par, le, propose)
-    app = onglet === 'fonctionnelle' ? { ...app, avisFonctionnel: pose } : { ...app, avisTechnique: pose }
+    if (avis.valeur !== null) {
+      const pose = avisPose(onglet === 'fonctionnelle' ? avant.avisFonctionnel : avant.avisTechnique, avis.valeur, par, le, propose)
+      app = onglet === 'fonctionnelle' ? { ...app, avisFonctionnel: pose } : { ...app, avisTechnique: pose }
+    }
     // Rien de changé (avis compris) : rien d'écrit, la date de l'onglet ne bouge pas.
     if (JSON.stringify(app) === JSON.stringify(avant)) return ok(avant)
     app = onglet === 'fonctionnelle' ? { ...app, revueFonctionnelLe: le, confirmationFonctionnelle: null } : { ...app, revueTechniqueLe: le, confirmationTechnique: null }
@@ -234,6 +238,11 @@ export const noterAdequationFonctionnelle =
 export const noterAdequationTechnique =
   (deps: DepsEcriture) =>
   async (entree: EntreeNoterAdequationTechnique): Promise<Result<Application, ErreurCommande>> => {
+    // L'avis ne peut manquer que si seule la conformité à l'architecture est écrite : critères et retenue exigent l'avis de l'onglet.
+    if (entree.avis === undefined && (entree.criteres !== undefined || entree.retenue !== undefined)) return err(validation('avis', 'avis_requis'))
+    // Un niveau de famille ou une note globale forcés exigent leur raison à l'écriture (décision du 18 déc.) ; « on suit le calcul » (null) n'en a pas. L'aperçu, lui, ne l'exige pas.
+    for (const [i, f] of (entree.familles ?? []).entries()) if (f.niveau !== null && texte(f.motif) === null) return err(validation(`familles.${i}.motif`, 'motif_requis'))
+    if (entree.globale?.note != null && texte(entree.globale.motif) === null) return err(validation('globale.motif', 'motif_requis'))
     const t = transformationTechnique(entree)
     return t.ok ? noterOnglet(deps, 'technique', entree.id, entree.avis, entree.retenue, t.valeur) : t
   }
