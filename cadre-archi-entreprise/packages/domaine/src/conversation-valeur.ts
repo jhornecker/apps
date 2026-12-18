@@ -46,6 +46,8 @@ const SousEnveloppeSaisie = z.strictObject({
 const PourcentageSaisie = z.strictObject({ fonction: z.string().max(120), pourcentage: z.union([z.string().max(20), z.number(), z.null()]) })
 /** Un trimestre et son nouveau prévu (« T2 2027 », « 1 365 k€ » ; nul pour revenir au prévu d'origine). */
 const RepartitionSaisie = z.strictObject({ trimestre: z.string().max(40), montant: z.union([z.string().max(60), z.number(), z.null()]) })
+/** Un lot du planning (« lot 1 : 1 trimestre »). */
+const LotSaisie = z.strictObject({ titre: z.string().max(200), dureeTrimestres: z.union([z.string().max(40), z.number(), z.null()]).optional() })
 const RunSaisie = z.strictObject({ annuel: z.union([z.string().max(60), z.number()]), nature: z.string().max(40).optional(), debut: z.string().max(40).optional() })
 
 /**
@@ -59,5 +61,6 @@ export const ValeurSaisie = z.union([
   RunSaisie,
   z.array(PourcentageSaisie).max(20),
   z.array(RepartitionSaisie).max(40),
+  z.array(LotSaisie).max(50),
 ])
 export type ValeurSaisie = z.infer<typeof ValeurSaisie>

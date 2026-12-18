@@ -301,6 +301,20 @@ const normaliserNombre: Gestionnaire = (_champ, brut) => {
   return n === undefined || !Number.isFinite(n) ? invalide() : simple(n)
 }
 
+/** Lots du planning : titre non vide et durée en trimestres (entier) ; une durée illisible est refusée, jamais devinée. */
+const normaliserLots: Gestionnaire = (_champ, brut) => {
+  if (!Array.isArray(brut) || brut.length === 0) return invalide()
+  const lots: { titre: string; dureeTrimestres: number | null }[] = []
+  for (const l of brut as unknown[]) {
+    if (!estObjet(l) || typeof l['titre'] !== 'string' || l['titre'].trim() === '') return invalide()
+    const d = l['dureeTrimestres']
+    const duree = d === undefined || d === null ? null : entier(d as string | number)
+    if (duree === undefined || (duree !== null && (!Number.isInteger(duree) || duree < 1 || duree > 40))) return invalide()
+    lots.push({ titre: l['titre'].trim(), dureeTrimestres: duree })
+  }
+  return simple(lots)
+}
+
 const normaliserMontant: Gestionnaire = (_champ, brut) => {
   if (typeof brut !== 'string' && typeof brut !== 'number') return err({ code: 'montant_illisible' })
   const m = lireMontant(brut, false)
@@ -345,6 +359,7 @@ const PAR_GENRE: Readonly<Record<ChampSaisie['genre'], Gestionnaire>> = {
   liste_textes: normaliserListeTextes,
   sous_enveloppes: (_champ, brut, opt) => normaliserSousEnveloppes(brut, opt),
   run: (champ, brut) => normaliserRun(champ, brut),
+  lots: normaliserLots,
   reference: invalide,
   pourcentages: (_champ, brut, opt) => normaliserPourcentages(brut, opt),
   repartition: (_champ, brut) => normaliserRepartition(brut),
