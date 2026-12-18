@@ -63,6 +63,18 @@ describe('Paramétrage › Équipes', () => {
     expect(lire).toHaveBeenCalledWith('daily-rates') // la fenêtre lit les TJM et le droit de saisie
   })
 
+  it('la fenêtre nomme l\'équipe, met le portefeuille avant le nom et rappelle l\'origine du TJM hérité ; les transverses viennent en dernier', async () => {
+    const w = await monter()
+    const titres = w.findAll('.carte h2, .carte h3').map((h) => h.text())
+    expect(titres.at(-2)).toContain('transverses')
+    await w.get('button[aria-label="Modifier l\'équipe « Équipe Portail »"]').trigger('click')
+    expect(document.body.textContent).toContain('Modifier l\'équipe Équipe Portail')
+    const champs = [...document.querySelectorAll('#eq-portefeuille, #eq-libelle')].map((e) => e.id)
+    expect(champs).toEqual(['eq-portefeuille', 'eq-libelle'])
+    expect(document.body.querySelector('[data-testid="rappel-tjm"]')?.textContent).toContain('Équipe : Équipe Portail')
+    expect(document.body.querySelector('[data-testid="herite-interne"]')?.textContent).toMatch(/hérité (du portefeuille|de la valeur globale)/)
+  })
+
   it('modifier et désactiver : la commande porte le code et l\'état actif', async () => {
     const w = await monter()
     await w.get('button[aria-label="Modifier l\'équipe « Équipe Portail »"]').trigger('click')

@@ -28,6 +28,13 @@
     "aide": "Vide : hérite du portefeuille, puis de la valeur globale.",
     "lien_portefeuille": "Portefeuille :",
     "lien_global": "Valeur globale : Paramétrage › Général",
+    "rappel_equipe": "Équipe : {nom}",
+    "sans_nom": "(sans nom)",
+    "herite_ligne": "{nature} : {origine} : {valeur} €",
+    "herite_portefeuille": "hérité du portefeuille {nom}",
+    "herite_global": "hérité de la valeur globale du client",
+    "herite_equipe": "valeur propre de l'équipe",
+    "herite_aucun": "{nature} : non renseigné (aucune valeur héritée)",
     "lien_portefeuille_nom": "Portefeuille : {nom} ›"
   },
   "exercice": {
