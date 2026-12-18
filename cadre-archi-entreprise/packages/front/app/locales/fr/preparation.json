@@ -90,7 +90,6 @@
     "duree": "Durée",
     "trimestres": "{n} trimestre | {n} trimestres",
     "calc": "Cadre en déduit : {k} k€ par trimestre sur {duree}. Ajustable à la porte B.",
-    "porte_a": "Porte A : {build} de build, {run} de run. Précisez maintenant.",
     "porte_a_vide": "Rien n'est encore chiffré : partez du macro-chiffrage de la porte A s'il existe.",
     "tailles": {
       "1": "XS",
@@ -105,9 +104,7 @@
       "3": "150 à 400 k€",
       "5": "400 à 1 000 k€",
       "8": "plus de 1 000 k€"
-    },
-    "budget": "Le chiffrage s'écrit ici comme dans la fiche : sous-enveloppes, démarrage et durée, répartition du build par trimestre (case par case), run. Cadre relit la durée et le total.",
-    "depassement": "Consommé, dépassement de campagne et demande de budget"
+    }
   },
   "complexite": {
     "aide": "Trois questions : Cadre en déduit le niveau de complexité.",
@@ -121,13 +118,12 @@
     "non": "Non",
     "nsp": "Je ne sais pas",
     "calculee": "Complexité calculée",
-    "calculer": "Calculer la complexité",
-    "non_calculee": "Répondez aux questions puis calculez.",
-    "avis_requis": "Un avis d'architecture sera demandé avant la porte B."
+    "avis_requis": "Un avis d'architecture sera demandé avant la porte B.",
+    "simule": "(Règle simulée dans la maquette.)"
   },
   "archi": {
     "applis": "Applications touchées",
-    "applis_aide": "Reprises de la création ; ajoutez-en depuis la fiche (« Ce que touche l'initiative »).",
+    "applis_aide": "Reprises de la fiche ; ajoutez celles que le projet touche aussi.",
     "nouveau": "Ce qui est nouveau",
     "marche": "Une solution du marché (progiciel ou SaaS)",
     "dev": "Un développement",
@@ -137,7 +133,9 @@
     "aide_titre": "Besoin d'aide ?",
     "aide_texte": "Un architecte du portefeuille vous accompagne : il reçoit une demande avec ce que vous avez déjà écrit.",
     "aide_bouton": "Demander l'aide d'un architecte",
-    "aide_demandee": "Aide demandée à l'architecte."
+    "aide_demandee": "Aide demandée à l'architecte.",
+    "ajouter": "+ Ajouter",
+    "choisir": "Choisir une application…"
   },
   "origine": {
     "portefeuille": "Portefeuille",
@@ -152,12 +150,14 @@
     "pct_aide": "Paramètre de l'exercice : valeur proposée.",
     "jours": "Ou en jours",
     "jours_aide": "Si vous le savez ; sinon Cadre convertit.",
-    "reglage": "Elle se règle dans le bloc « Charges transverses » du chiffrage ci-dessous.",
     "unite_pct": "%",
-    "unite_jh": "j/h"
+    "unite_jh": "j/h",
+    "simule": "Simulé dans la maquette : la charge est notée sur la fiche ; elle se règle par fonction transverse dans le budget.",
+    "aide_pct_b": "Paramètre de l'exercice {annee} : {pct} % (valeur proposée).",
+    "aide_jours_b": "Si vous le savez ; sinon Cadre convertit : {pct} % ≈ {jh} j/h."
   },
   "lots": {
-    "aide": "Découpez le projet en lots à la suite sur sa durée, confiés à une équipe. Renommez, ajustez, ajoutez.",
+    "aide": "Cadre propose deux lots à la suite sur la durée du projet, confiés à une équipe. Renommez, ajustez, ajoutez.",
     "lot": "Lot",
     "debut": "Début",
     "duree": "Durée",
@@ -167,7 +167,11 @@
     "pilote": "Pilote",
     "deploiement": "Déploiement",
     "aucune_equipe": "Sans équipe",
-    "existants": "Déjà créés : {liste}."
+    "existants": "Déjà créés : {liste}.",
+    "aide_pf": "Cadre propose deux lots à la suite sur la durée du projet, confiés à une équipe de {portefeuille}. Renommez, ajustez, ajoutez.",
+    "a_la_suite": "à la suite",
+    "charge": "Charge : {equipes}, de {debut} à {fin}. Le taux de charge par trimestre est calculé par la Roadmap (simulé ici).",
+    "equipe_personnes": "{nom} ({n} personne) | {nom} ({n} personnes)"
   },
   "cadrage": {
     "depose": "Un document est déjà déposé sur la fiche : {nom}.",
@@ -211,13 +215,15 @@
     "inscrire": "Inscrire au comité",
     "demander": "Demander l'inscription",
     "interdit": "L'inscription est faite par la gouvernance : votre préparation lui est transmise telle qu'elle est.",
-    "dossier": "Le dossier de porte {porte} est généré à partir de la fiche ; vous pourrez le relire avant la séance.",
+    "dossier": "Le dossier de porte {porte} est généré depuis la fiche ; vous le relirez avant la séance.",
     "fait": "Inscrit au comité d'investissement du {date}. La gouvernance prend le relais pour la séance.",
     "fourni": "Fourni",
     "a_faire": "À faire",
     "partiel": "Partiel",
     "attente": "Avis demandé",
-    "rappel_valeur": "Valeur déclarée (requise pour franchir)"
+    "rappel_valeur": "Valeur déclarée (requise pour franchir)",
+    "rappel_complexite": "Complexité (porte A)",
+    "manque_b": "{n} attendu non fourni. | {n} attendus non fournis."
   },
   "creation": {
     "titre": "Nouvelle opportunité",
@@ -249,7 +255,6 @@
       "tactique": "Solution tactique"
     },
     "applis": "Applications touchées (facultatif)",
-    "applis_aide": "Elles se rattachent depuis la fiche, une fois l'initiative créée.",
     "objectifs": "Objectifs servis",
     "objectifs_aide": "Choisissez un ou deux objectifs opérationnels. Le stratégique suit.",
     "objectifs_aucun": "Aucun objectif opérationnel défini dans les enjeux.",
@@ -315,12 +320,58 @@
       "titre": "Où il se place",
       "vide_taille": "Choisissez une taille pour voir le projet face au portefeuille.",
       "vide_valeur": "Notez au moins un axe de valeur (étape 2) pour placer le projet.",
-      "texte": "Taille {taille} ({fourchette}), valeur {valeur} : l'ordre de grandeur sert à placer le projet sur coût × valeur ; il n'entre jamais dans le budget de l'exercice ni dans la campagne."
+      "texte": "Taille {taille} ({fourchette}), valeur {valeur} : le projet tomberait dans {quadrant} parmi les projets de {portefeuille}. Position indicative, recalculée au chiffrage.",
+      "quick_win": "Quick win",
+      "majeur": "Projet majeur",
+      "petit_gain": "Petit gain",
+      "questionner": "À questionner",
+      "son_portefeuille": "son portefeuille",
+      "graphe": "Le projet face aux projets du portefeuille, coût × valeur",
+      "cout": "coût",
+      "valeur": "valeur"
     },
     "trimestre": "{n} trimestre | {n} trimestres",
-    "plus_an": "Plus d'un an"
+    "plus_an": "Plus d'un an",
+    "applis_rechercher": "+ Rechercher une application",
+    "plus_tard": "plus tard"
   },
   "erreur": {
     "ecriture": "L'enregistrement a échoué, rien n'est perdu : réessayez."
+  },
+  "position_b": "{n} sur {total}",
+  "etape_b": {
+    "macro_chiffrage": "Chiffrage",
+    "charge_transverse": "Charge transverse",
+    "lots": "Lots",
+    "cadrage": "Note de cadrage",
+    "hld": "HLD",
+    "analyse_secu": "Sécurité",
+    "conformite": "Conformité",
+    "avis_da": "Avis d'architecture"
+  },
+  "document_b": {
+    "hld": "Document d'architecture (HLD)",
+    "analyse_secu": "Formulaire sécurité",
+    "conformite": "Formulaire conformité (RGPD, HDS)"
+  },
+  "chiffrage_b": {
+    "porte_a": "Porte A : {build} k€ de build, {run} k€/an de run, {debut} sur {duree}. Précisez maintenant.",
+    "build": "Build",
+    "run": "Run",
+    "ecart": "{ecart} k€ par rapport à la porte A ({pct} %)",
+    "repartition": "Répartition du build par trimestre",
+    "total_ok": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree}.",
+    "total_ko": "Total {total} k€, différent du build ({build} k€) : ajustez les cases.",
+    "sous_enveloppes": "Sous-enveloppes",
+    "libelle": "Libellé",
+    "nature": "Nature",
+    "source": "Source",
+    "montant": "Montant",
+    "capex": "Investissement",
+    "opex": "Fonctionnement",
+    "interne": "interne",
+    "externe": "externe",
+    "ajouter": "+ Ajouter une sous-enveloppe",
+    "total_change": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree} (la durée passe de {avant} à {n})."
   }
 }

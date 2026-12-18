@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
+import { useApiBudget } from '~/api/budget'
 import { useApiEnjeux } from '~/api/enjeux'
 import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -15,7 +16,7 @@ import { AXES_VALEUR, type AxeValeur } from '~/utils/valeur'
 /**
  * « Créer une opportunité » (UX-E40, maquette `wizards-porteur/maquettes/index.html`) : cinq étapes (quoi, pourquoi, combien et quand, qualification, récapitulatif) qui remplacent
  * le formulaire à deux champs. Rien n'est écrit avant « Créer l'initiative » ; la création enchaîne des commandes qui existent déjà : `creerInitiative`, `noterValeur` (notes, taille,
- * valeur attendue), `repondreQualification` (une par réponse). Objectifs servis : lien direct vers l'enjeu opérationnel (`gererLien`). Pas encore : applications touchées, schéma. Entrées « idée » et « document » : à venir.
+ * valeur attendue), `repondreQualification` (une par réponse). Objectifs servis : lien direct vers l'enjeu opérationnel (`gererLien`). Applications touchées : lien `touche` (`gererLien`). Pas encore : schéma. Entrées « idée » et « document » : à venir.
  */
 const emit = defineEmits<{ ferme: []; cree: [id: string] }>()
 const { t } = useI18n()
@@ -46,6 +47,13 @@ const cree = ref<{ id: string } | null>(null)
 /** Objectifs servis : les enjeux opérationnels actifs de l'arbre (codes O1.1… servis par le serveur), un ou deux choisis ; liés à la création par `gererLien` (lien direct `sert`). */
 const objectifs = ref<readonly { id: string; code: string; titre: string }[]>([])
 const choisis = ref<string[]>([])
+/** Applications touchées (facultatif, maquette index.html) : choisies dans la liste des applications ; liées à la création par `gererLien` (lien `touche`). */
+const applications = ref<readonly { id: string; titre: string }[]>([])
+const applisChoisies = ref<string[]>([])
+const rechercheAppli = ref(false)
+const ajouterAppli = (ev: Event): void => { const v = (ev.target as HTMLSelectElement).value; if (v !== '' && !applisChoisies.value.includes(v)) applisChoisies.value = [...applisChoisies.value, v]; rechercheAppli.value = false }
+const retirerAppli = (id: string): void => { applisChoisies.value = applisChoisies.value.filter((x) => x !== id) }
+const titreAppli = (id: string): string => applications.value.find((x) => x.id === id)?.titre ?? id
 const basculerObjectif = (id: string): void => { choisis.value = choisis.value.includes(id) ? choisis.value.filter((x) => x !== id) : [...choisis.value, id] }
 
 onMounted(async () => {
@@ -53,6 +61,14 @@ onMounted(async () => {
     const a = await enjeuxApi.lireArbreEnjeux()
     objectifs.value = a.strategiques.flatMap((st) => st.operationnels.filter((o) => o.statut !== 'abandonne').map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
   } catch { objectifs.value = [] }
+  try { applications.value = (await objets.listerObjets<{ id: string; titre?: string }>({ type: 'application' })).map((x) => ({ id: x.id, titre: x.titre ?? x.id })) } catch { applications.value = [] }
+  // Nuage coût × valeur de la première campagne de l'exercice par défaut (même lecture que l'écran d'arbitrage) ; sans campagne, le projet est placé seul.
+  try {
+    const budget = useApiBudget()
+    const ex = (await budget.listerExercices()).campagneParDefaut
+    const camp = ex === null ? undefined : (await budget.lireSynthesesCampagnes({ exercice: ex })).campagnes[0]?.campagne
+    if (camp !== undefined) initiatives.value = (await budget.lireCoutValeurCampagne({ campagne: camp, portefeuille: null })).points.map((x) => ({ portefeuille: x.portefeuille ?? '', coutK: x.cout / 1000, valeur: x.valeur }))
+  } catch { initiatives.value = [] }
   try { portefeuilles.value = (await parametrageApi.lirePortefeuilles()).portefeuilles as never } catch { portefeuilles.value = [] }
   try {
     const l = await objets.listerObjets<{ sponsor?: string }>({ type: 'initiative' })
@@ -61,6 +77,18 @@ onMounted(async () => {
 })
 
 const TAILLES: readonly number[] = [1, 2, 3, 5, 8]
+/** « Où il se place » (maquette) : petit nuage coût × valeur des initiatives du portefeuille, et le projet au milieu de sa fourchette de taille. Indicatif, rien n'est stocké. */
+const initiatives = ref<readonly { portefeuille: string; coutK: number; valeur: number | null }[]>([])
+const MILIEU_K: Readonly<Record<number, number>> = { 1: 30, 2: 100, 3: 275, 5: 700, 8: 1300 }
+const xCout = (c: number): number => 20 + Math.min(1, Math.max(0, Math.log10(Math.max(c, 20) / 20) / Math.log10(80))) * 210
+const yValeur = (v: number): number => 135 - (v - 1) / 4 * 120
+const nuage = computed(() => {
+  const places = initiatives.value.filter((x) => x.valeur !== null && x.coutK > 0)
+  const duPf = places.filter((x) => x.portefeuille === portefeuille.value)
+  return (duPf.length > 0 ? duPf : places).map((x) => ({ x: xCout(x.coutK), y: yValeur(x.valeur as number) }))
+})
+const moi = computed(() => (taille.value === null || niveau.value === null ? null : { x: xCout(MILIEU_K[taille.value] ?? 275), y: yValeur(niveau.value) }))
+const quadrant = computed(() => { if (taille.value === null || niveau.value === null) return ''; const c = MILIEU_K[taille.value] ?? 275; return niveau.value >= 3 ? (c < 300 ? 'quick_win' : 'majeur') : (c < 300 ? 'petit_gain' : 'questionner') })
 const niveau = computed(() => {
   const v = Object.values(notes.value)
   return v.length === 0 ? null : Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10
@@ -75,13 +103,13 @@ const DEDUITES: Readonly<Record<string, string>> = { sponsor: 'sponsor', nature:
 const nbReponses = computed(() => QUESTIONS_QUALIFICATION.filter((q) => DEDUITES[q] !== undefined || (reponses.value[q] ?? '').trim() !== '').length)
 const restantes = computed(() => QUESTIONS_QUALIFICATION.filter((q) => DEDUITES[q] === undefined && (reponses.value[q] ?? '').trim() === '').length)
 const manque = computed(() => {
-  const m: string[] = []
-  if (choisis.value.length === 0) m.push(t('preparation.creation.reste_objectifs'))
+  const m: { libelle: string; plusTard?: boolean }[] = []
+  if (choisis.value.length === 0) m.push({ libelle: t('preparation.creation.reste_objectifs') })
   const n = 4 - Object.keys(notes.value).length
-  if (n > 0) m.push(t('preparation.creation.reste_valeur', { n }))
-  if (taille.value === null) m.push(t('preparation.creation.reste_taille'))
-  if (restantes.value > 0) m.push(t('preparation.creation.reste_qualif', { n: restantes.value }))
-  m.push(t('preparation.creation.reste_avis'), t('preparation.creation.reste_inscription'))
+  if (n > 0) m.push({ libelle: t('preparation.creation.reste_valeur', { n }) })
+  if (taille.value === null) m.push({ libelle: t('preparation.creation.reste_taille') })
+  if (restantes.value > 0) m.push({ libelle: t('preparation.creation.reste_qualif', { n: restantes.value }) })
+  m.push({ libelle: t('preparation.creation.reste_avis'), plusTard: true }, { libelle: t('preparation.creation.reste_inscription'), plusTard: true })
   return m
 })
 const nomPortefeuille = (id: string): string => { const p = portefeuilles.value.find((x) => x.id === id); return p === undefined ? '—' : (p.libelle ?? p.nom ?? p.id) }
@@ -109,6 +137,7 @@ const suivant = async (): Promise<void> => {
     })
     cree.value = { id: r.id }
     for (const e of choisis.value) await objets.gererLien(corpsLienEnjeu(r.id, e, 'ajouter'))
+    for (const app of applisChoisies.value) await objets.gererLien({ id: r.id, action: 'ajouter', lien: { type: 'touche', cible: app, nature: 'modifie' } })
     if (Object.keys(notes.value).length > 0 || taille.value !== null || valeurAttendue.value.trim() !== '') {
       await objets.noterValeur({ id: r.id, ...notes.value, taille: taille.value, valeurAttendue: valeurAttendue.value.trim() === '' ? null : valeurAttendue.value.trim() })
     }
@@ -260,8 +289,42 @@ const suivant = async (): Promise<void> => {
             </div>
           </div>
           <div>
-            <span class="k">{{ t('preparation.creation.applis') }}</span><div class="aide">
-              {{ t('preparation.creation.applis_aide') }}
+            <span class="k">{{ t('preparation.creation.applis') }}</span>
+            <div class="puces">
+              <button
+                v-for="a in applisChoisies"
+                :key="a"
+                type="button"
+                class="puce"
+                aria-pressed="true"
+                @click="retirerAppli(a)"
+              >
+                {{ titreAppli(a) }}
+              </button>
+              <select
+                v-if="rechercheAppli"
+                :aria-label="t('preparation.creation.applis_rechercher')"
+                @change="ajouterAppli"
+              >
+                <option value="">
+                  {{ t('preparation.archi.choisir') }}
+                </option>
+                <option
+                  v-for="x in applications.filter((y) => !applisChoisies.includes(y.id))"
+                  :key="x.id"
+                  :value="x.id"
+                >
+                  {{ x.titre }}
+                </option>
+              </select>
+              <button
+                v-else
+                type="button"
+                class="puce"
+                @click="rechercheAppli = true"
+              >
+                {{ t('preparation.creation.applis_rechercher') }}
+              </button>
             </div>
           </div>
         </div>
@@ -407,12 +470,65 @@ const suivant = async (): Promise<void> => {
               </select>
             </div>
           </div>
-          <div class="encart">
-            <span
-              class="k"
-              style="margin: 0"
-            >{{ t('preparation.creation.place.titre') }}</span>
-            <span class="petit">{{ taille === null ? t('preparation.creation.place.vide_taille') : niveau === null ? t('preparation.creation.place.vide_valeur') : t('preparation.creation.place.texte', { taille: t(`preparation.chiffrage.tailles.${taille}`), fourchette: t(`preparation.chiffrage.fourchettes.${taille}`), valeur: nombre(niveau) }) }}</span>
+          <div class="encart place">
+            <div class="texte-place">
+              <span
+                class="k"
+                style="margin: 0"
+              >{{ t('preparation.creation.place.titre') }}</span>
+              <span class="petit">{{ taille === null ? t('preparation.creation.place.vide_taille') : niveau === null ? t('preparation.creation.place.vide_valeur') : t('preparation.creation.place.texte', { taille: t(`preparation.chiffrage.tailles.${taille}`), fourchette: t(`preparation.chiffrage.fourchettes.${taille}`), valeur: nombre(niveau), quadrant: t(`preparation.creation.place.${quadrant}`), portefeuille: portefeuille === '' ? t('preparation.creation.place.son_portefeuille') : nomPortefeuille(portefeuille) }) }}</span>
+            </div>
+            <svg
+              viewBox="0 0 245 152"
+              role="img"
+              :aria-label="t('preparation.creation.place.graphe')"
+            >
+              <line
+                x1="20"
+                y1="15"
+                x2="20"
+                y2="135"
+                class="axe"
+              />
+              <line
+                x1="20"
+                y1="135"
+                x2="235"
+                y2="135"
+                class="axe"
+              />
+              <line
+                x1="20"
+                :y1="yValeur(3)"
+                x2="235"
+                :y2="yValeur(3)"
+                class="seuil"
+              />
+              <text
+                x="232"
+                y="148"
+                text-anchor="end"
+              >{{ t('preparation.creation.place.cout') }}</text>
+              <text
+                x="24"
+                y="12"
+              >{{ t('preparation.creation.place.valeur') }}</text>
+              <circle
+                v-for="(p, i) in nuage"
+                :key="i"
+                :cx="p.x"
+                :cy="p.y"
+                r="4"
+                class="autre"
+              />
+              <circle
+                v-if="moi !== null"
+                :cx="moi.x"
+                :cy="moi.y"
+                r="7"
+                class="moi"
+              />
+            </svg>
           </div>
         </div>
 
@@ -489,9 +605,9 @@ const suivant = async (): Promise<void> => {
               <ul class="manque">
                 <li
                   v-for="m in manque"
-                  :key="m"
+                  :key="m.libelle"
                 >
-                  <span>{{ m }}</span><span class="pill att">{{ t('preparation.creation.a_completer') }}</span>
+                  <span>{{ m.libelle }}</span><span :class="['pill', m.plusTard === true ? '' : 'att']">{{ t(m.plusTard === true ? 'preparation.creation.plus_tard' : 'preparation.creation.a_completer') }}</span>
                 </li>
               </ul>
               <p

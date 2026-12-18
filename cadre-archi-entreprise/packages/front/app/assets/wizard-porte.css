@@ -13,7 +13,7 @@
 .wz .carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
 .wz .carte>header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
 .wz .corps{padding:1.1rem 1.2rem;display:grid;gap:1rem}
-.wz .pied{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.wz .pied{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;gap:.6rem;align-items:center;flex-wrap:nowrap}
 .wz .k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
 .wz label.k{cursor:pointer}
 .wz input[type=text], .wz select, .wz textarea{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--bordure);border-radius:8px;background:var(--surface);color:var(--texte)}
@@ -67,6 +67,7 @@
 .wz table{border-collapse:collapse;width:100%;font-size:.88rem}
 .wz td{padding:.4rem .5rem;border-bottom:1px solid var(--bordure);vertical-align:top}
 .wz td:first-child{color:var(--texte2);width:11rem}
+.wz td.montant{text-align:right;white-space:nowrap}
 .wz .depot{border:1px dashed var(--bordure);border-radius:10px;padding:1rem;text-align:center;color:var(--texte2);font-size:.88rem}
 .wz .ecran{display:none}
 .wz .ecran.on{display:grid;gap:1rem}
@@ -95,7 +96,7 @@
 .wz .grille-etal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
 .wz .grille-etal label{display:grid;gap:.2rem;font-size:.8rem;color:var(--texte2)}
 .wz .grille-etal input{text-align:right}
-.wz .lot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:.5rem;align-items:end;padding:.5rem 0;border-top:1px solid var(--bordure)}
+.wz .lot{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(6.5rem,1fr) minmax(8.5rem,1fr) minmax(0,1.5fr) auto;gap:.5rem;align-items:end;padding:.5rem 0;border-top:1px solid var(--bordure)}
 .wz .lot:first-of-type{border-top:0}
 @media (max-width:44rem){.wz .lot, .wz .grille-etal{grid-template-columns:1fr 1fr}}
 .wz .groupe{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);padding:.2rem 0}
@@ -111,7 +112,19 @@
   .wz .etapes li:not([aria-current=step]) b{font-size:.78rem}
   .wz .etapes li+li::before{width:.5rem;margin-right:.3rem}
   .wz .etapes li[aria-current=step]{padding-right:.4rem}
-  .wz .pied{position:sticky;bottom:0;background:var(--surface,#fff);z-index:2;padding:.6rem .8rem;box-shadow:0 -4px 8px rgb(0 0 0/.06)}
+  .wz .pied{flex-wrap:wrap;position:sticky;bottom:0;background:var(--surface,#fff);z-index:2;padding:.6rem .8rem;box-shadow:0 -4px 8px rgb(0 0 0/.06)}
   .wz .pied .btn.p{flex:1 1 auto;min-height:2.6rem}
 }
 .tiroir .wz .carte{border:0;border-radius:0;background:transparent}
+.wz .encart.place{grid-template-columns:minmax(0,1fr) 15rem;align-items:center;gap:1rem}
+.wz .encart.place .texte-place{display:grid;gap:.3rem}
+.wz .encart.place svg{width:100%;height:auto;color:var(--texte2)}
+.wz .encart.place svg .axe{stroke:currentColor;opacity:.3}
+.wz .encart.place svg .seuil{stroke:currentColor;opacity:.2;stroke-dasharray:3 3}
+.wz .encart.place svg text{font-size:9px;fill:currentColor;opacity:.6}
+.wz .encart.place svg .autre{fill:currentColor;opacity:.25}
+.wz .encart.place svg .moi{fill:var(--accent)}
+@media (max-width:44rem){.wz .encart.place{grid-template-columns:1fr}}
+.wz .pied > *{white-space:nowrap}
+.wz .pied > .m.petit{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:44rem){.wz .pied > *{white-space:normal}}
