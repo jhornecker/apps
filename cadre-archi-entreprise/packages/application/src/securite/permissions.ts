@@ -168,6 +168,7 @@ export const PERMISSIONS = {
   definirEtalement: ARCHITECTE_DECIDEUR,
   acterAjustement: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,
+  previsualiserChargeEquipes: ARCHITECTE_PORTEUR,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.

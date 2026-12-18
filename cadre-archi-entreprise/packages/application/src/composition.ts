@@ -65,6 +65,7 @@ import { definirEtalement } from './commandes/etalement.ts'
 import { retenirInitiative } from './commandes/retention.ts'
 import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
+import { previsualiserChargeEquipes } from './requetes/apercu-charge-equipes.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
 import { demanderRallonge, retirerDemande } from './commandes/rallonge.ts'
@@ -370,6 +371,7 @@ const composerBase = (deps: DepsApplication) => {
     definirEtalement: definirEtalement(deps),
     acterAjustement: acterAjustement(deps),
     previsualiserArbitrage: previsualiserArbitrage(deps),
+    previsualiserChargeEquipes: previsualiserChargeEquipes(deps),
     lireFicheArbitrage: lireFicheArbitrage(deps),
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),
     // Reste à faire (UX-E04-F14)

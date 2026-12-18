@@ -198,6 +198,18 @@ export const SortieEquipes = SortieEquipesApplication
 // --- Roadmap en lecture seule (UX-E12-F03) : le schéma zod est celui de l'application, une seule source ---------------------------
 export const SortieVueRoadmap = LectureRoadmap
 
+// --- Aperçu de la charge des équipes d'un projet en cours de saisie (UX-E40, W2) ---------------------------------------------------
+export const SortieApercuChargeEquipes = z.object({
+  joursProductifsTrimestre: z.number(),
+  surcharge: z.boolean(),
+  equipes: z.array(z.object({
+    equipe: z.string(), libelle: z.string(), personnes: z.number(), surcharge: z.boolean(),
+    trimestres: z.array(z.object({ trimestre: Trimestre, joursProjet: z.number(), joursAutres: z.number(), capaciteJours: z.number(), taux: z.number().nullable(), niveau: z.enum(['normal', 'orange', 'rouge']).nullable() })),
+  })),
+  build: z.object({ montant: z.number().nullable(), origine: z.enum(['lots', 'saisi']), lotsSansBudget: z.number() }),
+  coherence: z.array(z.object({ code: z.enum(['lot_sans_budget', 'charge_sans_equipe', 'lot_hors_calendrier']), lots: z.array(z.string()), geste: z.enum(['caler_lots', 'affecter_equipe', 'revoir_chiffrage']), nombre: z.number() })),
+})
+
 /** Export pptx de la roadmap : le fichier part dans la réponse (base64), rien n'est stocké. */
 export const SortieExportReferentiel = z.object({
   nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: z.number().int(), genereLe: z.string(), totalObjets: z.number().int(), fichiers: z.number().int(), ignores: z.number().int(),

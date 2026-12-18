@@ -127,6 +127,8 @@ export type InitiativeACharger = {
   /** TJ interne résolu et part interne du build (UX-E40) : permettent de convertir le budget d'un lot en jours (`joursDuLot`). Absents : le budget d'un lot ne charge rien. */
   readonly tjInterne?: number | null | undefined
   readonly ratioInterne?: number | undefined
+  /** Budget (build) de l'initiative sans lot : celui de son lot implicite (C2, aucune saisie en jours). */
+  readonly budget?: number | null | undefined
   /**
    * Avec Budget : la charge ETP de l'initiative par trimestre de la fenêtre (même ordre), répartie entre ses lots actifs. `null` ou absent :
    * la charge vient des lots eux-mêmes (sans Budget).
@@ -188,7 +190,7 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
     const placements = placementsDeInitiative({ ...i, lots: i.lots })
     const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh, budget: l.budget ?? null }))
     // UX-E20-F07 : la charge de l'initiative est calculée (budget), plus saisie : sans lot, le lot implicite n'a pas d'estimation (1 ETP, ou la charge budgétaire).
-    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null, budget: null }]
+    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null, budget: i.budget ?? null }]
     trimestres.forEach((q, k) => {
       const actifs = lots.flatMap((l) => {
         const p = placements[l.cle]

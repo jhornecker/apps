@@ -250,6 +250,7 @@
 | POST | `/initiatives/:id/unmerge` | commande | annulerFusionInitiative | architecte, decideur |
 | POST | `/initiatives/:id/validate-complexity` | commande | validerComplexite | architecte, porteur |
 | PATCH | `/initiatives/:id/value` | commande | noterValeur | architecte, porteur |
+| POST | `/initiatives/:id/work-packages/load-preview` | apercu | previsualiserChargeEquipes | architecte, porteur |
 | PATCH | `/initiatives/:id/wsjf` | commande | noterWsjf | architecte, porteur |
 | POST | `/initiatives/:initiative/abandon` | commande | abandonnerInitiative | architecte |
 | POST | `/initiatives/:initiative/assign-team` | commande | affecterEquipeInitiative | architecte, porteur |

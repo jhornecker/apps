@@ -1,9 +1,9 @@
-import { comparerCodes, joursProductifsTrimestre, JOURS_PRODUCTIFS_ETP_AN_DEFAUT,
+import { comparerCodes,
   anneeDeDepart, barreInitiative, resoudreEquipe, chargeDesEquipes, niveauDeCharge, NIVEAUX_CHARGE, tauxDeCharge, comparerIds, campagneDe, CampagneId, contexteMontants, CRITICITES_DEPENDANCE, DateSouhaitee, err, ETATS_DEPENDANCE, ExerciceId, fenetreDe, idCampagne,
   initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
   SituationRoadmap, situationDansExercice, StatutLot, teinteDeRang, trimestresDeLHorizon, Trimestre, indexDe,
-  type Equipe, type Initiative, type ParametragePortefeuilles, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
+  type Equipe, type ExerciceCalcul, type Initiative, type ParametragePortefeuilles, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -14,6 +14,7 @@ import { dependancesSurPlacements } from './dependances.ts'
 import { tousVisibles } from './commun.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { exerciceParDefaut } from './exercice.ts'
+import { initiativeACharger, joursTrimestreDe } from './charge-initiative.ts'
 import { exerciceCalculDepuis } from './tjm-exercice.ts'
 
 // Roadmap en lecture seule (UX-E12-F03, LLD UX-E12-L2 § 3.1) : une photo des dates posées en amont (campagne et fiches). Schémas zod, types dérivés.
@@ -118,7 +119,7 @@ const horsDe = (debut: Trimestre, fin: Trimestre, trimestres: readonly Trimestre
   indexDe(fin) < indexDe(trimestres[0] ?? '0-T1') || indexDe(debut) > indexDe(trimestres[trimestres.length - 1] ?? '0-T1')
 
 type EntreeCapacite = {
-  readonly exercice: ReturnType<typeof exerciceParDefaut>
+  readonly exercice: ExerciceCalcul | undefined
   readonly parametrage: ParametragePortefeuilles
   readonly perimetre: readonly Perimetre[]
   readonly trimestres: readonly Trimestre[]
@@ -135,11 +136,8 @@ const capaciteRoadmap = (deps: DepsPortefeuilles, { exercice, parametrage, perim
   // `chargeJh` n'y compte que si l'extension Capacité est active (l'API le masque sinon : tout lot actif vaut alors 1 ETP). La charge ETP budgétaire de
   // l'initiative (`chargeBudgetEtp`) n'est pas branchée : le lien avec le Budget est prévu plus tard.
   const jh = capaciteActive(deps)
-  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
-    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe,
-    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
-  }))
-  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres, joursProductifsTrimestre(exercice ?? { joursProductifsEtpAn: JOURS_PRODUCTIFS_ETP_AN_DEFAUT }))
+  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => initiativeACharger(i, jh, exercice))
+  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres, joursTrimestreDe(exercice))
   const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
     trimestres.map((_, k) => {
       const c = charge[k] ?? 0

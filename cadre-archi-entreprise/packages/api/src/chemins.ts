@@ -264,6 +264,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   reconstruireSchemaDepuisFichier: P('/initiatives/:initiative/schemas/:niveau/rebuild-from-file'),
   retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
+  previsualiserChargeEquipes: P('/initiatives/:id/work-packages/load-preview'),
 
   // Slides et exports en lecture (corps = paramètres)
   exporterRoadmap: P('/roadmap/export'),

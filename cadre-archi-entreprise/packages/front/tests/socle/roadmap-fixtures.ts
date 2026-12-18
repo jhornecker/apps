@@ -609,19 +609,19 @@ export const roadmapAvecBudget: LectureRoadmapApi = {
     ],
     "sansEquipe": [
       {
-        "charge": 1,
+        "charge": 3.57,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 1,
+        "charge": 3.57,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 1,
+        "charge": 3.57,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
@@ -1394,25 +1394,25 @@ export const roadmapAvecBudgetNonRetenues: LectureRoadmapApi = {
     ],
     "sansEquipe": [
       {
-        "charge": 2,
+        "charge": 4.29,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 2,
+        "charge": 4.29,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 2,
+        "charge": 4.29,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 2,
+        "charge": 1.71,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
@@ -2880,19 +2880,19 @@ export const roadmapSansCapacite: LectureRoadmapApi = {
     ],
     "sansEquipe": [
       {
-        "charge": 1,
+        "charge": 3.57,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 1,
+        "charge": 3.57,
         "capacite": null,
         "pourcentage": null,
         "niveau": null
       },
       {
-        "charge": 1,
+        "charge": 3.57,
         "capacite": null,
         "pourcentage": null,
         "niveau": null

@@ -169,6 +169,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   prendreSnapshot: ['POST', 'budget/fiscal-years/{exercice}/snapshots'],
   preparerDossierRevue: ['POST', 'initiatives/{id}/reviews/{revue}/prepare-file'],
   preparerRevue: ['POST', 'initiatives/{id}/reviews'],
+  previsualiserChargeEquipes: ['POST', 'initiatives/{id}/work-packages/load-preview'],
   proposerArbitrage: ['POST', 'decisions/adr/propose-arbitration'],
   proposerComplexite: ['POST', 'initiatives/{id}/propose-complexity'],
   proposerDecisionRevue: ['POST', 'initiatives/{id}/reviews/{revue}/propose-decision'],

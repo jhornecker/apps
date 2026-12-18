@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
-import { ExerciceId, InstanceId, ok, TrimestreEquipe } from '@cadre/domaine'
+import { DureeTrimestres, ExerciceId, InstanceId, IniId, ok, Trimestre, TrimestreEquipe } from '@cadre/domaine'
 import { z } from 'zod'
-import { SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
+import { SortieApercuChargeEquipes, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { optionnel, PPTX } from './routes-communs.ts'
@@ -12,6 +12,13 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
   lecture(serveur, deps, '/roadmap/views', z.strictObject({
     exercice: optionnel(ExerciceId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.enum(['1', '0']).transform((v) => v === '1')),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))
+  // Aperçu de la charge des équipes d'un projet en cours de saisie (wizards du porteur) : même calcul que la Roadmap capacitaire, rien n'est écrit
+  commande(serveur, deps, 'previsualiserChargeEquipes', strict({
+    id: IniId, avecLots: z.boolean(), demarrage: optionnel(Trimestre.nullable()), dureeTrimestres: optionnel(DureeTrimestres.max(8).nullable()), equipe: optionnel(z.string().max(60).nullable()),
+    budget: optionnel(z.number().int().min(0).nullable()),
+    lots: optionnel(z.array(strict({ id: optionnel(z.string().max(40)), titre: z.string().min(1).max(200), debut: z.union([Trimestre, z.literal('a_la_suite')]), dureeTrimestres: DureeTrimestres, equipe: z.string().max(60).nullable(), budget: z.number().int().min(0).nullable() })).max(20)),
+  }), SortieApercuChargeEquipes, (c, e) => c.previsualiserChargeEquipes(e), { bodyLimit: 16 * 1024 })
+
   // Export pptx de la Roadmap en vision simple : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({
     exercice: optionnel(ExerciceId), annee: optionnel(z.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.boolean()),
