@@ -1,6 +1,6 @@
 // Généré par `pnpm catalogue:api` (packages/api) depuis le catalogue d'API : ne pas modifier à la main.
 // nom d'opération → [verbe, chemin]. UX-E18-F13.
-export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {
+export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT' | 'PATCH' | 'DELETE', string]>> = {
   abandonnerInitiative: ['POST', 'initiatives/{initiative}/abandon'],
   accepterNcParAdr: ['POST', 'non-conformities/{nc}/accept-by-adr'],
   acterAjustement: ['POST', 'budget/initiatives/{id}/record-adjustment'],
@@ -87,6 +87,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATC
   ecarterPropositionNotation: ['POST', 'applications/{id}/dismiss-proposal'],
   ecarterVerdictProposeApplication: ['POST', 'applications/{id}/verdicts/dismiss-proposal'],
   enregistrerCirculation: ['PATCH', 'master-data/{id}/circulation'],
+  enregistrerLots: ['PUT', 'initiatives/{id}/work-packages'],
   enregistrerSchema: ['PATCH', 'initiatives/{initiative}/schemas/{niveau}'],
   enregistrerSchemaApplication: ['PATCH', 'applications/{id}/schemas/{niveau}'],
   enregistrerStructure: ['PATCH', 'master-data/{id}/structure'],

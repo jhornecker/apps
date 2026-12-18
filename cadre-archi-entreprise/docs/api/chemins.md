@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 260 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 261 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -198,7 +198,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/index/rebuild` | `POST /commandes/reindexer` | reindexer |
 
-## `/initiatives` (44)
+## `/initiatives` (45)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -240,6 +240,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Modifier | PATCH `/initiatives/{id}/reviews/{revue}` | `POST /commandes/modifierRevue` | modifierRevue |
 | Modifier | PATCH `/initiatives/{id}/reviews/{revue}/expectations/{code}` | `POST /commandes/renseignerAttenduRevue` | renseignerAttenduRevue |
 | Modifier | PATCH `/initiatives/{id}/value` | `POST /commandes/noterValeur` | noterValeur |
+| Modifier | PUT `/initiatives/{id}/work-packages` | `POST /commandes/enregistrerLots` | enregistrerLots |
 | Modifier | PATCH `/initiatives/{id}/wsjf` | `POST /commandes/noterWsjf` | noterWsjf |
 | Modifier | PATCH `/initiatives/{initiative}/schemas/{niveau}` | `POST /commandes/enregistrerSchema` | enregistrerSchema |
 | Retirer | DELETE `/initiatives/{initiative}/schemas/{niveau}/target` | `POST /commandes/retirerCibleSchema` | retirerCibleSchema |

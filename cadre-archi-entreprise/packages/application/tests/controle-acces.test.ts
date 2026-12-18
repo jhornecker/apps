@@ -67,6 +67,7 @@ import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes
 import { lireSyntheseExercice } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerDemande, lireAtterrissageInitiative, lireSuiviConsomme, demanderBudget, reporterPoint, lireDemandesSeance, lireDemandesAInscrire, lireDemandesInitiative, apercuDemande } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
+import { enregistrerLots } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
@@ -666,6 +667,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
   reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
   acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
+  enregistrerLots: async (i, j) => enregistrerLots(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, avecLots: false, lots: [] }),
   previsualiserChargeEquipes: async (i, j) => previsualiserChargeEquipes(await avec(i, j, objets.initiative()))({ id: INI, avecLots: false }),
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),

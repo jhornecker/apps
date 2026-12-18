@@ -228,6 +228,7 @@ export const PERMISSIONS = {
   reprendreEngagees: ARCHITECTE_DECIDEUR,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
+  enregistrerLots: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,

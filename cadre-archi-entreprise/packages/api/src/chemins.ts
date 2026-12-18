@@ -4,11 +4,12 @@
  * Les noms de paramètres du chemin sont ceux des champs de l'entrée : la valeur du chemin est reversée dans l'entrée (elle l'emporte sur le corps), puis validée comme avant.
  * Une commande absente de cette table garde son chemin `/commandes/<nom>` ; une commande présente garde AUSSI cet ancien chemin en alias déprécié.
  */
-export type MethodeCommande = 'POST' | 'PATCH' | 'DELETE'
+export type MethodeCommande = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type CheminCommande = { readonly methode: MethodeCommande; readonly chemin: string }
 
 const P = (chemin: string): CheminCommande => ({ methode: 'POST', chemin })
 const M = (chemin: string): CheminCommande => ({ methode: 'PATCH', chemin })
+const U = (chemin: string): CheminCommande => ({ methode: 'PUT', chemin })
 const D = (chemin: string): CheminCommande => ({ methode: 'DELETE', chemin })
 
 /**
@@ -265,6 +266,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
   previsualiserChargeEquipes: P('/initiatives/:id/work-packages/load-preview'),
+  enregistrerLots: U('/initiatives/:id/work-packages'),
 
   // Slides et exports en lecture (corps = paramètres)
   exporterRoadmap: P('/roadmap/export'),
@@ -337,7 +339,7 @@ export const parametresDe = (chemin: string): string[] => [...chemin.matchAll(/:
  * Requête HTTP d'une commande appelée par son nom d'opération : chemin par ressource (valeurs des paramètres prises dans le corps),
  * ou `POST /commandes/<nom>` pour les commandes restées sur ce chemin. Sert aux scénarios de la maquette et aux tests, qui parlent par nom de commande.
  */
-export const requeteDeCommande = (nom: string, corps: unknown): { readonly methode: 'POST' | 'PATCH' | 'DELETE'; readonly url: string; readonly corps?: unknown } => {
+export const requeteDeCommande = (nom: string, corps: unknown): { readonly methode: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly url: string; readonly corps?: unknown } => {
   const cible = CHEMINS[nom]
   if (cible === undefined) return { methode: 'POST', url: cheminAlias(nom), corps }
   const valeurs = (typeof corps === 'object' && corps !== null ? corps : {}) as Record<string, unknown>
