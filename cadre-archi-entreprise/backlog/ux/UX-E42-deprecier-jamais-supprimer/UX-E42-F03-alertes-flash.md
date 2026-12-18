@@ -12,7 +12,7 @@ En tant que responsable d'un objet qui cite un objet déprécié, je veux le voi
 | RG | Règle |
 |---|---|
 | RG-DEP-07 | Alerte non bloquante, calculée à la lecture, sur chaque objet actif qui porte un lien vers un déprécié : « Lien vers <type> <ID · titre>, déprécié le <date> : à remplacer ou retirer ». Rien sur les actes clos ni sur le parent pour ses sous-objets. Capacité dont le parent est déprécié : alerte « parent déprécié ». Objet lié non visible : « objet non visible », sans titre. |
-| — | Flash : bloc « À revoir : liens vers des objets dépréciés », profils selon Q5. |
+| — | Flash : bloc « À revoir : liens vers des objets dépréciés », profils selon la question du LLD § 7. |
 
 ## Critères d'acceptation
 

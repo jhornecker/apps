@@ -1,11 +1,11 @@
-# UX-E42-F01 · Modèle commun de la dépréciation
+# UX-E42-F01 · Modèle de la dépréciation d'un enjeu
 
 **Epic** : UX-E42 · Déprécier, jamais supprimer
 **LLD** : `docs/lld/depreciation.md` (§ 2.1 à 2.4, étapes D1 et D2)
 
 ## Story
 
-En tant qu'utilisateur qui peut modifier un objet, je veux le déprécier avec un motif (et pouvoir le rétablir), pour qu'il ne serve plus sans perdre son histoire ni casser les objets qui le citent.
+En tant qu'architecte, je veux déprécier un enjeu ou un résultat clé avec un motif (et pouvoir le rétablir), pour qu'il ne serve plus sans perdre son histoire ni casser les gaps et initiatives qui le citent.
 
 ## Règles
 
@@ -16,7 +16,7 @@ En tant qu'utilisateur qui peut modifier un objet, je veux le déprécier avec u
 | RG-DEP-03 | Cascade vers les sous-objets actifs (`cascade = parent`) ; rétablir le parent ne rétablit que ceux-là. |
 | RG-DEP-04 | Un sous-objet se déprécie seul ; il ne se rétablit pas sous un parent déprécié (`parent_deprecie`). |
 | RG-DEP-06 | Aucun nouveau lien vers un déprécié (`cible_depreciee`) ; les liens existants restent. |
-| RG-DEP-08 | Un déprécié ne compte dans aucun calcul (plafonds, codes, progression, charges, Roadmap, à qualifier). |
+| RG-DEP-08 | Un déprécié ne compte dans aucun calcul (plafond des stratégiques, codes, progression, Flash). |
 
 ## Critères d'acceptation
 
