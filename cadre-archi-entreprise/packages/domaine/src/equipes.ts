@@ -58,8 +58,7 @@ export type Equipe = z.infer<typeof Equipe>
 export const coutFacialTrimestriel = (e: Pick<Equipe, 'coutInternes' | 'coutExternes'>): number | null =>
   e.coutInternes === undefined && e.coutExternes === undefined ? null : Math.round(((e.coutInternes ?? 0) + (e.coutExternes ?? 0)) / 4)
 
-/** Jours productifs d'un ETP sur un trimestre (200 jours par an, comme le défaut de l'exercice Budget) : convertit des jours estimés en ETP. */
-export const JOURS_PRODUCTIFS_TRIMESTRE = 50
+/** Jours productifs d'un ETP sur un trimestre : un seul paramètre fait foi, `joursProductifsTrimestre(exercice)` (RG-PB-06 bis), passé en argument aux calculs. */
 /** Un lot sans estimation occupe, faute de mieux, une personne à plein temps (1 ETP) pendant sa durée. */
 export const ETP_LOT_SANS_ESTIMATION = 1
 /** Seuils du taux d'occupation, en part de la capacité : orange sous 50 % (équipe sous-occupée), rouge au-delà de 100 % (surcharge) ; entre les deux, neutre. */
@@ -116,7 +115,7 @@ export const choixEquipes = (equipes: readonly Equipe[], portefeuille: string | 
 
 // --- Charge ---------------------------------------------------------------------------------------------------------------------
 
-export type LotACharger = LotDate & { readonly equipe: string | null; readonly chargeJh: number | null }
+export type LotACharger = LotDate & { readonly equipe: string | null; readonly chargeJh: number | null; readonly budget?: number | null | undefined }
 export type InitiativeACharger = {
   readonly id: IniId
   readonly statut: string
@@ -125,6 +124,9 @@ export type InitiativeACharger = {
   /** Code de l'équipe affectée à l'initiative ; ses lots en héritent, sauf ceux qui la remplacent. */
   readonly equipe: string | null
   readonly lots: readonly LotACharger[]
+  /** TJ interne résolu et part interne du build (UX-E40) : permettent de convertir le budget d'un lot en jours (`joursDuLot`). Absents : le budget d'un lot ne charge rien. */
+  readonly tjInterne?: number | null | undefined
+  readonly ratioInterne?: number | undefined
   /**
    * Avec Budget : la charge ETP de l'initiative par trimestre de la fenêtre (même ordre), répartie entre ses lots actifs. `null` ou absent :
    * la charge vient des lots eux-mêmes (sans Budget).
@@ -142,7 +144,17 @@ export type ChargeDesEquipes = {
 const STATUTS_SANS_CHARGE: ReadonlySet<string> = new Set(['abandonne', 'livre'])
 
 /** Charge d'un lot sans Budget, en ETP par trimestre de sa période : ses jours estimés répartis sur sa durée, à défaut 1 ETP (`ETP_LOT_SANS_ESTIMATION`). */
-const etpDuLot = (chargeJh: number | null, duree: number): number => (chargeJh === null ? ETP_LOT_SANS_ESTIMATION : chargeJh / (JOURS_PRODUCTIFS_TRIMESTRE * duree))
+/**
+ * Jours d'un lot par trimestre de sa période, par ordre de priorité (LLD wizards § 2.3) : `chargeJh ÷ durée` saisi ; sinon le budget du lot converti
+ * en jours internes (`budget ÷ durée × part interne ÷ TJ`) ; sinon `null` (le lot occupe alors 1 ETP).
+ */
+export const joursDuLot = (lot: { readonly chargeJh: number | null; readonly budget?: number | null | undefined }, duree: number, tjInterne: number | null | undefined, ratioInterne: number | undefined): number | null => {
+  if (lot.chargeJh !== null) return lot.chargeJh / duree
+  if (lot.budget !== null && lot.budget !== undefined && tjInterne !== null && tjInterne !== undefined && tjInterne > 0) return ((lot.budget / duree) * (ratioInterne ?? 1)) / tjInterne
+  return null
+}
+
+const etpDuLot = (jours: number | null, joursTrimestre: number): number => (jours === null ? ETP_LOT_SANS_ESTIMATION : jours / joursTrimestre)
 
 const arrondir = (n: number): number => Math.round(n * 100) / 100
 
@@ -153,10 +165,10 @@ const arrondir = (n: number): number => Math.round(n * 100) / 100
  *
  * - **Avec Budget** (`chargeBudgetEtp`) : la charge ETP de l'initiative au trimestre est répartie entre ses lots actifs au prorata de leurs
  *   jours estimés (`chargeJh`) quand tous en ont, sinon à parts égales.
- * - **Sans Budget** : la charge vient des lots. Un lot estimé en jours occupe `jours ÷ (50 jours × durée du lot en trimestres)` ETP par trimestre ;
+ * - **Sans Budget** : la charge vient des lots. Un lot estimé en jours occupe `jours ÷ (jours productifs du trimestre × durée du lot)` ETP par trimestre ;
  *   un lot sans estimation occupe 1 ETP pendant sa durée.
  */
-export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equipes: readonly Equipe[], trimestres: readonly Trimestre[]): ChargeDesEquipes => {
+export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equipes: readonly Equipe[], trimestres: readonly Trimestre[], joursTrimestre: number): ChargeDesEquipes => {
   const vide = (): number[] => trimestres.map(() => 0)
   const parEquipe: Record<string, number[]> = {}
   const sansEquipe = vide()
@@ -174,9 +186,9 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
   }
   for (const i of initiatives) {
     const placements = placementsDeInitiative({ ...i, lots: i.lots })
-    const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh }))
+    const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh, budget: l.budget ?? null }))
     // UX-E20-F07 : la charge de l'initiative est calculée (budget), plus saisie : sans lot, le lot implicite n'a pas d'estimation (1 ETP, ou la charge budgétaire).
-    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null }]
+    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null, budget: null }]
     trimestres.forEach((q, k) => {
       const actifs = lots.flatMap((l) => {
         const p = placements[l.cle]
@@ -187,7 +199,7 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
       if (actifs.length === 0) return
       const base = i.chargeBudgetEtp?.[k]
       if (base === undefined || base === null) {
-        for (const l of actifs) verser(l.equipe ?? i.equipe, k, etpDuLot(l.chargeJh, l.duree))
+        for (const l of actifs) verser(l.equipe ?? i.equipe, k, etpDuLot(joursDuLot(l, l.duree, i.tjInterne, i.ratioInterne), joursTrimestre))
         return
       }
       const estimes = actifs.every((l) => l.chargeJh !== null && l.chargeJh > 0)

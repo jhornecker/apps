@@ -3,6 +3,7 @@ import { AppId, LotIniId, type IniId } from './id.ts'
 import { attributsDependance, CibleDependance, livrableAttenduManquant } from './dependances.ts'
 import { err, ok, type Result } from './result.ts'
 import { champsChargeLot } from './capacite.ts'
+import { MontantEuros } from './montant.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { DateIso, DureeTrimestres, Trimestre } from './temps.ts'
 
@@ -41,6 +42,8 @@ export const LotInitiative = z.strictObject({
   demarrage: Trimestre.nullable().default(null),
   /** Équipe (texte court, facultatif) ; nulle : aucune. Omise du fichier tant que nulle. */
   equipe: EquipeLot.nullable().default(null),
+  /** Budget du lot (UX-E40, RG-PB-04) : montant simple en euros, sans nature ni source ; nul = non budgété. Clé de l'extension Budget, omise du fichier tant que nulle. */
+  budget: MontantEuros.nullable().default(null),
   /** Date de livraison (UX-E10-F03) : posée par le code au passage à `livre` ; omise du fichier tant que nulle. */
   livreLe: DateIso.nullable().default(null),
   /** Taille, charge et confiance (extension Capacité, L5-E01). */

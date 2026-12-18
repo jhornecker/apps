@@ -101,7 +101,7 @@ describe('rattacherEquipe : tout ou rien', () => {
 })
 
 describe('Roadmap capacitaire : charge et niveaux', () => {
-  it('jours estimés ÷ 50 par ETP-trimestre ; sous 50 % : orange, au-delà de la capacité : rouge', async () => {
+  it('jours estimés ÷ 52,5 (210 j par an) par ETP-trimestre ; sous 50 % : orange, au-delà de la capacité : rouge', async () => {
     const m = monde()
     await m.poser(
       objets.initiative({ id: 'INI-001', portefeuille: 'digital', demarrage: '2027-T1', dureeTrimestres: 1, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', dureeTrimestres: 1, chargeJh: 120 })], compteurLots: 1 }),
@@ -111,8 +111,8 @@ describe('Roadmap capacitaire : charge et niveaux', () => {
     const r = await lireRoadmapVues(deps)({})
     if (!r.ok) throw new Error(JSON.stringify(r.erreur))
     const ligne = r.valeur.capacitaire.groupes.find((g) => g.portefeuille === 'digital')?.equipes.find((e) => e.equipe === 'portail')
-    expect(ligne?.trimestres[0]).toMatchObject({ charge: 2.4, capacite: 4, niveau: 'normal' })
-    expect(ligne?.trimestres[1]).toMatchObject({ charge: 6, capacite: 4, niveau: 'rouge' })
+    expect(ligne?.trimestres[0]).toMatchObject({ charge: 2.29, capacite: 4, niveau: 'normal' })
+    expect(ligne?.trimestres[1]).toMatchObject({ charge: 5.71, capacite: 4, niveau: 'rouge' })
   })
 
   const lire = async (m: ReturnType<typeof monde>, extensions: string[], equipes: object[]) => {
@@ -130,7 +130,7 @@ describe('Roadmap capacitaire : charge et niveaux', () => {
     const inactive = await lire(m, ['architecture'], [PORTAIL])
     expect(inactive?.equipes[0]?.trimestres[0]).toMatchObject({ charge: 1, capacite: 4 })
     const active = await lire(m, ['architecture', 'capacite'], [PORTAIL])
-    expect(active?.equipes[0]?.trimestres[0]).toMatchObject({ charge: 10, capacite: 4, niveau: 'rouge' })
+    expect(active?.equipes[0]?.trimestres[0]).toMatchObject({ charge: 9.52, capacite: 4, niveau: 'rouge' })
   })
 
   it('une équipe désactivée a une capacité nulle : sa charge restante est rouge, comme la ligne du portefeuille', async () => {

@@ -1,4 +1,4 @@
-import { comparerCodes,
+import { comparerCodes, joursProductifsTrimestre, JOURS_PRODUCTIFS_ETP_AN_DEFAUT,
   anneeDeDepart, barreInitiative, resoudreEquipe, chargeDesEquipes, niveauDeCharge, NIVEAUX_CHARGE, tauxDeCharge, comparerIds, campagneDe, CampagneId, contexteMontants, CRITICITES_DEPENDANCE, DateSouhaitee, err, ETATS_DEPENDANCE, ExerciceId, fenetreDe, idCampagne,
   initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
@@ -139,7 +139,7 @@ const capaciteRoadmap = (deps: DepsPortefeuilles, { exercice, parametrage, perim
     id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe,
     lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
   }))
-  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
+  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres, joursProductifsTrimestre(exercice ?? { joursProductifsEtpAn: JOURS_PRODUCTIFS_ETP_AN_DEFAUT }))
   const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
     trimestres.map((_, k) => {
       const c = charge[k] ?? 0
