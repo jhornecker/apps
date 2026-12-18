@@ -6878,6 +6878,128 @@
         }
       }
     },
+    "/applications/{id}/technology-search": {
+      "get": {
+        "operationId": "get_applications_id_technology_search",
+        "summary": "Rechercher technologies application",
+        "tags": [
+          "technologies"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "rechercherTechnologiesApplication",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^APP-\\d{3,}$"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "technologie": {
+                        "type": "string",
+                        "pattern": "^TEC-\\d{3,}$"
+                      },
+                      "titre": {
+                        "type": "string"
+                      },
+                      "dejaLiee": {
+                        "type": "boolean"
+                      },
+                      "versions": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "cycle": {
+                              "type": "string",
+                              "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$"
+                            },
+                            "correspond": {
+                              "type": "boolean"
+                            },
+                            "coche": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "cycle",
+                            "correspond",
+                            "coche"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "versionInconnue": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "technologie",
+                      "titre",
+                      "dejaLiee",
+                      "versions",
+                      "versionInconnue"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/applications/{id}/verdicts/dismiss-proposal": {
       "post": {
         "operationId": "ecarterVerdictProposeApplication",
@@ -25273,409 +25395,7 @@
                         "const": "ajouter"
                       },
                       "lien": {
-                        "oneOf": [
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "sert"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "couverture": {
-                                "default": null,
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "totale",
-                                      "partielle"
-                                    ]
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "porte_sur"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "vise"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "niveau": {
-                                "default": null,
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "reduit",
-                                      "contribue"
-                                    ]
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "touche"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "nature": {
-                                "type": "string",
-                                "enum": [
-                                  "cree",
-                                  "modifie",
-                                  "decommissionne"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "nature"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "evaluee_sur"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "evaluation": {
-                                "type": "string",
-                                "enum": [
-                                  "conforme",
-                                  "ecart",
-                                  "a_confirmer"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "evaluation"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "$ref": "#/components/schemas/S_a6c16fd7f79e5198"
-                          },
-                          {
-                            "$ref": "#/components/schemas/S_be55d02b011b919d"
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "agit_sur"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "action": {
-                                "type": "string",
-                                "enum": [
-                                  "cree",
-                                  "modifie"
-                                ]
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "action"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "modifie"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "champ": {
-                                "type": "string",
-                                "enum": [
-                                  "time",
-                                  "statut"
-                                ]
-                              },
-                              "valeur": {
-                                "default": null,
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "minLength": 1
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "champ"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "accepte"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "dateRevue": {
-                                "$ref": "#/components/schemas/S_80543b2a5e88"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "dateRevue"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "remplace"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "repond_a"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "viole"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "concerne"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "remediee_par"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "$ref": "#/components/schemas/S_99b1b90eb159a1d5"
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "avis_sur"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "avis": {
-                                "default": null,
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "enum": [
-                                      "favorable",
-                                      "avec_reserves",
-                                      "defavorable"
-                                    ]
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ]
-                              },
-                              "revue": {
-                                "$ref": "#/components/schemas/S_57c6bd30e21d"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "revue"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "$ref": "#/components/schemas/S_40c37bb640254005"
-                          },
-                          {
-                            "$ref": "#/components/schemas/S_534f7e967d6f7684"
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "traite"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "sujet": {
-                                "type": "string",
-                                "const": "information"
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "sujet"
-                            ],
-                            "additionalProperties": false
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "type": {
-                                "type": "string",
-                                "const": "utilise"
-                              },
-                              "cible": {
-                                "$ref": "#/components/schemas/S_0278f7fde5a2"
-                              },
-                              "versions": {
-                                "minItems": 1,
-                                "maxItems": 20,
-                                "type": "array",
-                                "items": {
-                                  "$ref": "#/components/schemas/S_1537a42eca0a"
-                                }
-                              }
-                            },
-                            "required": [
-                              "type",
-                              "cible",
-                              "versions"
-                            ],
-                            "additionalProperties": false
-                          }
-                        ]
+                        "$ref": "#/components/schemas/S_a7d04d42c05e"
                       },
                       "empreinte": {
                         "type": "string",
@@ -25737,6 +25457,31 @@
                           "cible"
                         ],
                         "additionalProperties": false
+                      },
+                      "empreinte": {
+                        "type": "string",
+                        "maxLength": 32
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "action",
+                      "lien"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "#/components/schemas/S_0278f7fde5a2"
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "modifier"
+                      },
+                      "lien": {
+                        "$ref": "#/components/schemas/S_a7d04d42c05e"
                       },
                       "empreinte": {
                         "type": "string",
@@ -89266,6 +89011,411 @@
           "bloquant"
         ],
         "additionalProperties": false
+      },
+      "S_a7d04d42c05e": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "sert"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "couverture": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "totale",
+                      "partielle"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "porte_sur"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "vise"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "niveau": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "reduit",
+                      "contribue"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "touche"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "nature": {
+                "type": "string",
+                "enum": [
+                  "cree",
+                  "modifie",
+                  "decommissionne"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "nature"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "evaluee_sur"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "evaluation": {
+                "type": "string",
+                "enum": [
+                  "conforme",
+                  "ecart",
+                  "a_confirmer"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "evaluation"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/components/schemas/S_a6c16fd7f79e5198"
+          },
+          {
+            "$ref": "#/components/schemas/S_be55d02b011b919d"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "agit_sur"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "cree",
+                  "modifie"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "modifie"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "champ": {
+                "type": "string",
+                "enum": [
+                  "time",
+                  "statut"
+                ]
+              },
+              "valeur": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "champ"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "accepte"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "dateRevue": {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "dateRevue"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "remplace"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "repond_a"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "viole"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "concerne"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "remediee_par"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              }
+            },
+            "required": [
+              "type",
+              "cible"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/components/schemas/S_99b1b90eb159a1d5"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "avis_sur"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "avis": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "favorable",
+                      "avec_reserves",
+                      "defavorable"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "revue": {
+                "$ref": "#/components/schemas/S_57c6bd30e21d"
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "revue"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/components/schemas/S_40c37bb640254005"
+          },
+          {
+            "$ref": "#/components/schemas/S_534f7e967d6f7684"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "traite"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "sujet": {
+                "type": "string",
+                "const": "information"
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "sujet"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "utilise"
+              },
+              "cible": {
+                "$ref": "#/components/schemas/S_0278f7fde5a2"
+              },
+              "versions": {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S_1537a42eca0a"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "cible",
+              "versions"
+            ],
+            "additionalProperties": false
+          }
+        ]
       },
       "S_a7d41402b6141184": {
         "oneOf": [
