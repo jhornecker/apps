@@ -52,3 +52,20 @@ Le budget est la raison pour laquelle un projet entre dans Cadre ; l'architectur
 ## Règles de travail
 
 Maquettes à valider par le porteur avant tout écran ; décisions Q1 à Q8 écrites ici puis dans `typage.md` (taille, barème) ; refinement → LLD (`docs/lld/wizards-porteur.md`) → dev-back puis dev-front → audit. Un seul travail serveur à la fois.
+
+## Volet serveur (LLD `docs/lld/wizards-porteur-serveur.md`, 18 décembre 2026)
+
+Les wizards transposés à l'identique des maquettes (versés dans `lot/mobile-pwa` le 18 décembre) simulent encore au front ce que le serveur doit calculer. Le volet serveur les remplace, sans refaire le serveur des portes (UX-E35) ni les demandes budgétaires (UX-E39). Principes : le front ne calcule plus rien ; une lecture de préparation par porte et une lecture d'aperçu de création servent les défauts proposés ; un chiffrage, des lots ou une création = une seule écriture sous une seule empreinte ; ce qui est aujourd'hui rangé en commentaire devient une donnée lue par les attendus ; la charge des équipes suit le budget, et leur écart est un signal servi.
+
+| Étape | Feature | Objet |
+| --- | --- | --- |
+| W1 | F08 | Règles du domaine : barème des tailles, total transverse réparti, barème de complexité, date limite d'inscription, lots proposés, cohérence budget ↔ charge, applications proposées |
+| W2 | F09 | Chiffrage atomique (`chiffrerInitiative`, empreinte obligatoire) et charge transverse (`definirChargeTransverse`) |
+| W3 | F10 | Lots : ajout atomique, aperçu de la charge des équipes, cohérence budget ↔ charge, charge de la Roadmap tirée du budget |
+| W4 | F11 | Porte A : lecture de préparation, complexité sur trois réponses, architecture simple |
+| W5 | F12 | Note de cadrage saisie et « Remplir avec l'assistant » |
+| W6 | F13 | Création : aperçu (titre voisin, applications proposées, place sur coût × valeur) et création en une écriture |
+| W7 | F14 | Séances : date limite d'inscription ; inscription de la porte B sans avis rendu |
+| W8 | F15 | Front branché, mentions « Simulé » retirées, relecture Opus |
+
+Questions au porteur (une à la fois, § 8 de la LLD) : Q1 charge des équipes tirée du budget ; Q2 règle de complexité ; Q3 note de cadrage sans document ; Q4 inscription après la date limite ; Q5 porte B sans avis : inscrire ou demander ; Q6 chiffrage prérempli depuis la taille ; Q7 charge transverse en un seul pourcentage. Réponses : à noter ici.
