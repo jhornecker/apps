@@ -1,5 +1,5 @@
 import {
-  calendrierApresChangementDeLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, tailleApresChangementDeLots, Trimestre, verifierTransitionLot,
+  calendrierDepuisLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, Trimestre, verifierTransitionLot,
   type Initiative, type LotInitiative, type Result, type SousEnveloppe,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -8,7 +8,7 @@ import { alloueApresRechiffrage, exerciceModifiable, invalide, modifierInitiativ
 import { resoudreSurInitiative } from './calendrier-initiative.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { lireDates, verifierSaisieLot } from './lots.ts'
-import { verifierDureeLot } from '../requetes/planning.ts'
+import { etendueSousBorne, verifierDureeLot } from '../requetes/planning.ts'
 
 // Enregistrement atomique du planning et des lots d'une initiative (UX-E40, LLD wizards-porteur-serveur, W3 ; RG-PB-03, RG-PB-04).
 // Une seule écriture : calendrier, lots (ajoutés, modifiés, retirés) et build. Le serveur calcule ; l'écran n'a rien à recalculer.
@@ -154,11 +154,7 @@ export const enregistrerLots =
         if (!r.ok) return r
         return ok(r.valeur.apres)
       }
-      // Sans calendrier fourni, la durée ne descend pas sous la somme des lots.
-      const taille = tailleApresChangementDeLots(i, apres)
-      const base = taille === null ? apres : { ...apres, dureeTrimestres: taille }
-      // Un lot qui démarre avant le chantier avance son démarrage (même écriture) ; la fin suit l'étendue des lots.
-      const avance = calendrierApresChangementDeLots(base)
-      return ok(avance === null ? base : { ...base, demarrage: avance.demarrage, dureeTrimestres: avance.dureeTrimestres })
+      // Sans calendrier fourni, la période est l'étendue des lots (RG-LOT-02/03), sous la borne.
+      return etendueSousBorne(deps, i, apres, calendrierDepuisLots(apres))
     }, 'Planning et lots')
   }

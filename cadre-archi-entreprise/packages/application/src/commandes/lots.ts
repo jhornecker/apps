@@ -1,5 +1,5 @@
 import {
-  calendrierApresChangementDeLots, tailleApresChangementDeLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
+  calendrierDepuisLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type SousEnveloppe, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -8,7 +8,7 @@ import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { verifierEquipeDeclaree } from './equipes.ts'
-import { verifierDureeLot } from '../requetes/planning.ts'
+import { etendueSousBorne, verifierDureeLot } from '../requetes/planning.ts'
 import { exigerCapacite } from '../extensions.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
@@ -56,12 +56,15 @@ export const modifierLotsSousVerrou = async (
   if (!final.ok) return final
   const modifiee = await transformer(lue.valeur)
   if (!modifiee.ok) return modifiee
-  // La taille de l'initiative ne descend jamais sous la somme de ses lots (elle peut la dépasser : reste à découper).
-  const taille = tailleApresChangementDeLots(lue.valeur, modifiee.valeur)
-  const tailleOk = taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }
-  // Un lot qui démarre avant le chantier avance le démarrage de l'initiative, dans la même écriture (l'historique garde le changement de démarrage) ; la fin suit l'étendue des lots.
-  const avance = calendrierApresChangementDeLots(tailleOk)
-  const candidat = avance === null ? tailleOk : { ...tailleOk, demarrage: avance.demarrage, dureeTrimestres: avance.dureeTrimestres }
+  // RG-LOT-02/03 : la période est l'étendue des lots (un lot avant le démarrage l'avance, dans la même écriture), sous la borne.
+  const lotsChanges = JSON.stringify(lue.valeur.lots) !== JSON.stringify(modifiee.valeur.lots)
+  // Le premier lot d'une initiative sans lot reprend sa durée (le lot implicite devient L1, RG-LOT-01) quand il n'en porte pas.
+  const [premier] = modifiee.valeur.lots
+  const reprend = lue.valeur.lots.length === 0 && modifiee.valeur.lots.length === 1 && premier?.dureeTrimestres === null && lue.valeur.dureeTrimestres !== null
+  const apresLots: Initiative = reprend && premier !== undefined ? { ...modifiee.valeur, lots: [{ ...premier, dureeTrimestres: lue.valeur.dureeTrimestres }] } : modifiee.valeur
+  const etendu = await etendueSousBorne(deps, lue.valeur, apresLots, lotsChanges ? calendrierDepuisLots(apresLots) : null)
+  if (!etendu.ok) return etendu
+  const candidat = etendu.valeur
   const prepare = await preparer(deps, candidat, utilisateur.id)
   if (!prepare.ok) return prepare
   const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)

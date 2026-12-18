@@ -77,6 +77,24 @@ export const calendrierApresChangementDeLots = (i: InitiativeDatee): { readonly 
   return { demarrage: trimestreDe(debut), dureeTrimestres: fin - debut }
 }
 
+/**
+ * RG-LOT-02 : la période de l'initiative est l'étendue de ses lots actifs (du premier début à la fin du dernier), jamais saisie directement.
+ * Le démarrage n'est jamais retardé implicitement : il avance seulement si un lot démarre avant (RG-LOT-03). Sans démarrage, la durée est la somme
+ * des durées des lots (rien n'est placé). `null` : aucun lot actif, l'initiative garde sa période.
+ */
+export const calendrierDepuisLots = (i: InitiativeDatee): { readonly demarrage: Trimestre | null; readonly dureeTrimestres: number } | null => {
+  const actifs = i.lots.filter((l) => l.statut !== 'abandonne')
+  if (actifs.length === 0) return null
+  if (i.demarrage === undefined || i.demarrage === null) return { demarrage: null, dureeTrimestres: actifs.reduce((somme, l) => somme + duree(l), 0) }
+  const avance = calendrierApresChangementDeLots(i)
+  const depart = avance === null ? i.demarrage : avance.demarrage
+  const placements = Object.values(placementsDeInitiative({ ...i, demarrage: depart }))
+  if (placements.length === 0) return null
+  const debut = Math.min(indexDe(depart), ...placements.map((p) => indexDe(p.debut)))
+  const fin = Math.max(...placements.map((p) => indexDe(p.debut) + p.duree))
+  return { demarrage: trimestreDe(debut), dureeTrimestres: fin - debut }
+}
+
 /** RG-LOT-03 : lots dont le trimestre effectif précède le démarrage de l'initiative. Vide si l'initiative n'est pas datée. */
 export const lotsAvantDemarrage = (i: InitiativeDatee): ReadonlySet<LotIniId> => {
   const avant = new Set<LotIniId>()
