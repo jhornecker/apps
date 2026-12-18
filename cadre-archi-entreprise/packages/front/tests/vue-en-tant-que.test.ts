@@ -19,7 +19,7 @@ describe('Voir en tant que (front)', () => {
     noterRolesSession(['architecte'])
     voirEnTantQue('gouvernance')
     expect(profilEffectif.value).toBe('gouvernance')
-    expect(rolesEffectifs.value).toEqual(['decideur'])
+    expect(rolesEffectifs.value).toEqual(['gouvernance'])
     expect(sessionStorage.getItem('cadre_vue_en_tant_que')).toBe('gouvernance')
     revenirAMoi()
     expect(profilEffectif.value).toBe('admin')

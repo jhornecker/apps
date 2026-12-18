@@ -32,6 +32,7 @@
   "role": {
     "architecte": "Architecte",
     "decideur": "Décideur",
+    "gouvernance": "Gouvernance",
     "responsable_production": "Responsable de la production",
     "porteur": "Porteur d'initiative",
     "lecteur": "Lecteur",

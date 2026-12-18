@@ -2,6 +2,7 @@
   "nom": {
     "admin": "Admin",
     "architecte": "Architecte",
+    "decideur": "Décideur",
     "gouvernance": "Gouvernance",
     "manager": "Porteur",
     "lecteur": "Lecteur"
@@ -9,7 +10,8 @@
   "description": {
     "admin": "Voit et modifie tout, dont le paramétrage, les imports, l'export du référentiel et la santé.",
     "architecte": "Applications, capacités, technologies, règles et Design Authority. Voit les initiatives par ce qu'elles touchent, ni budget ni arbitrage.",
-    "gouvernance": "Budget, arbitrage des campagnes, comités, roadmap et enjeux. Lit les initiatives et les applications, sans le détail d'architecture.",
+    "decideur": "Tout ce que voit la gouvernance, plus l'architecture des initiatives. Rend les décisions des comités.",
+    "gouvernance": "Budget, arbitrage des campagnes, comités, roadmap et enjeux. Lit les initiatives et les applications, sans le détail d'architecture. Prépare, ne rend pas les décisions.",
     "manager": "Ses projets, les idées et le Flash. Le reste lui est masqué.",
     "lecteur": "Lit le référentiel, sans budget ni administration."
   },

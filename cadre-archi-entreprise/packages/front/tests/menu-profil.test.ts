@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { accesRubrique, groupeReplieParDefaut, ongletMasque, profilDeRoles } from '~/utils/menu-profil'
+import { accesRubrique, groupeReplieParDefaut, ongletMasque, profilDeRoles, ROLES_DU_PROFIL } from '~/utils/menu-profil'
 
 describe('vues par profil du menu (carte des accès du 18 décembre)', () => {
   it('le profil est le rôle le plus élevé ; le rôle Entra architecte donne Admin', () => {
     expect(profilDeRoles(['lecteur', 'porteur'])).toBe('manager')
-    expect(profilDeRoles(['decideur'])).toBe('gouvernance')
+    expect(profilDeRoles(['decideur'])).toBe('decideur')
+    expect(profilDeRoles(['gouvernance'])).toBe('gouvernance')
+    expect(profilDeRoles(['gouvernance', 'decideur'])).toBe('decideur')
     expect(profilDeRoles(['architecte', 'lecteur'])).toBe('admin')
     expect(profilDeRoles(['admin'])).toBe('admin')
     expect(profilDeRoles(['responsable_production'])).toBe('lecteur')
@@ -37,6 +39,13 @@ describe('vues par profil du menu (carte des accès du 18 décembre)', () => {
     expect(ongletMasque('gouvernance', 'initiative', 'architecture')).toBe(true)
     expect(ongletMasque('gouvernance', 'application', 'adequation-technique')).toBe(true)
     expect(ongletMasque('gouvernance', 'initiative', 'gouvernance')).toBe(false)
+  })
+
+  it('le décideur voit tout ce que voit la gouvernance, plus l\'architecture des initiatives', () => {
+    for (const cle of ['budget', 'instances', 'initiatives', 'technologies', 'import']) expect(accesRubrique('decideur', cle)).toBe(accesRubrique('gouvernance', cle))
+    expect(ongletMasque('decideur', 'initiative', 'architecture')).toBe(false)
+    expect(ROLES_DU_PROFIL.decideur).toContain('decideur')
+    expect(ROLES_DU_PROFIL.gouvernance).not.toContain('decideur')
   })
 
   it('le porteur : ses projets, les idées et le Flash seulement', () => {
