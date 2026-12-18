@@ -1,6 +1,6 @@
 import {
   calendrierApresChangementDeLots, tailleApresChangementDeLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
-  type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type StatutLot,
+  type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type SousEnveloppe, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -89,6 +89,12 @@ const verifierCibles = async (deps: DepsEcriture, avant: Initiative, initiative:
   }
   return ok(null)
 }
+
+/** Budget d'un lot saisi en un montant (RG-BUD-01) : une ligne `capex, interne` rattachée au lot, qui remplace ses lignes d'avant ; nul ou zéro : le lot n'a plus de ligne. */
+export const avecBudgetDeLot = (sous: readonly SousEnveloppe[], lot: LotIniId, montant: number | null): SousEnveloppe[] => [
+  ...sous.filter((s) => s.lot !== lot),
+  ...(montant === null || montant === 0 ? [] : [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const, lot }]),
+]
 
 const lotEntree = LienLot.array().max(50)
 
@@ -182,8 +188,8 @@ export const ajouterLot =
     return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
       // Le premier lot reprend la taille de l'initiative (elle ne change donc pas tant que l'on n'en ajoute pas d'autre).
       const dureeLot = duree.data ?? (i.lots.length === 0 ? i.dureeTrimestres : null)
-      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null, chargeJh: dates.valeur.chargeJh ?? null, budget: budget.data }
-      return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null, chargeJh: dates.valeur.chargeJh ?? null, budget: null }
+      return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1, sousEnveloppes: avecBudgetDeLot(i.sousEnveloppes, lot.id, budget.data) } as Initiative)
     })
   }
 
@@ -220,10 +226,10 @@ export const modifierLot =
         ...(entree.livrables === undefined ? {} : { livrables: entree.livrables }),
         ...(entree.dureeTrimestres === undefined ? {} : { dureeTrimestres: duree.data }),
         ...(liens === undefined ? {} : { liens }),
-        ...(entree.budget === undefined ? {} : { budget: budget.data }),
+        ...(entree.budget === undefined ? {} : { budget: null }),
         ...dates.valeur,
       }
-      return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)) })
+      return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)), ...(entree.budget === undefined ? {} : { sousEnveloppes: avecBudgetDeLot(i.sousEnveloppes, lot.id, budget.data) }) })
     })
   }
 

@@ -1,5 +1,5 @@
 import {
-  alignerBuildSurLots, calendrierApresChangementDeLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, tailleApresChangementDeLots, Trimestre, verifierTransitionLot,
+  calendrierApresChangementDeLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, tailleApresChangementDeLots, Trimestre, verifierTransitionLot,
   type Initiative, type LotInitiative, type Result, type SousEnveloppe,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -55,11 +55,12 @@ const lotModifie = (l: LotInitiative, s: LotEntree): LotInitiative => ({
   ...(s.demarrage === undefined ? {} : { demarrage: s.demarrage }),
   ...(s.equipe === undefined ? {} : { equipe: s.equipe === '' ? null : s.equipe }),
   ...(s.chargeJh === undefined ? {} : { chargeJh: s.chargeJh }),
-  ...(s.budget === undefined ? {} : { budget: s.budget }),
+  ...(s.budget === undefined ? {} : { budget: null }),
 })
 
 /** Les lots après saisie : modifiés, retirés (à planifier), abandonnés (commencés) ou refusés (livrés) ; puis les nouveaux, ID outillés. */
-const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[]; compteur: number }, ErreurCommande> => {
+const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[]; compteur: number; budgets: Map<string, number | null> }, ErreurCommande> => {
+  const budgets = new Map<string, number | null>()
   const connus = new Set(i.lots.map((l) => l.id))
   const demandes = saisie.lots.flatMap((l) => (l.id === undefined ? [] : [l.id]))
   for (const id of demandes) if (!connus.has(id)) return err({ code: 'objet_introuvable', id })
@@ -67,7 +68,10 @@ const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[
   const lots: LotInitiative[] = []
   for (const l of i.lots) {
     const s = saisie.lots.find((x) => x.id === l.id)
-    if (s !== undefined) lots.push(lotModifie(l, s))
+    if (s !== undefined) {
+      lots.push(lotModifie(l, s))
+      if (s.budget !== undefined) budgets.set(l.id, s.budget)
+    }
     else if (!suppressionLotPermise(l)) {
       const t = verifierTransitionLot(l, 'abandonne')
       if (!t.ok) return err({ code: 'etat_incompatible', id: l.id, statut: l.statut })
@@ -79,12 +83,28 @@ const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[
     if (s.id !== undefined) continue
     const id = idLotSuivant({ ...i, compteurLots: compteur })
     compteur += 1
+    if (s.budget !== undefined) budgets.set(id, s.budget)
     lots.push({
       id, titre: s.titre, statut: statutInitialLot(i), livrables: s.livrables ?? null, dureeTrimestres: s.dureeTrimestres ?? null, liens: [],
-      taille: null, chargeJh: s.chargeJh ?? null, confiance: null, livreLe: null, demarrage: s.demarrage ?? null, equipe: s.equipe === '' ? null : (s.equipe ?? null), budget: s.budget ?? null,
+      taille: null, chargeJh: s.chargeJh ?? null, confiance: null, livreLe: null, demarrage: s.demarrage ?? null, equipe: s.equipe === '' ? null : (s.equipe ?? null), budget: null,
     })
   }
-  return ok({ lots, compteur })
+  return ok({ lots, compteur, budgets })
+}
+
+/**
+ * Budget d'un lot saisi en un montant (RG-BUD-01) : il devient la ligne `capex, interne` rattachée au lot, qui remplace ses lignes d'avant. Quand au moins un lot est budgété,
+ * le build n'est plus saisi à part : les lignes sans lot (hors rallonges accordées) disparaissent, la somme des lots les remplace. Les lignes d'un lot abandonné ou supprimé restent
+ * (historique) tant que le lot existe ; celles d'un lot retiré de la saisie (à planifier) partent avec lui : le build suit ce que l'écran montre.
+ */
+const budgetsParLot = (sous: readonly SousEnveloppe[], lots: readonly LotInitiative[], budgets: ReadonlyMap<string, number | null>): readonly SousEnveloppe[] => {
+  if (budgets.size === 0) return sous
+  const ids = new Set(lots.map((l) => l.id as string))
+  const gardees = sous
+    .filter((s) => budgets.size === 0 || s.lot !== undefined || s.rallonge !== undefined)
+    .filter((s) => s.lot === undefined || (ids.has(s.lot) && !budgets.has(s.lot)))
+  const posees: SousEnveloppe[] = [...budgets].flatMap(([lot, montant]) => (montant === null || montant === 0 ? [] : [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const, lot: lot as LotIniId }]))
+  return [...gardees, ...posees]
 }
 
 export const enregistrerLots =
@@ -123,7 +143,7 @@ export const enregistrerLots =
           if (!b.ok) return b
           sous = b.valeur
         }
-      } else sous = alignerBuildSurLots({ lots: apres.lots, sousEnveloppes: i.sousEnveloppes })
+      } else sous = budgetsParLot(i.sousEnveloppes, apres.lots, nouveaux.valeur.budgets)
       if (JSON.stringify(sous) !== JSON.stringify(i.sousEnveloppes)) {
         const ouvert = await exerciceModifiable(deps, undefined)
         if (!ouvert.ok) return ouvert
