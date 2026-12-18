@@ -81,7 +81,7 @@ Une version ajoutée (R2) reprend la position de la **version précédente** : l
 - Une version `source` prend toujours les dates de la source (inchangé).
 - Corriger à la main une version `source` exige un motif (inchangé, N4-5) ; elle devient `corrigee` (dates saisies retenues, dates de la source gardées dans `valeurSource`).
 - « Revenir à la source » = `enregistrerVersion({ suivreSource: true })` existant ; efface aussi `sourceChangeeLe`.
-- **Nouveau** : quand la synchronisation change une **date** (`sortie`, `finSupportActif`, `finSecurite`, `supportEtendu`, `sansCalendrier`, `finAtteinte`, `supportActifTermine`, `supportEtenduTermine` ; pas `derniereVersion`, pas `lts`) dans `valeurSource` d'une version corrigée, elle pose `sourceChangeeLe = jour`. La version entre dans « À traiter » (qu'elle soit utilisée ou non).
+- **Nouveau (Q2 tranchée le 18 déc.)** : quand la synchronisation change une **date** (`sortie`, `finSupportActif`, `finSecurite`, `supportEtendu`, `sansCalendrier`, `finAtteinte`, `supportActifTermine`, `supportEtenduTermine` ; pas `derniereVersion`, pas `lts`) dans `valeurSource` d'une version corrigée, elle pose `sourceChangeeLe = jour`. La version entre dans « À traiter » (qu'elle soit utilisée ou non).
 - **Nouveau geste** `garderCorrection({ id, cycle })` (architecte) : efface `sourceChangeeLe`, garde la correction et son motif. Un nouveau changement de la source la fera revenir.
 
 Le signal `referentiel_techno` des applications (N4-6, `finModifieeLe`) ne change pas : il suit la date **retenue**, donc une correction gardée n'en pose pas.
@@ -204,7 +204,7 @@ T1 → T2 → T3 → T4 en séquence (même domaine) ; T5 après T2 ; T6 après 
 | # | Question | Proposé |
 | --- | --- | --- |
 | Q1 | Quelles versions de la source ajouter d'office ? | **Tranchée (18 déc.)** : aucune ; on ne suit que nos versions ; un ajout à la main va chercher ses dates à la source (R2) |
-| Q2 | Quand la source change une date que l'architecte avait corrigée, que propose « À traiter » ? | Deux gestes : « Revenir à la source » et « Garder ma correction » ; la ligne revient au prochain changement de la source |
+| Q2 | Quand la source change une date que l'architecte avait corrigée, que propose « À traiter » ? | **Tranchée (18 déc.)** : « Revenir à la source » ou « Garder ma correction » ; la ligne revient au prochain changement de la source (R4) |
 | Q3 | Rappel annuel des technologies suivies à la main : pour toutes ou seulement les utilisées ? | Seulement celles qu'une application utilise, comme les positions |
 | Q4 | À la conversion, une version saisie à la main dont la date diffère de la source : laquelle garder ? | Garder la date saisie, marquée « corrigée », et la mettre dans « À traiter » pour que l'architecte tranche |
 
