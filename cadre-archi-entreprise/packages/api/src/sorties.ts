@@ -1,6 +1,6 @@
-import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
+import type { ApercuDepreciationEnjeu, ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, NiveauFinDeSupport, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
+import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, NiveauFinDeSupport, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieRevues } from './routes-revues-sorties.ts'
 
@@ -44,6 +44,8 @@ export const SortieFiche = z.object({
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
   finDeSupport: SortieFinSupport.nullable(),
   etats: z.record(z.string(), z.unknown()).nullable(),
+  alertesLiens: z.array(z.object({ lien: z.string(), cible: z.string(), titre: z.string(), code: z.string().nullable(), depreciele: DateIso, motif: z.string() })),
+  gestesEnjeu: z.object({ deprecier: z.boolean(), retablir: z.boolean(), supprimer: z.boolean() }).nullable(),
 }) satisfies z.ZodType<Fiche>
 
 /** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
@@ -318,15 +320,18 @@ export const SortieMatriceAdherences = z.object({
   }),
 }) satisfies z.ZodType<MatriceAdherences>
 
+/** UX-E42 : quand, par qui, pourquoi ; `cascade` : enjeu dont la dépréciation l'a emporté. */
+const SortieDepreciation = z.object({ le: DateIso, par: z.string(), motif: z.string(), cascade: z.string().nullable() })
 const ResultatCleApi = z.object({
   id: z.string(), code: z.string(), libelle: z.string(), mode: ModeMesure, unite: UniteResultat,
   depart: z.number().nullable(), actuel: z.number().nullable(), cible: z.number().nullable(), echeance: DateIso.nullable(),
   calcul: CodeCalcul.nullable(), progression: z.number().int().min(0).max(100).nullable(), misAJourLe: DateIso.nullable(),
+  depreciation: SortieDepreciation.nullable(), alertes: z.array(z.enum(['cible_egale_depart', 'valeur_negative'])),
 })
 const AlerteEnjeu = z.enum(['non_rattache', 'sans_resultat_cle', 'resultat_sans_valeur', 'sans_gap'])
 const EnjeuOperationnel = z.object({
   id: EnjId, titre: z.string(), porteur: PersonneDesignee.nullable(), horizon: z.number().int().nullable(), statut: z.string(), nbGaps: z.number().int(),
-  resultatsCles: z.array(ResultatCleApi), alertes: z.array(AlerteEnjeu),
+  resultatsCles: z.array(ResultatCleApi), resultatsClesDeprecies: z.array(ResultatCleApi), alertes: z.array(AlerteEnjeu),
 })
 /** Arbre des enjeux en OKR (LLD enjeux-okr § 2.6) : codes d'affichage, progression et valeurs calculées par le serveur. */
 export const SortieArbreEnjeux = z.object({
@@ -336,8 +341,19 @@ export const SortieArbreEnjeux = z.object({
     operationnels: z.array(EnjeuOperationnel.extend({ code: z.string() })),
   })),
   nonRattaches: z.array(EnjeuOperationnel),
+  deprecies: z.array(z.object({ id: z.string(), titre: z.string(), niveau: NiveauEnjeu, strategique: z.string().nullable(), depreciation: SortieDepreciation })),
+  plafondAtteint: z.boolean(),
   noms: SortieNoms,
 }) satisfies z.ZodType<ArbreEnjeuxApi>
+
+/** UX-E42 : aperçu servi à la fenêtre « Déprécier » / « Supprimer » d'un enjeu. */
+const ResumeEnjeuApercu = z.object({ id: z.string(), titre: z.string(), code: z.string().nullable() })
+export const SortieApercuDepreciationEnjeu = z.object({
+  id: z.string(), niveau: NiveauEnjeu, deprecie: z.boolean(),
+  operationnels: z.array(ResumeEnjeuApercu), strategiquesCibles: z.array(ResumeEnjeuApercu),
+  liesActifs: z.array(z.object({ id: z.string(), type: z.string(), titre: z.string(), lien: z.string() })),
+  supprimable: z.boolean(), bloquants: z.array(z.object({ type: z.string(), id: z.string() })),
+}) satisfies z.ZodType<ApercuDepreciationEnjeu>
 
 // Enjeux servis, tags du parc, transformation de tags et export de la liste (LLD initiative-enjeu-tags).
 /** Enjeux servis d'une initiative : `code` (S1, O1.2) nul pour un enjeu hors de l'arbre (abandonné, non rattaché). */

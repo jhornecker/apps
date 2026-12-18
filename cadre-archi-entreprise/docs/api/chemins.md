@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 259 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 263 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -381,14 +381,18 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/slides/time/export` | `POST /commandes/exporterSlideTime` | exporterSlideTime |
 | Créer | POST `/slides/work-packages/export` | `POST /commandes/exporterSlideLots` | exporterSlideLots |
 
-## `/stakes` (4)
+## `/stakes` (8)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/stakes` | `POST /commandes/creerEnjeu` | creerEnjeu |
 | Créer | POST `/stakes/{enjeu}/key-results` | `POST /commandes/ajouterResultatCle` | ajouterResultatCle |
+| Créer | POST `/stakes/{enjeu}/key-results/{resultat}/deprecate` | `POST /commandes/deprecierResultatCle` | deprecierResultatCle |
+| Créer | POST `/stakes/{id}/deprecate` | `POST /commandes/deprecierEnjeu` | deprecierEnjeu |
 | Modifier | PATCH `/stakes/{enjeu}/key-results/{resultat}` | `POST /commandes/modifierResultatCle` | modifierResultatCle |
-| Retirer | DELETE `/stakes/{enjeu}/key-results/{resultat}` | `POST /commandes/retirerResultatCle` | retirerResultatCle |
+| Geste | POST `/stakes/{enjeu}/key-results/{resultat}/restore` | `POST /commandes/retablirResultatCle` | retablirResultatCle |
+| Geste | POST `/stakes/{id}/delete` | `POST /commandes/supprimerEnjeu` | supprimerEnjeu |
+| Geste | POST `/stakes/{id}/restore` | `POST /commandes/retablirEnjeu` | retablirEnjeu |
 
 ## `/tags` (1)
 

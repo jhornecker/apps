@@ -134,7 +134,9 @@ import { transformerTags } from './commandes/transformer-tags.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceTime } from './requetes/matrice-time.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
-import { ajouterResultatCle, modifierResultatCle, retirerResultatCle } from './commandes/resultats-cles.ts'
+import { ajouterResultatCle, modifierResultatCle } from './commandes/resultats-cles.ts'
+import { deprecierEnjeu, deprecierResultatCle, retablirEnjeu, retablirResultatCle, supprimerEnjeu } from './commandes/depreciation-enjeux.ts'
+import { apercuDepreciationEnjeu } from './requetes/depreciation-enjeux.ts'
 import { lireArbreEnjeux } from './requetes/arbre-enjeux.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
@@ -529,7 +531,11 @@ const composerBase = (deps: DepsApplication) => {
     creerEnjeu: creerEnjeu(deps),
     ajouterResultatCle: ajouterResultatCle(deps),
     modifierResultatCle: modifierResultatCle(deps),
-    retirerResultatCle: retirerResultatCle(deps),
+    deprecierEnjeu: deprecierEnjeu(deps),
+    retablirEnjeu: retablirEnjeu(deps),
+    supprimerEnjeu: supprimerEnjeu(deps),
+    deprecierResultatCle: deprecierResultatCle(deps),
+    retablirResultatCle: retablirResultatCle(deps),
     creerCapacite: creerCapacite(deps),
     supprimerCapacite: supprimerCapacite(deps),
     rattacherCapacite: rattacherCapacite(deps),
@@ -640,6 +646,7 @@ const composerBase = (deps: DepsApplication) => {
     modifierParametrageIdees: modifierParametrageIdees(ideation),
     matriceGaps: matriceGaps(deps),
     lireArbreEnjeux: lireArbreEnjeux(deps),
+    apercuDepreciationEnjeu: apercuDepreciationEnjeu(deps),
     carteCapacites: carteCapacites(deps),
     matriceTime: matriceTime(deps),
     decisionsEnAttente: decisionsEnAttente(deps),

@@ -76,7 +76,7 @@ const basculerObjectif = (id: string): void => { choisis.value = choisis.value.i
 onMounted(async () => {
   try {
     const a = await enjeuxApi.lireArbreEnjeux()
-    objectifs.value = a.strategiques.flatMap((st) => st.operationnels.filter((o) => o.statut !== 'abandonne').map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
+    objectifs.value = a.strategiques.flatMap((st) => st.operationnels.map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
   } catch { objectifs.value = [] }
   try { applications.value = (await objets.listerObjets<{ id: string; titre?: string }>({ type: 'application' })).map((x) => ({ id: x.id, titre: x.titre ?? x.id })) } catch { applications.value = [] }
   // Nuage coût × valeur de la première campagne de l'exercice par défaut (même lecture que l'écran d'arbitrage) ; sans campagne, le projet est placé seul.

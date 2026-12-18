@@ -7,17 +7,22 @@ import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
 import DialogueOperationnel from '~/components/enjeux/DialogueOperationnel.vue'
 import DialogueRattacherGap from '~/components/enjeux/DialogueRattacherGap.vue'
 import FenetreEnjeu from '~/components/enjeux/FenetreEnjeu.vue'
+import GestesEnjeu from '~/components/enjeux/GestesEnjeu.vue'
 import DialogueResultatCle from '~/components/enjeux/DialogueResultatCle.vue'
 import DialogueStrategique from '~/components/enjeux/DialogueStrategique.vue'
 import PanneauGap from '~/components/enjeux/PanneauGap.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import { nbAValider, nbOperationnels, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type OrigineGap } from '~/utils/enjeux-okr'
 import { lienFiche } from '~/utils/ids'
+import { datesIsoEnTexte } from '~/utils/dates'
+import { nomAffiche } from '~/utils/personnes'
+import { oublierCodesEnjeux } from '~/composables/useCodesEnjeux'
 
 /**
  * Enjeux : carte compacte (stratégiques en colonnes, opérationnels en tuiles) sur `GET /enjeux/arbre` ; le clic sur une tuile ouvre le détail (résultats
  * clés, écarts rattachés, « Rattacher un écart »), « + » ajoute un enjeu opérationnel. Tant que le serveur ne porte pas cette route, la page retombe
- * sur la liste simple d'avant (`ListeObjets`). Présentation seulement : le serveur range, compte et décide des droits.
+ * sur la liste simple d'avant (`ListeObjets`). Les enjeux dépréciés (UX-E42) sont masqués, listés à part sous « Afficher les dépréciés (n) »
+ * avec « Rétablir ». Présentation seulement : le serveur range, compte, dit si le plafond est atteint et décide des droits.
  */
 const { t } = useI18n()
 const api = useApiEnjeux()
@@ -39,6 +44,17 @@ const detail = computed(() => {
   return undefined
 })
 const message = ref('')
+const voirDeprecies = ref(false)
+const codeStrategique = (id: string | null): string => arbre.value?.strategiques.find((s) => s.id === id)?.code ?? id ?? ''
+const apresGeste = async (m: string): Promise<void> => {
+  oublierCodesEnjeux()
+  message.value = m
+  await charger()
+}
+const apresSuppression = async (): Promise<void> => {
+  detailId.value = undefined
+  await apresGeste(t('enjeux.depreciation.message_supprime'))
+}
 const peutAjouter = computed(() => aRole('architecte'))
 
 const charger = async (): Promise<void> => {
@@ -57,7 +73,7 @@ const apresOperationnel = async (): Promise<void> => {
 }
 const ouvrirStrategique = (): void => {
   const a = arbre.value
-  if (a !== undefined && a.strategiques.length >= a.maxStrategiques) message.value = t('enjeux.strategique_max', { max: a.maxStrategiques })
+  if (a?.plafondAtteint === true) message.value = t('enjeux.strategique_max', { max: a.maxStrategiques })
   else strategique.value = true
 }
 const apresStrategique = async (): Promise<void> => {
@@ -119,6 +135,13 @@ const apresGap = async (): Promise<void> => {
       />
     </div>
     <p
+      v-if="arbre.plafondAtteint && peutAjouter"
+      class="bandeau-plafond"
+      data-testid="plafond-atteint"
+    >
+      {{ t('enjeux.plafond_atteint', { n: arbre.strategiques.length, max: arbre.maxStrategiques }) }}
+    </p>
+    <p
       v-if="message !== ''"
       class="message"
       role="status"
@@ -141,6 +164,8 @@ const apresGap = async (): Promise<void> => {
       @ferme="detailId = undefined"
       @resultat="(c) => (resultat = c)"
       @rattacher="(e) => (rattacher = e)"
+      @change="apresGeste"
+      @supprime="apresSuppression"
     />
     <Carte
       v-if="arbre.nonRattaches.length > 0"
@@ -167,6 +192,55 @@ const apresGap = async (): Promise<void> => {
         </li>
       </ul>
     </Carte>
+    <div
+      v-if="arbre.deprecies.length > 0"
+      class="deprecies"
+    >
+      <button
+        type="button"
+        class="bouton lien"
+        :aria-expanded="voirDeprecies"
+        data-testid="afficher-deprecies"
+        @click="voirDeprecies = !voirDeprecies"
+      >
+        {{ voirDeprecies ? t('enjeux.depreciation.masquer') : t('enjeux.depreciation.afficher', { n: arbre.deprecies.length }) }}
+      </button>
+      <Carte
+        v-if="voirDeprecies"
+        :titre="t('enjeux.depreciation.liste_titre')"
+      >
+        <ul class="liste-deprecies">
+          <li
+            v-for="e in arbre.deprecies"
+            :key="e.id"
+            data-testid="enjeu-deprecie"
+          >
+            <NuxtLink
+              :to="lienFiche(e.id)"
+              :title="e.id"
+              class="titre-deprecie"
+            >
+              {{ e.titre }}
+            </NuxtLink>
+            <Pill
+              :libelle="t('enjeux.depreciation.pastille')"
+              couleur="brouillon"
+            />
+            <span
+              v-if="e.strategique !== null"
+              class="muted"
+            >{{ t('enjeux.depreciation.sous', { strategique: codeStrategique(e.strategique) }) }}</span>
+            <span class="muted">{{ t('enjeux.depreciation.le', { date: datesIsoEnTexte(e.depreciation.le), par: nomAffiche(arbre.noms, e.depreciation.par), motif: e.depreciation.motif }) }}</span>
+            <GestesEnjeu
+              :id="e.id"
+              :titre="e.titre"
+              :gestes="{ deprecier: false, retablir: peutAjouter, supprimer: false }"
+              @change="apresGeste"
+            />
+          </li>
+        </ul>
+      </Carte>
+    </div>
     <DialogueOperationnel
       v-if="operationnel !== undefined"
       :strategique="operationnel"
@@ -210,4 +284,10 @@ const apresGap = async (): Promise<void> => {
 .non-rattaches { margin: 0.5rem 0 0; padding-left: 0; list-style: none; display: grid; gap: 0.4rem; }
 @media (max-width: 56.25rem) { .non-rattaches { grid-template-columns: minmax(0, 1fr); } }
 .non-rattaches li { display: flex; align-items: center; gap: 0.6rem; }
+.bandeau-plafond { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); border-left: 3px solid var(--statut-attente); background: color-mix(in srgb, var(--statut-attente) 10%, var(--surface)); font-size: 0.9rem; }
+.deprecies { display: grid; gap: 0.6rem; justify-items: start; }
+.deprecies .lien { border: 0; background: none; padding: 0; color: var(--couleur-accent); cursor: pointer; font: inherit; font-size: 0.88rem; text-decoration: underline; }
+.liste-deprecies { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.liste-deprecies li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; color: var(--texte-secondaire); }
+.titre-deprecie { color: var(--texte-secondaire); }
 </style>

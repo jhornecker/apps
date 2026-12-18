@@ -33,10 +33,10 @@ describe('gererLien : enjeux servis en direct', () => {
     expect(await liensDe(m)).toHaveLength(10)
   })
 
-  it('RG-IEJ-03 : refuse un enjeu abandonné à l’ajout, mais un lien existant reste quand il l’est devenu', async () => {
-    const m = monde(); await m.poser(objets.initiative(), ENJ('ENJ-02', { statut: 'abandonne' }))
-    expect(await ajouter(m, 'ENJ-02')).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'lien.cible', detail: 'enjeu_abandonne' } })
-    const e = monde(); await e.poser(objets.initiative({ liens: [{ type: 'sert', cible: 'ENJ-02', couverture: null }] }), ENJ('ENJ-02', { statut: 'abandonne' }))
+  it('RG-IEJ-03 / UX-E42 : refuse un enjeu déprécié à l’ajout, mais un lien existant reste quand il l’est devenu', async () => {
+    const m = monde(); await m.poser(objets.initiative(), ENJ('ENJ-02', { depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné' } }))
+    expect(await ajouter(m, 'ENJ-02')).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'lien.cible', detail: 'cible_depreciee' } })
+    const e = monde(); await e.poser(objets.initiative({ liens: [{ type: 'sert', cible: 'ENJ-02', couverture: null }] }), ENJ('ENJ-02', { depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné' } }))
     expect((await ajouter(e, 'ENJ-02')).ok).toBe(true)
     expect((await gererLien(e.deps)({ id: 'INI-001' as ObjetId, action: 'retirer', lien: { type: 'sert', cible: 'ENJ-02' } as never })).ok).toBe(true)
   })
@@ -73,7 +73,7 @@ describe('enjeuxServis', () => {
   const monter = async (roles: Parameters<typeof monde>[0] = ['lecteur']) => {
     const m = monde(roles)
     await m.poser(
-      ENJ('ENJ-01', { niveau: 'strategique' }), ENJ('ENJ-02', { liens: [{ type: 'repond_a', cible: 'ENJ-01' }] }), ENJ('ENJ-03', { niveau: 'strategique' }), ENJ('ENJ-04', { statut: 'abandonne' }),
+      ENJ('ENJ-01', { niveau: 'strategique' }), ENJ('ENJ-02', { liens: [{ type: 'repond_a', cible: 'ENJ-01' }] }), ENJ('ENJ-03', { niveau: 'strategique' }), ENJ('ENJ-04', { depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné' } }),
       gapSert('G-03', ['ENJ-02', 'ENJ-03']),
       objets.initiative({ liens: [{ type: 'sert', cible: 'ENJ-02', couverture: null }, { type: 'sert', cible: 'ENJ-04', couverture: null }, { type: 'vise', cible: 'G-03', niveau: 'reduit' }] }),
     )
@@ -89,7 +89,7 @@ describe('enjeuxServis', () => {
         lignes: [
           { id: 'ENJ-02', code: 'O1.1', titre: 'Enjeu ENJ-02', niveau: 'operationnel', statut: 'valide', lien: 'direct' },
           { id: 'ENJ-03', code: 'S2', titre: 'Enjeu ENJ-03', niveau: 'strategique', statut: 'valide', lien: 'via_gap' },
-          { id: 'ENJ-04', code: null, titre: 'Enjeu ENJ-04', niveau: 'operationnel', statut: 'abandonne', lien: 'direct' },
+          { id: 'ENJ-04', code: null, titre: 'Enjeu ENJ-04', niveau: 'operationnel', statut: 'valide', lien: 'direct' },
         ],
       },
     })

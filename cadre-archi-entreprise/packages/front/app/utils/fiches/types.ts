@@ -43,7 +43,13 @@ export type FicheApi = {
   qualificationDeduite?: { sponsor?: string; nature?: string } | null
   /** UX-E32 : état de chaque champ suivi, rendu par le serveur. */
   etats?: Record<string, unknown> | null
+  /** UX-E42 : liens de l'objet vers un enjeu déprécié (alerte non bloquante, calculée par le serveur). */
+  alertesLiens?: readonly AlerteLienApi[]
+  /** UX-E42, enjeu seulement : gestes permis (déprécier, rétablir, supprimer) ; `null` pour un autre type. */
+  gestesEnjeu?: GestesEnjeuApi | null
 }
+export type AlerteLienApi = { lien: string; cible: string; titre: string; code: string | null; depreciele: string; motif: string }
+export type GestesEnjeuApi = { deprecier: boolean; retablir: boolean; supprimer: boolean }
 /** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
 export type CalendrierApi = { debut: string | null; duree: number; fin: string | null; provisoire: boolean; lotsFinissentLe: string | null }
 export type CalculesApi = { chargeInterneJh?: number; chargeTransverseJh?: number; coutDemande?: number; taille?: string; accompagnementPct?: number }
@@ -102,4 +108,7 @@ export type FicheVue = {
   maturiteChiffrage?: string | null
   qualificationDeduite?: { sponsor?: string; nature?: string }
   etats?: Record<string, unknown> | null
+  /** UX-E42 : alertes « lien vers un enjeu déprécié » et gestes de dépréciation d'un enjeu, tels que le serveur les rend. */
+  alertesLiens?: readonly AlerteLienApi[]
+  gestesEnjeu?: GestesEnjeuApi | null
 }

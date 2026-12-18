@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
 import { libellePersonne, type PersonneApi } from '~/utils/personnes'
 import { largeurProgression, type ArbreEnjeuxApi, type EnjeuOperationnelApi, type EnjeuStrategiqueApi } from '~/utils/enjeux-okr'
+import { lienFiche } from '~/utils/ids'
 
 /**
  * Carte des enjeux : un enjeu stratégique par colonne, ses enjeux opérationnels dessous en tuiles compactes (une barre par résultat clé, statut,
- * nombre d'écarts). Un clic sur une tuile ouvre le détail (`ouvrir`) ; « + Enjeu opérationnel » ferme chaque colonne. Sur mobile, les colonnes
+ * nombre d'écarts). Un clic sur une tuile ouvre le détail (`ouvrir`) ; son code (S1, O1.3) est un lien vers la fiche (UX-E42) ; « + Enjeu opérationnel » ferme chaque colonne. Sur mobile, les colonnes
  * deviennent des blocs repliables, seul le premier est ouvert. Les boutons n'apparaissent que si `peutAjouter` (le serveur décide des droits).
  * Présentation seulement.
  */
@@ -37,7 +38,11 @@ onMounted(() => {
       :data-strategique="s.code"
     >
       <header class="entete">
-        <span class="code code--strat">{{ s.code }}</span>
+        <NuxtLink
+          :to="lienFiche(s.id)"
+          class="code code--strat"
+          :title="t('enjeux.ouvrir_fiche', { titre: s.titre })"
+        >{{ s.code }}</NuxtLink>
         <div class="titres">
           <h2 class="titre-strat">
             {{ s.titre }}
@@ -60,17 +65,24 @@ onMounted(() => {
         :id="`ops-${s.code}`"
         class="ops"
       >
-        <button
+        <div
           v-for="o in s.operationnels"
           :key="o.id"
-          type="button"
           class="tuile"
           :data-operationnel="o.code"
-          :aria-label="t('enjeux.ouvrir_detail', { titre: o.titre })"
-          @click="emit('ouvrir', o)"
         >
+          <button
+            type="button"
+            class="ouvrir"
+            :aria-label="t('enjeux.ouvrir_detail', { titre: o.titre })"
+            @click="emit('ouvrir', o)"
+          />
           <span class="tuile-titre">
-            <span class="code">{{ o.code }}</span>
+            <NuxtLink
+              :to="lienFiche(o.id)"
+              class="code"
+              :title="t('enjeux.ouvrir_fiche', { titre: o.titre })"
+            >{{ o.code }}</NuxtLink>
             <span class="intitule">{{ o.titre }}</span>
           </span>
           <span
@@ -115,7 +127,7 @@ onMounted(() => {
               >{{ t('enjeux.sans_gap') }}</span>
             </span>
           </span>
-        </button>
+        </div>
         <button
           v-if="peutAjouter"
           type="button"
@@ -147,9 +159,14 @@ onMounted(() => {
 .chevron { display: none; border: 0; background: none; color: var(--texte-secondaire); font: inherit; width: 1.75rem; height: 1.75rem; cursor: pointer; padding: 0; }
 .chevron:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .ops { display: grid; gap: 0.5rem; }
-.tuile { display: grid; gap: 0.4rem; text-align: left; font: inherit; color: inherit; width: 100%; padding: 0.6rem 0.7rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 9px; cursor: pointer; }
+.tuile { position: relative; display: grid; gap: 0.4rem; text-align: left; padding: 0.6rem 0.7rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 9px; cursor: pointer; }
 .tuile:hover { border-color: var(--couleur-accent); }
-.tuile:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+/* Toute la tuile ouvre le détail ; seul le code, posé au-dessus, mène à la fiche. */
+.ouvrir { position: absolute; inset: 0; border: 0; background: none; border-radius: 9px; cursor: pointer; padding: 0; }
+.ouvrir:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.tuile .code { position: relative; z-index: 1; text-decoration: none; }
+.tuile .code:hover, .code--strat:hover { text-decoration: underline; }
+.code--strat { text-decoration: none; }
 .tuile-titre { display: flex; align-items: flex-start; gap: 0.5rem; }
 .intitule { font-weight: 600; line-height: 1.28; min-width: 0; overflow-wrap: anywhere; }
 .kr { display: grid; gap: 0.2rem; }

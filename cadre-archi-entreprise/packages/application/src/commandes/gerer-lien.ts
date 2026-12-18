@@ -87,14 +87,15 @@ const controlerTraite = async ({ deps, lien }: ContexteAjout): Promise<Controle>
 }
 
 /**
- * Lien direct initiative → enjeu : un enjeu abandonné ne reçoit plus de lien (RG-IEJ-03), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
- * Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est abandonné ensuite.
+ * Lien direct initiative → enjeu : un enjeu déprécié ne reçoit plus de lien (RG-IEJ-03, UX-E42), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
+ * Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est déprécié ensuite.
  */
 const controlerEnjeuServi = async ({ deps, objet, type, lien, existant }: ContexteAjout): Promise<Controle> => {
   if (lien.type !== 'sert' || type !== 'initiative' || existant !== undefined) return null
   const enjeu = await deps.depot.lire(lien.cible)
   if (!enjeu.ok) return introuvable(lien.cible)
-  if (enjeu.valeur.statut === 'abandonne') return validation('lien.cible', 'enjeu_abandonne')
+  // UX-E42 (RG-DEP-06) : un enjeu déprécié ne reçoit plus de lien.
+  if (enjeu.valeur.type === 'enjeu' && enjeu.valeur.depreciation !== null) return validation('lien.cible', 'cible_depreciee')
   for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
     const gap = await deps.depot.lire(vise.cible as ObjetId)
     if (gap.ok && gap.valeur.statut !== 'abandonne' && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === lien.cible)) return validation('lien.cible', 'deja_servi_via_gap')
