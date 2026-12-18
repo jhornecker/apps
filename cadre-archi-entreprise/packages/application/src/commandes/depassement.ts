@@ -30,6 +30,8 @@ export type VueDepassement = {
   readonly demande: string | null
   readonly accorde: number
   readonly controle: DecisionDepassement
+  /** Une demande budgétaire de cette initiative attend déjà le comité : une nouvelle demande serait refusée (`demande_deja_en_cours`). */
+  readonly demandeEnCours: boolean
   readonly avant: Effet
   readonly apres: Effet
 }
@@ -62,7 +64,8 @@ export const declarerDepassement =
     if (!simulee.ok) return simulee
     const parametrage = (await deps.planning?.lire())?.parametrage
     const controle = evaluerDepassement(avant.etat.retenu, simulee.valeur.vue.demande, seuilsDepassement(parametrage))
-    const base = { accorde: avant.etat.retenu, controle, avant: effet(avant), apres: effet(simulee.valeur.vue) }
+    const enCours = (await deps.depot.lister('decision')).some((d) => d.type === 'decision' && d.demandeBudgetaire !== null && d.demandeBudgetaire.initiative === i.id && (d.statut === 'soumise' || d.statut === 'brouillon'))
+    const base = { accorde: avant.etat.retenu, controle, demandeEnCours: enCours, avant: effet(avant), apres: effet(simulee.valeur.vue) }
     if (e.simuler === true) return ok({ decision: controle.direct ? 'direct' : 'comite', appliquee: false, demande: null, ...base })
     if (controle.direct) {
       const ecrit = await modifierInitiative(deps, 'declarerDepassement', e.id, e.empreinte, SIENNES, async (courante) => {

@@ -33,8 +33,9 @@ import PlanningGrille from './planning/PlanningGrille.vue'
  * (en lecture : ils se créent dans Réalisation), le coût en k€ en cinq lignes, la répartition dans le temps et la charge des équipes.
  * Tous les chiffres viennent de la synthèse du serveur (`GET /budget/initiatives/:id/montants`) ; rien n'est recalculé ici, y compris la fin du
  * calendrier (calculée et aperçue par le serveur, `definirCalendrier`). Les montants se modifient dans un volet qu'ouvre « Modifier les montants ».
+ * `sansDoublons` (onglet Budget par lot, UX-E40) : le Gantt des lots et la répartition par trimestre sont déjà servis plus haut, ils ne sont pas répétés ici.
  */
-const props = withDefaults(defineProps<{ id: string; budget?: boolean; exerciceId?: string | undefined }>(), { budget: true, exerciceId: undefined })
+const props = withDefaults(defineProps<{ id: string; budget?: boolean; exerciceId?: string | undefined; sansDoublons?: boolean }>(), { budget: true, exerciceId: undefined, sansDoublons: false })
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiBudget()
@@ -244,7 +245,7 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
       />
 
       <Carte
-        v-if="lots && deps"
+        v-if="lots && deps && !sansDoublons"
         :titre="t('fiche.planning_budget.lots_titre')"
       >
         <MessageErreur
@@ -299,7 +300,10 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
             />
           </div>
           <div class="colonne">
-            <Carte :titre="t('fiche.planning_budget.repartition_titre')">
+            <Carte
+              v-if="!sansDoublons"
+              :titre="t('fiche.planning_budget.repartition_titre')"
+            >
               <p
                 v-if="repartition"
                 class="phrases"

@@ -326,6 +326,7 @@ export const SortieDepassement = z.strictObject({
   appliquee: z.boolean(),
   demande: z.string().nullable(),
   accorde: z.number(),
+  demandeEnCours: z.boolean(),
   controle: z.strictObject({ ecart: z.number(), direct: z.boolean(), plafondKeur: z.number().nullable(), plafondPct: z.number().nullable(), bloquant: z.enum(['keur', 'pct', 'les_deux']).nullable() }),
   avant: EffetDepassement,
   apres: EffetDepassement,

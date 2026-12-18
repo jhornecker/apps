@@ -17988,6 +17988,9 @@
                     "accorde": {
                       "type": "number"
                     },
+                    "demandeEnCours": {
+                      "type": "boolean"
+                    },
                     "controle": {
                       "type": "object",
                       "properties": {
@@ -18046,6 +18049,7 @@
                     "appliquee",
                     "demande",
                     "accorde",
+                    "demandeEnCours",
                     "controle",
                     "avant",
                     "apres"

@@ -848,6 +848,7 @@ export type DepassementApi = {
   appliquee: boolean
   demande: string | null
   accorde: number
+  demandeEnCours: boolean
   controle: { ecart: number; direct: boolean; plafondKeur: number | null; plafondPct: number | null; bloquant: 'keur' | 'pct' | 'les_deux' | null }
   avant: EffetDepassementApi
   apres: EffetDepassementApi
