@@ -210,6 +210,20 @@ export const SortieApercuChargeEquipes = z.object({
   coherence: z.array(z.object({ code: z.enum(['lot_sans_budget', 'charge_sans_equipe', 'lot_hors_calendrier']), lots: z.array(z.string()), geste: z.enum(['caler_lots', 'affecter_equipe', 'revoir_chiffrage']), nombre: z.number() })),
 })
 
+// --- Aperçu de l'assistant de création (UX-E40, W2) : lecture seule -----------------------------------------------------------------
+export const SortieApercuCreation = z.object({
+  etapes: z.array(z.object({ code: z.enum(['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif']), complete: z.boolean(), manque: z.array(z.string()) })),
+  qualification: z.object({ repondues: z.number(), total: z.number(), manquantes: z.array(z.object({ question: z.string(), origine: z.string() })) }),
+  voisines: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), proximite: z.enum(['tres', 'peu']) })),
+  applications: z.array(z.object({ id: z.string(), titre: z.string() })),
+  placement: z.object({ niveau: z.number().nullable(), cout: z.number().nullable(), quadrant: z.enum(['quick_wins', 'projets_majeurs', 'petits_gains', 'a_questionner']).nullable(), points: z.array(z.object({ cout: z.number(), valeur: z.number() })) }),
+  trimestresProposes: z.array(Trimestre),
+  dureeMax: z.number(),
+  directions: z.array(z.object({ code: z.string(), libelle: z.string() })),
+  titreReprise: z.object({ id: z.string(), titre: z.string() }).nullable(),
+  etapeReprise: z.enum(['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif']).nullable(),
+})
+
 /** Export pptx de la roadmap : le fichier part dans la réponse (base64), rien n'est stocké. */
 export const SortieExportReferentiel = z.object({
   nom: z.string(), type: z.string(), contenuBase64: z.string(), taille: z.number().int(), genereLe: z.string(), totalObjets: z.number().int(), fichiers: z.number().int(), ignores: z.number().int(),

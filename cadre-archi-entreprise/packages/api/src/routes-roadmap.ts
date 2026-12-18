@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { DureeTrimestres, ExerciceId, InstanceId, IniId, ok, Trimestre, TrimestreEquipe } from '@cadre/domaine'
 import { EntreeChiffrerInitiative, EntreeEnregistrerLots, SchemaApercuCreation } from '@cadre/application'
 import { z } from 'zod'
-import { SortieApercuChargeEquipes, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
+import { SortieApercuChargeEquipes, SortieApercuCreation, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
 import { optionnel, PPTX, sortieObjet } from './routes-communs.ts'
@@ -21,7 +21,7 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
   }), SortieApercuChargeEquipes, (c, e) => c.previsualiserChargeEquipes(e), { bodyLimit: 16 * 1024 })
 
   // Aperçu de l'assistant de création (étapes, qualification, voisines, placement) : lecture seule, rien n'est écrit
-  commande(serveur, deps, 'previsualiserCreation', SchemaApercuCreation, sortieObjet, (c, e) => c.previsualiserCreation(e), { bodyLimit: 64 * 1024 })
+  commande(serveur, deps, 'previsualiserCreation', SchemaApercuCreation, SortieApercuCreation, (c, e) => c.previsualiserCreation(e), { bodyLimit: 64 * 1024 })
 
   // Planning et lots d'une initiative en une écriture atomique (wizards du porteur : calendrier, lots, build)
   commande(serveur, deps, 'enregistrerLots', EntreeEnregistrerLots, sortieObjet, (c, e) => c.enregistrerLots(e), { bodyLimit: 64 * 1024 })

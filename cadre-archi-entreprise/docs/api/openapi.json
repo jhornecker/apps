@@ -45185,7 +45185,270 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_ec38e7323d18da6c"
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "etapes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "quoi",
+                              "que_fait_on",
+                              "pourquoi",
+                              "combien",
+                              "recapitulatif"
+                            ]
+                          },
+                          "complete": {
+                            "type": "boolean"
+                          },
+                          "manque": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "complete",
+                          "manque"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "qualification": {
+                      "type": "object",
+                      "properties": {
+                        "repondues": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "manquantes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string"
+                              },
+                              "origine": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "origine"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "repondues",
+                        "total",
+                        "manquantes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "voisines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "statut": {
+                            "type": "string"
+                          },
+                          "proximite": {
+                            "type": "string",
+                            "enum": [
+                              "tres",
+                              "peu"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "statut",
+                          "proximite"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "applications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "placement": {
+                      "type": "object",
+                      "properties": {
+                        "niveau": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cout": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "quadrant": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "quick_wins",
+                                "projets_majeurs",
+                                "petits_gains",
+                                "a_questionner"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "points": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "cout": {
+                                "type": "number"
+                              },
+                              "valeur": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "cout",
+                              "valeur"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "niveau",
+                        "cout",
+                        "quadrant",
+                        "points"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "trimestresProposes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-T[1-4]$"
+                      }
+                    },
+                    "dureeMax": {
+                      "type": "number"
+                    },
+                    "directions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "libelle": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "libelle"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "titreReprise": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "titre": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "titre"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "etapeReprise": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "quoi",
+                            "que_fait_on",
+                            "pourquoi",
+                            "combien",
+                            "recapitulatif"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "etapes",
+                    "qualification",
+                    "voisines",
+                    "applications",
+                    "placement",
+                    "trimestresProposes",
+                    "dureeMax",
+                    "directions",
+                    "titreReprise",
+                    "etapeReprise"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
