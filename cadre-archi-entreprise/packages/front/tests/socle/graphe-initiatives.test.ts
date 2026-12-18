@@ -11,7 +11,7 @@ const NuxtLink = defineComponent({ props: { to: { type: [String, Object], defaul
 let lire: ReturnType<typeof vi.fn<(c: string) => Promise<unknown>>>
 let naviguer: ReturnType<typeof vi.fn>
 beforeEach(() => {
-  lire = vi.fn(async (c: string) => (c === 'budget/exercices' ? { exercices: [], peutCreer: false, campagneParDefaut: 'EXE-2027-A' } : F.annuelle))
+  lire = vi.fn(async (c: string) => (c === 'budget/exercices' ? { exercices: [], peutCreer: false, campagneParDefaut: 'EXE-2027' } : c.endsWith('/syntheses-campagnes') ? { campagnes: [{ campagne: 'EXE-2027-A', nature: 'annuelle' }] } : F.annuelle))
   naviguer = vi.fn()
   vi.stubGlobal('useApi', () => ({ lire, ecrire: vi.fn() }))
   vi.stubGlobal('navigateTo', naviguer)

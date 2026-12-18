@@ -2,7 +2,7 @@
   "vue": { "cout_valeur": "Coût × valeur" },
   "titre": "Coût × valeur",
   "aide": "coût total de chaque initiative · valeur = moyenne des notes saisies, sur 5 · un clic sur un point ouvre sa fiche",
-  "simule": "Maquette : les coûts viennent de la campagne par défaut de l'exercice (simulé) ; sur le vrai serveur, ce sera le coût total de chaque initiative.",
+  "simule": "Maquette : les coûts viennent de la campagne annuelle de l'exercice par défaut (simulé) ; sur le vrai serveur, ce sera le coût total de chaque initiative.",
   "chargement": "Lecture du graphe…",
   "erreur": "Le graphe n'a pas pu être lu.",
   "aucune": "Aucune initiative chiffrée à placer.",
