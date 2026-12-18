@@ -9,6 +9,7 @@ describe('lecture de la préparation d\'une porte', () => {
     const r = await lirePreparationPorte({ ...m.deps, extensions: ['budget', 'architecture'] as never })({ id: 'INI-001' as never, porte: 'b' })
     expect(r.ok).toBe(true)
     if (!r.ok) return
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- lecture d'une sortie volumineuse, seules les clés vérifiées comptent
     const v = r.valeur as Record<string, any>
     expect(v.porte).toBe('b')
     expect(v.qualification.total).toBe(10)
