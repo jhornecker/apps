@@ -70,10 +70,14 @@ const charger = async (): Promise<void> => {
     const parNom = fiche.value.type === 'application'
     definirEcran({
       titre: datesIsoEnTexte(parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`),
-      fil: [
-        ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
-        ...(parNom ? [] : [{ libelle: fiche.value.type === 'initiative' ? fiche.value.titre : fiche.value.id }]),
-      ],
+      fil: fiche.value.type === 'initiative' && r
+        ? []
+        : [
+            ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
+            ...(parNom ? [] : [{ libelle: fiche.value.id }]),
+          ],
+      // L'en-tête de la fiche initiative porte déjà identifiant et titre : la barre haute n'affiche que la rubrique.
+      ...(fiche.value.type === 'initiative' && r ? { titreBarre: t(`navigation.${r.cle}`) } : {}),
     })
   } catch (e) {
     if (demande !== id.value) return

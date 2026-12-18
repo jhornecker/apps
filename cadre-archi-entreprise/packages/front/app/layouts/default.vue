@@ -141,7 +141,7 @@ watch(() => route.path, () => {
       </header>
       <AppTopbar
         v-else
-        :titre="titre"
+        :titre="ecran.titreBarre ?? titre"
         :fil="fil"
         :sous-titre="sousTitre"
       />
