@@ -258,7 +258,7 @@ Servie par la fiche initiative : `{ genre: 'completer_opportunite' | 'preparer' 
 
 - `GET /initiatives/:id/overrun/preview?causes=cout,delai,charge,perimetre&...` — `apercuDepassement` : conséquences en cascade calculées (retard → prolongation de l'équipe → coût = jours × TJM du portefeuille ; surcharge sans renfort → décalage ; périmètre → coût et délai), **routes** (`ajustement` si coût ≤ seuil et dans l'exercice ; `demande_budgetaire` au-delà (UX-E39) ; `revue_intermediaire` si le glissement change d'exercice ou passe une échéance de gouvernance (RG-PB-01, qui l'emporte sur le « plus d'un trimestre » de la maquette) ; `demande_gouvernance` pour une surcharge sans équipe disponible ; `avis_architecte` pour une nouvelle application ou des données sensibles), regroupées en une demande ; « Et après » (qui est prévenu, qui décide, quand).
 - `POST /initiatives/:id/overrun` — `declarerDepassement { id, empreinte, causes, saisies, confirmation }` : rien avant « Envoyer » ; écrit par les commandes existantes (`reviserResteAFaire`, `modifierLot`, demande budgétaire, `preparerRevue` intermédiaire, `demanderAvisArchitectureRevue`) dans l'ordre, avec retour arrière des écritures faites si l'une échoue.
-- Seuils : `parametrage/depassement.yaml` (`seuilAjustementPct: 10`). O2 tranchée 11h08 : jusqu'à 10 % du coût accordé et dans l'exercice en cours = ajustement direct ; au-delà, ou sur un autre exercice = demande budgétaire au comité ; retard selon RG-PB-01.
+- Seuil **réglable au Paramétrage** (porteur 11h08) : `parametrage/depassement.yaml` (`seuilAjustementPct`, entier 0 à 100, **10 par défaut** ; absent = 10 ; invalide = dernière valeur valide servie, `erreur` neutre). Lu par `GET /settings/overrun` (tous les rôles), écrit par `definirSeuilDepassement` (**admin**), `PUT /settings/overrun` ; champ dans l'écran Paramétrage. O2 tranchée 11h08 : jusqu'au seuil (10 % par défaut) du coût accordé et dans l'exercice en cours = ajustement direct ; au-delà, ou sur un autre exercice = demande budgétaire au comité ; retard selon RG-PB-01.
 
 ## 5. Front : règles communes aux wizards
 
@@ -293,7 +293,7 @@ Le front (W5, W6) peut démarrer dès W2 versée (lectures servies), en parallè
 ## 8. Questions ouvertes (une à la fois)
 
 - **O1** : Q6 et Q7 **tranchées 11h07 (garder les deux)** ; validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
-- **O2** : **tranchée 11h08** : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; au-delà, comité ; retard selon RG-PB-01.
+- **O2** : **tranchée 11h08** : seuil réglable au Paramétrage (10 % par défaut) du coût accordé et dans l'exercice pour un simple ajustement ; au-delà, comité ; retard selon RG-PB-01.
 - Contradictions C1 à C5 : toutes tranchées.
 
 ## 9. Après arbitrage

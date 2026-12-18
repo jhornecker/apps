@@ -247,4 +247,5 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration. Clé `budget` d'un lot (euros entiers), **omise tant qu'elle est nulle**, masquée avec l'extension Budget. `limite_inscription` d'une instance, `note_cadrage` de l'initiative et `piece` d'un document de gouvernance : omises tant que nulles.
 - `parametrage/directions.yaml` (`directions: [{ code, libelle, active }]`) : absent = liste vide ; invalide = dernière liste valide servie, erreur neutre, jamais écrasé ; écrit par `definirDirections` (admin), fichier temporaire puis `rename`, sans historique de version.
+- `parametrage/depassement.yaml` (`seuilAjustementPct`, entier 0 à 100) : absent = 10 ; invalide = dernière valeur valide servie, erreur neutre, jamais écrasé ; écrit par `definirSeuilDepassement` (admin), fichier temporaire puis `rename`.
 - `joursProductifsEtpAn` : défaut 210 pour un nouvel exercice ; un exercice écrit garde sa valeur. `parametres_caf.jours_productifs_trimestre` : ignorée à la lecture, plus écrite.
