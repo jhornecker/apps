@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { DureeTrimestres, ExerciceId, InstanceId, IniId, ok, Trimestre, TrimestreEquipe } from '@cadre/domaine'
-import { EntreeEnregistrerLots } from '@cadre/application'
+import { EntreeChiffrerInitiative, EntreeEnregistrerLots } from '@cadre/application'
 import { z } from 'zod'
 import { SortieApercuChargeEquipes, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -22,6 +22,9 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
 
   // Planning et lots d'une initiative en une écriture atomique (wizards du porteur : calendrier, lots, build)
   commande(serveur, deps, 'enregistrerLots', EntreeEnregistrerLots, sortieObjet, (c, e) => c.enregistrerLots(e), { bodyLimit: 64 * 1024 })
+
+  // Chiffrage d'une porte (A : build, run, calendrier ; B : prévisions, sous-enveloppes), une écriture
+  commande(serveur, deps, 'chiffrerInitiative', EntreeChiffrerInitiative, sortieObjet, (c, e) => c.chiffrerInitiative(e), { bodyLimit: 64 * 1024 })
 
   // Export pptx de la Roadmap en vision simple : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({

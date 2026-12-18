@@ -28,6 +28,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT'
   changerEtapeInitiative: ['POST', 'initiatives/{id}/change-stage'],
   changerStatut: ['POST', 'objects/{id}/change-status'],
   changerStatutLot: ['POST', 'work-packages/{lot}/change-status'],
+  chiffrerInitiative: ['PATCH', 'budget/initiatives/{id}/estimate'],
   classerInitiative: ['POST', 'initiatives/{id}/classify'],
   cloreRevue: ['POST', 'reviews/{revue}/close'],
   cloturerCampagne: ['POST', 'budget/campaigns/{campagne}/close'],

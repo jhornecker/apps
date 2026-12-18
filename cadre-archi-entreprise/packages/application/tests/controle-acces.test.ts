@@ -1,4 +1,3 @@
-import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import { MODELE_CADRE, Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
@@ -67,7 +66,8 @@ import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes
 import { lireSyntheseExercice } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerDemande, lireAtterrissageInitiative, lireSuiviConsomme, demanderBudget, reporterPoint, lireDemandesSeance, lireDemandesAInscrire, lireDemandesInitiative, apercuDemande } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
-import { enregistrerLots } from '../src/index.ts'
+import { empreinteObjet } from '../src/commandes/empreinte.ts'
+import { chiffrerInitiative, enregistrerLots } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
@@ -667,6 +667,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
   reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
   acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
+  chiffrerInitiative: async (i, j) => {
+    const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })
+    return chiffrerInitiative({ ...(await avec(i, j, o)), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), porte: 'a' })
+  },
   enregistrerLots: async (i, j) => enregistrerLots(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, avecLots: false, lots: [] }),
   previsualiserChargeEquipes: async (i, j) => previsualiserChargeEquipes(await avec(i, j, objets.initiative()))({ id: INI, avecLots: false }),
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),

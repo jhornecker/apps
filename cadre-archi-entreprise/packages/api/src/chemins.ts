@@ -267,6 +267,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   genererDossier: P('/initiatives/:initiative/generate-file'),
   previsualiserChargeEquipes: P('/initiatives/:id/work-packages/load-preview'),
   enregistrerLots: U('/initiatives/:id/work-packages'),
+  chiffrerInitiative: M('/budget/initiatives/:id/estimate'),
 
   // Slides et exports en lecture (corps = paramètres)
   exporterRoadmap: P('/roadmap/export'),

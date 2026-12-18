@@ -17269,6 +17269,160 @@
         }
       }
     },
+    "/budget/initiatives/{id}/estimate": {
+      "patch": {
+        "operationId": "chiffrerInitiative",
+        "summary": "Chiffrer initiative",
+        "tags": [
+          "roadmap"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "chiffrerInitiative",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "empreinte": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "porte": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  },
+                  "build": {
+                    "$ref": "#/components/schemas/S_b17121fbea07"
+                  },
+                  "run": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "annuel": {
+                            "type": "integer",
+                            "minimum": -1000000000000,
+                            "maximum": 1000000000000
+                          },
+                          "debut": {
+                            "default": "livraison",
+                            "type": "string",
+                            "enum": [
+                              "livraison",
+                              "demarrage"
+                            ]
+                          },
+                          "nature": {
+                            "default": "autre",
+                            "type": "string",
+                            "enum": [
+                              "licences",
+                              "tma",
+                              "hebergement",
+                              "autre"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "annuel"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "demarrage": {
+                    "$ref": "#/components/schemas/S_5609e847848e"
+                  },
+                  "dureeTrimestres": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8
+                  },
+                  "previsions": {
+                    "minItems": 1,
+                    "maxItems": 40,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_3670a5ee64c3"
+                    }
+                  },
+                  "sousEnveloppes": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_891bf6fe514a"
+                    }
+                  }
+                },
+                "required": [
+                  "empreinte",
+                  "porte"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_ec38e7323d18da6c"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/initiatives/{id}/landing": {
       "get": {
         "operationId": "get_budget_initiatives_id_landing",
@@ -85718,6 +85872,58 @@
             "type": "null"
           }
         ]
+      },
+      "S_891bf6fe514a": {
+        "type": "object",
+        "properties": {
+          "libelle": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "montant": {
+            "$ref": "#/components/schemas/S_b17121fbea07"
+          },
+          "nature": {
+            "default": "capex",
+            "type": "string",
+            "enum": [
+              "capex",
+              "opex"
+            ]
+          },
+          "source": {
+            "default": "interne",
+            "type": "string",
+            "enum": [
+              "interne",
+              "externe"
+            ]
+          },
+          "rallonge": {
+            "type": "string",
+            "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+          },
+          "couvre": {
+            "maxItems": 80,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_5609e847848e"
+            }
+          }
+        },
+        "required": [
+          "montant"
+        ],
+        "additionalProperties": false
       },
       "S_8957c12fa73b": {
         "type": "object",

@@ -40,6 +40,7 @@ import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
 import { enregistrerLots } from './commandes/lots-wizard.ts'
+import { chiffrerInitiative } from './commandes/chiffrage-wizard.ts'
 import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
 import { ajouterEntreePassage, marquerPointPassage, retirerEntreePassage } from './commandes/fiche-passage.ts'
 import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
@@ -432,6 +433,7 @@ const composerBase = (deps: DepsApplication) => {
     changerStatutLot: changerStatutLot(deps),
     supprimerLot: supprimerLot(deps),
     enregistrerLots: enregistrerLots(deps),
+    chiffrerInitiative: chiffrerInitiative(deps),
     listerLots: listerLots(deps),
     lireLotsInitiative: lireLotsInitiative(deps),
     // Mises en production et comité de mise en production (UX-E16)

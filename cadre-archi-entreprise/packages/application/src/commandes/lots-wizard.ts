@@ -34,10 +34,10 @@ export const EntreeEnregistrerLots = z.strictObject({
   /** Build saisi, sans lots uniquement ; le détail passe par `definirSousEnveloppes`. */
   build: MontantEuros.nullable().optional(),
 })
-export type EntreeEnregistrerLots = z.input<typeof EntreeEnregistrerLots>
+export type EntreeEnregistrerLots = Omit<z.input<typeof EntreeEnregistrerLots>, 'id'> & { id: IniId }
 
 /** Le build saisi devient l'unique sous-enveloppe d'une initiative sans lots ; plusieurs sous-enveloppes : refus (`build_ambigu`). */
-const buildSansLots = (sous: readonly SousEnveloppe[], build: number): Result<readonly SousEnveloppe[], ErreurCommande> => {
+export const buildSansLots = (sous: readonly SousEnveloppe[], build: number): Result<readonly SousEnveloppe[], ErreurCommande> => {
   if (sous.length === 0) return ok(build === 0 ? sous : [{ libelle: null, montant: build, nature: 'capex', source: 'interne' }])
   const seule = sous[0]
   if (sous.length === 1 && seule !== undefined) return ok([{ ...seule, montant: build }])
