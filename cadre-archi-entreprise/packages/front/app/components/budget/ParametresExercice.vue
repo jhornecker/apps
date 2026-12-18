@@ -2,6 +2,7 @@
 import type { SaisieExercice } from '~/api/budget.types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BandeauCampagneCourante from '~/components/budget/campagne/BandeauCampagneCourante.vue'
 import CapaciteInterne from '~/components/budget/CapaciteInterne.vue'
 import EnveloppeGlobale from '~/components/budget/EnveloppeGlobale.vue'
 import EnveloppeChargesFixes from '~/components/budget/EnveloppeChargesFixes.vue'
@@ -61,6 +62,12 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
 
 <template>
   <div class="parametres">
+    <BandeauCampagneCourante
+      :nom="t('budget.arbitrer.nom_annuelle', { annee: lecture.exercice.annee })"
+      mois=""
+      :portee="t('budget.arbitrer.courante.enveloppes')"
+      :etat="null"
+    />
     <EnveloppeGlobale
       :lecture="lecture"
       :modifiable="saisissable"

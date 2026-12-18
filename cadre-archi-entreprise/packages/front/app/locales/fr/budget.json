@@ -642,8 +642,7 @@
       "regle_retenue": "Une règle de la campagne l'empêche (portefeuille hors campagne, état de l'initiative…).",
       "droit_manquant": "Votre rôle ne permet pas ce changement."
     },
-    "retenue_periode": "Planifiée dans la campagne de période",
-    "projetee_annuelle": "Retenue dans l'annuelle",
+    "statut_campagne": "Statut dans le budget",
     "dont_anterieures": "dont années précédentes (k€)",
     "dont_suivantes": "dont années suivantes, report (k€)",
     "dont_exercice": "dont {annee} (build)",
@@ -1071,7 +1070,7 @@
     }
   },
   "arbitrer": {
-    "courante": { "etiquette": "Campagne en cours de travail" },
+    "courante": { "etiquette": "Campagne en cours de travail", "enveloppes": "enveloppes communes à toutes les campagnes de l'exercice" },
     "fil": "Budget {annee}",
     "separateur": "›",
     "fil_mois": "· {debut} → {fin}",

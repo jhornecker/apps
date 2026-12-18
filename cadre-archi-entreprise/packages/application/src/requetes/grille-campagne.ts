@@ -62,7 +62,7 @@ export type ChoixRetention = {
   readonly indisponible: 'campagne_a_ouvrir' | 'hors_portefeuille' | null
 }
 /** Campagne de période proposée comme cible depuis l'annuelle : ouverte (en cours) ou prévue (à ouvrir) ; une clôturée n'est plus proposée. */
-type CiblePeriode = { readonly campagne: CampagneId; readonly ouverte: boolean; readonly portefeuilles: readonly string[] }
+export type CiblePeriode = { readonly campagne: CampagneId; readonly ouverte: boolean; readonly portefeuilles: readonly string[] }
 
 export type BlocGrilleCampagne = {
   readonly portefeuille: string | null
@@ -138,7 +138,7 @@ const choixDe = (
   return { choix: { nature: 'case', coche, campagne: coche ? l.campagneRetenue : null }, droit: coche ? possible && permis(u, 'retirerDeCampagne') : retenable && permis(u, 'retenirDansCampagne'), retention }
 }
 
-const ciblesPeriode = (exercice: Parameters<typeof ordreCampagnes>[0]): CiblePeriode[] => {
+export const ciblesPeriode = (exercice: Parameters<typeof ordreCampagnes>[0]): CiblePeriode[] => {
   const prevues = periodesAOuvrir(exercice)
   return ordreCampagnes(exercice).flatMap((id): CiblePeriode[] => {
     const { periode } = lireCampagneId(id)

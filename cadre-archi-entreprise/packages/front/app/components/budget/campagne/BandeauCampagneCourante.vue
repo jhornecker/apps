@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
 import type { EtatCampagneApi } from '~/utils/exercice-campagnes'
@@ -7,8 +8,9 @@ import type { EtatCampagneApi } from '~/utils/exercice-campagnes'
  * Bandeau « sur quelle campagne je travaille » (maquette campagnes-trimestrielles) : le nom de la campagne, sa période, sa portée et son état, sous la frise des étapes,
  * à l'annuelle comme à une campagne de période. Mise en forme seulement ; les libellés viennent de `useLibellesCampagne`.
  */
-defineProps<{ nom: string; mois: string; portee: string; etat: EtatCampagneApi | null }>()
+const props = defineProps<{ nom: string; mois: string; portee: string; etat: EtatCampagneApi | null }>()
 const { t } = useI18n()
+const detail = computed(() => [props.mois, props.portee].filter((x) => x !== '').join(' · '))
 </script>
 
 <template>
@@ -19,7 +21,7 @@ const { t } = useI18n()
     data-testid="bandeau-campagne-courante"
   >
     <b>{{ nom }}</b>
-    <span class="detail">{{ mois }} · {{ portee }}</span>
+    <span class="detail">{{ detail }}</span>
     <Pill
       v-if="etat !== null"
       :libelle="t(`budget.etat_campagne.${etat}`)"

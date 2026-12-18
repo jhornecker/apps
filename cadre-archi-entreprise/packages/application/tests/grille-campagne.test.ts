@@ -189,7 +189,7 @@ describe('fiche latérale (F20)', () => {
   it('cases retenue et projetée, droits, atterrissage, revue du reste à faire', async () => {
     const m = await monter()
     const f = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-001', exercice: EXE, campagne: 'EXE-2027-T1' }))
-    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, atterrissage: { total: 10_400 * K, ecart: 400 * K } })
+    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, choixRetention: [{ statut: 'planifiee', campagne: 'EXE-2027-T1', courant: true, indisponible: null }, { statut: 'non_retenue', campagne: null, courant: false, indisponible: null }], atterrissage: { total: 10_400 * K, ecart: 400 * K } })
     expect(f.droits.resteAFaire).toBe(true)
     const p = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE, campagne: 'EXE-2027-T1' }))
     expect(p.campagne).toMatchObject({ retenueDans: null, projetee: true, droits: { retenir: true, projeter: true } })

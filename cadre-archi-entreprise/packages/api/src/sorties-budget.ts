@@ -5,6 +5,9 @@ import { z } from 'zod'
 
 // Extension Budget (UX-E04) : schémas de sortie. Les ETP sont facultatifs : l'application les retire quand l'extension Capacité est inactive.
 
+const ChoixRetentionSortie = z.strictObject({
+  statut: z.enum(['non_retenue', 'retenue', 'planifiee']), campagne: CampagneId.nullable(), courant: z.boolean(), indisponible: z.enum(['campagne_a_ouvrir', 'hors_portefeuille']).nullable(),
+})
 const RaisonCase = z.enum(['exercice_clos', 'initiative_close', 'retenue_dans_campagne', 'reliquat_engage', 'campagne_inconnue', 'regle_retenue', 'droit_manquant'])
 
 const Bornes = z.strictObject({ debut: Trimestre, fin: Trimestre })
@@ -174,6 +177,7 @@ export const SortieFicheArbitrage = z.strictObject({
   campagne: z.strictObject({
     retenueDans: CampagneId.nullable(), projetee: z.boolean(), droits: z.strictObject({ retenir: z.boolean(), projeter: z.boolean() }),
     raisons: z.strictObject({ retenir: RaisonCase.nullable(), projeter: RaisonCase.nullable() }),
+    choixRetention: z.array(ChoixRetentionSortie),
     atterrissage: z.strictObject({ total: z.number().nullable(), ecart: z.number().nullable() }),
   }),
   lots: z.array(z.strictObject({ id: z.string(), titre: z.string(), statut: StatutLot, dureeTrimestres: z.number().int().nullable() })),
@@ -239,9 +243,7 @@ const LigneGrilleCampagneSortie = z.strictObject({
   choix: z.strictObject({ nature: z.enum(['case', 'engagee', 'retenue']), coche: z.boolean(), campagne: CampagneId.nullable() }),
   alertes: z.array(AlerteLigne), dependancesNonTenues: z.array(IniId), annotation: z.string().nullable(),
   modifiable: z.strictObject({ choix: z.boolean(), retention: z.boolean(), priorite: z.boolean(), planification: z.boolean(), etalement: z.boolean() }),
-  choixRetention: z.array(z.strictObject({
-    statut: z.enum(['non_retenue', 'retenue', 'planifiee']), campagne: CampagneId.nullable(), courant: z.boolean(), indisponible: z.enum(['campagne_a_ouvrir', 'hors_portefeuille']).nullable(),
-  })),
+  choixRetention: z.array(ChoixRetentionSortie),
 })
 export const SortieGrilleCampagne = z.strictObject({
   campagne: CampagneId, exercice: ExerciceId, periode: PeriodeCampagne, nature: NatureCampagne, etat: EtatCampagne, trimestres: z.array(Trimestre), criteres: CriteresGrilleCampagne,

@@ -25,7 +25,7 @@ const fiche = (droits: Partial<FicheArbitrageApi['droits']> = {}, arbitrage: Par
   lots: [{ id: 'INI-009-L1', titre: 'Lot socle', statut: 'planifie', dureeTrimestres: 2 }],
   options: { demarrages: ['2027-T1', '2027-T2'], durees: [2, 4, 6] },
   droits: { priorite: true, planification: true, statut: true, etalement: true, ajustement: true, annotation: true, chiffrage: true, resteAFaire: true, ...droits },
-  campagne: { retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, atterrissage: { total: 10_400 * K, ecart: 400 * K } },
+  campagne: { retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, choixRetention: [{ statut: 'planifiee', campagne: 'EXE-2027-T1', courant: true, indisponible: null }, { statut: 'non_retenue', campagne: null, courant: false, indisponible: null }], atterrissage: { total: 10_400 * K, ecart: 400 * K } },
   valeur: valeurFiche.valeur,
 })
 const avecEcart = (f: FicheArbitrageApi, reduction = 0): FicheArbitrageApi => ({ ...f, budget: { ...f.budget, montants: { ...f.budget.montants, reduction } } })
@@ -154,24 +154,34 @@ describe('FicheArbitrage (F07)', () => {
     await flushPromises()
     expect(w.get('[data-testid="fiche-stylo"]').attributes('aria-pressed')).toBe('false')
   })
-  it('cases (F20) : retenue dans la campagne de la page, projetée figée pour une retenue ; décocher retire de la campagne', async () => {
+  it('statut (F20) : le même menu que la grille ; non retenue sort de la campagne, retenue et planifiée écrivent leur commande', async () => {
     const w = await monter()
-    const retenue = w.get('[data-testid="fiche-retenue"]')
-    const projetee = w.get('[data-testid="fiche-projetee"]')
-    expect([(retenue.element as HTMLInputElement).checked, (projetee.element as HTMLInputElement).checked, projetee.attributes('disabled')]).toEqual([true, true, ''])
-    // La raison du grisage vient du serveur et s'affiche sous la case figée.
-    expect(w.get('[data-testid="fiche-projetee-raison"]').text()).toContain('Déjà planifiée')
-    expect(w.find('[data-testid="fiche-retenue-raison"]').exists()).toBe(false)
-    await retenue.setValue(false)
+    const declencheur = w.get('[data-testid="retention-INI-009"]')
+    expect(declencheur.attributes('disabled')).toBeUndefined()
+    await declencheur.trigger('click')
+    expect(w.findAll('[role="menuitemradio"]').map((o) => o.attributes('data-testid'))).toEqual(['statut-INI-009-planifiee', 'statut-INI-009-non_retenue'])
+    await w.get('[data-testid="statut-INI-009-non_retenue"]').trigger('click')
     await flushPromises()
     expect(api.ecrire).toHaveBeenCalledWith('commandes/retirerDeCampagne', 'POST', { id: 'INI-009', empreinte: 'emp-ini' })
-    expect(w.emitted('modifie')).toHaveLength(1)
-    const non = await monter({ campagne: { retenueDans: null, projetee: false, droits: { retenir: true, projeter: true }, raisons: { retenir: null, projeter: null } } })
-    await non.get('[data-testid="fiche-retenue"]').setValue(true)
-    await non.get('[data-testid="fiche-projetee"]').setValue(true)
+    expect(w.find('[data-testid="fiche-statut-raison"]').exists()).toBe(false)
+    const non = await monter({ campagne: { retenueDans: null, projetee: false, droits: { retenir: true, projeter: true }, raisons: { retenir: null, projeter: null }, choixRetention: [
+      { statut: 'non_retenue', campagne: null, courant: true, indisponible: null }, { statut: 'retenue', campagne: null, courant: false, indisponible: null },
+      { statut: 'planifiee', campagne: 'EXE-2027-T1', courant: false, indisponible: null },
+    ] } })
+    await non.get('[data-testid="retention-INI-009"]').trigger('click')
+    await non.get('[data-testid="statut-INI-009-planifiee-EXE-2027-T1"]').trigger('click')
+    await non.get('[data-testid="retention-INI-009"]').trigger('click')
+    await non.get('[data-testid="statut-INI-009-retenue"]').trigger('click')
     await flushPromises()
     expect(api.ecrire).toHaveBeenCalledWith('commandes/retenirDansCampagne', 'POST', { id: 'INI-009', empreinte: 'emp-ini', campagne: 'EXE-2027-T1' })
     expect(api.ecrire).toHaveBeenCalledWith('commandes/retenirInitiative', 'POST', { id: 'INI-009', empreinte: 'emp-ini', exercice: 'EXE-2027' })
+  })
+  it('statut (F20) : grisé, la raison du serveur est affichée sous le menu', async () => {
+    const w = await monter({ campagne: { retenueDans: null, projetee: false, droits: { retenir: false, projeter: false }, raisons: { retenir: 'regle_retenue', projeter: 'droit_manquant' }, choixRetention: [
+      { statut: 'non_retenue', campagne: null, courant: true, indisponible: null },
+    ] } })
+    expect(w.get('[data-testid="retention-INI-009"]').attributes('disabled')).toBeDefined()
+    expect(w.get('[data-testid="fiche-statut-raison"]').text()).toContain('règle de la campagne')
   })
   it('Arbitrer : « dont années précédentes » seulement s\'il est non nul, report, atterrissage de l\'exercice', async () => {
     const w = await monter()
@@ -239,7 +249,8 @@ describe('FicheArbitrage (F07)', () => {
   it('lecture : aucun contrôle actif, le serveur n\'est pas appelé en écriture ; les chiffres du serveur restent visibles', async () => {
     const w = await monter({ mode: 'lecture' })
     expect(w.find('[data-testid="fiche-lecture"]').exists()).toBe(true)
-    expect(w.find('button.declencheur').exists()).toBe(false)
+    expect(w.find('button.declencheur:not([data-testid^="retention-"])').exists()).toBe(false)
+    expect(w.get('[data-testid="retention-INI-009"]').attributes('disabled')).toBeDefined()
     expect(w.find('input.champ').exists()).toBe(false)
     expect(w.find('textarea').exists()).toBe(false)
     expect(net(w.get('[data-testid="fiche-report"]').text())).toBe('146')
@@ -258,7 +269,7 @@ describe('FicheArbitrage (F07)', () => {
     const w = await monter({ droits: { etalement: false, annotation: false, priorite: false, statut: false, planification: false } })
     expect(w.find('input.champ').exists()).toBe(false)
     expect(w.find('textarea').exists()).toBe(false)
-    expect(w.find('button.declencheur').exists()).toBe(false)
+    expect(w.find('button.declencheur:not([data-testid^="retention-"])').exists()).toBe(false)
   })
   it('étaler : la case écrit definirEtalement en euros ; vider la case annule l\'étalement ; la page est prévenue', async () => {
     const w = await monter()
