@@ -199,7 +199,7 @@ Aucune commande nouvelle d'écriture : `ajouterLot`, `modifierLot` (avec `budget
 Ajoutée en fin de `ETAPES_MIGRATION` (`adaptateurs/fichiers/src/migration.ts`), idempotente, jouable à blanc (rapport sans écriture, comme les étapes existantes).
 
 - **Initiative sans lot** : reçoit `L1 · Réalisation`, `parDefaut: true`, statut `statutLotImplicite(statut)` (l'état d'exécution connu), démarrage = `demarrage` (nul si non datée), durée = `dureeTrimestres` (nulle → 1), équipe = `equipe` de l'initiative (point 1 de la spec, tranché : période, durée et build repris). Toutes ses sous-enveloppes et rallonges reçoivent `lot: L1`. `compteurLots` = 1.
-- **Initiative avec lots** (Q2 tranchée le 18 déc. 15h37) : chaque sous-enveloppe sans lot est répartie **au prorata des durées des lots actifs** (même nature, même source, même libellé ; euros entiers, plus fort reste, reste sur le dernier lot), listée dans le rapport à blanc. Une rallonge garde son montant entier et va au dernier lot actif. Pas de lot `parDefaut` créé.
+- **Initiative avec lots** (Q2 tranchée le 18 déc. 15h37) : chaque sous-enveloppe sans lot est répartie **au prorata des durées des lots actifs** (même nature, même source, même libellé ; euros entiers, plus fort reste, reste sur le dernier lot), listée dans le rapport à blanc. Cette répartition n'est qu'un **point de départ, modulable à la main** (porteur, 15h37 : « modulaire manuellement ») : la fiche sert l'alerte `budget_lots_reparti` (« budget réparti par Cadre au prorata des durées, à vérifier ») jusqu'à la première écriture des montants par lot (« Modifier les montants », `definirSousEnveloppes`), qui l'efface. Marque stockée : `budgetReparti: true` sur l'initiative, omise tant que fausse, retirée par cette écriture. Une rallonge garde son montant entier et va au dernier lot actif. Pas de lot `parDefaut` créé.
 - **Période** : `dureeTrimestres` et `demarrage` réécrits d'après l'étendue des lots (§ 3.2). Le rapport liste les initiatives dont le calendrier change (cas INI-022) et celles dont l'étendue dépasse 8 trimestres (§ 3.4, rien n'est coupé).
 - Idempotence : une initiative qui a au moins un lot et dont toutes les sous-enveloppes ont un lot n'est pas touchée.
 - `tbtg0b` : les `budget` posés sur des lots (montant simple, fixtures et `jeu.json` de la maquette seulement) deviennent une sous-enveloppe `capex, interne` du lot ; la clé est retirée.
@@ -230,7 +230,7 @@ Inchangés : lire = qui lit l'initiative ; écrire lots, montants, répartition 
 ## 9. Questions au porteur (une à la fois)
 
 - **Q1 — Run dans la demande : tranchée le 18 déc. 15h36** (« la 1re année uniquement ») : demandé = build + première année de run (§ 3.5), C3 remplacé.
-- **Q2 — tranchée le 18 déc. 15h37** : au prorata des durées des lots (§ 6.1).
+- **Q2 — tranchée le 18 déc. 15h37** : au prorata des durées des lots comme point de départ, puis modulable à la main, avec une alerte « à vérifier » jusqu'à la première saisie (§ 6.1).
 - **Q3 — Données au-delà de 8 trimestres** : les garder lisibles avec une alerte « à redécouper » (recommandé), ou les couper à la migration.
 - **Q4 — Découpage** : le lot par défaut cède le budget du nouveau lot (maquette) ; doit-il aussi céder ses trimestres (raccourcir sa période) ? Recommandé : non, le porteur ajuste les dates, l'étendue suit.
 - RG-TJM-01 : en attente de la proposition du porteur, hors de cet addendum.
