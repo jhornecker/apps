@@ -19,7 +19,7 @@ const props = defineProps<{ id: string; exerciceId?: string | undefined }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const api = useApiBudget()
-const { formaterMontantK } = useFormatBudget()
+const { formaterMontantK, formaterNombre } = useFormatBudget()
 const vue = ref<VuePlanningBudgetApi | undefined>(undefined)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 
@@ -238,6 +238,44 @@ const apresChangement = async (): Promise<void> => { await charger(); emit('chan
     </section>
 
     <section
+      v-if="vue.charge.length > 0"
+      class="carte"
+      data-testid="charge-par-lot"
+    >
+      <h3>{{ t('planning_lots.budget.charge_titre') }} <span class="note">{{ t('planning_lots.budget.charge_note') }}</span></h3>
+      <div class="defile">
+        <table class="t">
+          <thead>
+            <tr>
+              <th>{{ t('planning_lots.budget.col_lot') }}</th>
+              <th>{{ t('planning_lots.budget.col_equipe') }}</th>
+              <th>{{ t('planning_lots.budget.col_tj') }}</th>
+              <th class="num">
+                {{ t('planning_lots.budget.col_charge') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="c in vue.charge"
+              :key="c.lot"
+            >
+              <td>{{ court(c.lot) }}</td>
+              <td>{{ c.equipe ?? '—' }}</td>
+              <td>
+                {{ t('planning_lots.budget.tj_eur', { tj: formaterNombre(c.tj) }) }} <span class="origine">{{ t(`planning_lots.budget.origine_${c.origineTj}`) }}</span>
+              </td>
+              <td class="num">
+                {{ t('planning_lots.budget.charge_ligne', { jours: c.jours, etp: c.etp, n: c.duree, interne: formaterMontantK(c.interne) }) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <span class="note">{{ t('planning_lots.budget.charge_formule') }}</span>
+    </section>
+
+    <section
       id="saisie-budget"
       class="carte"
     >
@@ -261,6 +299,7 @@ const apresChangement = async (): Promise<void> => { await charger(); emit('chan
 .carte h3 { margin: 0; font-size: 0.95rem; }
 .ligne { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
 .k { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
+.origine { font-size: 0.76rem; color: var(--texte-secondaire); }
 .note { font-size: 0.8rem; color: var(--texte-secondaire); font-weight: 400; }
 .etat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--bordure); border-radius: var(--rayon); overflow: hidden; }
 .etat > div { padding: 0.6rem 0.8rem; border-left: 1px solid var(--bordure); display: grid; gap: 0.1rem; min-width: 0; }

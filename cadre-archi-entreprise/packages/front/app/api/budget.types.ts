@@ -823,7 +823,7 @@ export type SaisieInitiative =
 /** Onglets Planning et Budget par lot (UX-E40) : lecture calculée par le serveur (`GET /budget/initiatives/:id/planning-budget`). */
 export type LotPlanningBudgetApi = {
   id: string; titre: string; parDefaut: boolean; statut: string; equipe: string | null; debut: string | null; fin: string | null; duree: number
-  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number
+  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number; interne: number
 }
 export type VuePlanningBudgetApi = {
   periode: { debut: string; fin: string; duree: number } | null
@@ -835,5 +835,6 @@ export type VuePlanningBudgetApi = {
   repartition: { trimestre: string; lots: string[]; prevu: number; consomme: number | null }[]
   parAnnee: Record<string, number>
   alertes: string[]
+  charge: { lot: string; equipe: string | null; tj: number; origineTj: 'equipe' | 'portefeuille' | 'global'; jours: number; etp: number; duree: number; interne: number }[]
   dureeMaxTrimestres: number
 }

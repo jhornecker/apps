@@ -44,3 +44,16 @@ describe('vue Planning et Budget par lot (RG-LOT-02, RG-BUD-01 à 04)', () => {
     expect(v.repartition.map((r) => r.prevu)).toEqual([37_500, 37_500, 37_500, 37_500])
   })
 })
+
+describe('charge indicative par lot (RG-CHG-01)', () => {
+  const tjm = { global: { interne: 600, externe: 900 }, portefeuilles: {}, equipes: { signaletique: { interne: 900, externe: null } } } as never
+  it('budget interne ÷ TJ résolu, avec son origine, sur la durée du lot', () => {
+    const i = base({ lots: [lot(1, 4, { equipe: 'gestion' }), lot(2, 2, { equipe: 'signaletique' })] as never, sousEnveloppes: [ligne('INI-020-L1', 130_000), ligne('INI-020-L2', 90_000)] as never })
+    const v = vuePlanningBudget(i, 15, 8, { tjm, joursTrimestre: 52.5, portefeuille: null, equipeInitiative: null })
+    expect(v.charge.map((c) => [c.lot, c.origineTj, c.tj, c.jours])).toEqual([['INI-020-L1', 'global', 600, 217], ['INI-020-L2', 'equipe', 900, 100]])
+    expect(v.charge[0]?.etp).toBe(1)
+  })
+  it('sans exercice, aucune charge', () => {
+    expect(vuePlanningBudget(base(), 15).charge).toEqual([])
+  })
+})

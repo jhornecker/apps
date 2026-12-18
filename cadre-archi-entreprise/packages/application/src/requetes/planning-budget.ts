@@ -5,6 +5,8 @@ import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { exerciceDuJour } from './budget-initiative.ts'
 import { dureeMaxCourante, type DepsPlanning } from './planning.ts'
+import { exerciceCalcul } from './tjm-exercice.ts'
+import { joursTrimestreDe } from './charge-initiative.ts'
 
 /**
  * Onglets Planning et Budget de la fiche, lot par lot (UX-E40, RG-LOT-02, RG-BUD-01 à 04) : période, lots, build, run, ligne d'état et répartition par trimestre,
@@ -21,5 +23,8 @@ export const lirePlanningBudgetInitiative =
     if (i?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const exercice = budgetActif(deps) ? exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui()) : undefined
     const max = await dureeMaxCourante(deps)
-    return ok({ ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max), dureeMaxTrimestres: max })
+    // RG-CHG-01 : charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée.
+    const calcul = exercice === undefined ? undefined : await exerciceCalcul(deps, exercice)
+    const contexte = calcul === undefined ? undefined : { tjm: calcul.tjm, joursTrimestre: joursTrimestreDe(calcul), portefeuille: i.portefeuille, equipeInitiative: i.equipe }
+    return ok({ ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max })
   }

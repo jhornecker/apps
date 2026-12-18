@@ -2,6 +2,7 @@ import type { LotInitiative } from './lots.ts'
 import type { RunInitiative, SousEnveloppe } from './budget.ts'
 import { budgetDuLot } from './budget-lots.ts'
 import { calendrierDepuisLots, placementsDeInitiative, lotsAvantDemarrage } from './lots-dates.ts'
+import { tjmInterne, type TjmDesNiveaux } from './tjm.ts'
 import { indexDe, trimestreDe, type Trimestre } from './temps.ts'
 
 // Onglets Planning et Budget de la fiche, lot par lot (UX-E40, LLD `docs/lld/planning-budget-lots.md` § 4) : tout est calculé ici, jamais saisi ni stocké.
@@ -36,7 +37,22 @@ export type LotPlanningBudget = {
   readonly opex: number
   readonly total: number
   readonly externe: number
+  readonly interne: number
 }
+
+/** RG-CHG-01 : charge indicative d'un lot (jamais une affectation) : budget interne ÷ TJ résolu, répartie sur la durée du lot. */
+export type ChargeDeLot = {
+  readonly lot: string
+  readonly equipe: string | null
+  readonly tj: number
+  readonly origineTj: 'equipe' | 'portefeuille' | 'global'
+  readonly jours: number
+  readonly etp: number
+  readonly duree: number
+  readonly interne: number
+}
+
+export type ContexteCharge = { readonly tjm: TjmDesNiveaux; readonly joursTrimestre: number; readonly portefeuille: string | null; readonly equipeInitiative: string | null }
 
 export type VuePlanningBudget = {
   readonly periode: { readonly debut: Trimestre; readonly fin: Trimestre; readonly duree: number } | null
@@ -50,6 +66,8 @@ export type VuePlanningBudget = {
   /** Part du build tombant dans chaque année civile (pour la tuile « Part de l'année »). */
   readonly parAnnee: Readonly<Record<string, number>>
   readonly alertes: readonly string[]
+  /** Charge par lot, indicative (le budget reste maître) ; absente sans exercice. */
+  readonly charge: readonly ChargeDeLot[]
 }
 
 /** Parts entières égales d'un montant sur `n` trimestres : arrondi à l'euro, le reste sur le dernier (total exact, RG-BUD-03). */
@@ -60,7 +78,7 @@ export const repartirEnParts = (montant: number, n: number): number[] => {
 
 const anneeDe = (t: Trimestre): string => t.slice(0, 4)
 
-export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct: number, duree_max?: number): VuePlanningBudget => {
+export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct: number, duree_max?: number, contexte?: ContexteCharge): VuePlanningBudget => {
   const datee = { id: i.id as never, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, lots: i.lots }
   const placements = placementsDeInitiative(datee)
   const avant = lotsAvantDemarrage(datee)
@@ -72,7 +90,7 @@ export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct
       id: l.id, titre: l.titre, parDefaut: l.parDefaut === true, statut: l.statut, equipe: l.equipe,
       debut: p?.debut ?? null, fin: p === undefined ? null : trimestreDe(indexDe(p.debut) + p.duree - 1), duree: p?.duree ?? l.dureeTrimestres ?? 1,
       dependDe: l.liens.filter((x) => x.type === 'depend_de').map((x) => x.cible),
-      avantDemarrage: avant.has(l.id), capex: b.capex, opex: b.opex, total: b.total, externe: b.externe,
+      avantDemarrage: avant.has(l.id), capex: b.capex, opex: b.opex, total: b.total, externe: b.externe, interne: b.interne,
     }
   })
   const compte = lots.filter((l) => l.statut !== 'abandonne')
@@ -110,5 +128,11 @@ export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct
   if (avant.size > 0) alertes.push('lot_avant_demarrage')
   if (duree_max !== undefined && periode !== null && periode.duree > duree_max) alertes.push('duree_hors_borne')
   if (actifs.length > 0 && etendue === null) alertes.push('lots_non_places')
-  return { periode, lots, build, run, demande, etat: { demande, retenu, consomme, atterrissage: retenu ?? demande, releves: i.consomme.length }, repartition, parAnnee, alertes }
+  const charge: ChargeDeLot[] = contexte === undefined ? [] : compte.filter((l) => l.interne > 0).map((l) => {
+    const equipe = l.equipe ?? contexte.equipeInitiative
+    const tj = tjmInterne(contexte.tjm, { portefeuille: contexte.portefeuille, equipe })
+    const jours = l.interne / tj.valeur
+    return { lot: l.id, equipe, tj: tj.valeur, origineTj: tj.origine, jours: Math.round(jours), etp: Math.round((jours / (contexte.joursTrimestre * l.duree)) * 10) / 10, duree: l.duree, interne: l.interne }
+  })
+  return { periode, lots, build, run, demande, etat: { demande, retenu, consomme, atterrissage: retenu ?? demande, releves: i.consomme.length }, repartition, parAnnee, alertes, charge }
 }

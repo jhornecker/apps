@@ -302,7 +302,7 @@ export const SortiePlanningBudget = z.strictObject({
   periode: z.strictObject({ debut: Trimestre, fin: Trimestre, duree: z.number().int() }).nullable(),
   lots: z.array(z.strictObject({
     id: z.string(), titre: z.string(), parDefaut: z.boolean(), statut: z.string(), equipe: z.string().nullable(), debut: Trimestre.nullable(), fin: Trimestre.nullable(), duree: z.number().int(),
-    dependDe: z.array(z.string()), avantDemarrage: z.boolean(), capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(),
+    dependDe: z.array(z.string()), avantDemarrage: z.boolean(), capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), interne: z.number(),
   })),
   build: z.strictObject({ capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), accompagnement: z.number() }),
   run: z.strictObject({ annuel: z.number(), debut: Trimestre.nullable() }).nullable(),
@@ -311,5 +311,6 @@ export const SortiePlanningBudget = z.strictObject({
   repartition: z.array(z.strictObject({ trimestre: Trimestre, lots: z.array(z.string()), prevu: z.number(), consomme: z.number().nullable() })),
   parAnnee: z.record(z.string(), z.number()),
   alertes: z.array(z.string()),
+  charge: z.array(z.strictObject({ lot: z.string(), equipe: z.string().nullable(), tj: z.number(), origineTj: z.enum(['equipe', 'portefeuille', 'global']), jours: z.number(), etp: z.number(), duree: z.number().int(), interne: z.number() })),
   dureeMaxTrimestres: z.number().int(),
 })

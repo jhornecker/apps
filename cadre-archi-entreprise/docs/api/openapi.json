@@ -18030,6 +18030,9 @@
                           },
                           "externe": {
                             "type": "number"
+                          },
+                          "interne": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -18046,7 +18049,8 @@
                           "capex",
                           "opex",
                           "total",
-                          "externe"
+                          "externe",
+                          "interne"
                         ],
                         "additionalProperties": false
                       }
@@ -18193,6 +18197,59 @@
                         "type": "string"
                       }
                     },
+                    "charge": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "lot": {
+                            "type": "string"
+                          },
+                          "equipe": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "tj": {
+                            "type": "number"
+                          },
+                          "origineTj": {
+                            "type": "string",
+                            "enum": [
+                              "equipe",
+                              "portefeuille",
+                              "global"
+                            ]
+                          },
+                          "jours": {
+                            "type": "number"
+                          },
+                          "etp": {
+                            "type": "number"
+                          },
+                          "duree": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "interne": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "lot",
+                          "equipe",
+                          "tj",
+                          "origineTj",
+                          "jours",
+                          "etp",
+                          "duree",
+                          "interne"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "dureeMaxTrimestres": {
                       "type": "integer",
                       "minimum": -9007199254740991,
@@ -18209,6 +18266,7 @@
                     "repartition",
                     "parAnnee",
                     "alertes",
+                    "charge",
                     "dureeMaxTrimestres"
                   ],
                   "additionalProperties": false
