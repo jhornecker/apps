@@ -398,7 +398,7 @@
 | POST | `/stakes/:enjeu/key-results/:resultat/restore` | commande | retablirResultatCle | architecte |
 | POST | `/stakes/:id/delete` | commande | supprimerEnjeu | architecte |
 | POST | `/stakes/:id/deprecate` | commande | deprecierEnjeu | architecte |
-| GET | `/stakes/:id/deprecation/preview` | lecture | — | — |
+| GET | `/stakes/:id/deprecation/preview` | lecture | apercuDepreciationEnjeu | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/stakes/:id/restore` | commande | retablirEnjeu | architecte |
 | GET | `/stakes/tree` | lecture | lireArbreEnjeux | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/tags/estate` | lecture | parcTags | architecte, decideur, porteur, lecteur, responsable_production |

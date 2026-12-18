@@ -24,7 +24,7 @@ export const couleurChamp = (cle: string, valeur: unknown): CouleurStatut => COU
 const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   regle: { brouillon: 'brouillon', active: 'conforme', retiree: 'brouillon' },
   capacite: { active: 'conforme', retiree: 'brouillon' },
-  enjeu: { propose: 'attente', valide: 'conforme', abandonne: 'brouillon' },
+  enjeu: { propose: 'attente', valide: 'conforme' },
   gap: { ouvert: 'ecart', couvert: 'conforme', resorbe: 'conforme', abandonne: 'brouillon' },
   application: { actuelle: 'conforme', cible: 'attente', a_decommissionner: 'nuance', decommissionnee: 'brouillon' },
   initiative: {

@@ -62389,13 +62389,19 @@
     "/stakes/{id}/deprecation/preview": {
       "get": {
         "operationId": "get_stakes_id_deprecation_preview",
-        "summary": "Get_stakes_id_deprecation_preview",
+        "summary": "Apercu depreciation enjeu",
         "tags": [
           "lectures"
         ],
         "x-cadre-nature": "lecture",
-        "x-cadre-action": null,
-        "x-cadre-roles": null,
+        "x-cadre-action": "apercuDepreciationEnjeu",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
         "parameters": [
           {
             "name": "id",
