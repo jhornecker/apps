@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiBudget } from '~/api/budget'
+import { useApiEnjeux } from '~/api/enjeux'
 import { useApiMep } from '~/api/mep'
 import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
@@ -16,6 +17,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { prochaineRevue } from '~/utils/a-completer'
+import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -118,8 +120,18 @@ const equipes = ref<readonly { id: string; libelle?: string; nom?: string }[]>([
 const url = ref('')
 const libelleDoc = ref('')
 const perimetre = ref('')
-const objectif = ref('')
 const hors = ref('')
+/** Enjeux visés (note de cadrage) : enjeux opérationnels de l'arbre, cochés d'après les liens directs `sert` de l'initiative ; écrits par `gererLien`. */
+const enjeuxArbre = ref<readonly { id: string; code: string; titre: string }[]>([])
+const enjeuxVises = ref<string[]>([])
+const enjeuxDeDepart = computed(() => (((props.fiche.brut['liens'] ?? []) as readonly { type?: string; cible?: string }[]).filter((l) => l.type === 'sert' && typeof l.cible === 'string' && l.cible.startsWith('ENJ-')).map((l) => l.cible as string)))
+const basculerEnjeu = (id: string): void => { enjeuxVises.value = enjeuxVises.value.includes(id) ? enjeuxVises.value.filter((x) => x !== id) : [...enjeuxVises.value, id] }
+const chargerEnjeux = async (): Promise<void> => {
+  try {
+    const a = await useApiEnjeux().lireArbreEnjeux()
+    enjeuxArbre.value = a.strategiques.flatMap((st) => st.operationnels.filter((o) => o.statut !== 'abandonne').map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
+  } catch { enjeuxArbre.value = [] }
+}
 const seanceAvis = ref('')
 const seance = ref('')
 
@@ -145,7 +157,7 @@ const preparerEtape = (): void => {
   const qualif = (props.fiche.brut['qualification'] ?? {}) as Readonly<Record<string, { reponse?: string | null } | undefined>>
   const rep = (q: string): string => (qualif[q]?.reponse ?? '').trim()
   if (perimetre.value === '') perimetre.value = rep('perimetre')
-  if (objectif.value === '') objectif.value = b.valeurAttendue.trim() !== '' ? b.valeurAttendue.trim() : rep('enjeu')
+  if (e?.genre === 'cadrage') { enjeuxVises.value = [...enjeuxDeDepart.value]; if (enjeuxArbre.value.length === 0) void chargerEnjeux() }
   origine.value = String(props.fiche.brut['origine'] ?? '')
   proposee.value = null
   build.value = sommeBuild.value > 0 ? String(Math.round(sommeBuild.value / 1000)) : ''
@@ -217,7 +229,10 @@ const enregistrer = async (): Promise<void> => {
         const type = DOCUMENT_DE_ATTENDU[e.code]
         if (type !== undefined && url.value.trim() !== '') await mep.definirDocumentGouvernance({ initiative: id, type, url: url.value.trim(), libelle: libelleDoc.value })
         if (e.genre === 'cadrage') {
-          const corps = [perimetre.value && `${t('preparation.cadrage.perimetre')} : ${perimetre.value}`, objectif.value && `${t('preparation.cadrage.objectif')} : ${objectif.value}`, hors.value && `${t('preparation.cadrage.hors')} : ${hors.value}`].filter(Boolean).join('\n')
+          for (const enj of enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'ajouter'))
+          for (const enj of enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'retirer'))
+          const codes = enjeuxArbre.value.filter((o) => enjeuxVises.value.includes(o.id)).map((o) => `${o.code} · ${o.titre}`).join(' ; ')
+          const corps = [perimetre.value && `${t('preparation.cadrage.perimetre')} : ${perimetre.value}`, codes && `${t('preparation.cadrage.enjeux')} : ${codes}`, hors.value && `${t('preparation.cadrage.hors')} : ${hors.value}`].filter(Boolean).join('\n')
           if (corps !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.cadrage')}\n${corps}` })
         }
         return
@@ -782,17 +797,26 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   v-model="perimetre"
                 />
               </div>
-              <div class="deux">
-                <div>
-                  <label
-                    class="k"
-                    for="wz-obj"
-                  >{{ t('preparation.cadrage.objectif') }}</label><input
-                    id="wz-obj"
-                    v-model="objectif"
-                    type="text"
+              <div>
+                <span class="k">{{ t('preparation.cadrage.enjeux') }}</span>
+                <div class="puces">
+                  <button
+                    v-for="o in enjeuxArbre"
+                    :key="o.id"
+                    type="button"
+                    class="puce"
+                    :aria-pressed="enjeuxVises.includes(o.id)"
+                    @click="basculerEnjeu(o.id)"
                   >
+                    {{ o.code }} · {{ o.titre }}
+                  </button>
+                  <span
+                    v-if="enjeuxArbre.length === 0"
+                    class="aide"
+                  >{{ t('preparation.creation.objectifs_aucun') }}</span>
                 </div>
+              </div>
+              <div>
                 <div>
                   <label
                     class="k"
