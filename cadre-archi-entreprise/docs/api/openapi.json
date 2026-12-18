@@ -16852,8 +16852,7 @@
                         "retenueDans": {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "pattern": "^EXE-\\d{4}-(?:A|T[1-4]|S[12])$"
+                              "$ref": "#/components/schemas/S_4ae0850f6459"
                             },
                             {
                               "type": "null"
@@ -16878,6 +16877,86 @@
                             "projeter"
                           ],
                           "additionalProperties": false
+                        },
+                        "raisons": {
+                          "type": "object",
+                          "properties": {
+                            "retenir": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_6df2099d12e0"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "projeter": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_6df2099d12e0"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "retenir",
+                            "projeter"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "choixRetention": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "statut": {
+                                "type": "string",
+                                "enum": [
+                                  "non_retenue",
+                                  "retenue",
+                                  "planifiee"
+                                ]
+                              },
+                              "campagne": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/S_4ae0850f6459"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "courant": {
+                                "type": "boolean"
+                              },
+                              "indisponible": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "campagne_a_ouvrir",
+                                      "hors_portefeuille"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "statut",
+                              "campagne",
+                              "courant",
+                              "indisponible"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
                         "atterrissage": {
                           "type": "object",
@@ -16906,6 +16985,8 @@
                         "retenueDans",
                         "projetee",
                         "droits",
+                        "raisons",
+                        "choixRetention",
                         "atterrissage"
                       ],
                       "additionalProperties": false
@@ -81822,6 +81903,18 @@
           "retenue",
           "projetee",
           "non_retenue"
+        ]
+      },
+      "S_6df2099d12e0": {
+        "type": "string",
+        "enum": [
+          "exercice_clos",
+          "initiative_close",
+          "retenue_dans_campagne",
+          "reliquat_engage",
+          "campagne_inconnue",
+          "regle_retenue",
+          "droit_manquant"
         ]
       },
       "S_6e543385460d": {

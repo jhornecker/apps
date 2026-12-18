@@ -336,6 +336,9 @@ export type PeriodeCampagneApi = 'annuelle' | 't1' | 't2' | 't3' | 't4' | 's1' |
 export type EtatCampagneApi = 'en_cours' | 'cloturee'
 
 export type PortefeuilleCampagneApi = { portefeuille: string; enveloppe: number | null; passe: number; base: number | null; retenu: number; ecart: number | null }
+/** Pourquoi une case de la fiche est grisée (donné par le serveur). */
+export type RaisonCaseApi = 'exercice_clos' | 'initiative_close' | 'retenue_dans_campagne' | 'reliquat_engage' | 'campagne_inconnue' | 'regle_retenue' | 'droit_manquant'
+
 export type SynthesePeriodeApi = {
   campagne: string
   periode: PeriodeCampagneApi
@@ -677,7 +680,7 @@ export type FicheArbitrageApi = {
   options: { demarrages: readonly string[]; durees: readonly number[] }
   droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean; annotation: boolean; chiffrage: boolean; resteAFaire: boolean }
   /** UX-E04-F20 : cases Retenue (campagne désignée) et Projetée (annuelle), leurs droits, atterrissage de l'exercice. */
-  campagne: { retenueDans: string | null; projetee: boolean; droits: { retenir: boolean; projeter: boolean }; atterrissage: { total: number | null; ecart: number | null } }
+  campagne: { retenueDans: string | null; projetee: boolean; droits: { retenir: boolean; projeter: boolean }; raisons: { retenir: RaisonCaseApi | null; projeter: RaisonCaseApi | null }; choixRetention: readonly ChoixRetentionApi[]; atterrissage: { total: number | null; ecart: number | null } }
   /** UX-E08-F04 (RG-CXV-14) : niveau de valeur (valeur au dixième, quatre notes, comptées), ligne « Valeur » de l'onglet Détail. */
   valeur: NiveauValeurApi
 }

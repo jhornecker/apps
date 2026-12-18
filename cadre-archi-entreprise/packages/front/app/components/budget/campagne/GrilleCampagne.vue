@@ -56,7 +56,7 @@ const cocher = (l: LigneGrilleCampagneApi, coche: boolean): Promise<void> =>
 // Menu de la pastille de l'annuelle : « non retenue » retire la planification puis le statut (planifiée, reliquat) ou la retenue ; « retenue » retient dans l'annuelle ; « planifiée »
 // place l'initiative dans la campagne de période choisie dans le menu (jamais dans l'annuelle).
 const changerStatut = (l: LigneGrilleCampagneApi, c: StatutRetention): Promise<void> => {
-  if (c.statut === 'non_retenue') return l.choix.nature === 'retenue' ? choix.declasser(l) : choix.projeter(l, props.grille.exercice, false)
+  if (c.statut === 'non_retenue') return l.choix.campagne !== null ? choix.declasser(l) : choix.projeter(l, props.grille.exercice, false)
   if (c.statut === 'retenue') return choix.projeter(l, props.grille.exercice, true)
   return c.campagne === undefined ? Promise.resolve() : choix.retenir(l, c.campagne, true)
 }
