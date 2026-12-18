@@ -533,6 +533,8 @@ export const PERMISSIONS = {
   lirePerimetres: ARCHITECTE,
   lireDirections: TOUS,
   definirDirections: ARCHITECTE,
+  lirePlanning: TOUS,
+  definirPlanning: ARCHITECTE,
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,

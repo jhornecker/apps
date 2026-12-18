@@ -383,6 +383,8 @@
 | DELETE | `/settings/people/:id` | commande | retirerAccesPersonne | architecte |
 | PATCH | `/settings/people/:id` | commande | changerRolePersonne | architecte |
 | GET | `/settings/people/access` | lecture | — | — |
+| GET | `/settings/planning` | lecture | lirePlanning | architecte, decideur, porteur, lecteur, responsable_production |
+| PUT | `/settings/planning` | commande | definirPlanning | architecte |
 | GET | `/settings/production-checklist` | lecture | lireChecklistMep | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/settings/production-checklist` | commande | modifierChecklistMep | architecte, responsable_production |
 | POST | `/settings/production-checklist/reset` | commande | reinitialiserChecklistMep | architecte, responsable_production |

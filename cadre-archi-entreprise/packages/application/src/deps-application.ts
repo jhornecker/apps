@@ -1,5 +1,6 @@
 import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
 import type { ParametrageDirections } from './ports/parametrage-directions.ts'
+import type { ParametragePlanning } from './ports/parametrage-planning.ts'
 import type { JournalVisites } from './ports/journal-visites.ts'
 import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
 import type { DepotPairesRapprochement } from './ports/paires-rapprochement.ts'
@@ -44,6 +45,8 @@ export type DepsIdeesApplication = {
   perimetres?: ParametragePerimetres | undefined
   /** Directions proposées au champ sponsor (UX-E40) ; absent : aucune liste (saisie libre). */
   directions?: ParametrageDirections | undefined
+  /** Borne de durée d'un lot et d'une initiative (UX-E40, RG-LOT-04) ; absent : 8 trimestres. */
+  planning?: ParametragePlanning | undefined
   visites?: JournalVisites | undefined
   reactions?: DepotReactionsIdees | undefined
   /** Paires décidées du rapprochement (UX-E24) ; absent : le rapprochement est inactif. */

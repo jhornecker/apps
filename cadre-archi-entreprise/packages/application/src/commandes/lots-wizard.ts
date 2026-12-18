@@ -8,6 +8,7 @@ import { alloueApresRechiffrage, exerciceModifiable, invalide, modifierInitiativ
 import { resoudreSurInitiative } from './calendrier-initiative.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { lireDates, verifierSaisieLot } from './lots.ts'
+import { verifierDureeLot } from '../requetes/planning.ts'
 
 // Enregistrement atomique du planning et des lots d'une initiative (UX-E40, LLD wizards-porteur-serveur, W3 ; RG-PB-03, RG-PB-04).
 // Une seule écriture : calendrier, lots (ajoutés, modifiés, retirés) et build. Le serveur calcule ; l'écran n'a rien à recalculer.
@@ -102,6 +103,12 @@ export const enregistrerLots =
       if (!dates.ok) return dates
       const verifiee = await verifierSaisieLot(deps, dates.valeur)
       if (!verifiee.ok) return verifiee
+      const borne = await verifierDureeLot(deps, l.dureeTrimestres ?? null)
+      if (!borne.ok) return borne
+    }
+    if (saisie.calendrier !== undefined) {
+      const borne = await verifierDureeLot(deps, saisie.calendrier.duree)
+      if (!borne.ok) return borne
     }
     return modifierInitiative(deps, 'enregistrerLots', saisie.id, saisie.empreinte, { ...SIENNES, sansBudget: true }, async (i) => {
       const nouveaux = lotsApres(i, saisie)

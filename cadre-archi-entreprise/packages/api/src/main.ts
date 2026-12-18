@@ -6,7 +6,7 @@ import { creerAssistant, creerConversationnel, JournalIaFichier } from '@cadre/a
 import { creerBaseConnaissance, LecteurDocumentsFichiers } from '@cadre/adaptateur-documents'
 import { ConfigurationComposee, ConfigurationEnv } from '@cadre/adaptateur-configuration'
 import { creerSourceCycleDeVie } from '@cadre/adaptateur-cycle-de-vie'
-import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, ParametrageDirectionsFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, DepotPairesRapprochementFichiers, ParametrageIdeesFichiers, ParametrageChecklistMepFichiers, NomsPersonnesJeuFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
+import { AleatoireSysteme, DepotConversationsFichiers, DepotLotsFichiers, dossiersAMigrer, DepotFichiers, DepotDocumentsFigesFichiers, ExportReferentielFichiers, JournalSynchronisationFichiers, ParametrageNotificationsFichiers, ParametrageNotationFichiers, ParametrageEnjeuxFichiers, ParametragePerimetresFichiers, ParametrageDirectionsFichiers, ParametragePlanningFichiers, JournalVisitesFichiers, CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers, DepotPairesRapprochementFichiers, ParametrageIdeesFichiers, ParametrageChecklistMepFichiers, NomsPersonnesJeuFichiers, ParametragePortefeuillesFichiers, RemplacementReferentielFichiers, reprendreChargements, StockageDocumentsFichiers, ZonePreparationFichiers, lireInstructionsClient } from '@cadre/adaptateur-fichiers'
 import { creerVerificateurJetons } from '@cadre/adaptateur-identite'
 import { creerNotification, NotificationAucune } from '@cadre/adaptateur-notification'
 import { indexObservable, JournalIaObservable, JournalJson, ObservatoireProcessus, RenduObservable } from '@cadre/adaptateur-observabilite'
@@ -84,6 +84,7 @@ try {
   const parametrageEnjeux = new ParametrageEnjeuxFichiers(configuration.racineReferentiel)
   const perimetres = new ParametragePerimetresFichiers(configuration.racineReferentiel)
   const directions = new ParametrageDirectionsFichiers(configuration.racineReferentiel)
+  const planning = new ParametragePlanningFichiers(configuration.racineReferentiel)
   const parametrageIdees = new ParametrageIdeesFichiers(configuration.racineReferentiel)
   const parametrageChecklistMep = new ParametrageChecklistMepFichiers(configuration.racineReferentiel)
   const instructionsClient = await lireInstructionsClient(configuration.racineReferentiel)
@@ -101,6 +102,7 @@ try {
     parametrageEnjeux,
     perimetres,
     directions,
+    planning,
     visites: new JournalVisitesFichiers(configuration.racineReferentiel),
     reactions: new DepotReactionsIdeesFichiers(configuration.racineReferentiel),
     pairesRapprochement: new DepotPairesRapprochementFichiers(configuration.racineReferentiel),
@@ -159,7 +161,7 @@ try {
     // Après un chargement réussi le use case reconstruit l'index et vide ces caches ; le paramétrage des portefeuilles referme et rouvre lui-même sa surveillance (`vider()`).
     ...(configuration.chargement.etat === 'actif' ? { lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielFichiers(configuration.racineReferentiel, horlogeSysteme) } : {}),
     journalChargement: { trace: ({ etape, ...t }: { etape: string } & Readonly<Record<string, unknown>>) => journal.ecrire('info', 'chargement_referentiel', { etape, ...t }) },
-    cachesReferentiel: [parametrageEnjeux, perimetres, directions, parametrageIdees, parametrageChecklistMep, portefeuilles],
+    cachesReferentiel: [parametrageEnjeux, perimetres, directions, planning, parametrageIdees, parametrageChecklistMep, portefeuilles],
     observabilite: observatoire,
     extensions: configuration.extensions,
     paliersLicence: configuration.paliersLicence,

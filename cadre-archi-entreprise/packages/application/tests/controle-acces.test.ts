@@ -61,7 +61,7 @@ const jeuAcces = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index: new IndexMemoire(), horloge, identite, journal, lecteurArchive, remplacementReferentiel: new RemplacementReferentielMemoire(depot, lecteurJson) }
 }
 
-import { definirDirections, lireDirections, ParametrageDirectionsMemoire, definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
+import { definirDirections, lireDirections, definirPlanning, lirePlanning, ParametragePlanningMemoire, ParametrageDirectionsMemoire, definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
 import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, lireSynthesePortefeuilles, lireTotauxInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
@@ -383,6 +383,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   flash: async (i, j) => flash(await base(i, j))(),
   flashProfil: async (i, j) => lireFlashProfil(await base(i, j))(),
   lireDirections: async (i, j) => lireDirections({ ...(await base(i, j)), directions: new ParametrageDirectionsMemoire() })(),
+  lirePlanning: async (i, j) => lirePlanning({ ...(await base(i, j)), planning: new ParametragePlanningMemoire() })(),
+  definirPlanning: async (i, j) => definirPlanning({ ...(await base(i, j)), planning: new ParametragePlanningMemoire() })({ dureeMaxTrimestres: 10 }),
   definirDirections: async (i, j) => definirDirections({ ...(await base(i, j)), directions: new ParametrageDirectionsMemoire() })({ directions: [{ code: 'dg', libelle: 'Direction générale', active: true }] }),
   lirePerimetres: async (i, j) => lirePerimetres({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })(),
   definirPerimetre: async (i, j) => definirPerimetre({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })({ utilisateur: 'm.martin', portefeuilles: ['digital'], directions: [] }),

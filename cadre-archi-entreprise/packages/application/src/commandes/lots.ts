@@ -8,6 +8,7 @@ import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { verifierEquipeDeclaree } from './equipes.ts'
+import { verifierDureeLot } from '../requetes/planning.ts'
 import { exigerCapacite } from '../extensions.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
@@ -170,6 +171,8 @@ export const ajouterLot =
     if (!liens.success) return err(validation('liens', 'invalide'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
+    const borne = await verifierDureeLot(deps, duree.data)
+    if (!borne.ok) return borne
     const budget = MontantEuros.nullable().safeParse(entree.budget ?? null)
     if (!budget.success) return err(validation('budget', 'valeur_invalide'))
     const dates = lireDates(entree)
@@ -196,6 +199,8 @@ export const modifierLot =
     if (!budget.success) return err(validation('budget', 'valeur_invalide'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
+    const borne = await verifierDureeLot(deps, entree.dureeTrimestres === undefined ? null : duree.data)
+    if (!borne.ok) return borne
     const dates = lireDates(entree)
     if (!dates.ok) return dates
     const verifiee = await verifierSaisieLot(deps, dates.valeur)

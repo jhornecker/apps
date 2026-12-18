@@ -71,6 +71,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT'
   definirOptionsDecision: ['PATCH', 'decisions/committee/{decision}/options'],
   definirParametresExercice: ['PATCH', 'budget/fiscal-years/{id}/parameters'],
   definirParametresPortefeuilleExercice: ['PATCH', 'budget/fiscal-years/{id}/portfolios/{portefeuille}'],
+  definirPlanning: ['PUT', 'settings/planning'],
   definirPreferencesNotifications: ['PATCH', 'notifications/preferences'],
   definirPriorite: ['PATCH', 'initiatives/{id}/priority'],
   definirRunInitiative: ['PATCH', 'budget/initiatives/{id}/run'],
