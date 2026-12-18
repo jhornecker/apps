@@ -20,6 +20,7 @@ import { prochaineRevue } from '~/utils/a-completer'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 import type { FicheVue } from '~/utils/fiches/types'
+import { base64 } from '~/utils/base64'
 import { DOCUMENT_DE_ATTENDU, DOCUMENTS_GOUVERNANCE, GROUPE_DE, etapesDe, etapesPorteB, porteSuivante, rangDe, rangPorteB, revueAPreparer, type Etape } from '~/utils/preparation-porte'
 import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type InitiativeValeur } from '~/utils/valeur'
 
@@ -225,11 +226,6 @@ const chargerTjm = async (): Promise<void> => {
     tjm.value = l.portefeuilles.find((p) => p.code === props.fiche.brut['portefeuille'])?.resolu.interne.valeur ?? l.globalResolu.interne.valeur
   } catch { tjm.value = null }
 }
-/** Des équipes portent des lots alors que le budget n'a pas de part interne : incohérence signalée. */
-const sousEnvInterneK = computed(() => (etapeCourante.value?.genre === 'chiffrage' && sousEnv.value.length > 0
-  ? sousEnv.value.filter((x) => x.source === 'interne').reduce((a, x) => a + kNombre(x.k), 0)
-  : (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000)))
-const sansBudgetInterne = computed(() => lotsALister.value.some((l) => l.equipe !== '') && sousEnvInterneK.value <= 0 && buildK.value <= 0)
 /** Charge des équipes : calculée par le serveur (même calcul que la Roadmap capacitaire, toutes les initiatives de l'équipe), sur la saisie en cours. Rien n'est écrit. */
 type CelluleCharge = { trimestre: string; joursProjet: number; joursAutres: number; capaciteJours: number; taux: number | null; niveau: string | null }
 type ApercuCharge = { surcharge: boolean; joursProductifsTrimestre: number; equipes: readonly { libelle: string; personnes: number; surcharge: boolean; trimestres: readonly CelluleCharge[] }[]; build: { montant: number | null; origine: string; lotsSansBudget: number } }
@@ -267,6 +263,17 @@ const equipes = ref<readonly { id: string; libelle?: string; nom?: string; porte
 const url = ref('')
 /** Documents de gouvernance (HLD, sécurité, conformité) : un lien par document, écrit par `definirDocumentGouvernance`. */
 const urlsDocs = ref<Record<string, string>>({})
+/** Fichiers déposés par document (le nom, tel que le serveur l'a gardé) : le dépôt est immédiat, il ne passe pas par « Enregistrer ». */
+const nomsDeposes = ref<Record<string, string>>({})
+const deposerFichier = async (code: string, fichier: File | undefined): Promise<void> => {
+  const type = DOCUMENT_DE_ATTENDU[code]
+  if (fichier === undefined || type === undefined) return
+  const ok = await executer(async () => {
+    const contenuBase64 = base64(new Uint8Array(await fichier.arrayBuffer()))
+    await wizards.deposerDocumentGouvernance({ initiative: props.fiche.id, type, nom: fichier.name, contenuBase64 })
+  })
+  if (ok) { nomsDeposes.value = { ...nomsDeposes.value, [code]: fichier.name }; emit('change') }
+}
 // ── Porte B, Chiffrage (maquette porte-b.html) : build, run, écart à la porte A, répartition par trimestre case par case, sous-enveloppes ──
 type LigneSE = { libelle: string; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; k: string }
 const refA = ref<{ build: number; run: number; demarrage: string; duree: number }>({ build: 0, run: 0, demarrage: '', duree: 2 })
@@ -274,7 +281,14 @@ const sousEnv = ref<LigneSE[]>([])
 const grille = ref<{ trimestre: string; k: string }[]>([])
 const trimestreSuivant = (q: string): string => { const [a, n] = q.split('-T').map(Number) as [number, number]; return n >= 4 ? `${a + 1}-T1` : `${a}-T${n + 1}` }
 const kNombre = (v: string): number => { const m = lireMontantK(v); return typeof m === 'number' ? Math.round(m / 1000) : 0 }
-const buildK = computed(() => kNombre(build.value))
+const buildK = computed(() => cumulLotsK.value ?? kNombre(build.value))
+const totalSousEnv = computed(() => sousEnv.value.reduce((x, l) => x + kNombre(l.k), 0))
+/** Lots qui portent des trimestres de la grille : « Pilote site Nord · 90 » sous la case (budget du lot réparti sur sa durée). */
+const lotsDuTrimestre = (q: string): string[] => lotsALister.value.flatMap((l, i) => {
+  const d = debutLot(i); const b = kNombre(l.budget)
+  if (d === '' || b === 0 || rangTrimestre(q) < rangTrimestre(d) || rangTrimestre(q) >= rangTrimestre(d) + l.duree) return []
+  return [`${l.titre} · ${nombre(Math.round(b / l.duree))}`]
+})
 const totalGrille = computed(() => grille.value.reduce((x, c) => x + kNombre(c.k), 0))
 const ecartA = computed(() => buildK.value - refA.value.build)
 /** Grille du build : exactement la durée de l'initiative à partir de son démarrage ; elle ne change de taille que si l'on change le démarrage ou la durée. */
@@ -290,7 +304,6 @@ const repartirGrille = (): void => {
   const base = Math.floor(buildK.value / n)
   grille.value = grille.value.map((c, i) => ({ ...c, k: String(i === n - 1 ? buildK.value - base * (n - 1) : base) }))
 }
-const changerCalendrier = (): void => { grille.value = casesGrille(new Map(grille.value.map((c) => [c.trimestre, c.k]))) }
 const preparerChiffrageB = (): void => {
   const b = props.fiche.brut
   const lignes = (b['sousEnveloppes'] ?? []) as readonly { libelle: string | null; montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe' }[]
@@ -385,7 +398,7 @@ const preparerEtape = (): void => {
   }
   if (e?.genre === 'lots' || e?.genre === 'charge') void chargerTjm()
   if (e?.genre === 'lots') void chargerLots(true)
-  if (e?.genre === 'documents') urlsDocs.value = {}
+  if (e?.genre === 'documents') { urlsDocs.value = {}; nomsDeposes.value = {} }
 
 }
 watch(rang, preparerEtape)
@@ -751,7 +764,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 class="m petit"
                 style="margin: 0"
               >
-                {{ refA.build > 0 ? t('preparation.chiffrage_b.porte_a', { build: refA.build.toLocaleString('fr-FR'), run: refA.run.toLocaleString('fr-FR'), debut: libelleTrimestre(refA.demarrage), duree: t('preparation.chiffrage.trimestres', { n: refA.duree }, refA.duree) }) : t('preparation.chiffrage.porte_a_vide') }}
+                {{ refA.build > 0 ? t('preparation.chiffrage_b.porte_a', { build: refA.build.toLocaleString('fr-FR'), run: refA.run.toLocaleString('fr-FR'), debut: libelleTrimestre(demarrage), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) : t('preparation.chiffrage.porte_a_vide') }}
               </p>
               <div class="deux">
                 <div>
@@ -759,7 +772,20 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     class="k"
                     for="wz-b"
                   >{{ t('preparation.chiffrage_b.build') }}</label>
-                  <div class="nombre">
+                  <div
+                    v-if="cumulLotsK !== null"
+                    class="nombre"
+                  >
+                    <b>{{ nombre(cumulLotsK) }}</b> {{ t('preparation.chiffrage.k') }}
+                  </div>
+                  <span
+                    v-if="cumulLotsK !== null"
+                    class="calc-cadre"
+                  >{{ t('preparation.chiffrage_b.cumul_lots') }}</span>
+                  <div
+                    v-else
+                    class="nombre"
+                  >
                     <input
                       id="wz-b"
                       v-model="build"
@@ -787,47 +813,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </div>
                 </div>
               </div>
-              <div class="deux">
-                <div>
-                  <label
-                    class="k"
-                    for="wz-cal-d"
-                  >{{ t('preparation.chiffrage.demarrage') }}</label>
-                  <select
-                    id="wz-cal-d"
-                    v-model="demarrage"
-                    @change="changerCalendrier"
-                  >
-                    <option
-                      v-for="q in trimestresChoix"
-                      :key="q"
-                      :value="q"
-                    >
-                      {{ libelleTrimestre(q) }}
-                    </option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    class="k"
-                    for="wz-cal-n"
-                  >{{ t('preparation.chiffrage.duree') }}</label>
-                  <select
-                    id="wz-cal-n"
-                    v-model.number="duree"
-                    data-testid="duree-initiative"
-                    @change="changerCalendrier"
-                  >
-                    <option
-                      v-for="n in DUREES_INITIATIVE"
-                      :key="n"
-                      :value="n"
-                    >
-                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
-                    </option>
-                  </select>
-                </div>
-              </div>
               <div>
                 <span class="k">{{ t('preparation.chiffrage_b.repartition') }}</span>
                 <div class="grille-etal">
@@ -838,8 +823,13 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     v-model="c.k"
                     type="text"
                     inputmode="decimal"
-                  ></label>
+                  ><span
+                    v-for="x in lotsDuTrimestre(c.trimestre)"
+                    :key="x"
+                    class="petit m"
+                  >{{ x }}</span></label>
                 </div>
+                <span class="calc-cadre">{{ cumulLotsK !== null ? t('preparation.chiffrage_b.proposees_lots') : t('preparation.chiffrage_b.proposees_egales') }}</span>
                 <span :class="totalGrille === buildK ? 'calc-cadre' : 'ecart'">{{ totalGrille === buildK ? t('preparation.chiffrage_b.total_ok', { total: totalGrille.toLocaleString('fr-FR'), debut: demarrage === '' ? '—' : libelleTrimestre(demarrage), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) : t('preparation.chiffrage_b.total_ko', { total: totalGrille.toLocaleString('fr-FR'), build: buildK.toLocaleString('fr-FR') }) }}</span>
                 <button
                   type="button"
@@ -853,18 +843,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   v-if="depassementLots > 0"
                   class="ecart"
                 >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
-                <span
-                  v-if="chargeLots !== null"
-                  :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
-                >{{ chargeLots.texte }}</span>
-                <span
-                  v-else-if="sansBudgetInterne"
-                  class="ecart"
-                >{{ t('preparation.lots.sans_budget') }}</span>
-                <span
-                  v-else-if="lotsALister.length > 0"
-                  class="ecart"
-                >{{ t('preparation.lots.sans_equipe') }}</span>
               </div>
               <div>
                 <span class="k">{{ t('preparation.chiffrage_b.sous_enveloppes') }}</span>
@@ -929,6 +907,10 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     </tr>
                   </template>
                 </table>
+                <span
+                  v-if="sousEnv.length > 0"
+                  :class="totalSousEnv === buildK ? 'calc-cadre' : 'ecart'"
+                >{{ totalSousEnv === buildK ? t('preparation.chiffrage_b.se_ok', { total: nombre(totalSousEnv) }) : t('preparation.chiffrage_b.se_ko', { total: nombre(totalSousEnv), build: nombre(buildK) }) }}</span>
                 <button
                   type="button"
                   class="btn l petit"
@@ -1394,14 +1376,27 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     type="text"
                     :placeholder="t('preparation.document.lien')"
                   >
-                  <span
-                    v-if="revue?.attendus.some((a) => a.code === code && a.statut === 'fourni')"
-                    class="calc-cadre"
-                  >{{ t('preparation.documents_b.fourni') }}</span>
                 </div>
-              </div>
-              <div class="depot">
-                {{ t('preparation.document.depot') }}
+                <span class="m petit">{{ t('preparation.documents_b.ou') }}</span>
+                <label
+                  class="depot"
+                  style="grid-column: 1 / -1; cursor: pointer"
+                  @dragover.prevent
+                  @drop.prevent="deposerFichier(code, $event.dataTransfer?.files?.[0])"
+                >
+                  <input
+                    type="file"
+                    class="visuel-cache"
+                    accept=".pdf,.docx,.pptx,.xlsx,.md,.png,.jpg"
+                    :data-testid="`depot-${code}`"
+                    @change="deposerFichier(code, ($event.target as HTMLInputElement).files?.[0])"
+                  >
+                  {{ nomsDeposes[code] !== undefined ? t('preparation.documents_b.depose', { nom: nomsDeposes[code] }) : t('preparation.documents_b.deposer') }}
+                </label>
+                <span
+                  v-if="nomsDeposes[code] === undefined && revue?.attendus.some((a) => a.code === code && a.statut === 'fourni')"
+                  class="calc-cadre"
+                >{{ t('preparation.documents_b.fourni') }}</span>
               </div>
             </template>
             <template v-else-if="etapeCourante.genre === 'document'">
@@ -1609,7 +1604,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
           data-testid="preparation-quitter"
           @click="enregistrer(true)"
         >
-          {{ t('preparation.enregistrer_quitter') }}
+          {{ t('preparation.quitter') }}
         </button>
         <button
           v-else

@@ -38,7 +38,7 @@
   },
   "groupe": {
     "chiffrer": "Chiffrer",
-    "decouper": "Découper",
+    "decouper": "Planifier",
     "documenter": "Documenter",
     "architecture": "Faire valider l'architecture",
     "inscription": "Inscription",
@@ -377,7 +377,7 @@
   },
   "position_b": "{n} sur {total}",
   "etape_b": {
-    "lots": "Planning et dispositif",
+    "lots": "Planning et lots",
     "macro_chiffrage": "Chiffrage",
     "charge_transverse": "Charge transverse",
     "cadrage": "Note de cadrage",
@@ -390,11 +390,16 @@
     "conformite": "Formulaire conformité (RGPD, HDS)"
   },
   "chiffrage_b": {
-    "porte_a": "Porte A : {build} k€ de build, {run} k€/an de run, {debut} sur {duree}. Précisez maintenant.",
+    "porte_a": "Estimation de la porte A : {build} k€ de build, {run} k€/an de run. Le budget est maître : précisez-le. Calendrier repris du planning : {debut}, {duree}.",
+    "cumul_lots": "Cumul des budgets des lots, modifiable dans Planifier.",
+    "proposees_lots": "Proposées par Cadre à partir du budget et des trimestres de chaque lot ; ajustez si vous savez mieux.",
+    "proposees_egales": "Proposées par Cadre à parts égales sur la durée ; ajustez si vous savez mieux.",
+    "se_ok": "Total {total} k€ = build : cohérent.",
+    "se_ko": "Total {total} k€, différent du build ({build} k€) : à ajuster ou à signaler.",
     "build": "Build",
     "run": "Run",
     "ecart": "{ecart} k€ par rapport à la porte A ({pct} %)",
-    "repartition": "Répartition du build par trimestre",
+    "repartition": "Prévisions par trimestre",
     "total_ok": "Total {total} k€ = build, de {debut} sur {duree}.",
     "total_ko": "Total {total} k€, différent du build ({build} k€) : ajustez les cases.",
     "sous_enveloppes": "Sous-enveloppes",
@@ -418,7 +423,10 @@
     "hors_delai": "hors délai"
   },
   "documents_b": {
-    "aide": "Donnez le lien de chaque document. Ceux qui manquent pourront être ajoutés plus tard.",
-    "fourni": "Déjà fourni."
+    "aide": "Les trois documents de gouvernance, au même endroit : un lien https ou un dépôt chacun.",
+    "fourni": "Déjà fourni.",
+    "ou": "ou",
+    "deposer": "Déposez le fichier (pdf, docx, pptx)",
+    "depose": "Fichier déposé : {nom}"
   }
 }

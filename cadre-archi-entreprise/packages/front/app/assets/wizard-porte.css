@@ -96,7 +96,7 @@
 .wz .grille-etal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
 .wz .grille-etal label{display:grid;gap:.2rem;font-size:.8rem;color:var(--texte2)}
 .wz .grille-etal input{text-align:right}
-.wz .lot{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(6.5rem,1fr) minmax(8.5rem,1fr) minmax(0,1.5fr) auto;gap:.5rem;align-items:end;padding:.5rem 0;border-top:1px solid var(--bordure)}
+.wz .lot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr) auto;gap:.5rem;align-items:end;padding:.5rem 0;border-top:1px solid var(--bordure)}
 .wz .lot:first-of-type{border-top:0}
 @media (max-width:44rem){.wz .lot, .wz .grille-etal{grid-template-columns:1fr 1fr}}
 .wz .groupe{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);padding:.2rem 0}
@@ -133,3 +133,4 @@
 .wz .etapes li > button:hover:not(:disabled){text-decoration:underline}
 .wz .etapes li > button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .wz .etapes li > button:disabled{cursor:default}
+.wz .visuel-cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

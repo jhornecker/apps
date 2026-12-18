@@ -1,7 +1,7 @@
 import type { Result } from '@cadre/domaine'
 
 /** Les usages de l'IA : deux au MVP (conventions/ia.md), l'extraction d'objets depuis des documents et la structure des schémas C1 et C2 au lot 2, la conversation (chat avec outils) au lot 3. Le prompt de chaque usage est un fichier versionné de l'adaptateur. */
-export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'deck_porte_b', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lecture_ordre', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification', 'colonnes_source', 'tableau_plan', 'tableau_lignes', 'schema_mise_en_page', 'schema_depuis_image', 'geste_comprendre', 'geste_options', 'geste_suites', 'dossier_scenarios'] as const
+export const USAGES_ASSISTANT = ['qualification', 'brouillon_adr', 'rediger_arbitrage', 'complexite', 'dossier_porte', 'deck_porte_b', 'extraction', 'schema', 'dossier', 'transcription', 'jurisprudence', 'conversation', 'qualifier_adherence', 'lecture_ordre', 'lissage_campagne', 'noter_application', 'evaluer_regles', 'remplir_source', 'valeur_qualification', 'colonnes_source', 'tableau_plan', 'tableau_lignes', 'schema_mise_en_page', 'schema_depuis_image', 'geste_comprendre', 'geste_options', 'geste_suites', 'dossier_scenarios', 'note_cadrage'] as const
 export type UsageAssistant = (typeof USAGES_ASSISTANT)[number]
 
 /** Niveaux de modèle de l'assistant (UX-E10-F16) : valeur jamais stockée ni échangée par l'API. */
@@ -17,6 +17,8 @@ export const NIVEAU_USAGE = {
   geste_comprendre: 'simple', geste_options: 'simple', geste_suites: 'simple',
   // Scénarios d'un dossier de porte proposés depuis un pptx ou un échange (UX-E35 § 4.5) : lecture d'un document, le code contrôle chaque scénario ; niveau d'analyse.
   dossier_scenarios: 'analyse',
+  // Note de cadrage de la porte B (UX-E40) : lecture d'un document déposé, la personne relit et le code écrit.
+  note_cadrage: 'analyse',
   // Mise en page d'un schéma C1/C2 (UX-E22) : le modèle ne propose que des positions, vérifiées par le code.
   schema_mise_en_page: 'simple',
   // Refaire un schéma depuis une image ou une diapositive (UX-E22 § 2.9) : lecture visuelle, niveau d'analyse.

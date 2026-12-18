@@ -271,6 +271,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   enregistrerLots: U('/initiatives/:id/work-packages'),
   chiffrerInitiative: M('/budget/initiatives/:id/estimate'),
   redigerNoteCadrage: M('/initiatives/:id/scoping-note'),
+  proposerNoteCadrage: P('/initiatives/:id/scoping-note/propose'),
   definirChargeTransverse: M('/budget/initiatives/:id/cross-functional-load'),
   completerOpportunite: M('/initiatives/:id/opportunity'),
 

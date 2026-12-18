@@ -30,6 +30,10 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
   commande(serveur, deps, 'chiffrerInitiative', EntreeChiffrerInitiative, sortieObjet, (c, e) => c.chiffrerInitiative(e), { bodyLimit: 64 * 1024 })
 
   // Note de cadrage (porte B) et charge transverse en un total
+  // Proposition de note de cadrage depuis un document déjà déposé (assistant) : ne retient ni n'écrit rien, la personne relit puis `redigerNoteCadrage` écrit.
+  commande(serveur, deps, 'proposerNoteCadrage', z.strictObject({ id: IniId, piece: optionnel(z.string().max(255)) }),
+    z.object({ degrade: z.boolean(), piece: z.string(), perimetre: z.string(), horsPerimetre: z.string(), enjeux: z.array(z.string()) }),
+    (c, e) => c.proposerNoteCadrage({ id: e.id, ...(e.piece === undefined ? {} : { piece: e.piece }) }), { bodyLimit: 4096 })
   commande(serveur, deps, 'redigerNoteCadrage', EntreeRedigerNoteCadrage, sortieObjet, (c, e) => c.redigerNoteCadrage(e), { bodyLimit: 16 * 1024 })
   commande(serveur, deps, 'definirChargeTransverse', EntreeDefinirChargeTransverse, sortieObjet, (c, e) => c.definirChargeTransverse(e))
 

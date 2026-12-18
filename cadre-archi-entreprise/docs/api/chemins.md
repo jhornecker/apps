@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 267 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 268 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -200,7 +200,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | --- | --- | --- | --- |
 | Créer | POST `/index/rebuild` | `POST /commandes/reindexer` | reindexer |
 
-## `/initiatives` (48)
+## `/initiatives` (49)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
@@ -221,6 +221,7 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/initiatives/{id}/reviews/{revue}/request-opinion` | `POST /commandes/demanderAvisArchitectureRevue` | demanderAvisArchitectureRevue |
 | Créer | POST `/initiatives/{id}/reviews/{revue}/withdraw` | `POST /commandes/retirerRevue` | retirerRevue |
 | Créer | POST `/initiatives/{id}/rule-evaluations` | `POST /commandes/evaluerRegle` | evaluerRegle |
+| Créer | POST `/initiatives/{id}/scoping-note/propose` | `POST /commandes/proposerNoteCadrage` | proposerNoteCadrage |
 | Créer | POST `/initiatives/{id}/unmerge` | `POST /commandes/annulerFusionInitiative` | annulerFusionInitiative |
 | Créer | POST `/initiatives/{id}/validate-complexity` | `POST /commandes/validerComplexite` | validerComplexite |
 | Créer | POST `/initiatives/{id}/work-packages/load-preview` | `POST /commandes/previsualiserChargeEquipes` | previsualiserChargeEquipes |

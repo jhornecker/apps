@@ -69,7 +69,7 @@ import { lireSyntheseExercice } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerDemande, lireAtterrissageInitiative, lireSuiviConsomme, demanderBudget, reporterPoint, lireDemandesSeance, lireDemandesAInscrire, lireDemandesInitiative, apercuDemande } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
-import { chiffrerInitiative, completerOpportunite, definirChargeTransverse, enregistrerLots, redigerNoteCadrage } from '../src/index.ts'
+import { chiffrerInitiative, completerOpportunite, definirChargeTransverse, deposerDocumentGouvernance, enregistrerLots, proposerNoteCadrage, redigerNoteCadrage } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, previsualiserCreation, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
@@ -673,6 +673,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
   reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
   acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
+  deposerDocumentGouvernance: async (i, j) => deposerDocumentGouvernance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, type: 'hld', nom: 'hld.pdf', contenu: new Uint8Array([1]) }),
+  proposerNoteCadrage: async (i, j) => {
+    const documents = new StockageDocumentsMemoire()
+    const chemin = await documents.deposer(INI, '.md', LecteurDocumentsMemoire.octetsDe({ format: 'md', passages: [{ repere: '§ A', texte: 'Périmètre : deux sites.' }] }))
+    const piece = { nom: 'cadrage.md', chemin, type: 'text/markdown', ajoutePar: 'x', date: '2026-12-01' }
+    const d = await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', piecesJointes: [piece] }))
+    return proposerNoteCadrage({ ...d, documents, assistant: new AssistantFactice([JSON.stringify({ perimetre: 'Deux sites.', horsPerimetre: '', enjeux: [] })]) })({ id: INI })
+  },
   redigerNoteCadrage: async (i, j) => { const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }); return redigerNoteCadrage(await avec(i, j, o))({ id: INI, empreinte: empreinteObjet(o), perimetre: 'p' }) },
   definirChargeTransverse: async (i, j) => { const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }); return definirChargeTransverse({ ...(await avec(i, j, o, objets.exercice())), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), pourcentage: 10 }) },
   chiffrerInitiative: async (i, j) => {

@@ -185,6 +185,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT'
   proposerMiseEnPageCirculation: ['POST', 'master-data/{id}/circulation/propose-layout'],
   proposerMiseEnPageSchema: ['POST', 'initiatives/{initiative}/schemas/{niveau}/propose-layout'],
   proposerMiseEnPageSchemaApplication: ['POST', 'applications/{id}/schemas/{niveau}/propose-layout'],
+  proposerNoteCadrage: ['POST', 'initiatives/{id}/scoping-note/propose'],
   proposerOptionsDecision: ['POST', 'decisions/{id}/assistant/propose-options'],
   proposerOrdreDuJour: ['POST', 'reviews/{revue}/propose-agenda'],
   proposerQualificationAdherence: ['POST', 'adherences/{a}/{b}/propose-qualification'],

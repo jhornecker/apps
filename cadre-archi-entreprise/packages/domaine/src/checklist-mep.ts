@@ -189,7 +189,7 @@ export type ContexteFiche = {
   readonly nonLisibles: number
 }
 
-type InitiativeDeFiche = { readonly id: IniId; readonly documentsGouvernance: Readonly<Partial<Record<TypeDocumentGouvernance, { readonly url: string; readonly libelle: string } | null>>> }
+type InitiativeDeFiche = { readonly id: IniId; readonly documentsGouvernance: Readonly<Partial<Record<TypeDocumentGouvernance, { readonly url: string | null; readonly libelle: string } | null>>> }
 type ReleaseDeFiche = { readonly id: RelIniId; readonly prevue: DateIso | null }
 type PassageDeFiche = { readonly reponses: readonly ReponsePoint[]; readonly ajouts: readonly EntreeAjoutee[]; readonly figee: ChecklistFigee | null }
 
@@ -212,7 +212,7 @@ const lignesCadre = (p: PointChecklist, source: SourceCadre, documents: readonly
         cle: documents.length > 1 ? `${p.id}.${type}` : p.id,
         etat: lien === null ? 'manque' : 'fait',
         document: type,
-        lien: lien === null ? null : { url: lien.url, libelle: lien.libelle },
+        lien: lien === null || lien.url === null ? null : { url: lien.url, libelle: lien.libelle },
       })
     })
   }

@@ -11,6 +11,7 @@ import { telechargerDossierPresente } from './requetes/dossier-presente.ts'
 import { rouvrirPorte } from './commandes/rouvrir-porte.ts'
 import { rouvrirDecision } from './commandes/rouvrir-decision.ts'
 import { proposerScenariosDossier } from './commandes/proposer-scenarios-dossier.ts'
+import { proposerNoteCadrage } from './commandes/proposer-note-cadrage.ts'
 import { rendreDecision } from './commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
@@ -42,7 +43,7 @@ import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './comma
 import { enregistrerLots } from './commandes/lots-wizard.ts'
 import { chiffrerInitiative } from './commandes/chiffrage-wizard.ts'
 import { completerOpportunite } from './commandes/opportunite-wizard.ts'
-import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
+import { ajouterRelease, definirDocumentGouvernance, deposerDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
 import { ajouterEntreePassage, marquerPointPassage, retirerEntreePassage } from './commandes/fiche-passage.ts'
 import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
 import { lireChecklistMep } from './requetes/checklist-mep.ts'
@@ -452,6 +453,7 @@ const composerBase = (deps: DepsApplication) => {
     modifierChecklistMep: modifierChecklistMep(deps),
     reinitialiserChecklistMep: reinitialiserChecklistMep(deps),
     definirDocumentGouvernance: definirDocumentGouvernance(deps),
+    deposerDocumentGouvernance: deposerDocumentGouvernance(documents),
     ajouterRelease: ajouterRelease(deps),
     modifierRelease: modifierRelease(deps),
     retirerRelease: retirerRelease(deps),
@@ -717,6 +719,7 @@ const composerBase = (deps: DepsApplication) => {
     deposerDossierPresente: deposerDossierPresente(documents),
     telechargerDossierPresente: telechargerDossierPresente(deps),
     proposerScenariosDossier: proposerScenariosDossier(deps),
+    proposerNoteCadrage: proposerNoteCadrage(deps),
     rouvrirPorte: rouvrirPorte(deps),
     rouvrirDecision: rouvrirDecision(deps),
     rendreDecision: rendreDecision(deps),

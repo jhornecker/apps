@@ -1,6 +1,6 @@
 import {
   buildDeInitiative, coherenceCharge, controleSousEnveloppes, DELAI_INSCRIPTION_JOURS_DEFAUT, err, etatQualification, inscriptionsCloses, IniId, limiteInscriptionSeance, lotsActifs,
-  ok, placementsDeInitiative, porteNonPassee, proposerPrevisions, trimestresProposes, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Initiative, type Result,
+  ok, placementsDeInitiative, tjmInterne, porteNonPassee, proposerPrevisions, trimestresProposes, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, type Initiative, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -9,6 +9,8 @@ import { PERMISSIONS } from '../securite/permissions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles } from './commun.ts'
 import { previsualiserChargeEquipes } from './apercu-charge-equipes.ts'
+import { exerciceParDefaut } from './exercice.ts'
+import { exerciceCalculDepuis } from './tjm-exercice.ts'
 import { revuesDe, type RevueVue, type SeancePossibleVue } from './revues-vue.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 
@@ -56,6 +58,16 @@ export const lirePreparationPorte =
       lots: lots.map((l) => ({ id: l.id, titre: l.titre === '' ? 'Lot' : l.titre, debut: l.debut ?? 'a_la_suite', dureeTrimestres: l.duree as never, equipe: l.equipe, budget: l.budget })) })
     const delai = DELAI_INSCRIPTION_JOURS_DEFAUT
     const avecLimite = (s: SeancePossibleVue): SeanceInscription => { const limite = limiteInscriptionSeance({ date: s.date }, delai); return { ...s, limiteInscription: limite, inscriptionsCloses: inscriptionsCloses(aujourdhui, limite) } }
+    // Charge transverse (porte B) : valeur courante de l'initiative et valeur proposée par l'exercice (somme des fonctions), convertie en jours au TJ interne du portefeuille.
+    const exercices = budgetActif(deps) ? await tousVisibles(deps, 'exercice') : []
+    const choisi = exerciceParDefaut(exercices)
+    const exerciceCalc = choisi === undefined ? undefined : exerciceCalculDepuis(choisi, parametrage)
+    const tj = tjmInterne(exerciceCalc?.tjm ?? ({ global: { interne: 700, externe: null }, portefeuilles: {}, equipes: {} } as never), { portefeuille: i.portefeuille ?? null }).valeur
+    const sommePct = (m: Readonly<Record<string, number>> | undefined): number => Object.values(m ?? {}).reduce((x, v) => x + v, 0)
+    const proposePct = choisi === undefined ? null : choisi.transverses.reduce((x, f) => x + f.pourcentage, 0)
+    const courantPct = i.transversesPct === undefined || Object.keys(i.transversesPct).length === 0 ? null : sommePct(i.transversesPct)
+    const buildEuros = buildDeInitiative(i).montant
+    const enJours = (pct: number | null): number | null => (pct === null || buildEuros === null || buildEuros <= 0 || tj <= 0 ? null : Math.round((buildEuros * pct) / 100 / tj))
     const dernierA = [...vues.revues].reverse().find((r) => r.type === 'a' && r.etat === 'franchie')
     return ok({
       porte: entree.porte, revue: revue?.id ?? null, porteANonPassee, etapes,
@@ -67,8 +79,15 @@ export const lirePreparationPorte =
         reference: { genre: dernierA === undefined ? 'estimation_initiale' : 'porte_a', build: buildDeInitiative(i).montant, taille: i.wsjf?.taille ?? null },
         build: buildDeInitiative(i), previsions: proposerPrevisions(i), sousEnveloppes: i.sousEnveloppes, controleSousEnveloppes: controleSousEnveloppes(i),
       },
-      documents: DOCUMENTS.map((d) => ({ code: d.code, fourni: i.documentsGouvernance[d.champ] !== null, lien: i.documentsGouvernance[d.champ]?.url ?? null })),
+      documents: DOCUMENTS.map((d) => ({ code: d.code, fourni: i.documentsGouvernance[d.champ] !== null, lien: i.documentsGouvernance[d.champ]?.url ?? null, fichier: i.documentsGouvernance[d.champ]?.piece?.nom ?? null })),
       documentsFournis: DOCUMENTS.filter((d) => i.documentsGouvernance[d.champ] !== null).length,
+      ...(!budgetActif(deps) ? {} : { chargeTransverse: { exercice: choisi?.titre ?? null, proposePct, courantPct, proposeJours: enJours(proposePct), courantJours: enJours(courantPct), tjInterne: tj } }),
+      cadrage: {
+        note: i.noteCadrage === undefined || i.noteCadrage === null ? null : { perimetre: i.noteCadrage.perimetre, horsPerimetre: i.noteCadrage.horsPerimetre, origine: i.noteCadrage.origine },
+        enjeuxVises: i.liens.flatMap((l) => (l.type === 'sert' && String(l.cible).startsWith('ENJ-') ? [String(l.cible)] : [])),
+        enjeuxMax: 3,
+        documentDepose: i.piecesJointes.at(-1)?.nom ?? null,
+      },
       complexite: { proposee: i.complexiteProposee, validee: i.complexite },
       seances: { porte: (revue?.seancesPossibles ?? []).map(avecLimite), avis: (revue?.avisPrealable.seancesPossibles ?? []).map(avecLimite) },
       inscription: { geste: revue?.gestes.modifier ?? null, mode: 'directe' },

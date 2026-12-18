@@ -306,6 +306,7 @@ export const PERMISSIONS = {
   telechargerDossierPresente: TOUS,
   // UX-E35 : l'assistant propose des scénarios (rien n'est écrit) ; porteur sur SON initiative, contrôlé dans le use case.
   proposerScenariosDossier: ARCHITECTE_PORTEUR,
+  proposerNoteCadrage: ARCHITECTE_PORTEUR,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,
@@ -502,6 +503,7 @@ export const PERMISSIONS = {
   lireMisesEnProduction: TOUS,
   lireComiteMep: TOUS,
   definirDocumentGouvernance: ARCHITECTE_PORTEUR,
+  deposerDocumentGouvernance: ARCHITECTE_PORTEUR,
   ajouterRelease: ARCHITECTE_PORTEUR,
   modifierRelease: ARCHITECTE_PORTEUR,
   retirerRelease: ARCHITECTE_PORTEUR,

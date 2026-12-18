@@ -10,7 +10,7 @@ import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 const strict = z.strictObject
 const nul = <T extends z.ZodType>(s: T) => s.nullable().optional()
 
-const lienDocument = z.object({ url: z.string(), libelle: z.string(), par: z.string(), le: DateIso })
+const lienDocument = z.object({ url: z.string().nullable(), piece: z.object({ nom: z.string(), chemin: z.string() }).optional(), libelle: z.string(), par: z.string(), le: DateIso })
 const fiche = z.object({
   lignes: z.array(LigneVue), compteurs: z.object({ faits: z.number().int(), total: z.number().int(), na: z.number().int() }), versionModele: z.number().int(), figee: z.boolean(), anterieure: z.boolean(),
   reserves: z.array(z.object({ libelle: z.string(), responsable: PersonneDesignee, echeance: DateIso, statut: z.enum(['a_faire', 'fait']) })),

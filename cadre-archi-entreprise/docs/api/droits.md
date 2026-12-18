@@ -136,6 +136,7 @@
 | POST | `/commandes/analyserJeuDonnees` | commande | analyserJeuDonnees | architecte |
 | POST | `/commandes/appliquerImportNotation` | commande | appliquerImportNotation | architecte |
 | POST | `/commandes/chargerJeuDonnees` | commande | chargerJeuDonnees | architecte |
+| POST | `/commandes/deposerDocumentGouvernance` | commande | deposerDocumentGouvernance | architecte, porteur |
 | POST | `/commandes/deposerDossierPresente` | commande | deposerDossierPresente | architecte, porteur |
 | POST | `/commandes/deposerFichierChat` | commande | deposerFichierChat | architecte, decideur, porteur |
 | POST | `/commandes/deposerIdee` | commande | deposerIdee | architecte, decideur, porteur, lecteur, responsable_production |
@@ -253,6 +254,7 @@
 | POST | `/initiatives/:id/reviews/:revue/withdraw` | commande | retirerRevue | architecte, porteur |
 | POST | `/initiatives/:id/rule-evaluations` | commande | evaluerRegle | architecte |
 | PATCH | `/initiatives/:id/scoping-note` | commande | redigerNoteCadrage | architecte, porteur |
+| POST | `/initiatives/:id/scoping-note/propose` | commande | proposerNoteCadrage | architecte, porteur |
 | POST | `/initiatives/:id/unmerge` | commande | annulerFusionInitiative | architecte, decideur |
 | POST | `/initiatives/:id/validate-complexity` | commande | validerComplexite | architecte, porteur |
 | PATCH | `/initiatives/:id/value` | commande | noterValeur | architecte, porteur |
