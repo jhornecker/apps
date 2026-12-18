@@ -11,7 +11,7 @@ export type NiveauEnjeu = z.infer<typeof NiveauEnjeu>
 
 export const ModeMesure = z.enum(['calcule', 'saisi', 'jalon'])
 export type ModeMesure = z.infer<typeof ModeMesure>
-export const UniteResultat = z.enum(['pourcentage', 'nombre', 'euros', 'heures', 'minutes'])
+export const UniteResultat = z.enum(['pourcentage', 'nombre', 'euros', 'heures', 'jours', 'minutes'])
 export type UniteResultat = z.infer<typeof UniteResultat>
 
 /** Catalogue fermé des calculs « par Cadre » (V1) : le serveur les évalue à la lecture, jamais de formule libre. */

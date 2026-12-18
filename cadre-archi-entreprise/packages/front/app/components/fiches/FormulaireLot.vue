@@ -52,8 +52,8 @@ const enregistrer = async (): Promise<void> => {
     return
   }
   const borne = duree.value.trim()
-  if (borne !== '' && !/^\d{1,2}$/.test(borne)) {
-    erreur.value = t('erreur.validation', { champ: 'dureeTrimestres' })
+  if (borne !== '' && (!/^\d{1,2}$/.test(borne) || Number(borne) < 1)) {
+    erreur.value = t('lots.formulaire.erreur_duree')
     return
   }
   const joursSaisis = jours.value.trim()

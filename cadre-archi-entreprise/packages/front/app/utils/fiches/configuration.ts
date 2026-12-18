@@ -86,7 +86,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   enjeu: {
     bandeau: [code('niveau', 'niveau_enjeu'), code('origine')],
     attributs: [texte('porteur'), annee('horizon')],
-    sections: [sortant('repond_a', ['enjeu'], [], 'sortant_repond_a_enjeu'), entrant('repond_a', ['enjeu']), entrant('sert', ['gap']), sortant('vise', ['capacite'], [], 'sortant_vise_capacite')],
+    sections: [sortant('repond_a', ['enjeu'], [], 'sortant_repond_a_enjeu'), entrant('repond_a', ['enjeu']), entrant('sert', ['gap']), entrant('sert', ['initiative']), sortant('vise', ['capacite'], [], 'sortant_vise_capacite')],
   },
   capacite: {
     bandeau: [code('niveau', 'niveau_capacite'), code('criticite')],

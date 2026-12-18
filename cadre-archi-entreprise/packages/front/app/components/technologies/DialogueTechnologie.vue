@@ -56,6 +56,13 @@ const creer = async (): Promise<void> => {
       />
     </div>
     <MessageErreur :message="erreur" />
+    <p
+      v-if="choix === null || titre.trim() === ''"
+      class="raison"
+      data-testid="creation-raison"
+    >
+      {{ titre.trim() === '' ? t('technologie.ecran.creation.raison_nom') : t('technologie.ecran.creation.raison_produit') }}
+    </p>
     <template #pied>
       <button
         type="button"
@@ -67,7 +74,7 @@ const creer = async (): Promise<void> => {
       <button
         type="submit"
         class="bouton principal"
-        :disabled="envoi || choix === null"
+        :disabled="envoi || choix === null || titre.trim() === ''"
       >
         {{ t('technologie.ecran.creation.valider') }}
       </button>
@@ -78,6 +85,7 @@ const creer = async (): Promise<void> => {
 <style scoped>
 .champs { display: grid; gap: 0.75rem; }
 @media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
+p.raison { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--texte-secondaire); }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
 @media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }

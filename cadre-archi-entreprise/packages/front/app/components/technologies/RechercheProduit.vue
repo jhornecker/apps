@@ -59,6 +59,11 @@ watch([nomCherche, qCherche], () => {
 }, { immediate: true })
 onBeforeUnmount(() => clearTimeout(attente))
 watch(choix, (c) => emit('choisi', c), { immediate: true })
+// « Pas suivi » et un produit s'excluent : cocher la case vide le champ produit (la saisie revient si on la décoche).
+let saisieMemorisee = ''
+watch(manuel, (m) => {
+  if (m) { saisieMemorisee = saisie.value; saisie.value = '' } else if (saisie.value === '') saisie.value = saisieMemorisee
+})
 </script>
 
 <template>
