@@ -34,6 +34,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT'
   cloturerCampagne: ['POST', 'budget/campaigns/{campagne}/close'],
   cloturerExercice: ['POST', 'budget/fiscal-years/{exercice}/close'],
   commenterIdee: ['POST', 'ideas/{id}/comment'],
+  completerOpportunite: ['PATCH', 'initiatives/{id}/opportunity'],
   comprendreOptionDecision: ['POST', 'decisions/{id}/assistant/understand-option'],
   configurerNotifications: ['PATCH', 'notifications/configuration'],
   confirmerCommande: ['POST', 'chat/conversations/{conversation}/proposals/{proposition}/confirm-command'],

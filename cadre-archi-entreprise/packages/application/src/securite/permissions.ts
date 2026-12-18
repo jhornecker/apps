@@ -230,6 +230,7 @@ export const PERMISSIONS = {
   modifierLot: ARCHITECTE_PORTEUR,
   enregistrerLots: ARCHITECTE_PORTEUR,
   chiffrerInitiative: ARCHITECTE_PORTEUR,
+  completerOpportunite: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,

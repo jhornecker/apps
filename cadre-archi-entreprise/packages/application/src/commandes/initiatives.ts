@@ -16,6 +16,7 @@ import {
 } from '@cadre/domaine'
 import { adrsCourants, enEcriture, charger, creer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { liensApresBlocs, qualificationApresBlocs, verifierBlocs, type BlocsOpportunite } from './opportunite-wizard.ts'
 
 type Statut = Initiative['statut']
 const FINALS: readonly Statut[] = ['cloturee', 'abandonnee']
@@ -48,7 +49,9 @@ const fusionnerValeur = (actuelle: Valeur, ajout: ValeurPartielle): Valeur => ({
   ...Object.fromEntries(Object.entries(ajout).filter(([, v]) => v !== undefined)),
 })
 
-export type EntreeCreerInitiative = {
+export type EntreeCreerInitiative = BlocsOpportunite & {
+  /** Wizard (UX-E40) : trimestre souhaité de démarrage, rangé en `dateSouhaitee` quand elle n'est pas donnée. */
+  demarrage?: string | undefined
   titre: string
   categorie: Initiative['categorie']
   sponsor?: string | undefined
@@ -72,6 +75,9 @@ export const creerInitiative =
     if (!acces.ok) return acces
     const auteur = acces.valeur.id
     const jour = deps.horloge.aujourdhui()
+    // Wizard (UX-E40, LLD § 4.9) : enjeux, applications et réponses vérifiés AVANT toute écriture ; une seule écriture ensuite.
+    const verifies = await verifierBlocs(deps, entree)
+    if (!verifies.ok) return verifies
     const ecrit = await creer(
       deps,
       'initiative',
@@ -86,12 +92,13 @@ export const creerInitiative =
         porteur: entree.porteur ?? (acces.valeur.idAnnuaire === undefined ? auteur : { annuaire: acces.valeur.idAnnuaire }),
         portefeuille: entree.portefeuille ?? null,
         origine: entree.origine ?? null,
-        dateSouhaitee: entree.dateSouhaitee ?? null,
+        dateSouhaitee: entree.dateSouhaitee ?? entree.demarrage ?? null,
         dureeTrimestres: entree.dureeTrimestres ?? null,
         tags: entree.tags ?? [],
         corps: entree.corps ?? '',
         valeur: fusionnerValeur(Valeur.parse({}), entree.valeur ?? {}),
-        qualification: {},
+        qualification: qualificationApresBlocs({} as Initiative['qualification'], entree, auteur, jour),
+        liens: [...liensApresBlocs([], entree)],
         creeLe: jour,
         creePar: auteur,
       }),

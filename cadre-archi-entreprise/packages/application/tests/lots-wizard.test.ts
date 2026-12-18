@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IniId } from '@cadre/domaine'
-import { chiffrerInitiative, enregistrerLots } from '../src/index.ts'
+import { chiffrerInitiative, completerOpportunite, creerInitiative, enregistrerLots } from '../src/index.ts'
 import { avecEquipes, monde, objets } from './outils.ts'
 
 const ID = 'INI-001' as IniId
@@ -96,5 +96,47 @@ describe('chiffrerInitiative (une porte, une écriture)', () => {
   it('empreinte périmée refusée', async () => {
     const { deps } = await poser()
     expect(await chiffrerInitiative(deps)({ id: ID, empreinte: 'perimee', porte: 'a', build: 1 })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
+  })
+})
+
+describe('création et reprise de la demande d\'opportunité (blocs du wizard)', () => {
+  const poser = async () => {
+    const m = monde()
+    await m.poser(objets.enjeu({ id: 'ENJ-02' }), objets.enjeu({ id: 'ENJ-03', statut: 'abandonne' }), objets.application({ id: 'APP-001' }), objets.initiative({ id: 'INI-001' }))
+    return { m, deps: m.deps }
+  }
+
+  it('crée en une écriture : enjeux (liens sert), applications (touche), réponses validées, trimestre souhaité', async () => {
+    const { deps } = await poser()
+    const r = await creerInitiative(deps)({
+      titre: 'Portail', categorie: 'nouveau_produit', enjeux: ['ENJ-02' as never], applications: ['APP-001' as never], demarrage: '2027-T3', dureeTrimestres: 2,
+      qualification: [{ question: 'enjeu', reponse: 'Réduire les délais' }],
+    })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.liens).toEqual(expect.arrayContaining([{ type: 'sert', cible: 'ENJ-02', couverture: null }, { type: 'touche', cible: 'APP-001', nature: 'modifie' }]))
+    expect(r.valeur.dateSouhaitee).toBe('2027-T3')
+    expect(r.valeur.qualification.enjeu).toMatchObject({ reponse: 'Réduire les délais', valide: true })
+  })
+
+  it('tout ou rien : un enjeu abandonné ou inconnu refuse la création entière', async () => {
+    const { deps, m } = await poser()
+    expect(await creerInitiative(deps)({ titre: 'X', categorie: 'evolution', enjeux: ['ENJ-03' as never] })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await creerInitiative(deps)({ titre: 'X', categorie: 'evolution', applications: ['APP-099' as never] })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect((await m.depot.lire('INI-002' as never)).ok).toBe(false)
+  })
+
+  it('la reprise remplace les liens directs du bloc, garde le reste, exige l\'empreinte', async () => {
+    const { deps, m } = await poser()
+    const { empreinteObjet } = await import('../src/commandes/empreinte.ts')
+    const lu = await m.depot.lire(ID)
+    if (!lu.ok) throw new Error('lecture')
+    const a = await completerOpportunite(deps)({ id: ID, empreinte: empreinteObjet(lu.valeur), enjeux: ['ENJ-02' as never], applications: ['APP-001' as never], titre: 'Titre revu' })
+    expect(a.ok && a.valeur.titre).toBe('Titre revu')
+    if (!a.ok) return
+    const b = await completerOpportunite(deps)({ id: ID, empreinte: empreinteObjet(a.valeur), enjeux: [] })
+    expect(b.ok && b.valeur.liens.some((l) => l.type === 'sert')).toBe(false)
+    expect(b.ok && b.valeur.liens.some((l) => l.type === 'touche')).toBe(true)
+    expect(await completerOpportunite(deps)({ id: ID, empreinte: 'perimee', titre: 'x' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
   })
 })

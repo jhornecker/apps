@@ -236,6 +236,7 @@
 | POST | `/initiatives/:id/fill-in-value` | commande | renseignerValeur | architecte, porteur |
 | POST | `/initiatives/:id/link` | commande | lierInitiative | architecte |
 | POST | `/initiatives/:id/mark-delivered` | commande | marquerInitiativeLivree | architecte |
+| PATCH | `/initiatives/:id/opportunity` | commande | completerOpportunite | architecte, porteur |
 | PATCH | `/initiatives/:id/priority` | commande | definirPriorite | architecte, porteur |
 | POST | `/initiatives/:id/propose-complexity` | commande | proposerComplexite | architecte, porteur |
 | GET | `/initiatives/:id/reviews` | lecture | lireRevues | architecte, decideur, porteur, lecteur, responsable_production |

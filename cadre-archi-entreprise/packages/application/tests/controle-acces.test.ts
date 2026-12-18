@@ -67,7 +67,7 @@ import { lireSyntheseExercice } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerDemande, lireAtterrissageInitiative, lireSuiviConsomme, demanderBudget, reporterPoint, lireDemandesSeance, lireDemandesAInscrire, lireDemandesInitiative, apercuDemande } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
-import { chiffrerInitiative, enregistrerLots } from '../src/index.ts'
+import { chiffrerInitiative, completerOpportunite, enregistrerLots } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
@@ -670,6 +670,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   chiffrerInitiative: async (i, j) => {
     const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })
     return chiffrerInitiative({ ...(await avec(i, j, o)), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), porte: 'a' })
+  },
+  completerOpportunite: async (i, j) => {
+    const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })
+    return completerOpportunite(await avec(i, j, o))({ id: INI, empreinte: empreinteObjet(o), titre: 'Autre titre' })
   },
   enregistrerLots: async (i, j) => enregistrerLots(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, avecLots: false, lots: [] }),
   previsualiserChargeEquipes: async (i, j) => previsualiserChargeEquipes(await avec(i, j, objets.initiative()))({ id: INI, avecLots: false }),

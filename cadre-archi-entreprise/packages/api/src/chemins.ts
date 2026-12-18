@@ -268,6 +268,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   previsualiserChargeEquipes: P('/initiatives/:id/work-packages/load-preview'),
   enregistrerLots: U('/initiatives/:id/work-packages'),
   chiffrerInitiative: M('/budget/initiatives/:id/estimate'),
+  completerOpportunite: M('/initiatives/:id/opportunity'),
 
   // Slides et exports en lecture (corps = paramètres)
   exporterRoadmap: P('/roadmap/export'),
