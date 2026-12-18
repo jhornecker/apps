@@ -379,7 +379,8 @@
     "interne": "interne",
     "externe": "externe",
     "ajouter": "+ Ajouter une sous-enveloppe",
-    "total_change": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree} (la durée passe de {avant} à {n})."
+    "total_change": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree} (la durée passe de {avant} à {n}).",
+    "retirer_ligne": "Retirer la sous-enveloppe {n}"
   },
   "enregistrer_quitter": "Enregistrer et quitter",
   "seance": {

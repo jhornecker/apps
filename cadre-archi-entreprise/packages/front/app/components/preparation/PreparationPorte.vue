@@ -192,7 +192,7 @@ const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => 
 const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
 const url = ref('')
 // ── Porte B, Chiffrage (maquette porte-b.html) : build, run, écart à la porte A, répartition par trimestre case par case, sous-enveloppes ──
-type LigneSE = { libelle: string; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; k: string; nouvelle?: boolean }
+type LigneSE = { libelle: string; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; k: string }
 const refA = ref<{ build: number; run: number; demarrage: string; duree: number }>({ build: 0, run: 0, demarrage: '', duree: 2 })
 const sousEnv = ref<LigneSE[]>([])
 const grille = ref<{ trimestre: string; k: string }[]>([])
@@ -221,7 +221,8 @@ const preparerChiffrageB = (): void => {
   }
   grille.value = cases
 }
-const ajouterSousEnveloppe = (): void => { sousEnv.value = [...sousEnv.value, { libelle: '', nature: 'capex', source: 'interne', k: '', nouvelle: true }] }
+const retirerSousEnveloppe = (i: number): void => { sousEnv.value = sousEnv.value.filter((_, j) => j !== i) }
+const ajouterSousEnveloppe = (): void => { sousEnv.value = [...sousEnv.value, { libelle: '', nature: 'capex', source: 'interne', k: '' }] }
 const libelleDoc = ref('')
 const perimetre = ref('')
 const hors = ref('')
@@ -342,7 +343,8 @@ const enregistrer = async (quitter = false): Promise<void> => {
           const lignes = sousEnv.value.filter((l) => kNombre(l.k) > 0).map((l) => ({ libelle: l.libelle.trim() === '' ? null : l.libelle.trim(), montant: kNombre(l.k) * 1000, nature: l.nature, source: l.source }))
           const somme = lignes.reduce((x, l) => x + l.montant, 0)
           if (lignes.length === 1 && buildK.value > 0 && somme !== buildK.value * 1000) (lignes[0] as { montant: number }).montant = buildK.value * 1000
-          if (lignes.length > 0) await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: lignes })
+          const avaitDesLignes = ((props.fiche.brut['sousEnveloppes'] ?? []) as readonly unknown[]).length > 0
+          if (lignes.length > 0 || avaitDesLignes) await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: lignes })
           const ru = lireMontantK(run.value)
           if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, empreinte: await empreinteBudget(id), run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
           if (debutGrille.value !== '') {
@@ -720,14 +722,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     v-for="(l, i) in sousEnv"
                     :key="i"
                   >
-                    <tr v-if="l.nouvelle !== true">
-                      <td>{{ l.libelle === '' ? '—' : l.libelle }}</td>
-                      <td>{{ t(`preparation.chiffrage_b.${l.nature}`) }} · {{ t(`preparation.chiffrage_b.${l.source}`).toLowerCase() }}</td>
-                      <td class="montant">
-                        {{ kNombre(l.k).toLocaleString('fr-FR') }} {{ t('preparation.chiffrage.k') }}
-                      </td>
-                    </tr>
-                    <tr v-else>
+                    <tr>
                       <td>
                         <input
                           v-model="l.libelle"
@@ -769,6 +764,16 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                             :aria-label="t('preparation.chiffrage_b.montant')"
                           > {{ t('preparation.chiffrage.k') }}
                         </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="btn l petit"
+                          :aria-label="t('preparation.chiffrage_b.retirer_ligne', { n: i + 1 })"
+                          @click="retirerSousEnveloppe(i)"
+                        >
+                          {{ t('preparation.lots.retirer') }}
+                        </button>
                       </td>
                     </tr>
                   </template>
