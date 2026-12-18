@@ -4,6 +4,7 @@ import { useApiObjets } from '~/api/objets'
 import { lienFiche } from '~/utils/ids'
 import { useI18n } from 'vue-i18n'
 import CoutValeurCampagne from '~/components/budget/campagne/CoutValeurCampagne.vue'
+import SimulationQuickWins from '~/components/budget/campagne/SimulationQuickWins.vue'
 import GrilleCampagne from '~/components/budget/campagne/GrilleCampagne.vue'
 import IconeExport from '~/components/socle/IconeExport.vue'
 import Chargement from '~/components/socle/Chargement.vue'
@@ -42,6 +43,7 @@ watch(hors, async (ouvert) => {
 const nbHors = computed(() => props.grille?.sansBudget.length ?? 0)
 const { t } = useI18n()
 const popin = ref(false)
+const simulation = ref(false)
 /** Critères émis par une vue : ceux de la page, complétés (la grille ne connaît que son affichage et son tri) ; une clé à `undefined` est retirée. */
 const changer = (c: { [K in keyof CriteresCampagneApi]?: CriteresCampagneApi[K] | undefined }): void => {
   emit('criteres', Object.fromEntries(Object.entries({ ...props.criteres, ...c }).filter(([, v]) => v !== undefined)) as CriteresCampagneApi)
@@ -85,6 +87,16 @@ const ouvrirDepuisPopin = (id: string): void => { popin.value = false; emit('ouv
       @click="popin = true"
     >
       {{ t('budget.arbitrer.bandeau.cout_valeur') }}
+    </button>
+    <button
+      v-if="edition"
+      type="button"
+      class="pastille"
+      data-testid="ouvrir-simulation"
+      :disabled="!grille"
+      @click="simulation = true"
+    >
+      {{ t('budget_simulation.bouton') }}
     </button>
     <button
       type="button"
@@ -140,6 +152,18 @@ const ouvrirDepuisPopin = (id: string): void => { popin.value = false; emit('ouv
     @ouvrir="(id) => emit('ouvrir', id)"
   />
   <Chargement v-else />
+  <Dialogue
+    v-if="simulation && grille"
+    :titre="t('budget_simulation.titre')"
+    croix
+    @ferme="simulation = false"
+  >
+    <SimulationQuickWins
+      :grille="grille"
+      @ferme="simulation = false"
+      @modifie="emit('modifie')"
+    />
+  </Dialogue>
   <Dialogue
     v-if="popin && grille"
     class="popin-cv"

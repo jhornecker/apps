@@ -1,0 +1,28 @@
+{
+  "bouton": "Simuler : retenir les quick wins",
+  "titre": "Simulation : retenir les quick wins",
+  "non_enregistree": "non enregistrée",
+  "aide": "Quart « coût faible, valeur forte » du graphe, seuils fournis par le serveur. Rien n'est écrit tant que vous ne gardez pas la simulation.",
+  "chargement": "Lecture des quick wins…",
+  "erreur": "La simulation n'a pas pu être préparée.",
+  "aucun": "Aucun quick win à retenir : tous sont déjà retenus ou le quart est vide.",
+  "resume": "Quick wins du quart : {total} · retenus en simulation : {retenus} · écartés : {ecartes}",
+  "retenue": "retenue",
+  "ecartee": "écartée",
+  "prerequis": "prérequis non satisfait : {liste}",
+  "regle_prerequis": "Un quick win n'est retenu que si ses prérequis sont retenus, déjà ou dans la même simulation.",
+  "effet": {
+    "titre": "Effet sur l'enveloppe",
+    "aide": "avant → après simulation",
+    "retenus": "Retenus (k€)",
+    "valeur": "Valeur retenue (somme des notes)",
+    "reste": "Reste (k€)",
+    "nombre": "Initiatives retenues",
+    "avant_apres": "{avant} → {apres}",
+    "simule": "Calculé dans la maquette, sur les chiffres de la grille ; le serveur devra faire ce calcul."
+  },
+  "garder": "Garder la simulation",
+  "annuler": "Annuler",
+  "fermer": "Fermer",
+  "en_cours": "Écriture en cours…"
+}
