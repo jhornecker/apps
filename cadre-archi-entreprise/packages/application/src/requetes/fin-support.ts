@@ -37,7 +37,7 @@ export const delaiEnClair = (fin: string, aujourdhui: string): string => {
  * Rejeu du 16 décembre (Q25) : la synthèse disait « dans environ 3 mois » et le tableau « moins de 2 ans » pour la même fin de support. Le niveau en clair porte le délai quand la date
  * est connue : « fin de support dans 3 mois » ; un seul libellé, calculé ici, pour la liste, la fiche et l'assistant.
  */
-const niveauEnClair = (niveau: NiveauFinDeSupport | null, delai: string | null): string | null =>
+export const niveauEnClair = (niveau: NiveauFinDeSupport | null, delai: string | null): string | null =>
   niveau === 'moins_de_2_ans' && delai !== null ? `fin de support ${delai}` : libelleNiveauFinSupport(niveau)
 
 /** Fin de support d'une application, calculée à la date du jour ; `null` sans aucune date (ni version de technologie, ni année saisie). */
