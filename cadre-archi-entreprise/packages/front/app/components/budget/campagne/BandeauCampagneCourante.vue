@@ -31,6 +31,6 @@ const detail = computed(() => [props.mois, props.portee].filter((x) => x !== '')
 </template>
 
 <style scoped>
-.bandeau-courante { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--couleur-accent); border-radius: 0.5rem; background: var(--fond-accent-doux, var(--fond-carte)); }
+.bandeau-courante { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--couleur-accent); border-radius: 0.5rem; background: var(--surface-douce); }
 .detail { color: var(--texte-secondaire); font-size: 0.9rem; min-width: 0; }
 </style>
