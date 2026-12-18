@@ -3,6 +3,7 @@ import {
   type ChangementNormalise, type ChampSaisie, type CommandeSaisie, type Initiative, type LigneSaisie, type LotInitiative, type Objet, type SignalSaisie, type SousEnveloppe,
   type TypeSaisie, type ValeurAffichee, type ValeurNormalisee,
 } from '@cadre/domaine'
+import { empreinteObjet } from '../../commandes/empreinte.ts'
 import type { CasSaisie } from './cas-saisie.ts'
 
 /**
@@ -57,6 +58,9 @@ const nombre: Afficheur = (brut) => (typeof brut === 'number' ? { genre: 'nombre
 const montant: Afficheur = (brut) => (typeof brut === 'number' ? { genre: 'montant', euros: brut } : VIDE)
 const trimestre: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'trimestre', trimestre: brut as `${number}-T${1 | 2 | 3 | 4}` } : VIDE)
 const date: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'date', date: brut } : VIDE)
+const lotsAffiches: Afficheur = (brut) => (Array.isArray(brut) && brut.length > 0
+  ? { genre: 'liste', elements: (brut as { titre?: unknown; dureeTrimestres?: unknown }[]).slice(0, 50).map((l) => `${coupe(String(l.titre), 150)}${typeof l.dureeTrimestres === 'number' ? ` (${String(l.dureeTrimestres)} T)` : ''}`) }
+  : VIDE)
 const listeTextes: Afficheur = (brut) => (Array.isArray(brut) ? { genre: 'liste', elements: brut.map((e) => coupe(String(e), 200)).slice(0, 50) } : VIDE)
 const run: Afficheur = (brut) => (estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: brut['nature'] as 'autre', debut: brut['debut'] as 'livraison' } : VIDE)
 const reference: Afficheur = (brut) => ({ genre: 'reference', id: coupe(String(brut), 40), titre: null })
@@ -80,7 +84,7 @@ const repartition: Afficheur = (brut) => {
 
 const AFFICHEURS: Readonly<Record<ChampSaisie['genre'], Afficheur>> = {
   texte: texteSimple, texte_long: texteLong, code: codes, code_parametre: codes, statut: codes, nombre, note_valeur: nombre, note_taille: nombre,
-  montant, trimestre, date, liste_textes: listeTextes, sous_enveloppes: sousEnveloppes, run, reference, pourcentages, repartition,
+  montant, trimestre, date, liste_textes: listeTextes, sous_enveloppes: sousEnveloppes, run, lots: lotsAffiches, reference, pourcentages, repartition,
 }
 
 const estVide = (champ: ChampSaisie, brut: unknown): boolean =>
@@ -185,6 +189,12 @@ const FABRIQUES: { readonly [K in CommandeSaisie]: Fabrique } = {
   changerStatut: (x) => ({ commande: 'changerStatut', entree: { id: x.id as EntreeEtape<'changerStatut'>['id'], vers: x.dit ?? '' } }),
   modifierLot: (x) => ({ commande: 'modifierLot', entree: { lot: x.cible.lot?.id, ...champsDe(x.liste) } as EntreeEtape<'modifierLot'> }),
   changerStatutLot: (x) => ({ commande: 'changerStatutLot', entree: { lot: x.cible.lot?.id, vers: x.dit ?? '' } as EntreeEtape<'changerStatutLot'> }),
+  // Création par l'assistant : le build en une somme (porte A). L'empreinte est relue à l'exécution (les étapes précédentes ont pu écrire).
+  chiffrerInitiative: (x) => ({ commande: 'chiffrerInitiative', entree: { id: x.id as EntreeEtape<'chiffrerInitiative'>['id'], empreinte: empreinteObjet(x.cible.objet), porte: 'a', build: typeof x.valeur === 'number' ? x.valeur : undefined } }),
+  enregistrerLots: (x) => ({
+    commande: 'enregistrerLots',
+    entree: { id: x.id as EntreeEtape<'enregistrerLots'>['id'], avecLots: true, lots: (Array.isArray(x.valeur) ? x.valeur : []).flatMap((l) => (typeof l === 'object' && l !== null && 'titre' in l ? [{ titre: String(l.titre), dureeTrimestres: 'dureeTrimestres' in l && typeof l.dureeTrimestres === 'number' ? l.dureeTrimestres : null }] : [])) },
+  }),
   // La commande remplace tous les pourcentages propres à l'initiative : elle reçoit la fusion (actuels + changés, nuls retirés).
   definirTransversesInitiative: (x) => ({
     commande: 'definirTransversesInitiative',

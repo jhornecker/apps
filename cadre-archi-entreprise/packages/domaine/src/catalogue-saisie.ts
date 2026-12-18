@@ -26,6 +26,7 @@ export const COMMANDES_SAISIE = [
   'modifierObjet', 'modifierRegle', 'mettreAJourApplication',
   'definirPriorite', 'noterValeur',
   'definirSousEnveloppes', 'definirRunInitiative', 'definirDemarrage', 'definirStatutBudget',
+  'chiffrerInitiative', 'enregistrerLots',
   'changerStatut', 'modifierLot', 'changerStatutLot',
   'definirTransversesInitiative', 'modulerTrimestres',
 ] as const
@@ -35,13 +36,13 @@ export type CommandeSaisie = z.infer<typeof CommandeSaisie>
 /** Ordre d'application d'une consigne à plusieurs commandes (RG-MOD-09) : statut en dernier, budget avant le statut budget. */
 export const ORDRE_COMMANDES: readonly CommandeSaisie[] = [
   'modifierObjet', 'modifierRegle', 'mettreAJourApplication', 'modifierLot', 'definirDemarrage', 'definirPriorite', 'noterValeur',
-  'definirSousEnveloppes', 'definirRunInitiative', 'definirTransversesInitiative', 'modulerTrimestres', 'definirStatutBudget', 'changerStatutLot', 'changerStatut',
+  'definirSousEnveloppes', 'definirRunInitiative', 'chiffrerInitiative', 'enregistrerLots', 'definirTransversesInitiative', 'modulerTrimestres', 'definirStatutBudget', 'changerStatutLot', 'changerStatut',
 ]
 
 /** Forme de la valeur attendue : décide de la normalisation et de l'affichage (`ValeurAffichee`). */
 export const GenreSaisie = z.enum([
   'texte', 'texte_long', 'code', 'code_parametre', 'nombre', 'montant', 'trimestre', 'date', 'liste_textes',
-  'sous_enveloppes', 'run', 'note_valeur', 'note_taille', 'statut', 'reference', 'pourcentages', 'repartition',
+  'sous_enveloppes', 'run', 'lots', 'note_valeur', 'note_taille', 'statut', 'reference', 'pourcentages', 'repartition',
 ])
 export type GenreSaisie = z.infer<typeof GenreSaisie>
 
@@ -125,6 +126,9 @@ const CHAMPS_DEDIES_INITIATIVE: readonly ChampSaisie[] = [
   }),
   champ({ champ: 'run', commande: 'definirRunInitiative', genre: 'run', extension: 'budget', ambiguites: ['opex_projet_ou_run'] }),
   champ({ champ: 'demarrage', commande: 'definirDemarrage', genre: 'trimestre' }),
+  // Création par l'assistant (18 déc.) : le build en une somme (chiffrage de la porte A) et les lots du planning, par les commandes des wizards.
+  champ({ champ: 'build', commande: 'chiffrerInitiative', genre: 'montant', extension: 'budget' }),
+  champ({ champ: 'lots', commande: 'enregistrerLots', genre: 'lots' }),
   champ({ champ: 'statutBudget', commande: 'definirStatutBudget', genre: 'code', valeurs: [...StatutBudget.options], extension: 'budget' }),
   // Excel libre (porteur, 17 déc.) : pourcentages transverses propres à l'initiative et répartition du prévu par trimestre.
   champ({ champ: 'transversesPct', commande: 'definirTransversesInitiative', genre: 'pourcentages', extension: 'budget' }),
@@ -191,7 +195,7 @@ export type CommandePrealable = z.infer<typeof CommandePrealable>
  * Champs du catalogue qu'une création accepte **en plus** de la liste blanche de sa commande : ils sont écrits juste après la création, par
  * la commande du catalogue (même plan, mêmes gardes, même trace que la modification). L2 : la priorité et le démarrage d'une initiative.
  */
-export const COMPLEMENTS_CREATION: Readonly<Partial<Record<TypeSaisie, readonly string[]>>> = { initiative: ['priorite', 'demarrage'] }
+export const COMPLEMENTS_CREATION: Readonly<Partial<Record<TypeSaisie, readonly string[]>>> = { initiative: ['priorite', 'demarrage', 'build', 'run', 'lots'] }
 
 const LONGUEUR_CODE = 40
 

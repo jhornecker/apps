@@ -22,6 +22,8 @@ const appeler = (c: CasSaisie, e: EtapeSaisie): Promise<Result<unknown, ErreurCo
     case 'changerStatutLot': return c.changerStatutLot(e.entree)
     case 'definirTransversesInitiative': return c.definirTransversesInitiative(e.entree)
     case 'modulerTrimestres': return c.modulerTrimestres(e.entree)
+    case 'chiffrerInitiative': return c.chiffrerInitiative(e.entree)
+    case 'enregistrerLots': return c.enregistrerLots(e.entree)
   }
 }
 
@@ -53,7 +55,9 @@ export const executerEtapes = async (
       continue
     }
     const avant = await deps.depot.lire(idObjet as never)
-    const r = await appeler(casTraces({ saisie, action: etape.commande, source }), etape)
+    // Le chiffrage exige l'empreinte de l'initiative : relue ici, les étapes précédentes de la même saisie ont pu l'écrire.
+    const aJouer: EtapeSaisie = etape.commande === 'chiffrerInitiative' && avant.ok ? { ...etape, entree: { ...etape.entree, empreinte: empreinteObjet(avant.valeur) } } : etape
+    const r = await appeler(casTraces({ saisie, action: etape.commande, source }), aJouer)
     if (!r.ok) {
       erreur = erreurDe(r.erreur)
       bilan.push({ commande: etape.commande, statut: 'echec', erreur })

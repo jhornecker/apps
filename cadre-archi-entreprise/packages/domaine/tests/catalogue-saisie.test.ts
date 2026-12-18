@@ -67,7 +67,7 @@ describe('valeurs sans correspondance (UX-E13-L2, F04)', () => {
   })
   it('COMPLEMENTS_CREATION ne cite que des champs du catalogue de leur type, aucun de la liste blanche de création', () => {
     for (const [type, noms] of Object.entries(COMPLEMENTS_CREATION)) for (const n of noms ?? []) expect(champSaisie(type as 'initiative', n), `${type}.${n}`).toBeDefined()
-    expect(COMPLEMENTS_CREATION.initiative).toEqual(['priorite', 'demarrage'])
+    expect(COMPLEMENTS_CREATION.initiative).toEqual(['priorite', 'demarrage', 'build', 'run', 'lots'])
   })
   it('codeDepuisLibelle : sans accents, mots joints, suffixe si pris, nul si aucun code valide', () => {
     const aucun = new Set<string>()
