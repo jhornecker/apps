@@ -176,7 +176,12 @@
     "personnes": "{n} personne | {n} personnes",
     "pas_surcharge": "Pas de surcharge.",
     "surcharge": "Surcharge : au-delà de 100 % sur au moins un trimestre.",
-    "simule": "(Simulé : {jours} jours par personne et par trimestre, TJM {tjm} €.)"
+    "simule": "(Simulé : {jours} jours par personne et par trimestre, TJM {tjm} €.)",
+    "au_demarrage": "au démarrage",
+    "aide_planning": "Fixez le démarrage et la durée de l'initiative, puis ses lots et ses équipes. Le chiffrage répartira le build sur ces trimestres.",
+    "depasse": "Les lots finissent {n} trimestre après la fin de l'initiative : allongez la durée ou raccourcissez les lots. | Les lots finissent {n} trimestres après la fin de l'initiative : allongez la durée ou raccourcissez les lots.",
+    "sans_equipe": "Aucun lot n'a d'équipe dont on connaît l'effectif : la cohérence entre le budget interne et la charge des équipes ne peut pas être vérifiée.",
+    "sans_budget": "Des équipes portent les lots, mais le build est vide : chiffrez-le pour vérifier leur charge."
   },
   "cadrage": {
     "depose": "Un document est déjà déposé sur la fiche : {nom}.",
@@ -237,7 +242,7 @@
       "quoi": "Quoi",
       "pourquoi": "Pourquoi",
       "combien": "Combien, quand",
-      "qualification": "Qualification",
+      "qualification": "Que fait-on ?",
       "recap": "Récapitulatif"
     },
     "intro": "Quatre étapes courtes pour sortir avec un projet prêt pour la porte A : ce qu'il est, pourquoi il compte, son ordre de grandeur, et ce qu'on sait déjà. Le chiffrage détaillé, les lots et les équipes restent dans la fiche, pour la porte B.",
@@ -276,7 +281,7 @@
     "pas_connu": "Pas encore connu",
     "duree": "Durée pressentie",
     "pas_connue": "Pas encore connue",
-    "qualif": "Les dix questions de la qualification. Répondez à ce que vous savez ; « je ne sais pas encore » est une réponse. Vous pourrez compléter dans l'onglet Qualification de la fiche.",
+    "qualif": "Ce que l'on fait, en quelques questions. Répondez à ce que vous savez ; « je ne sais pas encore » est une réponse. Vous pourrez compléter dans l'onglet Qualification de la fiche.",
     "qualif_compte": "{n} sur 10 répondues.",
     "reponse": "Votre réponse",
     "nsp": "je ne sais pas encore",
@@ -320,7 +325,7 @@
       "contraintes": "Contraintes : réglementaires, calendrier, budget ?",
       "dureeDeVie": "Durée de vie attendue de la solution ?"
     },
-    "deja_repondu": "Déjà répondu à l'étape 1 ({source})",
+    "deja_repondu": "Déjà répondu à l'étape « {etape} » : {source}.",
     "place": {
       "titre": "Où il se place",
       "vide_taille": "Choisissez une taille pour voir le projet face au portefeuille.",
@@ -337,23 +342,30 @@
     },
     "trimestre": "{n} trimestre | {n} trimestres",
     "plus_an": "Plus d'un an",
-    "applis_rechercher": "+ Rechercher une application",
+    "applis_rechercher": "Tapez le nom d'une application",
     "plus_tard": "plus tard",
     "voisin": "Un titre voisin existe déjà : {id} · {titre} ({statut}). Vérifiez qu'il ne s'agit pas du même projet.",
-    "applis_proposees": "Cadre propose :"
+    "applis_proposees": "Cadre propose :",
+    "sponsor_rechercher": "Tapez pour chercher une direction",
+    "sponsor_simule": "(Liste des directions simulée : le Paramétrage n'en a pas encore ; une direction tapée est ajoutée.)",
+    "repondu_plus_loin": "Vous y répondrez à l'étape « {etape} » : {source}.",
+    "champ_deduit": {
+      "sponsor": "sponsor",
+      "nature": "nature du changement",
+      "applis": "applications touchées",
+      "objectifs": "objectifs servis et valeur attendue"
+    }
   },
   "erreur": {
     "ecriture": "L'enregistrement a échoué, rien n'est perdu : réessayez."
   },
   "position_b": "{n} sur {total}",
   "etape_b": {
+    "lots": "Planning et dispositif",
     "macro_chiffrage": "Chiffrage",
     "charge_transverse": "Charge transverse",
-    "lots": "Lots",
     "cadrage": "Note de cadrage",
-    "hld": "HLD",
-    "analyse_secu": "Sécurité",
-    "conformite": "Conformité",
+    "documents": "Documents de gouvernance",
     "avis_da": "Avis d'architecture"
   },
   "document_b": {
@@ -367,7 +379,7 @@
     "run": "Run",
     "ecart": "{ecart} k€ par rapport à la porte A ({pct} %)",
     "repartition": "Répartition du build par trimestre",
-    "total_ok": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree}.",
+    "total_ok": "Total {total} k€ = build, de {debut} sur {duree}.",
     "total_ko": "Total {total} k€, différent du build ({build} k€) : ajustez les cases.",
     "sous_enveloppes": "Sous-enveloppes",
     "libelle": "Libellé",
@@ -379,8 +391,8 @@
     "interne": "interne",
     "externe": "externe",
     "ajouter": "+ Ajouter une sous-enveloppe",
-    "total_change": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree} (la durée passe de {avant} à {n}).",
-    "retirer_ligne": "Retirer la sous-enveloppe {n}"
+    "retirer_ligne": "Retirer la sous-enveloppe {n}",
+    "repartir": "Répartir le build également"
   },
   "enregistrer_quitter": "Enregistrer et quitter",
   "seance": {
@@ -388,5 +400,9 @@
     "demandes": "Demandes jusqu'au {date}",
     "sujets": "{n} sujet inscrit | {n} sujets inscrits",
     "simule": "(date limite simulée)"
+  },
+  "documents_b": {
+    "aide": "Donnez le lien de chaque document. Ceux qui manquent pourront être ajoutés plus tard.",
+    "fourni": "Déjà fourni."
   }
 }

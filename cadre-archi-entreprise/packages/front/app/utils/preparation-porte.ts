@@ -5,7 +5,7 @@ import type { TypeDocument } from '~/utils/mep'
  * Préparation d'une porte (UX-E40) : le moteur ne décide de rien. Il lit les attendus servis par la revue (`RevueApi.attendus`), range ceux qui manquent en
  * étapes selon un « genre » connu du front, et laisse chaque étape écrire par la commande existante. Un attendu sans genre connu renvoie à la fiche. Chaque genre est une étape de la maquette (porte A : valeur, chiffrage, complexité, architecture, origine ; porte B : chiffrer, charge, lots, cadrage, documents, avis).
  */
-export type GenreEtape = 'valeur' | 'origine' | 'complexite' | 'archi' | 'chiffrage' | 'charge' | 'lots' | 'cadrage' | 'document' | 'avis' | 'fiche'
+export type GenreEtape = 'valeur' | 'origine' | 'complexite' | 'archi' | 'chiffrage' | 'charge' | 'lots' | 'cadrage' | 'document' | 'documents' | 'avis' | 'fiche'
 export type Etape = { cle: string; genre: GenreEtape; codes: readonly string[]; code: string; onglet: string; fourni?: boolean }
 
 const GENRE: Readonly<Record<string, GenreEtape>> = {
@@ -17,18 +17,22 @@ const GENRE: Readonly<Record<string, GenreEtape>> = {
 export const DOCUMENT_DE_ATTENDU: Readonly<Record<string, TypeDocument>> = { hld: 'hld', analyse_secu: 'securite', conformite: 'conformite', cadrage: 'cadrage' } as Readonly<Record<string, TypeDocument>>
 const ONGLET_FICHE: Readonly<Record<string, string>> = {}
 /** Les quatre temps de la porte B (maquette) : chaque genre d'étape appartient à un groupe. */
-export const GROUPE_DE: Readonly<Record<string, 'chiffrer' | 'decouper' | 'documenter' | 'architecture'>> = { chiffrage: 'chiffrer', charge: 'chiffrer', lots: 'decouper', cadrage: 'documenter', document: 'documenter', avis: 'architecture', archi: 'architecture' }
+export const GROUPE_DE: Readonly<Record<string, 'chiffrer' | 'decouper' | 'documenter' | 'architecture'>> = { chiffrage: 'chiffrer', charge: 'chiffrer', lots: 'decouper', cadrage: 'documenter', document: 'documenter', documents: 'documenter', avis: 'architecture', archi: 'architecture' }
 
 /**
- * Porte B (maquette porte-b.html) : toujours les huit étapes, dans l'ordre de la maquette (chiffrer, découper, documenter, architecture), même
- * fournies (cochées, rouvrables) ; la complexité, la valeur et l'origine sont fournies à la porte A et rappelées à l'inscription seulement.
+ * Porte B : d'abord le planning et le dispositif (démarrage, durée, lots, équipes), puis le chiffrage dont la grille suit cette durée, la charge,
+ * la note de cadrage, les documents de gouvernance (HLD, sécurité, conformité, une seule étape) et l'avis d'architecture. Écart voulu par le porteur
+ * (18 déc.) avec la maquette porte-b.html, qui commençait par le chiffrage et avait une étape par document. Toutes les étapes sont là, même fournies
+ * (cochées, rouvrables) ; la complexité, la valeur et l'origine sont fournies à la porte A et rappelées à l'inscription seulement.
  */
-export const ORDRE_PORTE_B = ['macro_chiffrage', 'charge_transverse', 'lots', 'cadrage', 'hld', 'analyse_secu', 'conformite', 'avis_da'] as const
+export const DOCUMENTS_GOUVERNANCE = ['hld', 'analyse_secu', 'conformite'] as const
+export const ORDRE_PORTE_B = ['lots', 'macro_chiffrage', 'charge_transverse', 'cadrage', 'documents', 'avis_da'] as const
 export const etapesPorteB = (revue: RevueApi): readonly Etape[] =>
   ORDRE_PORTE_B.map((code) => {
-    const lies = revue.attendus.filter((a) => a.code === code || (code === 'macro_chiffrage' && a.code === 'chiffrage_ferme'))
-    const genre = GENRE[code] ?? 'fiche'
-    return { cle: code, genre, codes: lies.length > 0 ? lies.map((a) => a.code) : [code], code, onglet: 'gouvernance', fourni: lies.length > 0 && lies.every((a) => a.statut === 'fourni') }
+    const attendus: readonly string[] = code === 'documents' ? DOCUMENTS_GOUVERNANCE : code === 'macro_chiffrage' ? ['macro_chiffrage', 'chiffrage_ferme'] : [code]
+    const lies = revue.attendus.filter((a) => attendus.includes(a.code))
+    const genre: GenreEtape = code === 'documents' ? 'documents' : GENRE[code] ?? 'fiche'
+    return { cle: code, genre, codes: lies.length > 0 ? lies.map((a) => a.code) : code === 'documents' ? [...DOCUMENTS_GOUVERNANCE] : [code], code, onglet: 'gouvernance', fourni: lies.length > 0 && lies.every((a) => a.statut === 'fourni') }
   })
 /** Rang d'ouverture de la porte B : l'attendu demandé, sinon la première étape non fournie, sinon la première. */
 export const rangPorteB = (etapes: readonly Etape[], code: string | null): number => {

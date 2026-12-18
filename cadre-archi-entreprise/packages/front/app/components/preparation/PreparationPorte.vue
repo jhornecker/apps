@@ -10,6 +10,7 @@ import { useApiRevues } from '~/api/revues'
 import { useApiRoadmap } from '~/api/roadmap'
 import { useApiTjm } from '~/api/tjm'
 import type { RevueApi, RevuesApi } from '~/api/revues.types'
+import type { LotInitApi } from '~/api/roadmap.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useModeEdition } from '~/composables/useModeEdition'
@@ -19,7 +20,7 @@ import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 import type { FicheVue } from '~/utils/fiches/types'
-import { DOCUMENT_DE_ATTENDU, GROUPE_DE, etapesDe, etapesPorteB, porteSuivante, rangDe, rangPorteB, revueAPreparer, type Etape } from '~/utils/preparation-porte'
+import { DOCUMENT_DE_ATTENDU, DOCUMENTS_GOUVERNANCE, GROUPE_DE, etapesDe, etapesPorteB, porteSuivante, rangDe, rangPorteB, revueAPreparer, type Etape } from '~/utils/preparation-porte'
 import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type InitiativeValeur } from '~/utils/valeur'
 
 /**
@@ -107,7 +108,7 @@ const groupesB = computed(() => {
   const r = revue.value
   if (r === undefined) return []
   const statutDe = (codes: readonly string[]): string => { const l = r.attendus.filter((a) => codes.includes(a.code)); return l.length === 0 ? 'non_demarre' : l.every((a) => a.statut === 'fourni') ? 'fourni' : l.some((a) => a.statut !== 'non_demarre') ? 'partiel' : 'non_demarre' }
-  const groupes = ['chiffrer', 'decouper', 'documenter', 'architecture'].map((g) => ({ groupe: g, lignes: etapes.value.filter((e) => GROUPE_DE[e.genre] === g).map((e) => ({ code: e.code, libelle: titreEtape(e), statut: statutDe(e.codes) })) }))
+  const groupes = ['decouper', 'chiffrer', 'documenter', 'architecture'].map((g) => ({ groupe: g, lignes: etapes.value.filter((e) => GROUPE_DE[e.genre] === g).map((e) => ({ code: e.code, libelle: titreEtape(e), statut: statutDe(e.codes) })) }))
   const valeur = AXES_VALEUR.some((x) => notesDeDepart.value[x] !== null) ? 'fourni' : 'non_demarre'
   const complexite = r.attendus.some((a) => a.code === 'complexite') ? statutDe(['complexite']) : 'fourni'
   return [...groupes, { groupe: 'rappel', lignes: [{ code: 'valeur', libelle: t('preparation.inscription.rappel_valeur'), statut: valeur }, { code: 'complexite', libelle: t('preparation.inscription.rappel_complexite'), statut: complexite }] }]
@@ -138,16 +139,66 @@ const nouveau = ref('marche')
 const aideArchitecte = ref(false)
 const pct = ref('')
 const jours = ref('')
-const lotsALister = ref<{ titre: string; demarrage: string; duree: number; equipe: string }[]>([])
+/** Lots du dispositif : ceux déjà créés (avec `id`, modifiés en place) et ceux à créer. Un début vide = à la suite du lot précédent (le premier : au démarrage). */
+type LigneLot = { id?: string; titre: string; demarrage: string; duree: number; equipe: string; supprimable?: boolean; depart?: string }
+const lotsALister = ref<LigneLot[]>([])
+const lotsRetires = ref<string[]>([])
+const signatureLot = (l: LigneLot): string => JSON.stringify([l.titre.trim(), l.demarrage, l.duree, l.equipe])
 const debutLot = (i: number): string => {
   const l = lotsALister.value[i]
   if (l === undefined) return ''
-  if (l.demarrage !== '' || i === 0) return l.demarrage
+  if (l.demarrage !== '') return l.demarrage
+  if (i === 0) return demarrage.value
   const prec = debutLot(i - 1)
   if (prec === '') return ''
   let q = prec
   for (let k = 0; k < (lotsALister.value[i - 1]?.duree ?? 1); k++) q = trimestreSuivant(q)
   return q
+}
+const rangTrimestre = (q: string): number => { const [a, n] = q.split('-T').map(Number) as [number, number]; return a * 4 + n - 1 }
+/** Lots qui finissent après la fin de l'initiative (démarrage + durée) : signal, rien n'est allongé tout seul. */
+const depassementLots = computed<number>(() => {
+  if (demarrage.value === '') return 0
+  const fin = rangTrimestre(demarrage.value) + duree.value - 1
+  let max = fin
+  lotsALister.value.forEach((l, i) => { const d = debutLot(i); if (d !== '') max = Math.max(max, rangTrimestre(d) + l.duree - 1) })
+  return max - fin
+})
+const chargerEquipes = async (): Promise<void> => {
+  if (equipes.value.length > 0) return
+  try {
+    const x = await parametrageApi.lireEquipes()
+    const pf = props.fiche.brut['portefeuille']
+    const toutes = x.groupes.flatMap((g) => g.equipes.filter((q) => q.active).map((q) => ({ id: q.code, libelle: q.libelle, portefeuille: q.portefeuille, personnes: q.personnes })))
+    equipes.value = [...toutes.filter((q) => q.portefeuille === pf), ...toutes.filter((q) => q.portefeuille !== pf)]
+    nomPortefeuille.value = x.groupes.find((g) => g.portefeuille === pf)?.libelle ?? nomPortefeuille.value
+  } catch { /* sans équipes, la charge n'est pas calculée */ }
+}
+const chargerLots = async (proposer: boolean): Promise<void> => {
+  lotsRetires.value = []
+  let lus: LigneLot[] = []
+  await chargerEquipes()
+  // Équipe d'un lot : le code déclaré, sinon l'équipe du Paramétrage qui porte le même nom (ancien texte libre), sinon aucune.
+  const codeEquipe = (l: LotInitApi): string => {
+    const e = l.equipePropre
+    if (e?.genre === 'declaree') return e.code
+    const texte = (e?.genre === 'non_reconnue' ? e.texte : l.equipe ?? '').trim().toLowerCase()
+    return texte === '' ? '' : equipes.value.find((q) => aLibelleEquipe(q).trim().toLowerCase() === texte || q.id.toLowerCase() === texte)?.id ?? ''
+  }
+  try {
+    const x = await roadmap.lireLotsInitiative({ id: props.fiche.id })
+    lus = x.lots.map((l) => ({ id: l.id, titre: l.titre, demarrage: l.demarrage ?? '', duree: l.dureeTrimestres ?? 1, equipe: codeEquipe(l), supprimable: l.supprimable }))
+    for (const l of lus) l.depart = signatureLot(l)
+  } catch { lus = [] }
+  // Sans lot créé, Cadre propose deux lots à la suite sur la durée de l'initiative (maquette porte-b.html).
+  lotsALister.value = lus.length > 0 || !proposer ? lus : [{ titre: t('preparation.lots.pilote'), demarrage: '', duree: 1, equipe: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: Math.max(1, duree.value - 1), equipe: '' }]
+  const q = equipes.value.find((x) => x.portefeuille === props.fiche.brut['portefeuille'])
+  if (q !== undefined) for (const l of lotsALister.value) if (l.id === undefined && l.equipe === '') l.equipe = q.id
+}
+const retirerLot = (i: number): void => {
+  const l = lotsALister.value[i]
+  if (l?.id !== undefined) lotsRetires.value = [...lotsRetires.value, l.id]
+  lotsALister.value = lotsALister.value.filter((_, j) => j !== i)
 }
 /** TJM interne résolu par le serveur pour le portefeuille de l'initiative (`GET /daily-rates`), sinon le global. */
 const tjm = ref<number | null>(null)
@@ -161,7 +212,11 @@ const chargerTjm = async (): Promise<void> => {
 /** Jours ouvrés d'une personne sur un trimestre : simulé (le serveur calcule la charge des équipes dans la Roadmap). */
 const JOURS_TRIMESTRE = 60
 /** Charge des lots (maquette porte-b.html) : le build réparti sur les lots au prorata de leur durée, converti en jours au TJM, rapporté aux personnes de l'équipe, trimestre par trimestre. Simulé et signalé. */
-const sousEnvInterneK = computed(() => (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000))
+const sousEnvInterneK = computed(() => (etapeCourante.value?.genre === 'chiffrage' && sousEnv.value.length > 0
+  ? sousEnv.value.filter((x) => x.source === 'interne').reduce((a, x) => a + kNombre(x.k), 0)
+  : (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000)))
+/** Des équipes portent des lots alors que le budget n'a pas de part interne : incohérence signalée. */
+const sansBudgetInterne = computed(() => lotsALister.value.some((l) => l.equipe !== '') && sousEnvInterneK.value <= 0 && buildK.value <= 0)
 const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => {
   // Les équipes portent la part interne du build (sous-enveloppes « interne ») ; à défaut, tout le build.
   const interneK = sousEnvInterneK.value > 0 ? sousEnvInterneK.value : buildK.value
@@ -182,15 +237,18 @@ const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => 
     const q = equipes.value.find((x) => x.id === code)
     const n = q?.personnes ?? 0
     const nom = q === undefined ? code : aLibelleEquipe(q)
-    if (n <= 0) return nom
+    if (n <= 0) return null
     const tr = [...m.entries()].map(([tri, jh]) => { const p = Math.round(jh / (n * JOURS_TRIMESTRE) * 100); if (p > 100) surcharge = true; return t('preparation.lots.taux', { pct: p, trimestre: libelleTrimestre(tri) }) })
     return `${t('preparation.lots.equipe_a', { nom })} ${tr.join(', ')} (${t('preparation.lots.personnes', { n }, n)})`
   })
-  if (parties.length === 0) return null
-  return { surcharge, texte: `${t('preparation.lots.charge', { detail: parties.join(' ; ') })} ${t(surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')} ${t('preparation.lots.simule', { jours: JOURS_TRIMESTRE, tjm: tjm.value })}` }
+  const calculees = parties.filter((x): x is string => x !== null)
+  if (calculees.length === 0) return null
+  return { surcharge, texte: `${t('preparation.lots.charge', { detail: calculees.join(' ; ') })} ${t(surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')} ${t('preparation.lots.simule', { jours: JOURS_TRIMESTRE, tjm: tjm.value })}` }
 })
 const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
 const url = ref('')
+/** Documents de gouvernance (HLD, sécurité, conformité) : un lien par document, écrit par `definirDocumentGouvernance`. */
+const urlsDocs = ref<Record<string, string>>({})
 // ── Porte B, Chiffrage (maquette porte-b.html) : build, run, écart à la porte A, répartition par trimestre case par case, sous-enveloppes ──
 type LigneSE = { libelle: string; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; k: string }
 const refA = ref<{ build: number; run: number; demarrage: string; duree: number }>({ build: 0, run: 0, demarrage: '', duree: 2 })
@@ -201,9 +259,20 @@ const kNombre = (v: string): number => { const m = lireMontantK(v); return typeo
 const buildK = computed(() => kNombre(build.value))
 const totalGrille = computed(() => grille.value.reduce((x, c) => x + kNombre(c.k), 0))
 const ecartA = computed(() => buildK.value - refA.value.build)
-const occupes = computed(() => grille.value.map((c, i) => (kNombre(c.k) > 0 ? i : -1)).filter((i) => i >= 0))
-const debutGrille = computed(() => (occupes.value.length > 0 ? grille.value[occupes.value[0] as number]?.trimestre ?? '' : ''))
-const dureeGrille = computed(() => (occupes.value.length > 0 ? (occupes.value[occupes.value.length - 1] as number) - (occupes.value[0] as number) + 1 : 0))
+/** Grille du build : exactement la durée de l'initiative à partir de son démarrage ; elle ne change de taille que si l'on change le démarrage ou la durée. */
+const casesGrille = (garder: ReadonlyMap<string, string>): { trimestre: string; k: string }[] => {
+  const cases: { trimestre: string; k: string }[] = []
+  let q = demarrage.value
+  for (let i = 0; i < duree.value && q !== ''; i++) { cases.push({ trimestre: q, k: garder.get(q) ?? '0' }); q = trimestreSuivant(q) }
+  return cases
+}
+const repartirGrille = (): void => {
+  const n = grille.value.length
+  if (n === 0) return
+  const base = Math.floor(buildK.value / n)
+  grille.value = grille.value.map((c, i) => ({ ...c, k: String(i === n - 1 ? buildK.value - base * (n - 1) : base) }))
+}
+const changerCalendrier = (): void => { grille.value = casesGrille(new Map(grille.value.map((c) => [c.trimestre, c.k]))) }
 const preparerChiffrageB = (): void => {
   const b = props.fiche.brut
   const lignes = (b['sousEnveloppes'] ?? []) as readonly { libelle: string | null; montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe' }[]
@@ -212,14 +281,11 @@ const preparerChiffrageB = (): void => {
   const n = Number(b['dureeTrimestres'] ?? 0) || 2
   refA.value = { build: Math.round(sommeBuild.value / 1000), run: kNombre(run.value), demarrage: d, duree: n }
   const mod = (b['modulation'] ?? []) as readonly { trimestre: string; montant: number | null }[]
-  const cases: { trimestre: string; k: string }[] = []
-  let q = d
-  for (let i = 0; i < Math.max(4, n + 1); i++) {
-    const m = mod.find((x) => x.trimestre === q)
-    cases.push({ trimestre: q, k: m?.montant != null ? String(Math.round(m.montant / 1000)) : i < n ? String(Math.round(refA.value.build / n)) : '0' })
-    q = trimestreSuivant(q)
-  }
-  grille.value = cases
+  const lues = new Map(mod.filter((m) => m.montant != null).map((m) => [m.trimestre, String(Math.round((m.montant as number) / 1000))]))
+  grille.value = casesGrille(lues)
+  if (lues.size === 0) repartirGrille()
+  void chargerLots(false)
+  void chargerTjm()
 }
 const retirerSousEnveloppe = (i: number): void => { sousEnv.value = sousEnv.value.filter((_, j) => j !== i) }
 const ajouterSousEnveloppe = (): void => { sousEnv.value = [...sousEnv.value, { libelle: '', nature: 'capex', source: 'interne', k: '' }] }
@@ -259,6 +325,9 @@ const trimestres = computed(() => {
   const base = d.getFullYear() * 4 + Math.floor(d.getMonth() / 3)
   return Array.from({ length: 10 }, (_, i) => `${Math.floor((base + i) / 4)}-T${((base + i) % 4) + 1}`)
 })
+/** Trimestres proposés pour un démarrage : les dix prochains, plus le démarrage actuel s'il est ailleurs. */
+const trimestresChoix = computed(() => (demarrage.value === '' || trimestres.value.includes(demarrage.value) ? trimestres.value : [demarrage.value, ...trimestres.value].sort((a, b) => rangTrimestre(a) - rangTrimestre(b))))
+const DUREES_INITIATIVE: readonly number[] = Array.from({ length: 24 }, (_, i) => i + 1)
 const axesManquants = computed(() => AXES_VALEUR.filter((a) => notesDeDepart.value[a] === null))
 const axesNotes = computed(() => AXES_VALEUR.filter((a) => notesDeDepart.value[a] !== null))
 const parDefautParDuree = computed(() => (duree.value > 0 && lireMontantK(build.value) !== null && typeof lireMontantK(build.value) === 'number' ? Math.round((lireMontantK(build.value) as number) / 1000 / duree.value * 10) / 10 : null))
@@ -297,20 +366,9 @@ const preparerEtape = (): void => {
     }).catch(() => undefined)
   }
   if (e?.genre === 'lots' || e?.genre === 'charge') void chargerTjm()
-  if (e?.genre === 'lots') {
-    // Cadre propose deux lots à la suite sur la durée du projet (maquette porte-b.html), confiés à la première équipe du portefeuille.
-    const n = Math.max(2, duree.value)
-    lotsALister.value = [{ titre: t('preparation.lots.pilote'), demarrage: demarrage.value, duree: 1, equipe: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: n - 1, equipe: '' }]
-    const proposer = (): void => { const q = equipes.value.find((x) => x.portefeuille === props.fiche.brut['portefeuille']); if (q !== undefined) for (const l of lotsALister.value) if (l.equipe === '') l.equipe = q.id }
-    if (equipes.value.length > 0) proposer()
-    else void parametrageApi.lireEquipes().then((x) => {
-      const pf = props.fiche.brut['portefeuille']
-      const toutes = x.groupes.flatMap((g) => g.equipes.filter((q) => q.active).map((q) => ({ id: q.code, libelle: q.libelle, portefeuille: q.portefeuille, personnes: q.personnes })))
-      equipes.value = [...toutes.filter((q) => q.portefeuille === pf), ...toutes.filter((q) => q.portefeuille !== pf)]
-      nomPortefeuille.value = x.groupes.find((g) => g.portefeuille === pf)?.libelle ?? nomPortefeuille.value
-      proposer()
-    }).catch(() => undefined)
-  }
+  if (e?.genre === 'lots') void chargerLots(true)
+  if (e?.genre === 'documents') urlsDocs.value = {}
+
 }
 watch(rang, preparerEtape)
 
@@ -347,9 +405,10 @@ const enregistrer = async (quitter = false): Promise<void> => {
           if (lignes.length > 0 || avaitDesLignes) await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: lignes })
           const ru = lireMontantK(run.value)
           if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, empreinte: await empreinteBudget(id), run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
-          if (debutGrille.value !== '') {
-            await budget.definirDemarrage({ id, demarrage: debutGrille.value, dureeTrimestres: dureeGrille.value })
-            await budget.modulerTrimestres({ id, empreinte: await empreinteBudget(id), trimestres: grille.value.slice(occupes.value[0], (occupes.value[occupes.value.length - 1] as number) + 1).map((c) => ({ trimestre: c.trimestre, montant: kNombre(c.k) * 1000 })) })
+          // La durée et le démarrage sont ceux choisis explicitement ; la grille ne fait que répartir le build dessus.
+          if (demarrage.value !== '') {
+            await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+            if (grille.value.length > 0) await budget.modulerTrimestres({ id, empreinte: await empreinteBudget(id), trimestres: grille.value.map((c) => ({ trimestre: c.trimestre, montant: kNombre(c.k) * 1000 })) })
           }
           return
         }
@@ -370,11 +429,27 @@ const enregistrer = async (quitter = false): Promise<void> => {
         if (txt !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.charge')} : ${txt}` })
         return
       }
-      case 'lots':
-        // « À la suite » : le lot démarre au trimestre qui suit la fin du lot précédent.
-        for (const [l, debut] of lotsALister.value.map((l, i) => [l, debutLot(i)] as const)) {
+      case 'lots': {
+        // Lots déjà créés : modifiés en place (jamais recréés) ; nouveaux : créés avec un début calculé. Puis le calendrier choisi, en dernier,
+        // pour que la durée de l'initiative soit celle saisie et pas celle que l'ajout des lots aurait étirée.
+        for (const lot of lotsRetires.value) await roadmap.supprimerLot({ lot })
+        for (const [i, l] of lotsALister.value.entries()) {
           if (l.titre.trim() === '') continue
+          if (l.id !== undefined) {
+            if (signatureLot(l) !== l.depart) await roadmap.modifierLot({ lot: l.id, titre: l.titre.trim(), dureeTrimestres: l.duree, demarrage: l.demarrage === '' ? null : l.demarrage, equipe: l.equipe === '' ? null : l.equipe })
+            continue
+          }
+          const debut = debutLot(i)
           await roadmap.ajouterLot({ initiative: id, titre: l.titre.trim(), dureeTrimestres: l.duree, ...(debut === '' ? {} : { demarrage: debut }), ...(l.equipe === '' ? {} : { equipe: l.equipe }) })
+        }
+        if (demarrage.value !== '') await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+        return
+      }
+      case 'documents':
+        for (const code of DOCUMENTS_GOUVERNANCE) {
+          const type = DOCUMENT_DE_ATTENDU[code]
+          const lien = (urlsDocs.value[code] ?? '').trim()
+          if (type !== undefined && lien !== '') await mep.definirDocumentGouvernance({ initiative: id, type, url: lien, libelle: t(`preparation.document_b.${code}`) })
         }
         return
       case 'cadrage':
@@ -701,6 +776,47 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </div>
                 </div>
               </div>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-cal-d"
+                  >{{ t('preparation.chiffrage.demarrage') }}</label>
+                  <select
+                    id="wz-cal-d"
+                    v-model="demarrage"
+                    @change="changerCalendrier"
+                  >
+                    <option
+                      v-for="q in trimestresChoix"
+                      :key="q"
+                      :value="q"
+                    >
+                      {{ libelleTrimestre(q) }}
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-cal-n"
+                  >{{ t('preparation.chiffrage.duree') }}</label>
+                  <select
+                    id="wz-cal-n"
+                    v-model.number="duree"
+                    data-testid="duree-initiative"
+                    @change="changerCalendrier"
+                  >
+                    <option
+                      v-for="n in DUREES_INITIATIVE"
+                      :key="n"
+                      :value="n"
+                    >
+                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
               <div>
                 <span class="k">{{ t('preparation.chiffrage_b.repartition') }}</span>
                 <div class="grille-etal">
@@ -713,7 +829,31 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     inputmode="decimal"
                   ></label>
                 </div>
-                <span :class="totalGrille === buildK ? 'calc-cadre' : 'ecart'">{{ totalGrille === buildK ? t(dureeGrille === refA.duree ? 'preparation.chiffrage_b.total_ok' : 'preparation.chiffrage_b.total_change', { total: totalGrille.toLocaleString('fr-FR'), debut: debutGrille === '' ? '—' : libelleTrimestre(debutGrille), duree: t('preparation.chiffrage.trimestres', { n: dureeGrille }, dureeGrille), avant: refA.duree, n: dureeGrille }) : t('preparation.chiffrage_b.total_ko', { total: totalGrille.toLocaleString('fr-FR'), build: buildK.toLocaleString('fr-FR') }) }}</span>
+                <span :class="totalGrille === buildK ? 'calc-cadre' : 'ecart'">{{ totalGrille === buildK ? t('preparation.chiffrage_b.total_ok', { total: totalGrille.toLocaleString('fr-FR'), debut: demarrage === '' ? '—' : libelleTrimestre(demarrage), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) : t('preparation.chiffrage_b.total_ko', { total: totalGrille.toLocaleString('fr-FR'), build: buildK.toLocaleString('fr-FR') }) }}</span>
+                <button
+                  type="button"
+                  class="btn l petit"
+                  data-testid="repartir-build"
+                  @click="repartirGrille"
+                >
+                  {{ t('preparation.chiffrage_b.repartir') }}
+                </button>
+                <span
+                  v-if="depassementLots > 0"
+                  class="ecart"
+                >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
+                <span
+                  v-if="chargeLots !== null"
+                  :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
+                >{{ chargeLots.texte }}</span>
+                <span
+                  v-else-if="sansBudgetInterne"
+                  class="ecart"
+                >{{ t('preparation.lots.sans_budget') }}</span>
+                <span
+                  v-else-if="lotsALister.length > 0"
+                  class="ecart"
+                >{{ t('preparation.lots.sans_equipe') }}</span>
               </div>
               <div>
                 <span class="k">{{ t('preparation.chiffrage_b.sous_enveloppes') }}</span>
@@ -1003,6 +1143,51 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 class="m petit"
                 style="margin: 0"
               >
+                {{ t('preparation.lots.aide_planning') }}
+              </p>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-pl-d"
+                  >{{ t('preparation.chiffrage.demarrage') }}</label>
+                  <select
+                    id="wz-pl-d"
+                    v-model="demarrage"
+                  >
+                    <option
+                      v-for="q in trimestresChoix"
+                      :key="q"
+                      :value="q"
+                    >
+                      {{ libelleTrimestre(q) }}
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-pl-n"
+                  >{{ t('preparation.chiffrage.duree') }}</label>
+                  <select
+                    id="wz-pl-n"
+                    v-model.number="duree"
+                    data-testid="duree-initiative"
+                  >
+                    <option
+                      v-for="n in DUREES_INITIATIVE"
+                      :key="n"
+                      :value="n"
+                    >
+                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
                 {{ nomPortefeuille === '' ? t('preparation.lots.aide') : t('preparation.lots.aide_pf', { portefeuille: nomPortefeuille }) }}
               </p>
               <div
@@ -1016,9 +1201,9 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 ></label>
                 <label><span class="k">{{ t('preparation.lots.debut') }}</span>
                   <select v-model="l.demarrage">
-                    <option value="">{{ i === 0 ? '—' : t('preparation.lots.a_la_suite') }}</option>
+                    <option value="">{{ i === 0 ? t('preparation.lots.au_demarrage') : t('preparation.lots.a_la_suite') }}</option>
                     <option
-                      v-for="q in trimestres"
+                      v-for="q in trimestresChoix"
                       :key="q"
                       :value="q"
                     >{{ libelleTrimestre(q) }}</option>
@@ -1044,7 +1229,8 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   type="button"
                   class="btn l petit"
                   :aria-label="t('preparation.lots.retirer')"
-                  @click="lotsALister.splice(i, 1)"
+                  :disabled="l.supprimable === false"
+                  @click="retirerLot(i)"
                 >
                   {{ t('preparation.lots.retirer') }}
                 </button>
@@ -1058,9 +1244,17 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 {{ t('preparation.lots.ajouter') }}
               </button>
               <span
+                v-if="depassementLots > 0"
+                class="ecart"
+              >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
+              <span
                 v-if="chargeLots !== null"
                 :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
               >{{ chargeLots.texte }}</span>
+              <span
+                v-else-if="lotsALister.length > 0"
+                class="ecart"
+              >{{ t('preparation.lots.sans_equipe') }}</span>
             </template>
 
             <!-- Note de cadrage -->
@@ -1139,6 +1333,38 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
             </template>
 
             <!-- Documents -->
+            <template v-else-if="etapeCourante.genre === 'documents'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ t('preparation.documents_b.aide') }}
+              </p>
+              <div
+                v-for="code in DOCUMENTS_GOUVERNANCE"
+                :key="code"
+                class="doc"
+              >
+                <div>
+                  <label
+                    class="k"
+                    :for="`wz-doc-${code}`"
+                  >{{ t(`preparation.document_b.${code}`) }}</label><input
+                    :id="`wz-doc-${code}`"
+                    v-model="urlsDocs[code]"
+                    type="text"
+                    :placeholder="t('preparation.document.lien')"
+                  >
+                  <span
+                    v-if="revue?.attendus.some((a) => a.code === code && a.statut === 'fourni')"
+                    class="calc-cadre"
+                  >{{ t('preparation.documents_b.fourni') }}</span>
+                </div>
+              </div>
+              <div class="depot">
+                {{ t('preparation.document.depot') }}
+              </div>
+            </template>
             <template v-else-if="etapeCourante.genre === 'document'">
               <div class="doc">
                 <div>

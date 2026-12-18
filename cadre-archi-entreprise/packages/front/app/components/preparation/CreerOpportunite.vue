@@ -27,7 +27,8 @@ const enjeuxApi = useApiEnjeux()
 const { erreur, executer, envoi } = useEnvoi({ generique: 'preparation.creation.erreur' })
 const { etat: session } = useSession()
 
-const ETAPES = ['quoi', 'pourquoi', 'combien', 'qualification', 'recap'] as const
+/** Ordre voulu par le porteur (18 déc.) : Quoi, Que fait-on ? (ex-Qualification), Pourquoi, Combien et quand, Récapitulatif. */
+const ETAPES = ['quoi', 'qualification', 'pourquoi', 'combien', 'recap'] as const
 const etape = ref(0)
 const titre = ref('')
 const description = ref('')
@@ -50,8 +51,20 @@ const choisis = ref<string[]>([])
 /** Applications touchées (facultatif, maquette index.html) : choisies dans la liste des applications ; liées à la création par `gererLien` (lien `touche`). */
 const applications = ref<readonly { id: string; titre: string }[]>([])
 const applisChoisies = ref<string[]>([])
-const rechercheAppli = ref(false)
-const ajouterAppli = (ev: Event): void => { const v = (ev.target as HTMLSelectElement).value; if (v !== '' && !applisChoisies.value.includes(v)) applisChoisies.value = [...applisChoisies.value, v]; rechercheAppli.value = false }
+/** Recherche libre : on tape, le navigateur filtre la liste ; un nom reconnu (titre ou identifiant) devient une puce, le champ se vide. */
+const rechercheAppli = ref('')
+const ajouterAppli = (): void => {
+  const v = rechercheAppli.value.trim().toLowerCase()
+  if (v === '') return
+  const a = applications.value.find((x) => x.titre.toLowerCase() === v || x.id.toLowerCase() === v)
+  if (a === undefined) return
+  if (!applisChoisies.value.includes(a.id)) applisChoisies.value = [...applisChoisies.value, a.id]
+  rechercheAppli.value = ''
+}
+/** Sponsor / direction : liste des directions avec recherche libre. Le Paramétrage n'a pas encore de liste des directions : la liste est simulée
+ * (directions du jeu de démonstration et sponsors déjà saisis), signalé à l'écran. Une valeur tapée qui n'y est pas est gardée et ajoutée à la liste. */
+const DIRECTIONS_SIMULEES: readonly string[] = ['Direction générale', 'Direction commerciale', 'Direction financière', 'Direction du support', 'DSI', 'RSSI']
+const ajouterSponsor = (): void => { const v = sponsor.value.trim(); sponsor.value = v; if (v !== '' && !sponsors.value.includes(v)) sponsors.value = [...sponsors.value, v].sort((a, b) => a.localeCompare(b, 'fr')) }
 const retirerAppli = (id: string): void => { applisChoisies.value = applisChoisies.value.filter((x) => x !== id) }
 const titreAppli = (id: string): string => applications.value.find((x) => x.id === id)?.titre ?? id
 const basculerObjectif = (id: string): void => { choisis.value = choisis.value.includes(id) ? choisis.value.filter((x) => x !== id) : [...choisis.value, id] }
@@ -73,8 +86,8 @@ onMounted(async () => {
   try {
     const l = await objets.listerObjets<{ id: string; titre?: string; statut?: string; sponsor?: string }>({ type: 'initiative' })
     existantes.value = l.map((x) => ({ id: x.id, titre: x.titre ?? '', statut: x.statut ?? '' }))
-    sponsors.value = [...new Set(l.map((x) => x.sponsor).filter((x): x is string => typeof x === 'string' && x !== ''))].sort()
-  } catch { sponsors.value = [] }
+    sponsors.value = [...new Set([...DIRECTIONS_SIMULEES, ...l.map((x) => x.sponsor).filter((x): x is string => typeof x === 'string' && x !== '')])].sort((a, b) => a.localeCompare(b, 'fr'))
+  } catch { sponsors.value = [...DIRECTIONS_SIMULEES] }
 })
 
 /** Mots significatifs d'un texte (5 lettres et plus, sans accents) : base des rapprochements simulés ci-dessous. */
@@ -115,8 +128,17 @@ const trimestres = computed(() => {
   const base = d.getFullYear() * 4 + Math.floor(d.getMonth() / 3)
   return Array.from({ length: 8 }, (_, i) => `${Math.floor((base + i) / 4)}-T${((base + i) % 4) + 1}`)
 })
-/** Questions qui n'ont pas besoin d'être reposées : titre et nature viennent de l'étape 1 (sponsor aussi). */
-const DEDUITES: Readonly<Record<string, string>> = { sponsor: 'sponsor', nature: 'nature' }
+/** Questions qui n'ont pas besoin d'être reposées : sponsor, nature et applications viennent de « Quoi », le problème ou l'objectif de « Pourquoi ». */
+const DEDUITES: Readonly<Record<string, { etape: 'quoi' | 'pourquoi'; champ: string }>> = {
+  sponsor: { etape: 'quoi', champ: 'sponsor' }, nature: { etape: 'quoi', champ: 'nature' },
+  integrations: { etape: 'quoi', champ: 'applis' }, enjeu: { etape: 'pourquoi', champ: 'objectifs' },
+}
+/** Réponse de qualification tirée d'une autre étape, écrite à la création (le sponsor et la nature sont déjà des champs de l'initiative). */
+const reponseDeduite = (q: string): string => {
+  if (q === 'integrations') return applisChoisies.value.map(titreAppli).join(', ')
+  if (q === 'enjeu') return [valeurAttendue.value.trim(), objectifs.value.filter((o) => choisis.value.includes(o.id)).map((o) => `${o.code} · ${o.titre}`).join(' ; ')].filter((x) => x !== '').join(' — ')
+  return ''
+}
 const nbReponses = computed(() => QUESTIONS_QUALIFICATION.filter((q) => DEDUITES[q] !== undefined || (reponses.value[q] ?? '').trim() !== '').length)
 const restantes = computed(() => QUESTIONS_QUALIFICATION.filter((q) => DEDUITES[q] === undefined && (reponses.value[q] ?? '').trim() === '').length)
 const manque = computed(() => {
@@ -165,8 +187,8 @@ const creer = async (): Promise<void> => {
       await objets.noterValeur({ id: r.id, ...notes.value, taille: taille.value, valeurAttendue: valeurAttendue.value.trim() === '' ? null : valeurAttendue.value.trim() })
     }
     for (const q of QUESTIONS_QUALIFICATION) {
-      const rep = (reponses.value[q] ?? '').trim()
-      if (DEDUITES[q] !== undefined || rep === '') continue
+      const rep = DEDUITES[q] !== undefined ? reponseDeduite(q) : (reponses.value[q] ?? '').trim()
+      if (rep === '') continue
       await objets.repondreQualification({ id: r.id, question: q, reponse: rep, source: 'saisie', valide: true })
     }
   })
@@ -278,23 +300,24 @@ const creer = async (): Promise<void> => {
                 class="k"
                 for="wz-sp"
               >{{ t('preparation.creation.sponsor') }}</label>
-              <select
+              <input
                 id="wz-sp"
                 v-model="sponsor"
+                type="text"
+                list="wz-sp-liste"
+                autocomplete="off"
+                :placeholder="t('preparation.creation.sponsor_rechercher')"
+                @change="ajouterSponsor"
               >
-                <option value="">
-                  {{ t('preparation.creation.choisir') }}
-                </option>
+              <datalist id="wz-sp-liste">
                 <option
-                  v-for="s in sponsors"
-                  :key="s"
-                  :value="s"
-                >
-                  {{ s }}
-                </option>
-              </select>
+                  v-for="x in sponsors"
+                  :key="x"
+                  :value="x"
+                />
+              </datalist>
               <div class="aide">
-                {{ t('preparation.creation.sponsor_aide') }}
+                {{ t('preparation.creation.sponsor_aide') }} {{ t('preparation.creation.sponsor_simule') }}
               </div>
             </div>
           </div>
@@ -334,30 +357,24 @@ const creer = async (): Promise<void> => {
               >
                 {{ titreAppli(a) }}
               </button>
-              <select
-                v-if="rechercheAppli"
+              <input
+                v-model="rechercheAppli"
+                type="text"
+                list="wz-applis-liste"
+                autocomplete="off"
+                data-testid="creer-recherche-appli"
                 :aria-label="t('preparation.creation.applis_rechercher')"
-                @change="ajouterAppli"
+                :placeholder="t('preparation.creation.applis_rechercher')"
+                @input="ajouterAppli"
+                @keydown.enter.prevent="ajouterAppli"
               >
-                <option value="">
-                  {{ t('preparation.archi.choisir') }}
-                </option>
+              <datalist id="wz-applis-liste">
                 <option
                   v-for="x in applications.filter((y) => !applisChoisies.includes(y.id))"
                   :key="x.id"
-                  :value="x.id"
-                >
-                  {{ x.titre }}
-                </option>
-              </select>
-              <button
-                v-else
-                type="button"
-                class="puce"
-                @click="rechercheAppli = true"
-              >
-                {{ t('preparation.creation.applis_rechercher') }}
-              </button>
+                  :value="x.titre"
+                />
+              </datalist>
             </div>
             <div
               v-if="applisProposees.length > 0"
@@ -377,9 +394,9 @@ const creer = async (): Promise<void> => {
           </div>
         </div>
 
-        <!-- 2 Pourquoi -->
+        <!-- 3 Pourquoi -->
         <div
-          v-else-if="etape === 1"
+          v-else-if="etape === 2"
           class="corps"
         >
           <div>
@@ -448,9 +465,9 @@ const creer = async (): Promise<void> => {
           </div>
         </div>
 
-        <!-- 3 Combien, quand -->
+        <!-- 4 Combien, quand -->
         <div
-          v-else-if="etape === 2"
+          v-else-if="etape === 3"
           class="corps"
         >
           <div>
@@ -580,9 +597,9 @@ const creer = async (): Promise<void> => {
           </div>
         </div>
 
-        <!-- 4 Qualification -->
+        <!-- 2 Que fait-on ? (ex-Qualification) -->
         <div
-          v-else-if="etape === 3"
+          v-else-if="etape === 1"
           class="corps"
         >
           <p
@@ -605,7 +622,7 @@ const creer = async (): Promise<void> => {
               <span
                 v-if="DEDUITES[q]"
                 class="deduit"
-              >{{ t('preparation.creation.deja_repondu', { source: DEDUITES[q] }) }}</span>
+              >{{ t(DEDUITES[q]?.etape === 'pourquoi' ? 'preparation.creation.repondu_plus_loin' : 'preparation.creation.deja_repondu', { etape: t(`preparation.creation.etapes.${DEDUITES[q]?.etape}`), source: t(`preparation.creation.champ_deduit.${DEDUITES[q]?.champ}`) }) }}</span>
               <template v-else>
                 <input
                   :id="`wz-q-${q}`"
