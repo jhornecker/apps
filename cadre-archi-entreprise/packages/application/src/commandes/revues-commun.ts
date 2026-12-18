@@ -1,7 +1,7 @@
 import {
-  controlerSeance, err, estPersonneDesignee, ok, placementsDeInitiative, RevueIniId, syntheseCourante, type InstanceId,
+  attendusDeLaPreparation, controlerSeance, err, estPersonneDesignee, ok, placementsDeInitiative, RevueIniId, syntheseCourante, type InstanceId,
   type ContexteAttendus, type ContexteMontants, type Decision, type Initiative, type IniId, type Lien, type ParametrageValidation, type Result, type RevueEngagement, type TypeInstance, type TypeRevue,
-  contexteMontants,
+  contexteMontants, revueFranchie,
 } from '@cadre/domaine'
 import { budgetActif } from '../extensions.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -108,6 +108,13 @@ export const contexteAttendusRevue = (deps: Pick<DepsRevues, 'horloge' | 'extens
 
 /** Attendus du paramétrage du type : porte A ou B, ou revue intermédiaire. */
 export const attendusParametres = (param: ParametrageValidation, type: TypeRevue): readonly string[] => (type === 'intermediaire' ? param.revues.intermediaire.attendus : param.portes[type].attendus)
+
+/**
+ * Attendus d'une revue **ouverte** pour la préparation (RG-PB-02) : ceux du paramétrage, et, pour la porte B sans porte A franchie, ceux de la demande et de la
+ * porte A en tête. Une revue tranchée garde ceux du paramétrage (son instantané fait foi).
+ */
+export const attendusDeLaRevue = (param: ParametrageValidation, revue: Pick<RevueEngagement, 'type' | 'issue'>, i: Pick<Initiative, 'revues'>): readonly string[] =>
+  attendusDeLaPreparation(revue.type, attendusParametres(param, revue.type), revue.issue === null && !i.revues.some((r) => r.type === 'a' && revueFranchie(r)))
 
 /** Instance qui passe la revue : celle de la revue, sinon celle du paramétrage du type. */
 export const instanceDeRevue = (param: ParametrageValidation, revue: Pick<RevueEngagement, 'type' | 'instance'>): TypeInstance =>

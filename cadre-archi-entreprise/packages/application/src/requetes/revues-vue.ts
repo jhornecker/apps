@@ -6,7 +6,7 @@ import {
   type InstantaneRevue, type ReouvertureRevue, type Instance, type IssueRevue, type LotIniId, type MaturiteChiffrage, type MotifDemandeRevue, type NatureDemande, type ParametrageValidation, type PerimetreRevue, type Result,
   type RevueEngagement, type RevueIniId, type ScoreRevue, type StatutAttendu, type SyntheseRevue, type TypeInstance, type TypeRevue, type ValidationInitiative, type VoletBudget, type DateIso, type DemandeProposee,
 } from '@cadre/domaine'
-import { attendusParametres, contexteAttendusRevue, instanceDeRevue, libelleDeType, peutAgirSurRevues } from '../commandes/revues-commun.ts'
+import { attendusDeLaRevue, contexteAttendusRevue, instanceDeRevue, libelleDeType, peutAgirSurRevues } from '../commandes/revues-commun.ts'
 import { parametrageValidation } from '../commandes/validation.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif, typeInstancePermis } from '../extensions.ts'
@@ -237,7 +237,7 @@ const indication = (d: Donnees, revue: RevueEngagement, code: string, av: AvisPr
 
 const attendusVue = (d: Donnees, revue: RevueEngagement, av: AvisPrealable): readonly AttenduRevueVue[] => {
   const contexte = contexteAttendusRevue(d.deps, d.ini)
-  const codes = attendusParametres(d.param, revue.type)
+  const codes = attendusDeLaRevue(d.param, revue, d.ini)
   const instantane = revue.instantane
   const evalues = instantane === null ? attendusEvalues(d.ini, revue, codes, contexte) : null
   const derives = instantane === null ? attendusDeriveRevue(d.ini, revue, contexte) : null
@@ -299,7 +299,7 @@ const revueVue = (d: Donnees, revue: RevueEngagement, alertes: readonly AlerteRe
   const choix = lienPropose?.type === 'franchit' && lienPropose.issue !== null ? { issue: lienPropose.issue, montant: lienPropose.montant ?? null, dureeTrimestres: lienPropose.dureeTrimestres ?? null } : undefined
   const seance = seanceDe(d, revue.seance)
   const av = avisPrealable(d, revue, seance)
-  const score = scoreRevue(d.ini, revue, attendusParametres(d.param, revue.type), contexteAttendusRevue(d.deps, d.ini))
+  const score = scoreRevue(d.ini, revue, attendusDeLaRevue(d.param, revue, d.ini), contexteAttendusRevue(d.deps, d.ini))
   const demande = revue.budgetPropose
   return {
     id: revue.id, type: revue.type, libelle: libelleDeType(d.param, revue.type), etat: etatRevueEngagement(revue), perimetre: perimetreVue(d.ini, revue.perimetre), motif: revue.motif, precision: revue.precision,
