@@ -1,6 +1,6 @@
 # LLD — Addendum : onglets Planning et Budget de la fiche initiative, lot par lot (UX-E40)
 
-**Version 1, 18 décembre 2026.** Addendum à `wizards-porteur-serveur.md` (v2, branche `claude/project-thread-akinqu`). **Base** : `lot/mobile-pwa`, plus ce que porte la branche de développement des wizards `claude/project-thread-tbtg0b` (W1 à W7, non versée), dont cet addendum tient compte.
+**Version 1, 18 décembre 2026 ; questions Q1 à Q4 tranchées le jour même.** Addendum à `wizards-porteur-serveur.md` (v2, branche `claude/project-thread-akinqu`). **Base** : `lot/mobile-pwa`, plus ce que porte la branche de développement des wizards `claude/project-thread-tbtg0b` (W1 à W7, non versée), dont cet addendum tient compte.
 
 **Fait foi** : la spec du porteur du 18 décembre 2026 « onglets Planning et Budget de la fiche initiative, lot par lot » (RG-LOT-01 à 04, RG-BUD-01 à 04, RG-CHG-01), puis la maquette validée `docs/maquettes/wizard-opportunite/planning-budget.html` (écran 6 du parcours ; copie dans les fichiers du projet, `wizards-porteur/maquettes/`). Origine : tests utilisateurs N4, H2, C7 et revue de `/fiches/INI-020?onglet=planning-budget`.
 
@@ -81,7 +81,7 @@ Sur `tbtg0b`, `calendrierApresChangementDeLots` (`lots-dates.ts`) avance déjà 
 - `Initiative.lots` : **au moins un élément** à l'écriture (`z.array(LotInitiative).min(1)` dans le schéma d'écriture ; la lecture reste tolérante pour un fichier pas encore migré, § 6).
 - `LotInitiative.parDefaut: boolean` (défaut faux, omis du fichier tant que faux) : vrai sur le lot créé avec l'initiative. Il sert à deux choses : la pastille « par défaut » de la maquette, et la règle de découpage ci-dessous. Un seul lot `parDefaut` par initiative (`deux_lots_par_defaut` sinon).
 - Création (`creerInitiative`, wizard compris) : `L1`, titre `lot.titre_par_defaut` (« Réalisation », texte du fichier de langue écrit en clair dans le fichier), statut `statutInitialLot`, `parDefaut: true`, période = le calendrier saisi à la création (début et durée, 1 à 8), équipe = celle de l'initiative, sous-enveloppes saisies rattachées à `L1`. `compteurLots` passe à 1.
-- **Découpage** (maquette : « le lot par défaut garde le reste du budget et de la période ») : quand on ajoute un lot avec un budget, **le même montant est retiré du lot par défaut**, nature et source comprises, dans la même écriture ; jamais sous 0 : au-delà, le build augmente et l'aperçu le dit avant l'envoi. Les dates du lot par défaut ne bougent pas d'elles-mêmes (Q4, § 9). Le lot par défaut se renomme, s'abandonne ou se supprime comme les autres, à condition qu'il reste au moins un lot actif (`dernier_lot`).
+- **Découpage** (maquette : « le lot par défaut garde le reste du budget et de la période ») : quand on ajoute un lot avec un budget, **le même montant est retiré du lot par défaut**, nature et source comprises, dans la même écriture ; jamais sous 0 : au-delà, le build augmente et l'aperçu le dit avant l'envoi. Les dates du lot par défaut ne bougent pas d'elles-mêmes (Q4 tranchée le 18 déc. 15h40 : il cède le budget, pas ses trimestres). Le lot par défaut se renomme, s'abandonne ou se supprime comme les autres, à condition qu'il reste au moins un lot actif (`dernier_lot`).
 - Les liens `depend_de` et `touche` de l'initiative restent sur l'initiative (une dépendance vers une initiative vise toujours son dernier lot, RG-DEP-02 : avec L1 systématique, le genre de nœud `implicite` disparaît et la règle « dernier lot » s'applique à toutes).
 
 ### 3.2 Période = étendue des lots (RG-LOT-02, 03)
@@ -232,5 +232,5 @@ Inchangés : lire = qui lit l'initiative ; écrire lots, montants, répartition 
 - **Q1 — Run dans la demande : tranchée le 18 déc. 15h36** (« la 1re année uniquement ») : demandé = build + première année de run (§ 3.5), C3 remplacé.
 - **Q2 — tranchée le 18 déc. 15h37** : au prorata des durées des lots comme point de départ, puis modulable à la main, avec une alerte « à vérifier » jusqu'à la première saisie (§ 6.1).
 - **Q3 — tranchée le 18 déc. 15h40** : lisibles avec l'alerte « à redécouper », refus seulement pour une nouvelle saisie au-delà de 8.
-- **Q4 — Découpage** : le lot par défaut cède le budget du nouveau lot (maquette) ; doit-il aussi céder ses trimestres (raccourcir sa période) ? Recommandé : non, le porteur ajuste les dates, l'étendue suit.
+- **Q4 — tranchée le 18 déc. 15h40** : le lot par défaut cède seulement le budget ; ses dates se changent à la main, l'étendue suit.
 - RG-TJM-01 : en attente de la proposition du porteur, hors de cet addendum.
