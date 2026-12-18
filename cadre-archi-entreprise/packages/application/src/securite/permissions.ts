@@ -155,6 +155,7 @@ export const PERMISSIONS = {
   lireSynthesePortefeuilles: TOUS,
   listerMontantsExercice: TOUS,
   definirSousEnveloppes: ARCHITECTE_PORTEUR,
+  declarerDepassement: ARCHITECTE_PORTEUR,
   definirRunInitiative: ARCHITECTE_PORTEUR,
   definirDemarrage: ARCHITECTE_PORTEUR,
   // Calendrier de l'initiative (UX-E20-F06) : mêmes droits que `definirDemarrage` ; l'aperçu est une lecture de la fiche

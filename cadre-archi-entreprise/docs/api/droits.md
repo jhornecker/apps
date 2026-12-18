@@ -93,6 +93,7 @@
 | PATCH | `/budget/initiatives/:id/estimate` | commande | chiffrerInitiative | architecte, porteur |
 | GET | `/budget/initiatives/:id/landing` | lecture | lireAtterrissageInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/modulate-quarters` | commande | modulerTrimestres | architecte, decideur, porteur |
+| POST | `/budget/initiatives/:id/overrun` | commande | declarerDepassement | architecte, porteur |
 | GET | `/budget/initiatives/:id/planning-budget` | lecture | lirePlanningBudgetInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/record-actuals` | commande | releverConsomme | architecte, decideur, porteur |
 | POST | `/budget/initiatives/:id/record-adjustment` | commande | acterAjustement | architecte, decideur |

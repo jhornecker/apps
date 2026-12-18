@@ -57,6 +57,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT'
   creerTechnologie: ['POST', 'technologies'],
   deciderAdr: ['POST', 'decisions/adr/{id}/decide'],
   deciderRelease: ['POST', 'releases/{release}/decide'],
+  declarerDepassement: ['POST', 'budget/initiatives/{id}/overrun'],
   declarerDependance: ['POST', 'initiatives/{source}/dependencies'],
   definirAnnotationArbitrage: ['PATCH', 'budget/initiatives/{id}/arbitration-note'],
   definirCalendrier: ['PATCH', 'initiatives/{id}/calendrier'],

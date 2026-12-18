@@ -1,0 +1,74 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- objets lus du dépôt */
+import { describe, expect, it } from 'vitest'
+import type { IniId, ObjetId, Result } from '@cadre/domaine'
+import { declarerDepassement, definirPlanning, ParametragePlanningMemoire, ParametragePortefeuillesMemoire } from '../src/index.ts'
+import { monde, objets, type Monde } from './outils.ts'
+
+// « Je dépasse » (UX-E40, W8) : montants fictifs, un lot à 100 k€, coût accordé 100 k€.
+const I = 'INI-009' as IniId
+const L1 = 'INI-009-L1'
+const PTF = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'finance', libelle: 'Finance' }] })
+const ok = <T>(r: Result<T, unknown>): T => {
+  if (!r.ok) throw new Error(`échec inattendu : ${JSON.stringify(r.erreur)}`)
+  return r.valeur
+}
+const ini = (surcharge: object = {}) =>
+  objets.initiative({
+    id: I, portefeuille: 'finance', statut: 'en_instruction', statutBudget: 'engagee', titre: 'INI-009', demarrage: '2026-T3', dureeTrimestres: 4,
+    lots: [{ id: L1, titre: 'Réalisation', statut: 'a_planifier', dureeTrimestres: 4, parDefaut: true }], compteurLots: 1,
+    sousEnveloppes: [{ libelle: null, montant: 100_000, nature: 'capex', source: 'interne', lot: L1 }], campagneRetenue: 'EXE-2027-A', coutTotalAlloue: 100_000, ...surcharge,
+  })
+const monter = async (roles: Parameters<typeof monde>[0] = ['architecte', 'decideur'], planning?: ParametragePlanningMemoire) => {
+  const m = monde(roles, 'a.durand')
+  await m.poser(objets.exercice({ portefeuilles: [{ portefeuille: 'finance', enveloppe: 2_400_000 }] }), ini() as never)
+  return { m, deps: { ...m.deps, extensions: ['architecture', 'budget'] as const, portefeuilles: PTF, planning: planning ?? new ParametragePlanningMemoire() } }
+}
+const lu = async (m: Monde): Promise<any> => ((await m.depot.lire(I as ObjetId)) as any).valeur
+
+describe('declarerDepassement', () => {
+  it('sous le seuil par défaut (10 %), applique en direct sans toucher au coût accordé', async () => {
+    const { m, deps } = await monter()
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'Lot plus lourd', ajustements: [{ lot: L1, delta: 8_000 }] }))
+    expect(v).toMatchObject({ decision: 'direct', appliquee: true, demande: null, accorde: 100_000, controle: { ecart: 8_000, direct: true }, avant: { demande: 100_000 }, apres: { demande: 108_000 } })
+    const i = await lu(m)
+    expect(i.sousEnveloppes[0].montant).toBe(108_000)
+    expect(i.coutTotalAlloue).toBe(100_000)
+  })
+  it('l’écart se cumule au coût accordé : un second petit pas qui dépasse part au comité', async () => {
+    const { m, deps } = await monter()
+    ok(await declarerDepassement(deps)({ id: I, motif: 'a', ajustements: [{ lot: L1, delta: 8_000 }] }))
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'b', ajustements: [{ lot: L1, delta: 8_000 }] }))
+    expect(v).toMatchObject({ decision: 'comite', appliquee: false, controle: { ecart: 16_000, bloquant: 'pct' } })
+    expect(v.demande).toMatch(/^DEC-/)
+    expect((await lu(m)).sousEnveloppes[0].montant).toBe(108_000)
+  })
+  it('retenue sans coût alloué saisi : l’accordé est figé avant l’ajustement', async () => {
+    const m = monde(['architecte', 'decideur'], 'a.durand')
+    await m.poser(objets.exercice(), ini({ coutTotalAlloue: null }) as never)
+    const deps = { ...m.deps, extensions: ['budget'] as const, portefeuilles: PTF, planning: new ParametragePlanningMemoire() }
+    ok(await declarerDepassement(deps)({ id: I, motif: 'a', ajustements: [{ lot: L1, delta: 8_000 }] }))
+    expect((await lu(m)).coutTotalAlloue).toBe(100_000)
+    expect(ok(await declarerDepassement(deps)({ id: I, motif: 'b', simuler: true, ajustements: [{ lot: L1, delta: 8_000 }] }))).toMatchObject({ decision: 'comite', accorde: 100_000 })
+  })
+  it('la simulation n’écrit rien ; les deux seuils réglés : le plus défavorable décide', async () => {
+    const planning = new ParametragePlanningMemoire()
+    const { m, deps } = await monter(['architecte', 'decideur'], planning)
+    ok(await definirPlanning(deps)({ seuilDepassementKeur: 20, seuilDepassementPct: 5 }))
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'x', simuler: true, ajustements: [{ lot: L1, delta: 8_000 }] }))
+    expect(v).toMatchObject({ decision: 'comite', appliquee: false, demande: null, controle: { bloquant: 'pct', plafondKeur: 20_000, plafondPct: 5_000 } })
+    expect((await lu(m)).sousEnveloppes[0].montant).toBe(100_000)
+  })
+  it('une baisse est directe ; refuse un lot inconnu, une baisse au-delà du budget, et l’absence de coût accordé', async () => {
+    const { deps } = await monter()
+    expect(ok(await declarerDepassement(deps)({ id: I, motif: 'moins', ajustements: [{ lot: L1, delta: -30_000 }] }))).toMatchObject({ decision: 'direct', appliquee: true, apres: { demande: 70_000 } })
+    expect(await declarerDepassement(deps)({ id: I, motif: 'x', ajustements: [{ lot: 'INI-009-L9', delta: 1 }] })).toMatchObject({ ok: false })
+    expect(await declarerDepassement(deps)({ id: I, motif: 'x', ajustements: [{ lot: L1, delta: -200_000 }] })).toMatchObject({ ok: false, erreur: { detail: 'baisse_superieure_au_budget' } })
+    const sans = monde(['architecte'], 'a.durand')
+    await sans.poser(objets.exercice(), ini({ campagneRetenue: null, coutTotalAlloue: null }) as never)
+    expect(await declarerDepassement({ ...sans.deps, extensions: ['budget'], portefeuilles: PTF })({ id: I, motif: 'x', ajustements: [{ lot: L1, delta: 1 }] })).toMatchObject({ ok: false, erreur: { detail: 'pas_de_cout_accorde' } })
+  })
+  it('un lecteur ne déclare rien', async () => {
+    const { deps } = await monter(['lecteur'])
+    expect((await declarerDepassement(deps)({ id: I, motif: 'x', ajustements: [{ lot: L1, delta: 1 }] })).ok).toBe(false)
+  })
+})

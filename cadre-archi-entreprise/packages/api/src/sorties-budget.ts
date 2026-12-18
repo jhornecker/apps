@@ -314,3 +314,18 @@ export const SortiePlanningBudget = z.strictObject({
   charge: z.array(z.strictObject({ lot: z.string(), equipe: z.string().nullable(), tj: z.number(), origineTj: z.enum(['equipe', 'portefeuille', 'global']), jours: z.number(), etp: z.number(), duree: z.number().int(), interne: z.number() })),
   dureeMaxTrimestres: z.number().int(),
 })
+
+const EffetDepassement = z.strictObject({
+  build: z.strictObject({ capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), accompagnement: z.number() }),
+  demande: z.number(),
+  charge: SortiePlanningBudget.shape.charge,
+})
+export const SortieDepassement = z.strictObject({
+  decision: z.enum(['direct', 'comite']),
+  appliquee: z.boolean(),
+  demande: z.string().nullable(),
+  accorde: z.number(),
+  controle: z.strictObject({ ecart: z.number(), direct: z.boolean(), plafondKeur: z.number().nullable(), plafondPct: z.number().nullable(), bloquant: z.enum(['keur', 'pct', 'les_deux']).nullable() }),
+  avant: EffetDepassement,
+  apres: EffetDepassement,
+})

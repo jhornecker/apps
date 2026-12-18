@@ -17897,6 +17897,188 @@
         }
       }
     },
+    "/budget/initiatives/{id}/overrun": {
+      "post": {
+        "operationId": "declarerDepassement",
+        "summary": "Declarer depassement",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "declarerDepassement",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "empreinte": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "motif": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "simuler": {
+                    "type": "boolean"
+                  },
+                  "ajustements": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_a74e0e3fee37"
+                    }
+                  }
+                },
+                "required": [
+                  "motif",
+                  "ajustements"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "direct",
+                        "comite"
+                      ]
+                    },
+                    "appliquee": {
+                      "type": "boolean"
+                    },
+                    "demande": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "accorde": {
+                      "type": "number"
+                    },
+                    "controle": {
+                      "type": "object",
+                      "properties": {
+                        "ecart": {
+                          "type": "number"
+                        },
+                        "direct": {
+                          "type": "boolean"
+                        },
+                        "plafondKeur": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "plafondPct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "bloquant": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "keur",
+                                "pct",
+                                "les_deux"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "ecart",
+                        "direct",
+                        "plafondKeur",
+                        "plafondPct",
+                        "bloquant"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "avant": {
+                      "$ref": "#/components/schemas/S_914e6612907a"
+                    },
+                    "apres": {
+                      "$ref": "#/components/schemas/S_914e6612907a"
+                    }
+                  },
+                  "required": [
+                    "decision",
+                    "appliquee",
+                    "demande",
+                    "accorde",
+                    "controle",
+                    "avant",
+                    "apres"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/initiatives/{id}/planning-budget": {
       "get": {
         "operationId": "get_budget_initiatives_id_planning_budget",
@@ -62496,25 +62678,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "dureeMaxTrimestres": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "erreur": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "dureeMaxTrimestres"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/S_cbb0547a32506e03"
                 }
               }
             }
@@ -62565,12 +62729,34 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 40
+                  },
+                  "seuilDepassementKeur": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "seuilDepassementPct": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
-                "required": [
-                  "dureeMaxTrimestres"
-                ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "required": []
               }
             }
           }
@@ -62581,25 +62767,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$schema": "https://json-schema.org/draft/2020-12/schema",
-                  "type": "object",
-                  "properties": {
-                    "dureeMaxTrimestres": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
-                    "erreur": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "dureeMaxTrimestres"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/S_cbb0547a32506e03"
                 }
               }
             }
@@ -90135,6 +90303,101 @@
         ],
         "additionalProperties": false
       },
+      "S_914e6612907a": {
+        "type": "object",
+        "properties": {
+          "build": {
+            "type": "object",
+            "properties": {
+              "capex": {
+                "type": "number"
+              },
+              "opex": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              },
+              "externe": {
+                "type": "number"
+              },
+              "accompagnement": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "capex",
+              "opex",
+              "total",
+              "externe",
+              "accompagnement"
+            ],
+            "additionalProperties": false
+          },
+          "demande": {
+            "type": "number"
+          },
+          "charge": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lot": {
+                  "type": "string"
+                },
+                "equipe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tj": {
+                  "type": "number"
+                },
+                "origineTj": {
+                  "type": "string",
+                  "enum": [
+                    "equipe",
+                    "portefeuille",
+                    "global"
+                  ]
+                },
+                "jours": {
+                  "type": "number"
+                },
+                "etp": {
+                  "type": "number"
+                },
+                "duree": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "interne": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lot",
+                "equipe",
+                "tj",
+                "origineTj",
+                "jours",
+                "etp",
+                "duree",
+                "interne"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "build",
+          "demande",
+          "charge"
+        ],
+        "additionalProperties": false
+      },
       "S_91a361c48f5d": {
         "type": "array",
         "items": {
@@ -92314,6 +92577,24 @@
           "type",
           "cible",
           "bloquant"
+        ],
+        "additionalProperties": false
+      },
+      "S_a74e0e3fee37": {
+        "type": "object",
+        "properties": {
+          "lot": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "lot",
+          "delta"
         ],
         "additionalProperties": false
       },
@@ -97147,6 +97428,64 @@
             "complet"
           ]
         }
+      },
+      "S_cbb0547a32506e03": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "dureeMaxTrimestres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "seuilDepassementKeur": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "seuilDepassementPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "seuilsEffectifs": {
+            "type": "object",
+            "properties": {
+              "keur": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "pct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "keur",
+              "pct"
+            ],
+            "additionalProperties": false
+          },
+          "erreur": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "dureeMaxTrimestres",
+          "seuilDepassementKeur",
+          "seuilDepassementPct",
+          "seuilsEffectifs"
+        ],
+        "additionalProperties": false
       },
       "S_cc2ab9d988508f94": {
         "default": null,

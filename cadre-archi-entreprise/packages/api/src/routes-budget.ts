@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import { LectureAtterrissage, SuiviConsomme } from '@cadre/application'
 import {
-  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative, SortiePlanningBudget,
+  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative, SortiePlanningBudget, SortieDepassement,
   SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseExercice, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 import { SortieApercuDemande, SortieDemandesAInscrire, SortieDemandesInitiative, SortieDemandesSeance } from './sorties-demandes.ts'
@@ -101,6 +101,11 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   commande(serveur, deps, 'demanderRallonge', strict({
     id: IniId, empreinte, montant: z.number().int().min(1), capex: z.number().int().min(0), justification: z.string().min(1).max(2000), decideur: nul(z.string().max(120)),
   }), sortieDecision, (c, e) => c.demanderRallonge(e))
+  // « Je dépasse » (UX-E40, W8) : ajustement du budget par lot ; `simuler` calcule l'effet sans rien écrire.
+  commande(serveur, deps, 'declarerDepassement', strict({
+    id: IniId, empreinte, motif: z.string().min(1).max(2000), simuler: optionnel(z.boolean()),
+    ajustements: z.array(z.strictObject({ lot: z.string(), delta: z.number().int() })).min(1).max(20),
+  }), SortieDepassement, (c, e) => c.declarerDepassement(e as never))
   commande(serveur, deps, 'retirerDemande', strict({ decision: DecisionId, motif: optionnel(z.string().max(500)) }), sortieDecision, (c, e) => c.retirerDemande(e))
   // Demandes budgétaires du comité d'investissement (UX-E39).
   commande(serveur, deps, 'demanderBudget', strict({

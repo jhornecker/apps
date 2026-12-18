@@ -8,6 +8,7 @@ import Erreur from '~/components/socle/Erreur.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { trimestreAffiche } from '~/utils/planning-lots'
 import OngletPlanningBudget from '../OngletPlanningBudget.vue'
+import DialogueJeDepasse from './DialogueJeDepasse.vue'
 import TuilesPlanningBudget from './TuilesPlanningBudget.vue'
 
 /**
@@ -39,6 +40,8 @@ const actifs = computed(() => vue.value?.lots.filter((l) => l.statut !== 'abando
 const unSeul = computed(() => actifs.value.length <= 1)
 const court = (lotId: string): string => lotId.slice(lotId.lastIndexOf('-') + 1)
 const parAnnee = computed(() => Object.entries(vue.value?.parAnnee ?? {}).toSorted(([a], [b]) => a.localeCompare(b)).map(([a, m]) => `${a} : ${formaterMontantK(m)}`).join(' · '))
+const depasse = ref(false)
+const peutDepasser = computed(() => vue.value?.etat.retenu !== null && vue.value?.etat.retenu !== undefined)
 const versSaisie = (): void => { document.getElementById('saisie-budget')?.scrollIntoView({ behavior: 'smooth' }) }
 const apresChangement = async (): Promise<void> => { await charger(); emit('change') }
 </script>
@@ -60,13 +63,21 @@ const apresChangement = async (): Promise<void> => { await charger(); emit('chan
           type="button"
           class="bouton principal"
           data-testid="je-depasse"
-          @click="versSaisie"
+          @click="peutDepasser ? (depasse = true) : versSaisie()"
         >
           {{ t('planning_lots.budget.change_bouton') }}
         </button>
         <span class="note">{{ t('planning_lots.budget.change_note') }}</span>
       </div>
     </section>
+
+    <DialogueJeDepasse
+      v-if="depasse"
+      :id="id"
+      :vue="vue"
+      @ferme="depasse = false"
+      @fait="apresChangement"
+    />
 
     <div
       class="etat"

@@ -402,7 +402,13 @@ export const SortiePerimetres = z.object({ utilisateurs: z.array(PerimetreDeUtil
 export const SortieDirections = z.object({ directions: z.array(z.object({ code: z.string(), libelle: z.string(), active: z.boolean() })), erreur: z.string().nullable().optional() })
 
 /** Borne de durée d'un lot et d'une initiative (UX-E40, RG-LOT-04) ; `erreur` : code neutre quand le fichier est invalide. */
-export const SortiePlanning = z.object({ dureeMaxTrimestres: z.number().int(), erreur: z.string().nullable().optional() })
+export const SortiePlanning = z.object({
+  dureeMaxTrimestres: z.number().int(),
+  seuilDepassementKeur: z.number().nullable(),
+  seuilDepassementPct: z.number().nullable(),
+  seuilsEffectifs: z.object({ keur: z.number().nullable(), pct: z.number().nullable() }),
+  erreur: z.string().nullable().optional(),
+})
 
 /** Dernière visite du Flash notée (LLD flash-profil 2.5) : le jour noté. */
 export { SortieNoterVisite } from '@cadre/domaine'

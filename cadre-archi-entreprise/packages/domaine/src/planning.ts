@@ -11,6 +11,9 @@ export const DUREE_MAX_ABSOLUE = 40
 
 export const ParametragePlanning = z.strictObject({
   duree_max_trimestres: z.number().int().min(1).max(DUREE_MAX_ABSOLUE).default(DUREE_MAX_PAR_DEFAUT),
+  // « Je dépasse » (UX-E40, W8) : au-delà de ce que le coût accordé tolère, l'ajustement passe en comité. Deux seuils facultatifs : en k€ et en % du coût accordé.
+  seuil_depassement_keur: z.number().min(0).max(1_000_000).optional(),
+  seuil_depassement_pct: z.number().min(0).max(1000).optional(),
 })
 export type ParametragePlanning = z.infer<typeof ParametragePlanning>
 export const PARAMETRAGE_PLANNING_PAR_DEFAUT: ParametragePlanning = { duree_max_trimestres: DUREE_MAX_PAR_DEFAUT }

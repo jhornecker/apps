@@ -1,4 +1,4 @@
-import { err, ok, vuePlanningBudget, type IniId, type Result, type VuePlanningBudget } from '@cadre/domaine'
+import { err, ok, vuePlanningBudget, type Initiative, type IniId, type Result, type VuePlanningBudget } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -21,10 +21,15 @@ export const lirePlanningBudgetInitiative =
     if (!actif.ok) return actif
     const i = await deps.index.lire(entree.id)
     if (i?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    const exercice = budgetActif(deps) ? exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui()) : undefined
-    const max = await dureeMaxCourante(deps)
-    // RG-CHG-01 : charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée.
-    const calcul = exercice === undefined ? undefined : await exerciceCalcul(deps, exercice)
-    const contexte = calcul === undefined ? undefined : { tjm: calcul.tjm, joursTrimestre: joursTrimestreDe(calcul), portefeuille: i.portefeuille, equipeInitiative: i.equipe }
-    return ok({ ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max })
+    return ok(await vuePlanningBudgetDe(deps, i))
   }
+
+/** Vue Planning et Budget d'une initiative (éventuellement modifiée en mémoire, pour simuler un ajustement) : même calcul que la lecture, partagé avec « Je dépasse ». */
+export const vuePlanningBudgetDe = async (deps: DepsRequete & DepsPlanning, i: Initiative): Promise<VuePlanningBudget & { readonly dureeMaxTrimestres: number }> => {
+  const exercice = budgetActif(deps) ? exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui()) : undefined
+  const max = await dureeMaxCourante(deps)
+  // RG-CHG-01 : charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée.
+  const calcul = exercice === undefined ? undefined : await exerciceCalcul(deps, exercice)
+  const contexte = calcul === undefined ? undefined : { tjm: calcul.tjm, joursTrimestre: joursTrimestreDe(calcul), portefeuille: i.portefeuille, equipeInitiative: i.equipe }
+  return { ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max }
+}

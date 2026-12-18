@@ -838,3 +838,23 @@ export type VuePlanningBudgetApi = {
   charge: { lot: string; equipe: string | null; tj: number; origineTj: 'equipe' | 'portefeuille' | 'global'; jours: number; etp: number; duree: number; interne: number }[]
   dureeMaxTrimestres: number
 }
+
+export type EffetDepassementApi = { build: VuePlanningBudgetApi['build']; demande: number; charge: VuePlanningBudgetApi['charge'] }
+/** Réponse de « Je dépasse » : `decision` direct (appliquée sauf simulation) ou comité (demande budgétaire créée sauf simulation). */
+export type DepassementApi = {
+  decision: 'direct' | 'comite'
+  appliquee: boolean
+  demande: string | null
+  accorde: number
+  controle: { ecart: number; direct: boolean; plafondKeur: number | null; plafondPct: number | null; bloquant: 'keur' | 'pct' | 'les_deux' | null }
+  avant: EffetDepassementApi
+  apres: EffetDepassementApi
+}
+
+export type ReglagePlanningApi = {
+  dureeMaxTrimestres: number
+  seuilDepassementKeur: number | null
+  seuilDepassementPct: number | null
+  seuilsEffectifs: { keur: number | null; pct: number | null }
+  erreur?: string | null
+}

@@ -74,6 +74,7 @@ import { previsualiserChargeEquipes } from './requetes/apercu-charge-equipes.ts'
 import { previsualiserCreation } from './requetes/apercu-creation.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
+import { declarerDepassement } from './commandes/depassement.ts'
 import { demanderRallonge, retirerDemande } from './commandes/rallonge.ts'
 import { demanderBudget, reporterPoint } from './commandes/demandes-budgetaires.ts'
 import { apercuDemande, lireDemandesAInscrire, lireDemandesInitiative, lireDemandesSeance } from './requetes/demandes-budgetaires.ts'
@@ -395,6 +396,7 @@ const composerBase = (deps: DepsApplication) => {
     releverConsomme: releverConsomme(deps),
     modulerTrimestres: modulerTrimestres(deps),
     demanderRallonge: demanderRallonge(deps),
+    declarerDepassement: declarerDepassement(deps),
     retirerDemande: retirerDemande(deps),
     demanderBudget: demanderBudget(deps),
     reporterPoint: reporterPoint(deps),
