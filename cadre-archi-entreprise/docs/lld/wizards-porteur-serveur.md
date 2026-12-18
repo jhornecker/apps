@@ -14,7 +14,7 @@ Pas d'ADR projet : décisions dans `backlog/ux/UX-E40-wizards-porteur/EPIC.md`, 
 | C2 | Charge sans lot saisie en jours (spec § 3.5 étape 1) contre UX-E20-F07 (charge de l'initiative calculée depuis le budget, plus saisie) | **Tranché 10h59 et 11h01** : pas de saisie en jours ; sans lot, la « charge » de l'étape 1 est le **budget en k€** (le build), dont Cadre déduit les jours (UX-E20) |
 | C3 | Sous-enveloppes = build + une année de run (RG-PB-05 bis) contre le modèle actuel (sous-enveloppes = build seul, run à part, UX-E04-F21 et UX-E20 « le budget est le seul coût de build ») | **Tranché 11h01 : garder le run à part** (sous-enveloppes = build, run affiché à côté) |
 | C4 | Note de cadrage avec « Objectif mesurable » (spec, `porte-b.html`) contre « Enjeux visés » décidé à 7h17 | **Tranché 11h04 : Enjeux visés** |
-| C5 | Complexité « calculée sur trois réponses » (`porte-a.html`) contre Q5 « proposée par Cadre puis validée » (spec § 6) | à poser |
+| C5 | Complexité « calculée sur trois réponses » (`porte-a.html`) contre Q5 « proposée par Cadre puis validée » (spec § 6) | **Tranché 11h05 : proposée puis validée** |
 
 Les sections touchées par une contradiction ouverte décrivent l'option recommandée et le disent ; elles seront reprises après l'arbitrage.
 
@@ -46,7 +46,7 @@ Fichiers : `front/app/components/preparation/CreerOpportunite.vue`, `Preparation
 | S7 | Création en 2 + n commandes, non atomique | `CreerOpportunite.vue` | `creerInitiative` étendue (§ 4.9) |
 | S8 | Titre du panneau de reprise « Nouvelle opportunité » | front | `titreReprise` servi avec l'ID (§ 4.8) |
 | S9 | Quatre entrées vers la même préparation sur la Synthèse ; statut « Brouillon » quand la frise dit « Idée » | Synthèse | `prochaineEtape` servie (§ 4.10), une entrée |
-| S10 | Complexité déduite de trois réponses au front | `PreparationPorte.vue` | voir C5 (§ 2.8) |
+| S10 | Complexité déduite de trois réponses au front | `PreparationPorte.vue` | retiré : proposée puis validée (C5, § 2.8) |
 | S11 | Date limite d'inscription simulée (7 j) | `PreparationPorte.vue` (`sousLigneSeance`) | `limiteInscription` servie (§ 2.9) |
 | S12 | **Charge des équipes calculée par l'écran** : 60 j/pers/trim, ce projet seul, build ÷ TJM ; INI-022 : 89 % au lieu de ≈ 107 % | `PreparationPorte.vue` l. 213-246 | `previsualiserChargeEquipes` (§ 4.4) |
 | S13 | Lots sans budget, build réparti au prorata des durées | `PreparationPorte.vue` | `LotInitiative.budget` (§ 2.2) |
@@ -124,7 +124,7 @@ Fonction pure `etatQualification(i)` (domaine, `completude.ts`) : `{ repondues, 
 
 ### 2.8 Complexité (porte A) — C5
 
-Q5 de la spec : « proposée par Cadre puis validée » (`proposerComplexite`, assistant, une fois à l'ouverture de l'étape si aucune proposition récente, puis `validerComplexite` au clic). Aucune règle sur trois réponses, aucun barème (Q2). `porte-a.html` montre trois réponses « calculée par Cadre » : contradiction C5 à poser. Si le porteur retient les trois réponses : `Initiative.complexiteReponses` + barème au Paramétrage (version 1 de ce LLD, § 2.4).
+Q5 de la spec : « proposée par Cadre puis validée » (`proposerComplexite`, assistant, une fois à l'ouverture de l'étape si aucune proposition récente, puis `validerComplexite` au clic). Aucune règle sur trois réponses, aucun barème (Q2). Tranché 11h05 (porteur) : Q5 gardée ; les trois réponses de `porte-a.html` ne sont pas transposées (l'étape montre la proposition, sa justification et le choix du porteur). Rien de nouveau à stocker.
 
 ### 2.9 Date limite d'inscription d'une séance
 
@@ -294,11 +294,11 @@ Le front (W5, W6) peut démarrer dès W2 versée (lectures servies), en parallè
 
 - **O1** : validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
 - **O2** : seuils de routage de « Je dépasse » (recommandé : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; retard selon RG-PB-01).
-- Contradiction C5 (tableau en tête), posées avant O1 et O2.
+- Contradictions C1 à C5 : toutes tranchées.
 
 ## 9. Après arbitrage
 
 - C2 (tranché) : sans lot, l'étape 1 saisit le build en k€ et l'encart de charge s'affiche tout de suite ; l'étape Chiffrage le montre en lecture seule avec un renvoi à l'étape 1, comme avec des lots.
 - C3 (tranché) : contrôle `Σ sous-enveloppes = build`, run annuel affiché à côté (§ 2.5) ; pas de nature `run`.
 - C4 (tranché) : enjeux visés, pas d'objectif mesurable (§ 2.10).
-- C5 : § 2.8.
+- C5 (tranché) : proposée puis validée, pas de trois réponses (§ 2.8).
