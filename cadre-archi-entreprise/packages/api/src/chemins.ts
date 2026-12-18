@@ -270,6 +270,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   definirDirections: U('/settings/directions'),
   enregistrerLots: U('/initiatives/:id/work-packages'),
   chiffrerInitiative: M('/budget/initiatives/:id/estimate'),
+  redigerNoteCadrage: M('/initiatives/:id/scoping-note'),
+  definirChargeTransverse: M('/budget/initiatives/:id/cross-functional-load'),
   completerOpportunite: M('/initiatives/:id/opportunity'),
 
   // Slides et exports en lecture (corps = paramètres)

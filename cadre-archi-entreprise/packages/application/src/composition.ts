@@ -68,6 +68,7 @@ import { definirEtalement } from './commandes/etalement.ts'
 import { retenirInitiative } from './commandes/retention.ts'
 import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
+import { redigerNoteCadrage, definirChargeTransverse } from './commandes/cadrage-wizard.ts'
 import { previsualiserChargeEquipes } from './requetes/apercu-charge-equipes.ts'
 import { previsualiserCreation } from './requetes/apercu-creation.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
@@ -378,6 +379,8 @@ const composerBase = (deps: DepsApplication) => {
     acterAjustement: acterAjustement(deps),
     previsualiserArbitrage: previsualiserArbitrage(deps),
     previsualiserChargeEquipes: previsualiserChargeEquipes(deps),
+    redigerNoteCadrage: redigerNoteCadrage(deps),
+    definirChargeTransverse: definirChargeTransverse(deps),
     previsualiserCreation: previsualiserCreation(deps),
     lireFicheArbitrage: lireFicheArbitrage(deps),
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),

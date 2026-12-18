@@ -169,6 +169,8 @@ export const PERMISSIONS = {
   acterAjustement: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,
   previsualiserChargeEquipes: ARCHITECTE_PORTEUR,
+  redigerNoteCadrage: ARCHITECTE_PORTEUR,
+  definirChargeTransverse: ARCHITECTE_PORTEUR,
   previsualiserCreation: ARCHITECTE_PORTEUR,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,

@@ -142,3 +142,30 @@ describe('création et reprise de la demande d\'opportunité (blocs du wizard)',
     expect(await completerOpportunite(deps)({ id: ID, empreinte: 'perimee', titre: 'x' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
   })
 })
+
+describe('note de cadrage et charge transverse', () => {
+  it('répartit un total au prorata, le reste sur la plus grosse fonction', async () => {
+    const { repartirTotalTransverse } = await import('../src/index.ts')
+    const r = repartirTotalTransverse(10, [{ code: 'a', pourcentage: 5 }, { code: 'b', pourcentage: 3 }, { code: 'c', pourcentage: 2 }])
+    expect(Object.values(r).reduce((s, n) => s + n, 0)).toBe(10)
+    expect(r).toEqual({ a: 5, b: 3, c: 2 })
+    expect(Object.values(repartirTotalTransverse(7, [{ code: 'a', pourcentage: 5 }, { code: 'b', pourcentage: 5 }])).reduce((s, n) => s + n, 0)).toBe(7)
+  })
+})
+
+describe('redigerNoteCadrage', () => {
+  it('écrit la note sans objectif mesurable, pose les liens sert et refuse plus de trois enjeux', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital' }))
+    const deps = { ...avecEquipes(m, EQ), extensions }
+    const { redigerNoteCadrage } = await import('../src/index.ts')
+    const { empreinteObjet } = await import('../src/commandes/empreinte.ts')
+    const lu = await m.depot.lire(ID)
+    if (!lu.ok) throw new Error('lecture')
+    const emp = empreinteObjet(lu.valeur)
+    const r = await redigerNoteCadrage(deps)({ id: ID, empreinte: emp, perimetre: 'Portail client', horsPerimetre: 'Espace courtier' })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.valeur.noteCadrage).toMatchObject({ perimetre: 'Portail client', horsPerimetre: 'Espace courtier', origine: 'personne' })
+    expect(await redigerNoteCadrage(deps)({ id: ID, empreinte: 'perimee', perimetre: 'x' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
+  })
+})

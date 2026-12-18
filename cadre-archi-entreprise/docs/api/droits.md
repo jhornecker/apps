@@ -88,6 +88,7 @@
 | GET | `/budget/initiatives/:id/budget-requests` | lecture | lireDemandesInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/budget/initiatives/:id/budget-requests/preview` | lecture | apercuDemande | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/budget/initiatives/:id/cross-cutting` | commande | definirTransversesInitiative | architecte, porteur |
+| PATCH | `/budget/initiatives/:id/cross-functional-load` | commande | definirChargeTransverse | architecte, porteur |
 | PATCH | `/budget/initiatives/:id/estimate` | commande | chiffrerInitiative | architecte, porteur |
 | GET | `/budget/initiatives/:id/landing` | lecture | lireAtterrissageInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/modulate-quarters` | commande | modulerTrimestres | architecte, decideur, porteur |
@@ -250,6 +251,7 @@
 | POST | `/initiatives/:id/reviews/:revue/request-opinion` | commande | demanderAvisArchitectureRevue | architecte, porteur |
 | POST | `/initiatives/:id/reviews/:revue/withdraw` | commande | retirerRevue | architecte, porteur |
 | POST | `/initiatives/:id/rule-evaluations` | commande | evaluerRegle | architecte |
+| PATCH | `/initiatives/:id/scoping-note` | commande | redigerNoteCadrage | architecte, porteur |
 | POST | `/initiatives/:id/unmerge` | commande | annulerFusionInitiative | architecte, decideur |
 | POST | `/initiatives/:id/validate-complexity` | commande | validerComplexite | architecte, porteur |
 | PATCH | `/initiatives/:id/value` | commande | noterValeur | architecte, porteur |

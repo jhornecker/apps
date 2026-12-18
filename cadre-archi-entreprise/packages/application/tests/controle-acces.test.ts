@@ -68,7 +68,7 @@ import { lireSyntheseExercice } from '../src/index.ts'
 import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerDemande, lireAtterrissageInitiative, lireSuiviConsomme, demanderBudget, reporterPoint, lireDemandesSeance, lireDemandesAInscrire, lireDemandesInitiative, apercuDemande } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
-import { chiffrerInitiative, completerOpportunite, enregistrerLots } from '../src/index.ts'
+import { chiffrerInitiative, completerOpportunite, definirChargeTransverse, enregistrerLots, redigerNoteCadrage } from '../src/index.ts'
 import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, previsualiserCreation, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
@@ -671,6 +671,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
   reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
   acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
+  redigerNoteCadrage: async (i, j) => { const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }); return redigerNoteCadrage(await avec(i, j, o))({ id: INI, empreinte: empreinteObjet(o), perimetre: 'p' }) },
+  definirChargeTransverse: async (i, j) => { const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }); return definirChargeTransverse({ ...(await avec(i, j, o, objets.exercice())), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), pourcentage: 10 }) },
   chiffrerInitiative: async (i, j) => {
     const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })
     return chiffrerInitiative({ ...(await avec(i, j, o)), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), porte: 'a' })

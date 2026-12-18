@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { DureeTrimestres, ExerciceId, InstanceId, IniId, ok, Trimestre, TrimestreEquipe } from '@cadre/domaine'
-import { EntreeChiffrerInitiative, EntreeEnregistrerLots, SchemaApercuCreation } from '@cadre/application'
+import { EntreeChiffrerInitiative, EntreeDefinirChargeTransverse, EntreeRedigerNoteCadrage, EntreeEnregistrerLots, SchemaApercuCreation } from '@cadre/application'
 import { z } from 'zod'
 import { SortieApercuChargeEquipes, SortieApercuCreation, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -28,6 +28,10 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
 
   // Chiffrage d'une porte (A : build, run, calendrier ; B : prévisions, sous-enveloppes), une écriture
   commande(serveur, deps, 'chiffrerInitiative', EntreeChiffrerInitiative, sortieObjet, (c, e) => c.chiffrerInitiative(e), { bodyLimit: 64 * 1024 })
+
+  // Note de cadrage (porte B) et charge transverse en un total
+  commande(serveur, deps, 'redigerNoteCadrage', EntreeRedigerNoteCadrage, sortieObjet, (c, e) => c.redigerNoteCadrage(e), { bodyLimit: 16 * 1024 })
+  commande(serveur, deps, 'definirChargeTransverse', EntreeDefinirChargeTransverse, sortieObjet, (c, e) => c.definirChargeTransverse(e))
 
   // Export pptx de la Roadmap en vision simple : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({

@@ -32,7 +32,7 @@ export const attendusDeLaPreparation = (type: TypeRevue, attendusParametres: rea
 /** Attendus d'architecture, les seuls forçables. */
 export const ATTENDUS_FORCABLES = ['archi_simple'] as const
 
-type InitiativeAttendus = Pick<Initiative, 'qualification' | 'sponsor' | 'categorie' | 'dureeTrimestres' | 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire'>
+type InitiativeAttendus = Pick<Initiative, 'qualification' | 'sponsor' | 'categorie' | 'dureeTrimestres' | 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire' | 'noteCadrage' | 'liens'>
 
 export type ContexteAttendus = {
   readonly aujourdhui: DateIso
@@ -46,6 +46,13 @@ export type ContexteAttendus = {
   readonly enjeuxServis?: number
 }
 
+/** Cadrage : un document lié, ou une note avec périmètre et au moins un enjeu servi en direct (C4) ; partiel si l'un des deux manque. */
+const cadrageAttendu = (i: Pick<Initiative, 'documentsGouvernance' | 'noteCadrage' | 'liens'>): StatutAttendu => {
+  if (i.documentsGouvernance.cadrage !== null) return 'fourni'
+  const note = i.noteCadrage !== undefined
+  const enjeu = i.liens.some((l) => l.type === 'sert' && String(l.cible).startsWith('ENJ-'))
+  return statut(note && enjeu, note || enjeu)
+}
 const statut = (fournie: boolean, partielle: boolean): StatutAttendu => (fournie ? 'fourni' : partielle ? 'partiel' : 'non_demarre')
 
 /** `qualification` : fourni à 10 sur 10, partiel dès une réponse (`etatQualification`, la seule source du « n sur 10 »). */
@@ -103,7 +110,7 @@ export const attendusDeriveRevue = (i: InitiativeAttendus, revue: Pick<RevueEnga
       hld: statut(faits.hld, false),
       analyse_secu: statut(faits.secu, false),
       conformite: statut(i.documentsGouvernance.conformite !== null, false),
-      cadrage: statut(i.documentsGouvernance.cadrage !== null, false),
+      cadrage: cadrageAttendu(i),
       qualification: qualificationAttendue(i),
       objectifs: statut((c.enjeuxServis ?? 0) > 0, false),
       avis_da: statut(revue.avis !== null, false),
