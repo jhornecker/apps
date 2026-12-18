@@ -132,6 +132,9 @@ export type SaisieVersion = {
   readonly cycle: string
   /** Vrai : la version suit la source (ajout sans date, ou retour à la source d'une version corrigée). */
   readonly suivreSource?: boolean | undefined
+  /** Dates lues à la source pour une version ajoutée avec `suivreSource` (UX-E43 R2) ; `jour` date la lecture. Absentes : version ajoutée sans date. */
+  readonly datesSource?: DatesVersion | null | undefined
+  readonly jour?: string | undefined
   readonly dates?: unknown
   readonly motif?: string | null | undefined
 }
@@ -142,11 +145,50 @@ export type SaisieVersion = {
  * date (la synchronisation la remplira), ou retour à la source d'une version corrigée (`valeurSource` redevient les dates).
  */
 /** Version qui suit la source : `null` si elle la suit déjà (rien à changer). */
-const versionQuiSuitLaSource = (tech: Technologie, existante: VersionTechnologie | undefined, cycle: string): Result<VersionTechnologie | null, ErreurMetier> => {
+const versionQuiSuitLaSource = (tech: Technologie, existante: VersionTechnologie | undefined, saisie: SaisieVersion, cycle: string): Result<VersionTechnologie | null, ErreurMetier> => {
   if (tech.produitEndoflife === null) return refus('suivreSource', 'produit_absent')
-  if (existante === undefined) return ok(VersionTechnologie.parse({ cycle, source: 'endoflife' }))
+  if (existante === undefined) {
+    const dates = saisie.datesSource ?? null
+    const precedente = versionPrecedente(tech, cycle, dates?.sortie ?? null)
+    return ok(VersionTechnologie.parse({
+      cycle, source: 'endoflife', ...(dates ?? {}), synchroniseeLe: dates === null ? null : (saisie.jour ?? null),
+      position: precedente?.position ?? null, positionAConfirmer: precedente !== null,
+    }))
+  }
   if (existante.source === 'endoflife') return ok(null)
-  return ok({ ...existante, ...(existante.valeurSource ?? {}), source: 'endoflife', motif: null, valeurSource: null })
+  return ok({ ...existante, ...(existante.valeurSource ?? {}), source: 'endoflife', motif: null, valeurSource: null, sourceChangeeLe: null })
+}
+
+const nombresCycle = (cycle: string): number[] => cycle.split(/[^0-9]+/).filter((x) => x !== '').map(Number)
+
+/** Compare deux cycles composante par composante (« 7.10 » après « 7.2 ») ; les cycles sans chiffre se comparent comme du texte. */
+const comparerCycles = (a: string, b: string): number => {
+  const x = nombresCycle(a)
+  const y = nombresCycle(b)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return x.length === 0 && y.length === 0 ? a.localeCompare(b) : 0
+}
+
+/**
+ * Version précédente positionnée (UX-E43 R3) : la plus récente version **positionnée** du catalogue antérieure au cycle ajouté, d'après la
+ * sortie quand les deux en ont une, sinon l'ordre des cycles (comparaison numérique). Nulle sans version précédente positionnée.
+ */
+export const versionPrecedente = (tech: Pick<Technologie, 'versions'>, cycle: string, sortie: string | null): VersionTechnologie | null => {
+  const sortieDe = (v: VersionTechnologie): string | null => v.sortie ?? v.valeurSource?.sortie ?? null
+  const anterieures = tech.versions.filter((v) => {
+    if (v.position === null || v.cycle === cycle) return false
+    const s = sortieDe(v)
+    return sortie !== null && s !== null ? s < sortie : comparerCycles(v.cycle, cycle) < 0
+  })
+  const ordre = (a: VersionTechnologie, b: VersionTechnologie): number => {
+    const sa = sortieDe(a)
+    const sb = sortieDe(b)
+    return sa !== null && sb !== null && sa !== sb ? sb.localeCompare(sa) : comparerCycles(b.cycle, a.cycle)
+  }
+  return anterieures.toSorted(ordre)[0] ?? null
 }
 
 /** Version saisie à la main : dates contrôlées, motif obligatoire pour corriger une version synchronisée (les dates de la source passent dans `valeurSource`). */
@@ -171,7 +213,7 @@ export const enregistrerVersionDans = (tech: Technologie, saisie: SaisieVersion)
   const cycle = CycleTechnologie.safeParse(saisie.cycle)
   if (!cycle.success) return refus('cycle', 'valeur_invalide')
   const existante = tech.versions.find((v) => v.cycle === cycle.data)
-  const lue = saisie.suivreSource === true ? versionQuiSuitLaSource(tech, existante, cycle.data) : versionSaisieManuellement(saisie, existante, cycle.data)
+  const lue = saisie.suivreSource === true ? versionQuiSuitLaSource(tech, existante, saisie, cycle.data) : versionSaisieManuellement(saisie, existante, cycle.data)
   if (!lue.ok) return lue
   const version = lue.valeur
   if (version === null) return ok(tech)
@@ -183,8 +225,20 @@ export const enregistrerVersionDans = (tech: Technologie, saisie: SaisieVersion)
 /** Position d'une version (RG-TEC-05) ; nulle : « non positionnée ». */
 export const positionnerVersionDans = (tech: Technologie, cycle: string, position: PositionTechnologie | null): Result<Technologie, ErreurMetier> => {
   if (!tech.versions.some((v) => v.cycle === cycle)) return refus('cycle', 'version_inconnue')
-  return ok({ ...tech, versions: tech.versions.map((v) => (v.cycle === cycle ? { ...v, position } : v)) })
+  return ok({ ...tech, versions: tech.versions.map((v) => (v.cycle === cycle ? { ...v, position, positionAConfirmer: false } : v)) })
 }
+
+/** « Garder ma correction » (UX-E43 R4) : efface `sourceChangeeLe` d'une version corrigée ; la correction et son motif restent. */
+export const garderCorrectionDans = (tech: Technologie, cycle: string): Result<Technologie, ErreurMetier> => {
+  const v = tech.versions.find((x) => x.cycle === cycle)
+  if (v === undefined) return refus('cycle', 'version_inconnue')
+  if (v.sourceChangeeLe === null) return refus('cycle', 'rien_a_garder')
+  return ok({ ...tech, versions: tech.versions.map((x) => (x.cycle === cycle ? { ...x, sourceChangeeLe: null } : x)) })
+}
+
+/** « Relue » (UX-E43 R6) : date la relecture d'une technologie suivie à la main. */
+export const marquerRelueDans = (tech: Technologie, jour: string): Result<Technologie, ErreurMetier> =>
+  tech.produitEndoflife !== null ? refus('id', 'technologie_suivie') : ok({ ...tech, relueLe: DateIso.parse(jour) })
 
 /** Applications (ID) qui utilisent une version. */
 export const applicationsDeVersion = (applications: readonly (AvecLiens & { readonly id: string })[], technologie: string, cycle: string): string[] =>

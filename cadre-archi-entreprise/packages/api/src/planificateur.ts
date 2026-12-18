@@ -85,7 +85,7 @@ export const demarrerSynchronisationTechnologies = (options: OptionsSynchronisat
         ligne({ erreur: r.erreur.code })
         return 'echec'
       }
-      ligne({ produits: r.valeur.produits.length, erreurs: r.valeur.produits.filter((p) => p.statut === 'erreur').length, changements: r.valeur.changements.length, nouvellesVersions: r.valeur.nouvellesVersions.length })
+      ligne({ produits: r.valeur.produits.length, erreurs: r.valeur.produits.filter((p) => p.statut === 'erreur').length, changements: r.valeur.changements.length, rattachements: r.valeur.rattachements.length })
       return 'passage'
     } catch {
       ligne({ erreur: 'erreur_interne' })

@@ -151,7 +151,7 @@ describe('rechercherProduitsEndoflife (F15)', () => {
     const m = monde()
     const { deps } = avecListe(m)
     const r = await rechercherProduitsEndoflife(deps)({ nom: 'Node.js', q: 'nod' })
-    expect(r).toEqual({ ok: true, valeur: { liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true }, resultats: ['nodejs'], connu: false, retenu: null, vouliezVousDire: [] } })
+    expect(r).toEqual({ ok: true, valeur: { liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true, exacte: true }, resultats: ['nodejs'], connu: false, retenu: null, vouliezVousDire: [] } })
     expect(await rechercherProduitsEndoflife(deps)({ nom: 'Node.js', q: 'nodejs' })).toMatchObject({ ok: true, valeur: { connu: true, retenu: 'nodejs', vouliezVousDire: [] } })
   })
 
@@ -177,7 +177,7 @@ describe('rechercherProduitsEndoflife (F15)', () => {
     const m = monde()
     const indispo = avecListe(m, null)
     expect(await rechercherProduitsEndoflife(indispo.deps)({ nom: 'Node.js', q: 'nodejs' })).toEqual({
-      ok: true, valeur: { liste: { etat: 'libre', raison: 'indisponible', ancienne: false }, proposition: { produit: 'nodejs', verifie: false }, resultats: [], connu: true, retenu: 'nodejs', vouliezVousDire: [] },
+      ok: true, valeur: { liste: { etat: 'libre', raison: 'indisponible', ancienne: false }, proposition: { produit: 'nodejs', verifie: false, exacte: false }, resultats: [], connu: true, retenu: 'nodejs', vouliezVousDire: [] },
     })
     const inactive = avecListe(m, LISTE, false)
     expect(await rechercherProduitsEndoflife(inactive.deps)({ nom: 'Node.js' })).toMatchObject({ ok: true, valeur: { liste: { etat: 'libre', raison: 'desactivee' } } })
@@ -218,7 +218,7 @@ describe('lireEcranTechnologies : bloc rattachement (F15, N15-8)', () => {
     expect(b.compteurs).toEqual({ nonRattachees: 2, manuelles: 1, rattachees: 2 })
     // Triées par nom : Apache Tomcat, Interne, Taurus.
     expect(b.lignes.map((l) => [l.technologie, l.etat, l.proposition])).toEqual([
-      ['TEC-004', 'non_rattachee', { produit: 'apache-tomcat', verifie: true }], ['TEC-005', 'manuel', null], ['TEC-003', 'non_rattachee', null],
+      ['TEC-004', 'non_rattachee', { produit: 'apache-tomcat', verifie: true, exacte: true }], ['TEC-005', 'manuel', null], ['TEC-003', 'non_rattachee', null],
     ])
     expect(r.valeur.gestes.rattacher).toEqual({ permis: true, raison: null })
     expect(r.valeur.filtres.rattachement).toBeNull()
@@ -268,7 +268,7 @@ describe('lireEcranTechnologies : bloc rattachement (F15, N15-8)', () => {
     const r = await lireEcranTechnologies(inactive.deps)({})
     expect(inactive.source.listes).toBe(0)
     expect(r.ok && r.valeur.rattachement.liste).toEqual({ etat: 'libre', raison: 'desactivee', ancienne: false, lueLe: null, nombre: null })
-    expect(r.ok && r.valeur.rattachement.lignes.find((l) => l.technologie === 'TEC-004')?.proposition).toEqual({ produit: 'apache-tomcat', verifie: false })
+    expect(r.ok && r.valeur.rattachement.lignes.find((l) => l.technologie === 'TEC-004')?.proposition).toEqual({ produit: 'apache-tomcat', verifie: false, exacte: false })
     const lecteur = await lireEcranTechnologies({ ...avecListe(m).deps, identite: IdentiteMemoire.avecRoles('l', 'lecteur') })({})
     expect(lecteur.ok && lecteur.valeur.gestes.rattacher).toEqual({ permis: false, raison: 'role' })
   })

@@ -1,10 +1,11 @@
 import { comparerCodes,
-  AppId, applicationsDeVersion, err, MAX_CHANGEMENTS_JOURNAL, ok, synchroniserTechnologie,
-  type Application, type ChangementVersion, type CycleSource, type ErreurSourceCycleDeVie, type JournalSynchronisation, type ProduitLu, type Result, type Technologie,
+  AppId, applicationsDeVersion, err, MAX_CHANGEMENTS_JOURNAL, ok, rattachementsAutomatiques, synchroniserTechnologie,
+  type Application, type ChangementVersion, type TecId, type CycleSource, type ErreurSourceCycleDeVie, type JournalSynchronisation, type ProduitLu, type Result, type Technologie,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { JournalSynchronisationPort } from '../ports/journal-synchronisation.ts'
 import type { SourceCycleDeVie } from '../ports/source-cycle-de-vie.ts'
+import { listeProduits } from './produits-endoflife.ts'
 import { etatSeuils, type DepsSeuilsNotation } from '../requetes/notation.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
@@ -33,6 +34,32 @@ const enParallele = async <T, R>(elements: readonly T[], limite: number, f: (e: 
 }
 
 /**
+ * Rattachement d'office (UX-E43 R1) avant la lecture des produits : les technologies non rattachées dont le nom est exactement dans la liste officielle
+ * (en cache 24 h) reçoivent leur produit (note `rattachementAutomatique`, identité de l'appelant). Liste indisponible ou désactivée : rien, le prochain passage réessaie.
+ */
+const rattacherDOffice = async (deps: DepsEcriture & DepsCycleDeVie & DepsSeuilsNotation, par: string): Promise<Result<{ technologie: TecId; produit: string }[], ErreurCommande>> => {
+  const toutes = (await deps.depot.lister('technologie')).filter((o): o is Technologie => o.type === 'technologie')
+  if (!toutes.some((t) => t.statut === 'active' && t.produitEndoflife === null && t.suiviEndoflife === null)) return ok([])
+  const liste = await listeProduits(deps)()
+  if (liste.etat !== 'verifiee') return ok([])
+  const poses: { technologie: TecId; produit: string }[] = []
+  for (const r of rattachementsAutomatiques(toutes, liste.produits)) {
+    const ecrit = await enEcriture(async (): Promise<Result<null, ErreurCommande>> => {
+      const relue = await charger(deps.depot, r.technologie, 'technologie')
+      if (!relue.ok) return relue
+      // Relue sous le verrou : une technologie rattachée ou retirée entre-temps n'est pas touchée.
+      if (relue.valeur.statut !== 'active' || relue.valeur.produitEndoflife !== null || relue.valeur.suiviEndoflife !== null) return ok(null)
+      const e = await enregistrer(deps, { ...relue.valeur, produitEndoflife: r.produit }, par, noteAction('rattachementAutomatique'))
+      if (!e.ok) return e
+      poses.push({ technologie: relue.valeur.id, produit: r.produit })
+      return ok(null)
+    })
+    if (!ecrit.ok) return ecrit
+  }
+  return ok(poses)
+}
+
+/**
  * Synchronise les technologies avec endoflife.date (UX-E10-F05, RG-EOL-04 à 07 ; LLD N5-3, N5-6, N5-7) : architecte (le planificateur
  * passe l'identité système). Refus : déploiement sans source (`desactive`, verrou), réglage de l'outil désactivé
  * (`synchronisation_desactivee` : aucun appel sortant, pas même à la demande ; LLD N5-1). Les produits sont lus d'abord, hors du verrou,
@@ -48,6 +75,8 @@ export const synchroniserTechnologies =
     if (source?.actif !== true) return err(validation('', 'desactive'))
     if (!(await reglageSynchronisation(deps))) return err(validation('', 'synchronisation_desactivee'))
     const par = acces.valeur.id
+    const rattachements = await rattacherDOffice(deps, par)
+    if (!rattachements.ok) return rattachements
     const technologies = (await deps.depot.lister('technologie')).filter((o): o is Technologie => o.type === 'technologie' && o.statut === 'active' && o.produitEndoflife !== null)
     const produits = [...new Set(technologies.map((t) => t.produitEndoflife).filter((p): p is string => p !== null))].sort(comparerCodes)
     const reponses = await enParallele(produits, LECTURES_SIMULTANEES, (p) => source.lireProduit(p))
@@ -58,7 +87,6 @@ export const synchroniserTechnologies =
     })
 
     const changements: ChangementVersion[] = []
-    const nouvellesVersions: JournalSynchronisation['nouvellesVersions'][number][] = []
     for (const lue of technologies) {
       const cycles = lus.get(lue.produitEndoflife ?? '')
       if (cycles?.ok !== true) continue
@@ -68,7 +96,6 @@ export const synchroniserTechnologies =
         // Relue sous le verrou : une technologie retirée ou sans produit entre-temps n'est plus synchronisée.
         if (relue.valeur.statut !== 'active' || relue.valeur.produitEndoflife !== lue.produitEndoflife) return ok(null)
         const r = synchroniserTechnologie(relue.valeur, cycles.valeur, deps.horloge.aujourdhui())
-        for (const cycle of r.nouvellesVersions) nouvellesVersions.push({ technologie: relue.valeur.id, produit: lue.produitEndoflife ?? '', cycle })
         if (r.changements.length === 0) return ok(null)
         const applications = (await deps.depot.lister('application')).filter((o): o is Application => o.type === 'application')
         for (const c of r.changements) changements.push({ ...c, applications: c.signal ? applicationsDeVersion(applications, c.technologie, c.cycle).map((a) => AppId.parse(a)) : [] })
@@ -82,7 +109,7 @@ export const synchroniserTechnologies =
       par,
       produits: journalProduits,
       changements: changements.slice(0, MAX_CHANGEMENTS_JOURNAL),
-      nouvellesVersions: nouvellesVersions.slice(0, MAX_CHANGEMENTS_JOURNAL),
+      rattachements: rattachements.valeur.slice(0, MAX_CHANGEMENTS_JOURNAL),
     }
     await deps.journalSynchronisation?.ajouter(journal)
     return ok(journal)

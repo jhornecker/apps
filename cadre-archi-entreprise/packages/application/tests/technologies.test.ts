@@ -175,7 +175,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
       { technologie: 'TEC-001', cycle: '22', champ: 'finSupportActif', avant: '2025-10-21', apres: '2025-10-20', surValeurSource: false, signal: true, applications: ['APP-002', 'APP-009'] },
       { technologie: 'TEC-002', cycle: '17', champ: 'derniereVersion', avant: '17.1', apres: '17.2', surValeurSource: false, signal: false, applications: [] },
     ])
-    expect(r.valeur).toMatchObject({ par: 'a.durand', le: '2026-11-29T10:00:00.000Z', nouvellesVersions: [] })
+    expect(r.valeur).toMatchObject({ par: 'a.durand', le: '2026-11-29T10:00:00.000Z', rattachements: [] })
     expect(journaux.journaux).toHaveLength(1)
     expect(await derniereNote(m, 'TEC-001')).toMatchObject({ action: 'synchroniserTechnologies' })
     const n = await lireNotationApplication(m.deps)({ id: 'APP-009' })
@@ -213,7 +213,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', verrouille: true, reglage: true, frequenceJours: 7, derniere: null, erreur: null } })
   })
 
-  it('une réponse mal formée met ce produit en erreur, les autres sont traités ; nouvelle version signalée, jamais ajoutée ; un produit lu une fois', async () => {
+  it('une réponse mal formée met ce produit en erreur, les autres sont traités ; aucune version ajoutée par la source ; un produit lu une fois', async () => {
     const m = monde()
     await m.poser(technologie('TEC-001', 'Node.js', [{ cycle: '22', sortie: '2024-04-24', source: 'endoflife' }], { produitEndoflife: 'nodejs' }), PG, technologie('TEC-004', 'Postgres (doublon)', [], { produitEndoflife: 'postgresql' }))
     const source = new SourceCycleDeVieMemoire({ nodejs: [{ cycle: '22', eol: '2027-13-40' }], postgresql: [{ cycle: '18', releaseDate: '2025-09-25', eol: '2030-11-14' }, ...PG_SOURCE] })
@@ -221,7 +221,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     const r = await synchroniserTechnologies(avecSource(m, source, journaux))()
     if (!r.ok) throw new Error('refus')
     expect(r.valeur.produits).toEqual([{ produit: 'nodejs', statut: 'erreur', code: 'reponse_invalide' }, { produit: 'postgresql', statut: 'lu', code: null }])
-    expect(r.valeur.nouvellesVersions).toEqual([{ technologie: 'TEC-002', produit: 'postgresql', cycle: '18' }, { technologie: 'TEC-004', produit: 'postgresql', cycle: '18' }])
+    expect(r.valeur.nouvellesVersions).toBeUndefined()
     expect((await lireTec(m, 'TEC-002')).versions.map((v) => v.cycle)).toEqual(['15', '17'])
     expect(source.appels).toEqual(['nodejs', 'postgresql'])
     const etat = await lireSynchronisationTechnologies({ ...m.deps, sourceCycleDeVie: source, journalSynchronisation: journaux })()
