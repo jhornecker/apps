@@ -103,7 +103,7 @@ export type ResultatSynchronisation = {
 }
 
 /** Champs de date dont le changement dans la source d'une version corrigée la signale à l'architecte (UX-E43 R4) : ni la dernière version, ni `lts`. */
-const CHAMPS_DATE_SOURCE: readonly ChampVersion[] = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu', 'sansCalendrier', 'finAtteinte', 'supportActifTermine', 'supportEtenduTermine']
+export const CHAMPS_DATE_SOURCE: readonly ChampVersion[] = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu', 'sansCalendrier', 'finAtteinte', 'supportActifTermine', 'supportEtenduTermine']
 
 /** Dates d'un cycle de la source, sans son nom de cycle. */
 export const datesDeCycleSource = (c: CycleSource): DatesVersion => ({
