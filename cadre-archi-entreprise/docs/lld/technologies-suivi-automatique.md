@@ -117,7 +117,7 @@ Un lecteur voit la liste (lecture pour tout rôle reconnu, comme l'écran) ; les
 
 ### R6 · Technologie suivie à la main
 
-Dates saisies, aucune source. Rappel de relecture **annuel** (12 mois, constante du domaine) seulement si une application l'utilise (même logique que R5 : seul l'utilisé réclame un geste). `marquerRelue({ id })` (architecte) pose `relueLe = jour` ; toute saisie de version (`enregistrerVersion`) sur cette technologie pose aussi `relueLe`.
+Dates saisies, aucune source. Rappel de relecture **annuel** (12 mois, constante du domaine) seulement si (Q3 tranchée le 18 déc.) une application l'utilise (même logique que R5 : seul l'utilisé réclame un geste). `marquerRelue({ id })` (architecte) pose `relueLe = jour` ; toute saisie de version (`enregistrerVersion`) sur cette technologie pose aussi `relueLe`.
 
 ### R7 · En-tête et menu
 
@@ -205,7 +205,7 @@ T1 → T2 → T3 → T4 en séquence (même domaine) ; T5 après T2 ; T6 après 
 | --- | --- | --- |
 | Q1 | Quelles versions de la source ajouter d'office ? | **Tranchée (18 déc.)** : aucune ; on ne suit que nos versions ; un ajout à la main va chercher ses dates à la source (R2) |
 | Q2 | Quand la source change une date que l'architecte avait corrigée, que propose « À traiter » ? | **Tranchée (18 déc.)** : « Revenir à la source » ou « Garder ma correction » ; la ligne revient au prochain changement de la source (R4) |
-| Q3 | Rappel annuel des technologies suivies à la main : pour toutes ou seulement les utilisées ? | Seulement celles qu'une application utilise, comme les positions |
+| Q3 | Rappel annuel des technologies suivies à la main : pour toutes ou seulement les utilisées ? | **Tranchée (18 déc.)** : seulement celles qu'une application utilise (R6) |
 | Q4 | À la conversion, une version saisie à la main dont la date diffère de la source : laquelle garder ? | Garder la date saisie, marquée « corrigée », et la mettre dans « À traiter » pour que l'architecte tranche |
 
 Réponses à reporter ici et dans l'epic.
