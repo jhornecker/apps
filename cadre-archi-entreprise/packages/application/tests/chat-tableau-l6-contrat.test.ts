@@ -5,7 +5,7 @@ import { EntreeLireTableau, EntreeRetirerFichierChat, LigneCitee, OPERATIONS_SYN
 import { LIMITES_CHAT } from '../src/chat/limites.ts'
 import { monde } from './outils.ts'
 
-// UX-E13-L6, étape Contrat : sorties du modèle (plan, lignes), outil `lire_tableau`, retrait d'un fichier (§ 22). Les corps sont des bouchons (`non_implemente`).
+// UX-E13-L6, étape Contrat : sorties du modèle (plan, lignes), outil `lire_tableau`, retrait d'un fichier (§ 22). Le corps de `lire_tableau` est testé dans chat-lire-tableau-libre.test.ts.
 
 const preuve = (a = 'D12', b = '1 200') => ({ a, b })
 
@@ -39,7 +39,7 @@ describe('sortie des lignes (tableau_lignes)', () => {
   })
 })
 
-describe('outil lire_tableau (bouchon)', () => {
+describe('outil lire_tableau (contrat)', () => {
   it('l\'entrée désigne la source sans la recopier ; une plage mal formée est refusée', () => {
     expect(EntreeLireTableau.safeParse({ source: { genre: 'document', fichier: 'F1' }, plage: 'A1:N60' }).success).toBe(true)
     expect(EntreeLireTableau.safeParse({ source: { genre: 'document', fichier: 'F1' }, plage: 'A1' }).success).toBe(false)
@@ -47,11 +47,7 @@ describe('outil lire_tableau (bouchon)', () => {
     expect(OPERATIONS_SYNTHESE).toEqual(['nombre', 'somme', 'min', 'max'])
     expect(REFUS_LIRE_TABLEAU).toContain('non_implemente')
   })
-  it('rend toujours le refus non_implemente, en lecture seule (aucune transformation de la conversation)', async () => {
-    const r = await lireTableau.executer({} as never, { source: { genre: 'texte_colle', message: 0 } })
-    expect(r.erreur).toBe(true)
-    expect(JSON.parse(r.contenu)).toEqual({ ok: false, erreur: { code: 'non_implemente' } })
-    expect(r.transformer).toBeUndefined()
+  it('est en lecture seule : aucune transformation de la conversation, droit lireConversation', () => {
     expect(lireTableau.action).toBe('lireConversation')
   })
 })
