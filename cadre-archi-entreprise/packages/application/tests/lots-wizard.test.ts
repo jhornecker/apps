@@ -169,3 +169,16 @@ describe('redigerNoteCadrage', () => {
     expect(await redigerNoteCadrage(deps)({ id: ID, empreinte: 'perimee', perimetre: 'x' })).toMatchObject({ ok: false, erreur: { code: 'conflit_modification' } })
   })
 })
+
+describe('un lot qui démarre avant le chantier (décision du 18 décembre)', () => {
+  it('avance le démarrage de l\'initiative dans la même écriture, la fin suit les lots', async () => {
+    const m = monde()
+    await m.poser(objets.initiative({ id: 'INI-001', portefeuille: 'digital', demarrage: '2027-T3', dureeTrimestres: 2 }))
+    const deps = { ...avecEquipes(m, EQ), extensions }
+    const r = await enregistrerLots(deps)({ id: ID, avecLots: true, lots: [{ titre: 'Cadrage', dureeTrimestres: 1, demarrage: '2026-T4' }, { titre: 'Socle', dureeTrimestres: 2 }] })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.valeur.demarrage).toBe('2026-T4')
+    expect(r.valeur.dureeTrimestres).toBe(3)
+  })
+})

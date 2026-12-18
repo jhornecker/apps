@@ -1,9 +1,10 @@
-import { EnjId as EnjIdSchema, err, IniId, ok, type EnjId, type Initiative, type Result } from '@cadre/domaine'
+import { buildDeInitiative, EnjId as EnjIdSchema, err, IniId, ok, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, tjmInterne, type EnjId, type Initiative, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { exerciceModifiable, invalide, modifierInitiative, SIENNES } from './budget-initiative.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { tousVisibles } from '../requetes/commun.ts'
 import { exerciceParDefaut } from '../requetes/exercice.ts'
+import { exerciceCalculDepuis } from '../requetes/tjm-exercice.ts'
 import { verifierBlocs } from './opportunite-wizard.ts'
 
 // Note de cadrage (porte B, C4) et charge transverse en un total (UX-E40, LLD wizards § 4.6 et 4.7). Une garde, une empreinte, une écriture.
@@ -45,8 +46,10 @@ export const EntreeDefinirChargeTransverse = z.strictObject({
   id: IniId,
   empreinte: z.string().min(1).max(64),
   /** Charge transverse totale, en pourcentage du coût (0 à 100) ; répartie au prorata des fonctions de l'exercice. */
-  pourcentage: z.number().int().min(0).max(100),
-})
+  pourcentage: z.number().int().min(0).max(100).optional(),
+  /** Ou en jours-homme : converti en pourcentage du build au TJ interne du portefeuille (le serveur calcule). Exactement l'un des deux. */
+  jours: z.number().positive().max(100_000).optional(),
+}).refine((e) => (e.pourcentage === undefined) !== (e.jours === undefined), { message: 'pourcentage_ou_jours' })
 export type EntreeDefinirChargeTransverse = Omit<z.input<typeof EntreeDefinirChargeTransverse>, 'id'> & { id: IniId }
 
 /** Répartit un total entier au prorata des pourcentages de l'exercice ; le reste d'arrondi va à la plus grosse fonction. */
@@ -69,6 +72,14 @@ export const definirChargeTransverse =
       if (!ouvert.ok) return ouvert
       const exercice = exerciceParDefaut(await tousVisibles(deps, 'exercice'))
       if (exercice === undefined) return err(validation('exercice', 'exercice_introuvable'))
-      return ok({ ...i, transversesPct: { ...repartirTotalTransverse(lu.data.pourcentage, exercice.transverses) } })
+      let pourcentage = lu.data.pourcentage ?? 0
+      if (lu.data.jours !== undefined) {
+        const build = buildDeInitiative(i).montant
+        if (build === null || build <= 0) return err(validation('jours', 'build_requis'))
+        const parametrage = (await (deps.portefeuilles?.lire() ?? Promise.resolve({ parametrage: PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT }))).parametrage
+        const tj = tjmInterne(exerciceCalculDepuis(exercice, parametrage).tjm, { portefeuille: i.portefeuille ?? null }).valeur
+        pourcentage = Math.min(100, Math.round((lu.data.jours * tj * 100) / build))
+      }
+      return ok({ ...i, transversesPct: { ...repartirTotalTransverse(pourcentage, exercice.transverses) } })
     }, 'Charge transverse')
   }

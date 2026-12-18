@@ -1,5 +1,5 @@
 import {
-  alignerBuildSurLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, tailleApresChangementDeLots, Trimestre, verifierTransitionLot,
+  alignerBuildSurLots, calendrierApresChangementDeLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, tailleApresChangementDeLots, Trimestre, verifierTransitionLot,
   type Initiative, type LotInitiative, type Result, type SousEnveloppe,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -129,6 +129,9 @@ export const enregistrerLots =
       }
       // Sans calendrier fourni, la durée ne descend pas sous la somme des lots.
       const taille = tailleApresChangementDeLots(i, apres)
-      return ok(taille === null ? apres : { ...apres, dureeTrimestres: taille })
+      const base = taille === null ? apres : { ...apres, dureeTrimestres: taille }
+      // Un lot qui démarre avant le chantier avance son démarrage (même écriture) ; la fin suit l'étendue des lots.
+      const avance = calendrierApresChangementDeLots(base)
+      return ok(avance === null ? base : { ...base, demarrage: avance.demarrage, dureeTrimestres: avance.dureeTrimestres })
     }, 'Planning et lots')
   }

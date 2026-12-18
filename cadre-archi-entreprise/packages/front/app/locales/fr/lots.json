@@ -58,6 +58,8 @@
     "confirmer_suppression": "Supprimer le lot {id} ? Son ID ne sera jamais réattribué."
   },
   "formulaire": {
+    "avant_chantier": "Ce lot démarre avant le chantier : le démarrage du chantier sera avancé au {trimestre}.",
+    "trimestre": "T{n} {annee}",
     "titre_ajout": "Nouveau lot",
     "titre_modif": "Modifier le lot {id}",
     "titre": "Titre",

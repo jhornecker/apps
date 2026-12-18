@@ -28,6 +28,7 @@ export type ProchaineEtapeApi = {
   porte: 'a' | 'b' | null; etape: string | null
   comite: { seance: string; date: string } | null
   jauge: { fournis: number; total: number } | null
+  manque?: readonly string[]
   lien: string
 }
 

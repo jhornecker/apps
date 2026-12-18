@@ -44,7 +44,7 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
   const tableaux = await lot({ initiative: pilotage, titre: 'Tableaux de bord de direction', livrables: 'Tableaux de bord mensuels' })
   await dependance(tableaux, indicateurs, 'Les tableaux lisent le catalogue d\'indicateurs')
 
-  // Digital : la refonte du site marchand, dont un lot est placé avant le démarrage de l'initiative (alerte visible dans la vue Détaillée)
+  // Digital : la refonte du site marchand, dont un lot est placé avant le démarrage prévu : le chantier est avancé au T4 2026 (règle du 18 décembre, plus d'alerte « avant démarrage » à saisir)
   const site = await initiative({ titre: 'Refonte du site marchand', categorie: 'evolution', sponsor: 'Direction du digital', porteur: 'm.martin', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T1' }, 'p2', '2027-T1', 2)
   const cadrage = await lot({ initiative: site, titre: 'Cadrage des parcours', livrables: 'Parcours cibles, maquettes', demarrage: '2026-T4' })
   const catalogue = await lot({ initiative: site, titre: 'Catalogue et panier', livrables: 'Nouveau catalogue, panier unifié', dureeTrimestres: 2, demarrage: '2027-T1' })

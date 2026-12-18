@@ -17291,19 +17291,17 @@
                 "type": "object",
                 "properties": {
                   "empreinte": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "$ref": "#/components/schemas/S_5b3ca550b11f"
                   },
                   "pourcentage": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 100
+                    "$ref": "#/components/schemas/S_29794a15e461"
+                  },
+                  "jours": {
+                    "$ref": "#/components/schemas/S_837f9a22d41e"
                   }
                 },
                 "required": [
-                  "empreinte",
-                  "pourcentage"
+                  "empreinte"
                 ],
                 "additionalProperties": false
               }
@@ -17316,8 +17314,7 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "pattern": "^INI-\\d{3,}$"
+              "$ref": "#/components/schemas/S_661bc83fad32"
             }
           }
         ],
@@ -82492,6 +82489,11 @@
       "S_5b1cd5713a37": {
         "type": "string"
       },
+      "S_5b3ca550b11f": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
       "S_5b4022bd5d572c74": {
         "graphe": {
           "$ref": "#/components/schemas/S_4276f96ffe63312c"
@@ -86402,6 +86404,11 @@
           "corps"
         ],
         "additionalProperties": false
+      },
+      "S_837f9a22d41e": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 100000
       },
       "S_847d6e20aaed": {
         "default": [],

@@ -13,7 +13,7 @@ import type { FicheVue } from '~/utils/fiches/types'
 const props = defineProps<{ fiche: FicheVue; /** Le parcours est ouvert juste dessous : le bouton disparaît, le bandeau reste comme repère. */ ouvert?: boolean }>()
 /** `completer` : la demande d'opportunité est incomplète ; la Synthèse rouvre le parcours de création sur cette initiative. */
 const emit = defineEmits<{ ouvrir: [onglet: string]; completer: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { date } = useFormat()
 const api = useApiWizards()
 const preparation = usePreparationPorte()
@@ -47,6 +47,8 @@ const detail = computed(() => {
   const s = prochaine.value?.comite
   return s ? t('preparation.bandeau.comite', { date: date(s.date) }) : t('preparation.bandeau.sans_comite')
 })
+/** « Manque : X, Y. » (fiche.html) : les attendus encore à fournir, libellés ; lus du serveur. */
+const manque = computed(() => (prochaine.value?.manque ?? []).map((c) => (te(`validation.attendu.${c}`) ? t(`validation.attendu.${c}`) : c)).join(', '))
 const jauge = computed(() => { const j = prochaine.value?.jauge; return demandeIncomplete.value || j === null || j === undefined || j.total === 0 ? 0 : Math.round(j.fournis / j.total * 100) })
 const libelleBouton = computed(() => {
   if (demandeIncomplete.value) return t('preparation.bandeau.completer_demande')
@@ -71,6 +73,11 @@ const libelleBouton = computed(() => {
       <div class="t">
         <b>{{ titre }}</b>
         <span class="petit m">{{ detail }}</span>
+        <span
+          v-if="manque !== '' && !demandeIncomplete"
+          class="petit"
+          data-testid="bandeau-manque"
+        >{{ t('preparation.bandeau.manque', { liste: manque }) }}</span>
         <progress
           class="jauge"
           :value="jauge"

@@ -1,5 +1,5 @@
 import {
-  tailleApresChangementDeLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
+  calendrierApresChangementDeLots, tailleApresChangementDeLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
   type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -57,7 +57,11 @@ export const modifierLotsSousVerrou = async (
   if (!modifiee.ok) return modifiee
   // La taille de l'initiative ne descend jamais sous la somme de ses lots (elle peut la dépasser : reste à découper).
   const taille = tailleApresChangementDeLots(lue.valeur, modifiee.valeur)
-  const prepare = await preparer(deps, taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }, utilisateur.id)
+  const tailleOk = taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }
+  // Un lot qui démarre avant le chantier avance le démarrage de l'initiative, dans la même écriture (l'historique garde le changement de démarrage) ; la fin suit l'étendue des lots.
+  const avance = calendrierApresChangementDeLots(tailleOk)
+  const candidat = avance === null ? tailleOk : { ...tailleOk, demarrage: avance.demarrage, dureeTrimestres: avance.dureeTrimestres }
+  const prepare = await preparer(deps, candidat, utilisateur.id)
   if (!prepare.ok) return prepare
   const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
   if (!verifies.ok) return verifies

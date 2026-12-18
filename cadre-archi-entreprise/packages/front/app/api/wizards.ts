@@ -21,7 +21,7 @@ export const creerApiWizards = (t: TransportApi) => ({
   enregistrerLots: (e: { id: string; avecLots: boolean } & Record<string, unknown>): Promise<unknown> => t.ecrire<unknown>('commandes/enregistrerLots', 'POST', e),
   chiffrerInitiative: (e: { id: string; empreinte: string; porte: 'a' | 'b' } & Record<string, unknown>): Promise<unknown> => t.ecrire<unknown>('commandes/chiffrerInitiative', 'POST', e),
   redigerNoteCadrage: (e: { id: string; empreinte: string; perimetre: string } & Record<string, unknown>): Promise<unknown> => t.ecrire<unknown>('commandes/redigerNoteCadrage', 'POST', e),
-  definirChargeTransverse: (e: { id: string; empreinte: string; pourcentage: number }): Promise<unknown> => t.ecrire<unknown>('commandes/definirChargeTransverse', 'POST', e),
+  definirChargeTransverse: (e: { id: string; empreinte: string; pourcentage?: number; jours?: number }): Promise<unknown> => t.ecrire<unknown>('commandes/definirChargeTransverse', 'POST', e),
 })
 
 export type ApiWizards = ReturnType<typeof creerApiWizards>

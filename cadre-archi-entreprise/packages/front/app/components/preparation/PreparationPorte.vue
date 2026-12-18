@@ -61,6 +61,11 @@ const inscritLe = ref<string | null>(null)
 const etapes = ref<readonly Etape[]>([])
 type LimiteSeance = { id: string; limiteInscription: string; inscriptionsCloses: boolean }
 const limites = ref<Record<string, LimiteSeance>>({})
+type ChargeTransverseServeur = { exercice: string | null; proposePct: number | null; courantPct: number | null; proposeJours: number | null; courantJours: number | null }
+type CadrageServeur = { note: { perimetre: string; horsPerimetre: string; origine: string } | null; enjeuxVises: readonly string[]; enjeuxMax: number; documentDepose: string | null }
+/** Ce que le serveur calcule pour les étapes de la porte B (`gate-preparation`) : le front l'affiche, il ne le calcule pas. */
+const chargeServeur = ref<ChargeTransverseServeur | null>(null)
+const cadrageServeur = ref<CadrageServeur | null>(null)
 const charger = async (): Promise<void> => {
   try { vue.value = await revuesApi.lireRevues({ id: props.fiche.id }) } catch { vue.value = null }
   // Dates limites d'inscription : calculées par le serveur (même lecture que les wizards, `gate-preparation`).
@@ -68,7 +73,9 @@ const charger = async (): Promise<void> => {
     const p = await wizards.lirePreparationPorte({ id: props.fiche.id, porte: vue.value === null ? (props.porte ?? 'a') : (revue.value?.type === 'b' ? 'b' : (props.porte ?? 'a')) })
     const seances = (p['seances'] ?? {}) as { porte?: readonly LimiteSeance[]; avis?: readonly LimiteSeance[] }
     limites.value = Object.fromEntries([...(seances.porte ?? []), ...(seances.avis ?? [])].map((x) => [x.id, x]))
-  } catch { limites.value = {} }
+    chargeServeur.value = (p['chargeTransverse'] ?? null) as ChargeTransverseServeur | null
+    cadrageServeur.value = (p['cadrage'] ?? null) as CadrageServeur | null
+  } catch { limites.value = {}; chargeServeur.value = null; cadrageServeur.value = null }
   chargee.value = true
 }
 const revue = computed<RevueApi | undefined>(() => revueAPreparer(vue.value?.revues ?? [], props.porte, prochaineRevue(vue.value ?? undefined)))
@@ -126,7 +133,7 @@ const groupesB = computed(() => {
 })
 /** Charge transverse : 15 % est la valeur proposée (simulé) ; la conversion en j/h suit le pourcentage saisi : build × % ÷ TJM du portefeuille. */
 const anneeExercice = computed(() => (demarrage.value.slice(0, 4) || String(new Date().getFullYear())))
-const jhConverti = computed(() => { const p = Number(pct.value.replace(',', '.')); return tjm.value === null || buildK.value <= 0 || !(p > 0) ? null : Math.round(buildK.value * 1000 * p / 100 / tjm.value) })
+const jhConverti = computed<number | null>(() => (pct.value.trim() === '' || Number(pct.value.replace(',', '.')) === (chargeServeur.value?.proposePct ?? -1) ? chargeServeur.value?.proposeJours ?? null : chargeServeur.value?.courantJours !== null && Number(pct.value.replace(',', '.')) === chargeServeur.value?.courantPct ? chargeServeur.value?.courantJours ?? null : null))
 const avisDemande = computed(() => revue.value !== undefined && revue.value.avisPrealable.etat !== 'a_demander')
 const statutLib = (s: string, code: string): string => (code === 'avis_da' && s !== 'fourni' && avisDemande.value ? t('preparation.inscription.attente') : t(s === 'fourni' ? 'preparation.inscription.fourni' : s === 'partiel' ? 'preparation.inscription.partiel' : 'preparation.inscription.a_faire'))
 
@@ -169,6 +176,7 @@ const debutLot = (i: number): string => {
   for (let k = 0; k < (lotsALister.value[i - 1]?.duree ?? 1); k++) q = trimestreSuivant(q)
   return q
 }
+const lotAvantChantier = (i: number): boolean => { const d = debutLot(i); return d !== '' && demarrage.value !== '' && rangTrimestre(d) < rangTrimestre(demarrage.value) }
 const rangTrimestre = (q: string): number => { const [a, n] = q.split('-T').map(Number) as [number, number]; return a * 4 + n - 1 }
 /** Lots qui finissent après la fin de l'initiative (démarrage + durée) : signal, rien n'est allongé tout seul. */
 const depassementLots = computed<number>(() => {
@@ -325,7 +333,23 @@ const perimetre = ref('')
 const hors = ref('')
 /** Enjeux visés (note de cadrage) : enjeux opérationnels de l'arbre, cochés d'après les liens directs `sert` de l'initiative ; écrits par `gererLien`. */
 /** Note de cadrage : le dernier document déposé sur la fiche (pièce jointe), que l'assistant pourrait lire. */
-const documentDepose = computed(() => (((props.fiche.brut['piecesJointes'] ?? []) as readonly { nom?: string }[]).map((x) => x.nom ?? '').filter((x) => x !== '').at(-1) ?? ''))
+const documentDepose = computed(() => cadrageServeur.value?.documentDepose ?? '')
+/** Remplir avec l'assistant : le serveur lit le document déjà déposé et PROPOSE ; la personne relit, corrige, puis « Enregistrer » écrit (origine `assistant` tant qu'elle ne change rien). */
+const remplie = ref(false)
+const parAssistant = ref(false)
+const remplirAvecAssistant = async (): Promise<void> => {
+  remplie.value = false
+  const ok = await executer(async () => {
+    const r = await wizards.proposerNoteCadrage({ id: props.fiche.id })
+    if (r.degrade) return
+    perimetre.value = r.perimetre
+    hors.value = r.horsPerimetre
+    enjeuxVises.value = [...new Set([...enjeuxVises.value, ...r.enjeux])].slice(0, cadrageServeur.value?.enjeuxMax ?? 3)
+    parAssistant.value = true
+    remplie.value = true
+  })
+  if (ok && !remplie.value) erreur.value = t('preparation.cadrage.assistant_indisponible')
+}
 const enjeuxArbre = ref<readonly { id: string; code: string; titre: string }[]>([])
 const enjeuxVises = ref<string[]>([])
 const enjeuxDeDepart = computed(() => (((props.fiche.brut['liens'] ?? []) as readonly { type?: string; cible?: string }[]).filter((l) => l.type === 'sert' && typeof l.cible === 'string' && l.cible.startsWith('ENJ-')).map((l) => l.cible as string)))
@@ -374,10 +398,10 @@ const preparerEtape = (): void => {
   const qualif = (props.fiche.brut['qualification'] ?? {}) as Readonly<Record<string, { reponse?: string | null } | undefined>>
   const rep = (q: string): string => (qualif[q]?.reponse ?? '').trim()
   if (perimetre.value === '') perimetre.value = rep('perimetre')
-  if (e?.genre === 'charge' && pct.value === '') pct.value = '15'
+  if (e?.genre === 'charge' && pct.value === '') pct.value = String(chargeServeur.value?.courantPct ?? chargeServeur.value?.proposePct ?? 15)
   if (e?.genre === 'complexite') void nextTick(() => void calculer())
   if (e?.genre === 'archi') { applisAjoutees.value = []; ajoutAppli.value = false; if (applications.value.length === 0) void chargerApplications() }
-  if (e?.genre === 'cadrage') { enjeuxVises.value = [...enjeuxDeDepart.value]; if (enjeuxArbre.value.length === 0) void chargerEnjeux() }
+  if (e?.genre === 'cadrage') { remplie.value = false; parAssistant.value = false; if (perimetre.value === '' && cadrageServeur.value?.note) { perimetre.value = cadrageServeur.value.note.perimetre; hors.value = cadrageServeur.value.note.horsPerimetre } enjeuxVises.value = [...enjeuxDeDepart.value]; if (enjeuxArbre.value.length === 0) void chargerEnjeux() }
   origine.value = String(props.fiche.brut['origine'] ?? '')
   proposee.value = null
   build.value = sommeBuild.value > 0 ? String(Math.round(sommeBuild.value / 1000)) : ''
@@ -457,7 +481,9 @@ const enregistrer = async (quitter = false): Promise<void> => {
       case 'charge': {
         // Charge transverse : un total en pourcentage, réparti par le serveur au prorata des fonctions de l'exercice.
         const p = Number(pct.value.replace(',', '.'))
-        if (Number.isFinite(p) && pct.value.trim() !== '') await wizards.definirChargeTransverse({ id, empreinte: await empreinteBudget(id), pourcentage: Math.round(p) })
+        const j = Number(jours.value.replace(',', '.'))
+        if (porteB.value && jours.value.trim() !== '' && Number.isFinite(j) && j > 0) await wizards.definirChargeTransverse({ id, empreinte: await empreinteBudget(id), jours: j })
+        else if (Number.isFinite(p) && pct.value.trim() !== '') await wizards.definirChargeTransverse({ id, empreinte: await empreinteBudget(id), pourcentage: Math.round(p) })
         return
       }
       case 'lots': {
@@ -488,7 +514,7 @@ const enregistrer = async (quitter = false): Promise<void> => {
         if (e.genre === 'cadrage' && perimetre.value.trim() !== '') {
           // Note de cadrage : périmètre, hors périmètre et enjeux visés (liens `sert`) en une écriture.
           await wizards.redigerNoteCadrage({
-            id, empreinte: await empreinteCourante(id), perimetre: perimetre.value.trim(), horsPerimetre: hors.value.trim(),
+            id, empreinte: await empreinteCourante(id), perimetre: perimetre.value.trim(), horsPerimetre: hors.value.trim(), origine: parAssistant.value ? 'assistant' : 'personne',
             enjeux: { ajouter: enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x)), retirer: enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x)) },
           })
         }
@@ -934,7 +960,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                       v-model="pct"
                       type="text"
                     > {{ t('preparation.charge.unite_pct') }}
-                  </div><span class="aide">{{ porteB ? t('preparation.charge.aide_pct_b', { annee: anneeExercice, pct: 15 }) : t('preparation.charge.pct_aide') }}</span>
+                  </div><span class="aide">{{ porteB ? t('preparation.charge.aide_pct_b', { annee: anneeExercice, pct: chargeServeur?.proposePct ?? 15 }) : t('preparation.charge.pct_aide') }}</span>
                 </div>
                 <div>
                   <span class="k">{{ t('preparation.charge.jours') }}</span><div class="nombre">
@@ -945,7 +971,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </div><span class="aide">{{ porteB && jhConverti !== null ? t('preparation.charge.aide_jours_b', { pct: pct || '0', jh: jhConverti }) : t('preparation.charge.jours_aide') }}</span>
                 </div>
               </div>
-              <span class="aide">{{ t('preparation.charge.simule') }}</span>
             </template>
 
             <!-- Complexité -->
@@ -1238,6 +1263,12 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   >
                     {{ t('preparation.lots.retirer') }}
                   </button>
+                  <span
+                    v-if="lotAvantChantier(i)"
+                    class="ecart"
+                    style="grid-column: 1 / -1"
+                    data-testid="lot-avant-chantier"
+                  >{{ t('preparation.lots.avant_chantier', { trimestre: libelleTrimestre(debutLot(i)) }) }}</span>
                 </div>
                 <button
                   type="button"
@@ -1284,11 +1315,13 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 class="encart"
                 style="grid-template-columns: 1fr auto; align-items: center"
               >
-                <span class="petit">{{ documentDepose === '' ? t('preparation.cadrage.assistant_simule') : t('preparation.cadrage.depose', { nom: documentDepose }) }}</span>
+                <span class="petit">{{ documentDepose === '' ? t('preparation.cadrage.aucun_document') : remplie ? t('preparation.cadrage.rempli', { nom: documentDepose }) : t('preparation.cadrage.depose', { nom: documentDepose }) }}</span>
                 <button
                   type="button"
                   class="btn"
-                  disabled
+                  data-testid="remplir-assistant"
+                  :disabled="documentDepose === '' || envoi"
+                  @click="remplirAvecAssistant"
                 >
                   {{ t('preparation.cadrage.assistant') }}
                 </button>
@@ -1334,23 +1367,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   />
                 </div>
               </div>
-              <div class="doc">
-                <div>
-                  <span class="k">{{ t('preparation.cadrage.lien') }}</span><input
-                    v-model="url"
-                    type="text"
-                    :placeholder="t('preparation.document.exemple')"
-                  >
-                </div>
-                <span class="m petit">{{ t('preparation.cadrage.ou') }}</span>
-                <div
-                  class="depot"
-                  style="grid-column: 1 / -1"
-                >
-                  {{ t('preparation.cadrage.depot') }}
-                </div>
-              </div>
-              <span class="aide">{{ t('preparation.cadrage.texte_note') }}</span>
             </template>
 
             <!-- Documents -->

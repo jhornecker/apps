@@ -16,6 +16,8 @@ export type ProchaineEtapeVue = {
   readonly etape: string | null
   readonly comite: { readonly seance: string; readonly date: string } | null
   readonly jauge: { readonly fournis: number; readonly total: number } | null
+  /** Codes des attendus encore à fournir (le front les libelle) : la ligne « Manque : … » du bandeau. */
+  readonly manque: readonly string[]
   /** Paramètres de la page de l'initiative : `?preparer=a|b|prochaine&etape=<attendu>` ; vide sans prochaine étape. */
   readonly lien: string
 }
@@ -28,7 +30,7 @@ export const lireProchaineEtape =
     const i = (await tousVisibles(deps, 'initiative')).find((x) => x.id === entree.id)
     if (i === undefined) return err({ code: 'objet_introuvable', id: entree.id })
     const vues = await revuesDe(deps, i, acces.valeur)
-    const aucune: ProchaineEtapeVue = { genre: 'aucune', porte: null, etape: null, comite: null, jauge: null, lien: '' }
+    const aucune: ProchaineEtapeVue = { genre: 'aucune', porte: null, etape: null, comite: null, jauge: null, manque: [], lien: '' }
     const enPreparation = [...vues.revues].reverse().find((r) => r.trancheeLe === null && (r.type === 'a' || r.type === 'b'))
     if (enPreparation !== undefined) {
       const manquants = enPreparation.attendus.filter((a) => a.statut !== 'fourni')
@@ -37,6 +39,7 @@ export const lireProchaineEtape =
         genre: manquants.length === 0 ? 'inscrire' : 'reprendre', porte, etape: manquants[0]?.code ?? null,
         comite: enPreparation.seance === null ? null : { seance: enPreparation.seance.id, date: enPreparation.seance.date },
         jauge: { fournis: enPreparation.attendus.length - manquants.length, total: enPreparation.attendus.length },
+        manque: manquants.map((a) => a.code),
         lien: `?preparer=${porte}${manquants[0] === undefined ? '' : `&etape=${manquants[0].code}`}`,
       })
     }
