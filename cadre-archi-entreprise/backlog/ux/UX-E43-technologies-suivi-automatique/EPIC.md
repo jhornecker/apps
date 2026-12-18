@@ -18,7 +18,7 @@
 
 ## Questions au porteur (une à la fois, LLD § 9)
 
-Q1 TRANCHÉE (18 déc.) : aucune version ajoutée d'office, un ajout lit ses dates à la source ; Q2 TRANCHÉE (18 déc.) : « Revenir à la source » ou « Garder ma correction » dans « À traiter » ; Q3 TRANCHÉE (18 déc.) : rappel annuel pour les seules technologies utilisées ; Q4 conversion d'une date saisie différente de la source. Réponses à reporter ici.
+Q1 TRANCHÉE (18 déc.) : aucune version ajoutée d'office, un ajout lit ses dates à la source ; Q2 TRANCHÉE (18 déc.) : « Revenir à la source » ou « Garder ma correction » dans « À traiter » ; Q3 TRANCHÉE (18 déc.) : rappel annuel pour les seules technologies utilisées ; Q4 TRANCHÉE (18 déc.) : à la conversion, la date saisie est gardée, marquée « corrigée », et mise dans « À traiter ». **LLD close.**
 
 ## Règles de travail
 

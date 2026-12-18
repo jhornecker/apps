@@ -161,7 +161,7 @@ Script `packages/api/scripts/migrer-technologies-endoflife.ts`, **à blanc par d
 1. **Rattacher** les technologies actives non rattachées dont la proposition est exacte et unique (R1). Ex. : Redis → `redis`.
 2. **Versions manuelles d'une technologie rattachée** (cas Redis « saisie manuelle alors que la source le suit ») : pour chaque version `manuelle` sans `valeurSource` dont le cycle existe dans la source :
    - dates identiques à la source → passe `source: 'endoflife'` (motif effacé) ;
-   - **(proposé, Q4)** dates différentes → devient `corrigee` : dates saisies gardées, `valeurSource` = source, motif « Saisie reprise avant le suivi automatique » si vide, `sourceChangeeLe` = jour → elle apparaît dans « À traiter » ;
+   - **(Q4 tranchée le 18 déc.)** dates différentes → devient `corrigee` : dates saisies gardées, `valeurSource` = source, motif « Saisie reprise avant le suivi automatique » si vide, `sourceChangeeLe` = jour → elle apparaît dans « À traiter » ;
    - cycle absent de la source → reste `manuelle`.
 3. Aucune version ajoutée par la conversion (R2).
 
@@ -206,6 +206,6 @@ T1 → T2 → T3 → T4 en séquence (même domaine) ; T5 après T2 ; T6 après 
 | Q1 | Quelles versions de la source ajouter d'office ? | **Tranchée (18 déc.)** : aucune ; on ne suit que nos versions ; un ajout à la main va chercher ses dates à la source (R2) |
 | Q2 | Quand la source change une date que l'architecte avait corrigée, que propose « À traiter » ? | **Tranchée (18 déc.)** : « Revenir à la source » ou « Garder ma correction » ; la ligne revient au prochain changement de la source (R4) |
 | Q3 | Rappel annuel des technologies suivies à la main : pour toutes ou seulement les utilisées ? | **Tranchée (18 déc.)** : seulement celles qu'une application utilise (R6) |
-| Q4 | À la conversion, une version saisie à la main dont la date diffère de la source : laquelle garder ? | Garder la date saisie, marquée « corrigée », et la mettre dans « À traiter » pour que l'architecte tranche |
+| Q4 | À la conversion, une version saisie à la main dont la date diffère de la source : laquelle garder ? | **Tranchée (18 déc.)** : la date saisie, marquée « corrigée », et la ligne dans « À traiter » (§ 6) |
 
-Réponses à reporter ici et dans l'epic.
+Toutes les questions sont tranchées : **LLD close**, prête pour le développement sur feu vert du coordinateur.
