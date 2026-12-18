@@ -10,6 +10,8 @@ import { filtrerLignes, trierLignes, type Ligne, type Sens } from '~/utils/table
 export type Colonne = {
   cle: string
   libelle: string
+  /** Une phrase qui explique le terme de la colonne : affichée en infobulle sur l'en-tête. */
+  aide?: string
   tri?: boolean
   filtre?: boolean
   /** Colonne de nombres : valeurs et en-tête alignés à droite. */
@@ -288,6 +290,7 @@ const sensAria = (c: Colonne): 'ascending' | 'descending' | 'none' | undefined =
             scope="col"
             :class="classeColonne(c, i)"
             :aria-sort="sensAria(c)"
+            :title="c.aide"
           >
             <slot
               :name="`entete-${c.cle}`"

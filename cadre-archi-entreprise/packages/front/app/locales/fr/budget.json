@@ -1283,7 +1283,7 @@
     "colonne": {
       "base": "Base",
       "retenu": "Retenu",
-      "ecart": "Écart",
+      "ecart": "Écart à la base",
       "enveloppe": "Enveloppe",
       "atterrissage": "Atterrissage"
     },
