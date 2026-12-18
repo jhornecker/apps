@@ -66,6 +66,36 @@ Le porteur a décidé (18/12) d'en faire **une seule refonte de passage à l'éc
 - **Invariants** : vérifiés après chaque transition (ex. « une initiative a toujours au moins un lot ») ; un invariant violé refuse la transition.
 - **Calculs** : restent des fonctions pures à côté de la machine (répartition budgétaire, charge, notation). Une action les appelle ; ce ne sont pas des transitions.
 
+### Règles et fonctions du domaine (décision du porteur, 18/12)
+
+Deux choses distinctes, à ne pas confondre :
+
+- **Les fonctions du domaine** portent les calculs (répartition du budget par trimestre, charge des équipes, notation, fin calculée…). Ce sont des fonctions pures, rangées dans le domaine de leur objet, appelées directement. Elles répondent à des règles de calcul, mais **ne sont pas des règles exécutables** : pas de catalogue, pas d'exécution dynamique.
+- **Les règles** autorisent, bloquent ou appliquent quelque chose lors d'une transition : gardes, actions, invariants. Elles sont **déclarées dans un catalogue par grand objet** (`domaine/src/<objet>/regles.ts`), une méthode par règle, et la machine les référence par leur identifiant ; le socle les exécute dans l'ordre déclaré (gardes, actions, invariants). Une règle peut appeler une fonction du domaine.
+
+**Identifiant lisible** : numéro **et** courte description en 3 ou 4 mots, dans l'identifiant lui-même, pour que le code, le journal et l'écran soient lisibles sans table de correspondance.
+
+```ts
+export const REGLES_LOT = defineRegles({
+  'RG-LOT-04 duree-max-8-trimestres': {
+    genre: 'garde',
+    evaluer: (lot) => lot.dureeTrimestres <= 8 || refus({ max: 8 }),
+  },
+  'RG-LOT-03 lot-avant-demarrage-avance-demarrage': {
+    genre: 'action',
+    appliquer: (i, lot) => ({ ...i, demarrage: plusTot(i.demarrage, lot.demarrage) }),
+  },
+  'RG-INI-07 identifiant-obligatoire': { genre: 'invariant', evaluer: … },
+})
+
+ajouterLot: { gardes: ['RG-LOT-04 duree-max-8-trimestres'], actions: ['RG-LOT-03 lot-avant-demarrage-avance-demarrage'], emet: 'LotCree' }
+```
+
+- **Le compilateur refuse un identifiant inconnu** (type dérivé des clés du catalogue) ; un test signale une règle qu'aucune transition ne référence (code mort).
+- **Un refus porte l'identifiant complet** : journal (« refusé par RG-LOT-04 duree-max-8-trimestres »), aperçu, tests (nommés par l'identifiant) et écran. À l'écran : « Règle RG-INI-07 · Identifiant obligatoire » ; la phrase est traduite (`regle.<identifiant>` dans `locales/fr`, règle « aucun texte en dur ») ; sans traduction, la description de l'identifiant reste lisible.
+- **Unicité** : un numéro n'est jamais réattribué ; une règle retirée garde son numéro au registre (marquée retirée).
+- **Une seule source** : la spec, la carte générée, le code, le test et le bug citent le même identifiant ; la carte générée liste, par transition, ses règles (identifiant, genre, phrase).
+
 ### Application (orchestration)
 
 - **Bus interne** (`application/src/evenements/bus.ts`) : registre typé `evenement → abonnés`, ordre d'exécution **déclaré** (jamais l'ordre d'inscription), aucune dépendance à `EventEmitter` ni à une bibliothèque.
