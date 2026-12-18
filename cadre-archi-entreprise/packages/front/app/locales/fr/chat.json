@@ -409,6 +409,7 @@
     "historique_masse": "Chaque modification est dans l'historique de l'objet : saisie à votre nom, via l'assistant, repère {repere}."
   },
   "champ": {
+    "build": "Build",
     "corps": "Description",
     "coutTotalDemande": "Coût total demandé",
     "createur": "Créateur",
@@ -417,6 +418,7 @@
     "equipe": "Équipe",
     "etiquette": "Étiquette",
     "livrables": "Livrables",
+    "lots": "Lots",
     "natureValeur": "Nature de la valeur",
     "reductionRisque": "Réduction du risque",
     "run": "Run annuel",
