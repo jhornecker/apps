@@ -48,6 +48,9 @@ const TABLEAUX_NATIFS_ADMIS = [
   'components/validation/OngletValidation.vue',
   // Paramétrage › Tags : familles et valeurs à cocher pour fusionner, avec un bouton de renommage par ligne.
   'components/parametrage/OngletTags.vue',
+  // Assistants de préparation de porte et de création d'une opportunité : récapitulatif à deux colonnes et saisie de chiffrage en ligne. À rapprocher de `Tableau` plus tard.
+  'components/preparation/CreerOpportunite.vue',
+  'components/preparation/PreparationPorte.vue',
 ].sort()
 
 describe('éléments natifs réservés au socle', () => {

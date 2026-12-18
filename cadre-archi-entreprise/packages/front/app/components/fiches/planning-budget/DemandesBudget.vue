@@ -193,9 +193,9 @@ const retirer = async (decision: string): Promise<void> => {
 .sens { display: flex; gap: 1.2rem; border: 0; padding: 0; margin: 0.6rem 0; }
 .bloc { display: grid; gap: 0.25rem; margin-top: 0.8rem; font-size: 0.875rem; font-weight: 600; }
 .bloc input, .bloc textarea { font: inherit; font-weight: 400; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
-.bloc input[aria-invalid='true'], .bloc textarea[aria-invalid='true'] { border-color: var(--couleur-erreur, #b3261e); }
+.bloc input[aria-invalid='true'], .bloc textarea[aria-invalid='true'] { border-color: var(--texte-ecart); }
 .sens label { display: inline-flex; align-items: center; gap: 0.4rem; }
-[role='alert'] { color: var(--couleur-erreur, #b3261e); font-size: 0.875rem; margin: 0.5rem 0 0; }
+[role='alert'] { color: var(--texte-ecart); font-size: 0.875rem; margin: 0.5rem 0 0; }
 .bouton { padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); font: inherit; cursor: pointer; }
 .bouton.principal { background: var(--couleur-accent); color: var(--surface); }
 .lien { background: none; border: 0; color: var(--couleur-accent); text-decoration: underline; cursor: pointer; font: inherit; }

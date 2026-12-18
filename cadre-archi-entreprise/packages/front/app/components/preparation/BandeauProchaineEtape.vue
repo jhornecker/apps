@@ -109,8 +109,8 @@ const libelleBouton = computed(() => {
 /* Jauge de la maquette (porte-a.html) en <progress> : aucun style en ligne (CSP). */
 .jauge { appearance: none; border: 0; width: 100%; height: 0.45rem; border-radius: 99px; overflow: hidden; background: var(--surface); }
 .jauge::-webkit-progress-bar { background: var(--surface); border-radius: 99px; }
-.jauge::-webkit-progress-value { background: var(--accent); border-radius: 99px; }
-.jauge::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
+.jauge::-webkit-progress-value { background: var(--couleur-accent); border-radius: 99px; }
+.jauge::-moz-progress-bar { background: var(--couleur-accent); border-radius: 99px; }
 .prochaine .btn { text-decoration: none; white-space: nowrap; }
 /* Téléphone : le bouton passe sous le texte, pleine largeur, et le bandeau reste collé en bas tant que le parcours est fermé. */
 @media (max-width: 44rem) {

@@ -1260,7 +1260,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 <p
                   class="petit"
                   style="margin: 0"
-                  :style="{ color: nbManquants === 0 ? 'var(--ok)' : 'var(--att)' }"
+                  :style="{ color: nbManquants === 0 ? 'var(--statut-conforme)' : 'var(--texte-attente)' }"
                 >
                   {{ nbManquants === 0 ? t('preparation.inscription.complet') : t(porteB ? 'preparation.inscription.manque_b' : 'preparation.inscription.manque', { n: nbManquants }, nbManquants) }}
                   <template v-if="porteB && revue.avisPrealable.etat !== 'favorable' && nbManquants > 0">
