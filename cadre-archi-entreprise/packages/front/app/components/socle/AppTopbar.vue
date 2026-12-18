@@ -9,7 +9,13 @@ const props = defineProps<{ titre: string; fil?: readonly ElementFil[]; sousTitr
 /** Le fil ne répète pas le titre de la page : on retire son dernier maillon s'il le redit. */
 const filAffiche = computed(() => (props.fil ?? []).filter((e, i, tous) => !(i === tous.length - 1 && !e.to && e.libelle === props.titre)))
 const { t } = useI18n()
-const { etat, deconnecter } = useSession()
+const { etat, deconnecter, peutVoirEnTantQue } = useSession()
+/** « Voir en tant que » : réservé à l'admin (le profil réel, jamais le profil vu). */
+const voirOuvert = ref(false)
+const ouvrirVoir = (): void => {
+  fermer()
+  voirOuvert.value = true
+}
 const { basculer: pleinEcran } = usePleinEcran()
 const { ouvert: tiroirOuvert, basculer: basculerTiroir } = useTiroir()
 const { ouvert: aideOuverte, basculer: basculerAide } = useAide()
@@ -71,7 +77,8 @@ const initiales = computed(() =>
 const ROLES = ['architecte', 'decideur', 'porteur', 'lecteur', 'responsable_production'] as const
 const roleLibelle = computed(() => {
   const r = ROLES.find((x) => etat.value.roles.includes(x))
-  return r ? t(`socle.role.${r}`) : ''
+  // Le rôle Entra « architecte » donne l'accès complet : il s'affiche Admin (carte des accès du 18 décembre 2026).
+  return r ? t(`socle.role.${r === 'architecte' ? 'admin' : r}`) : ''
 })
 </script>
 
@@ -236,6 +243,14 @@ const roleLibelle = computed(() => {
           >
             {{ roleLibelle }}
           </p>
+          <button
+            v-if="peutVoirEnTantQue"
+            type="button"
+            class="deconnexion voir-en-tant-que"
+            @click="ouvrirVoir"
+          >
+            {{ t('profils.voir.action') }}
+          </button>
           <BasculeTheme class="theme-compte" />
           <button
             type="button"
@@ -260,6 +275,10 @@ const roleLibelle = computed(() => {
         href="/auth/connexion"
       >{{ t('socle.session.connecter') }}</a>
     </div>
+    <DialogueVoirEnTantQue
+      v-if="voirOuvert"
+      @ferme="voirOuvert = false"
+    />
   </header>
 </template>
 
