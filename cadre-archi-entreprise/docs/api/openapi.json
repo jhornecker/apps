@@ -3588,9 +3588,7 @@
                     "additionalProperties": false
                   }
                 },
-                "required": [
-                  "avis"
-                ],
+                "required": [],
                 "additionalProperties": false
               }
             }

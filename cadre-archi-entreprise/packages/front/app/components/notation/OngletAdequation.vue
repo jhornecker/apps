@@ -20,7 +20,7 @@ import type { OngletNotationApi } from '~/utils/notation'
 import { estPremierGeste, type CritereProposeSimule } from '~/utils/assistant-d-abord'
 
 /**
- * Onglets « Adéquation fonctionnelle » et « Adéquation technique » d'une application (UX-E19) : la saisie est un brouillon local, l'aperçu du serveur se relance
+ * Onglets « Adéquation fonctionnelle » et « Adéquation technique » d'une application (UX-E19) : la saisie (critères, criticité, avis, retenue) est un brouillon local ; les verdicts de conformité s'écrivent au clic, l'aperçu du serveur se relance
  * à chaque changement ; « Enregistrer » envoie une seule commande (`noterAdequationFonctionnelle` ou `noterAdequationTechnique`), avis général obligatoire, puis la fiche se relit.
  * Le front n'affiche que ce que le serveur rend. Les technologies, les propositions de l'assistant et la provenance des critères viennent de la lecture de la notation.
  */
@@ -31,7 +31,7 @@ const api = useApiNotation()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const lu = ref<AdequationFonctionnelleApi | AdequationTechniqueApi | null>(null)
 const notation = ref<OngletNotationApi | null>(null)
-const { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur } = useAdequationBrouillon(toRef(props, 'id'), toRef(props, 'volet'), lu)
+const { brouillon, apercu, apercuAJour, modifie, erreurApercu, enregistrer, annuler, envoi, erreur, conformite: ecritureConformite } = useAdequationBrouillon(toRef(props, 'id'), toRef(props, 'volet'), lu)
 const enregistre = ref(false)
 /** Propositions de l'assistant rendues par le serveur (UX-E32) : critères et avis, jamais écrits avant « Enregistrer ». */
 const simulee = ref<{ criteres: Record<string, CritereProposeSimule>; avis: string | null } | null>(null)
@@ -231,6 +231,7 @@ const axe = computed(() => (technique.value ? 'sante' : 'adequation'))
           <ConformiteArchitecture
             v-model:brouillon="brouillon"
             :conformite="vueTechnique.conformite"
+            :ecriture="ecritureConformite"
             :modifiable="modifiable"
             :application="lu.application.id"
             :propositions="(lu as AdequationTechniqueApi).propositionsVerdicts"

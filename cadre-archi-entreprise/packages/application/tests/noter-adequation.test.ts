@@ -110,6 +110,27 @@ describe('noterAdequationTechnique', () => {
     expect(await lire(m)).toEqual(avant)
   })
 
+  it('18 déc. : un verdict s\'écrit sans avis général (avis en place conservé, date de l\'onglet posée) ; N/A sans raison refusé, rien d\'écrit', async () => {
+    const m = await monde()
+    const avant = await lire(m)
+    const n = (await versions(m)).length
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', verdicts: [{ regle: 'REG-INT-01', niveau: 'non_applicable' }] })).toMatchObject({ ok: false, erreur: { detail: 'verdict_incoherent' } })
+    expect((await versions(m)).length).toBe(n)
+    const r = await noterAdequationTechnique(m.deps)({ id: 'APP-002', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }] })
+    expect(r.ok).toBe(true)
+    const app = await lire(m)
+    expect(app.conformite.verdicts.map((v) => [v.regle, v.niveau])).toContainEqual(['REG-INT-01', 'conforme'])
+    expect(app.avisTechnique).toEqual(avant.avisTechnique)
+    expect(app.revueTechniqueLe).toBe(m.deps.horloge.aujourdhui())
+    expect((await versions(m)).length).toBe(n + 1)
+  })
+
+  it('18 déc. : sans avis, des critères ou une retenue restent refusés (avis_requis)', async () => {
+    const m = await monde()
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', criteres: { dette: 'forte' } })).toMatchObject({ ok: false, erreur: { detail: 'avis_requis' } })
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', retenue: { choix: 'proposee', motif: null } as never })).toMatchObject({ ok: false, erreur: { detail: 'avis_requis' } })
+  })
+
   it('contrôles : règle retirée, N/A sans raison, niveau invalide, doublon, famille inconnue, note globale hors barème', async () => {
     const m = await monde()
     const t = (extra: object) => noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', ...extra })

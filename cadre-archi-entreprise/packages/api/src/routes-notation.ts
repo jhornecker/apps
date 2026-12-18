@@ -47,7 +47,7 @@ export const enregistrerRoutesNotation = (serveur: FastifyInstance, deps: DepsRo
   }
   commande(serveur, deps, 'noterAdequationFonctionnelle', strict({ id: AppId, avis: z.string().max(4000), ...saisieFonctionnelle, retenue: choixAxe.optional() }), Objet,
     (c, e) => c.noterAdequationFonctionnelle(e), { bodyLimit: 16_384 })
-  commande(serveur, deps, 'noterAdequationTechnique', strict({ id: AppId, avis: z.string().max(4000), ...saisieTechnique, retenue: choixAxe.optional() }), Objet,
+  commande(serveur, deps, 'noterAdequationTechnique', strict({ id: AppId, avis: z.string().max(4000).optional(), ...saisieTechnique, retenue: choixAxe.optional() }), Objet,
     (c, e) => c.noterAdequationTechnique(e), { bodyLimit: 128 * 1024 })
   // Aperçus du brouillon (lecture seule, en POST car la saisie est volumineuse) : les mêmes contrôles et la même cascade que l'enregistrement.
   commande(serveur, deps, 'apercuAdequationFonctionnelle', strict({ id: AppId, ...saisieFonctionnelle }), AdequationFonctionnelle, (c, e) => c.apercuAdequationFonctionnelle(e), { bodyLimit: 16_384 })
