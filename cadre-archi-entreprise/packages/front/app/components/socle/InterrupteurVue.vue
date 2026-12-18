@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
-/** Bascule « liste / portefeuilles » : groupe de boutons radio ARIA, la page choisit quoi afficher. */
-export type VueInitiatives = 'liste' | 'portefeuilles'
+/** Bascule « coût × valeur / liste / portefeuilles » : groupe de boutons radio ARIA, la page choisit quoi afficher. */
+export type VueInitiatives = 'liste' | 'portefeuilles' | 'cout_valeur'
 const props = defineProps<{ modelValue: VueInitiatives }>()
 const emit = defineEmits<{ 'update:modelValue': [vue: VueInitiatives] }>()
 const { t } = useI18n()
-const VUES: readonly VueInitiatives[] = ['liste', 'portefeuilles']
+const VUES: readonly VueInitiatives[] = ['cout_valeur', 'liste', 'portefeuilles']
 </script>
 
 <template>
@@ -24,7 +24,7 @@ const VUES: readonly VueInitiatives[] = ['liste', 'portefeuilles']
       :class="{ actif: props.modelValue === v }"
       @click="emit('update:modelValue', v)"
     >
-      {{ t(`portefeuilles.vue.${v}`) }}
+      {{ v === 'cout_valeur' ? t('initiatives_cv.vue.cout_valeur') : t(`portefeuilles.vue.${v}`) }}
     </button>
   </div>
 </template>

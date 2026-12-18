@@ -1,0 +1,30 @@
+{
+  "vue": { "cout_valeur": "Coût × valeur" },
+  "titre": "Coût × valeur",
+  "aide": "coût total de chaque initiative · valeur = moyenne des notes saisies, sur 5 · un clic sur un point ouvre sa fiche",
+  "simule": "Maquette : les coûts viennent de la campagne par défaut de l'exercice (simulé) ; sur le vrai serveur, ce sera le coût total de chaque initiative.",
+  "chargement": "Lecture du graphe…",
+  "erreur": "Le graphe n'a pas pu être lu.",
+  "aucune": "Aucune initiative chiffrée à placer.",
+  "quick_wins": { "titre": "Quick wins", "aide": "coût faible, valeur forte : à lancer d'abord", "aucune": "Aucune initiative dans ce quart." },
+  "a_questionner": { "titre": "À questionner", "aide": "coût élevé, valeur faible", "aucune": "Aucune initiative dans ce quart." },
+  "ensemble": {
+    "titre": "Vue d'ensemble",
+    "aide": "sur les {n} initiatives placées",
+    "cout_total": "Coût total",
+    "valeur_moyenne": "Valeur moyenne",
+    "dedans": "Retenues ou projetées",
+    "sur": "{n} sur {total}",
+    "sur_cinq": "{valeur} / 5"
+  },
+  "ecartees": {
+    "titre": "Mises de côté",
+    "aide": "absentes du graphe : {placees} placées sur {total}",
+    "sans_chiffrage": "Pas de chiffrage",
+    "sans_note": "Aucune note de valeur",
+    "voir": "Voir les {n} initiatives",
+    "masquer": "Masquer la liste",
+    "aucune": "Toutes les initiatives sont placées."
+  },
+  "ligne": "{cout} · {valeur}"
+}
