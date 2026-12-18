@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appliquerOption, automatiquesDe, categoriePoint, Decision, DemandeBudgetaire, natureDemande, sujetAdmis, sujetDeDecision,
-  type DecisionId, type InitiativeDuGeste, type IniId, type OptionDecision, type OptionId, type Trimestre,
+  type DecisionId, type InitiativeDuGeste, type IniId, type OptionDecision, type Trimestre,
 } from '../src/index.ts'
 
 const A = 'INI-004' as IniId

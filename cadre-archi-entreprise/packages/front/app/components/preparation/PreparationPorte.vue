@@ -35,6 +35,8 @@ const { date } = useFormat()
 const objets = useApiObjets()
 const revuesApi = useApiRevues()
 const budget = useApiBudget()
+/** Les commandes du budget reprennent l'empreinte courante de l'initiative (conflit refusé, jamais écrasé) : relue avant chaque commande, car la précédente la change. */
+const empreinteBudget = async (id: string): Promise<string> => (await budget.lireAtterrissage({ id })).empreinte
 const mep = useApiMep()
 const roadmap = useApiRoadmap()
 const parametrageApi = useApiParametrage()
@@ -289,7 +291,7 @@ const preparerEtape = (): void => {
   if (e?.genre === 'origine' && origines.value.length === 0) {
     void parametrageApi.lirePortefeuilles().then((p) => {
       origines.value = p.origines
-      const pf = p.portefeuilles.find((x) => x.id === props.fiche.brut['portefeuille'])
+      const pf = p.portefeuilles.find((x) => x.code === props.fiche.brut['portefeuille'])
       nomPortefeuille.value = (pf as { libelle?: string; nom?: string } | undefined)?.libelle ?? (pf as { nom?: string } | undefined)?.nom ?? String(props.fiche.brut['portefeuille'] ?? '')
     }).catch(() => undefined)
   }
@@ -340,12 +342,12 @@ const enregistrer = async (quitter = false): Promise<void> => {
           const lignes = sousEnv.value.filter((l) => kNombre(l.k) > 0).map((l) => ({ libelle: l.libelle.trim() === '' ? null : l.libelle.trim(), montant: kNombre(l.k) * 1000, nature: l.nature, source: l.source }))
           const somme = lignes.reduce((x, l) => x + l.montant, 0)
           if (lignes.length === 1 && buildK.value > 0 && somme !== buildK.value * 1000) (lignes[0] as { montant: number }).montant = buildK.value * 1000
-          if (lignes.length > 0) await budget.definirSousEnveloppes({ id, sousEnveloppes: lignes })
+          if (lignes.length > 0) await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: lignes })
           const ru = lireMontantK(run.value)
-          if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
+          if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, empreinte: await empreinteBudget(id), run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
           if (debutGrille.value !== '') {
             await budget.definirDemarrage({ id, demarrage: debutGrille.value, dureeTrimestres: dureeGrille.value })
-            await budget.modulerTrimestres({ id, trimestres: grille.value.slice(occupes.value[0], (occupes.value[occupes.value.length - 1] as number) + 1).map((c) => ({ trimestre: c.trimestre, montant: kNombre(c.k) * 1000 })) })
+            await budget.modulerTrimestres({ id, empreinte: await empreinteBudget(id), trimestres: grille.value.slice(occupes.value[0], (occupes.value[occupes.value.length - 1] as number) + 1).map((c) => ({ trimestre: c.trimestre, montant: kNombre(c.k) * 1000 })) })
           }
           return
         }
@@ -353,10 +355,10 @@ const enregistrer = async (quitter = false): Promise<void> => {
         if (typeof m === 'number' && m > 0) {
           const lignes = (props.fiche.brut['sousEnveloppes'] ?? []) as readonly { libelle: string | null; montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe' }[]
           const reste = lignes.length === 1 ? [] : lignes
-          await budget.definirSousEnveloppes({ id, sousEnveloppes: [...reste.map((l) => ({ libelle: l.libelle, montant: l.montant, nature: l.nature, source: l.source })), { libelle: lignes.length === 1 ? lignes[0]?.libelle ?? null : null, montant: m, nature: lignes.length === 1 ? lignes[0]?.nature ?? 'capex' : 'capex', source: lignes.length === 1 ? lignes[0]?.source ?? 'interne' : 'interne' }] })
+          await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: [...reste.map((l) => ({ libelle: l.libelle, montant: l.montant, nature: l.nature, source: l.source })), { libelle: lignes.length === 1 ? lignes[0]?.libelle ?? null : null, montant: m, nature: lignes.length === 1 ? lignes[0]?.nature ?? 'capex' : 'capex', source: lignes.length === 1 ? lignes[0]?.source ?? 'interne' : 'interne' }] })
         }
         const ru = lireMontantK(run.value)
-        if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
+        if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, empreinte: await empreinteBudget(id), run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
         if (demarrage.value !== '') await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
         return
       }

@@ -192,7 +192,7 @@ export const demandeDepuisRallonge = (entete: Record<string, unknown>): Record<s
   const r = entete['rallonge']
   const aBloc = r !== null && r !== undefined && typeof r === 'object' && !Array.isArray(r)
   if (!aBloc && !aOptionAncienne && !('rallonge' in entete)) return entete
-  const { rallonge: _retire, ...reste } = entete
+  const reste = Object.fromEntries(Object.entries(entete).filter(([cle]) => cle !== 'rallonge'))
   const nouvelles = options.map((o) => (effetDe(o)?.['code'] === 'rallonge' ? { ...(o as Record<string, unknown>), effet: { ...effetDe(o), code: 'accorder' } } : o))
   if (!aBloc) return { ...reste, ...(options.length > 0 ? { options: nouvelles } : {}) }
   const b = r as Record<string, unknown>
