@@ -20,6 +20,8 @@ const { libelle, charger: chargerParametrage } = useParametrage()
 
 const lecture = ref<LectureMontantsInitiativeApi | undefined>(undefined)
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
+/** Demandé servi par le serveur (build des lots + première année de run, UX-E40) : le même chiffre que l'onglet Budget, un seul calcul. */
+const demandeLots = ref<number | null>(null)
 
 const run = computed<RunApi | null>(() => (props.objet['run'] as RunApi | null | undefined) ?? null)
 const portefeuille = computed(() => (typeof props.objet['portefeuille'] === 'string' ? libelle(props.objet['portefeuille']) : ''))
@@ -46,7 +48,7 @@ const chiffres = computed<readonly ChiffreCartouche[]>(() => {
   const depasse = a !== undefined && a.enDepassement ? a.ecart : null
   return [
     {
-      cle: 'cout', libelle: t(bande ? 'budget.initiative.cartouche.cout_court' : 'budget.initiative.cartouche.cout'), valeur: formaterMontant(m.coutTotalDemande),
+      cle: 'cout', libelle: t(bande ? 'budget.initiative.cartouche.cout_court' : 'budget.initiative.cartouche.cout'), valeur: formaterMontant(demandeLots.value ?? m.coutTotalDemande),
       precision: bande ? capexOpex(c.composition) : t('budget.initiative.cartouche.cout_precision', { n, alloue: formaterMontant(m.coutTotalAlloue) }, n),
       ...(depasse === null || a === undefined ? {} : { couleur: 'ecart' as const, alerte: t('budget.initiative.cartouche.depassement', { ecart: formaterMontantK(depasse), atterrissage: formaterMontantK(a.atterrissage) }) }),
     },
@@ -81,6 +83,7 @@ const lire = async (): Promise<void> => {
     exercice.value = lu?.exercice
     // Une initiative non chiffrée n'a pas de cartouche : l'onglet Budget invite à la chiffrer.
     lecture.value = lu !== null && lu.lecture.montants.chiffree ? lu.lecture : undefined
+    demandeLots.value = (await api.lirePlanningBudget({ id: props.id }).catch(() => null))?.demande ?? null
   } catch {
     lecture.value = undefined
   }
