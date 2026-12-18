@@ -210,7 +210,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     expect(source.appels).toEqual([])
     expect((await enregistrerVersion(m.deps)({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } })).ok).toBe(true)
     const etat = await lireSynchronisationTechnologies({ ...m.deps, sourceCycleDeVie: source })()
-    expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', verrouille: true, reglage: true, frequenceJours: 7, derniere: null, erreur: null } })
+    expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', verrouille: true, reglage: true, frequenceJours: 7, derniere: null, aJourLe: null, erreur: null } })
   })
 
   it('une réponse mal formée met ce produit en erreur, les autres sont traités ; aucune version ajoutée par la source ; un produit lu une fois', async () => {

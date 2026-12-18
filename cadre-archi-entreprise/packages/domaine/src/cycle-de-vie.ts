@@ -186,6 +186,8 @@ export const EtatSynchronisation = z.strictObject({
   reglage: z.boolean(),
   frequenceJours: z.number().int(),
   derniere: JournalSynchronisation.nullable(),
+  /** Date du dernier passage abouti (UX-E43 R7) ; nulle si aucun, ou si le dernier n'a rien pu lire. */
+  aJourLe: DateIso.nullable().default(null),
   erreur: z.enum(['journal_invalide']).nullable(),
 })
 export type EtatSynchronisation = z.infer<typeof EtatSynchronisation>

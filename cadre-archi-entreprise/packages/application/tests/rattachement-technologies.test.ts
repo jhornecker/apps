@@ -71,7 +71,8 @@ describe('creerTechnologie (F15)', () => {
     expect(await creerTechnologie(deps)({ titre: 'X', categorie: 'autre', produitEndoflife: 'nodejs', suiviEndoflife: 'manuel' })).toMatchObject({ ok: false, erreur: { chemin: 'suiviEndoflife', detail: 'suivi_incoherent' } })
     expect(await creerTechnologie(deps)({ titre: 'X', categorie: 'autre', suiviEndoflife: 'auto' })).toMatchObject({ ok: false, erreur: { chemin: 'suiviEndoflife', detail: 'valeur_invalide' } })
     expect(await creerTechnologie(deps)({ titre: 'Libre', categorie: 'autre' })).toMatchObject({ ok: true, valeur: { produitEndoflife: null, suiviEndoflife: null } })
-    expect(source.listes).toBe(0)
+    // Sans choix, la liste est lue une fois pour le rattachement d'office (UX-E43 R1).
+    expect(source.listes).toBe(1)
   })
 })
 

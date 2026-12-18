@@ -1,5 +1,5 @@
 import { comparerCodes,
-  AppId, catalogueTechnologies, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation, Instant,
+  AppId, aTraiterTechnologies, catalogueTechnologies, EntreeATraiter, MAX_ENTREES_A_TRAITER, MAX_VERSIONS_TECHNOLOGIE, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation, Instant,
   finRetenue, LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, propositionProduit, PropositionProduit, proposerProduit, SuiviEndoflife, TecId,
   type Result, type Technologie,
 } from '@cadre/domaine'
@@ -13,6 +13,7 @@ import { Geste } from './notation-ecrans-sorties.ts'
 import { geste } from './notation-parc.ts'
 import type { DepsSeuilsNotation } from './notation.ts'
 import { lireSynchronisationTechnologies } from './synchronisation-technologies.ts'
+import { erreursProduits, gestesDeEntree, GestesEntree } from './suivi-technologies.ts'
 
 // Écran du référentiel des technologies (UX-E10-F10, maquette 07) : une requête pour l'écran. Le serveur filtre, trie, groupe, regroupe
 // les changements de la dernière synchronisation et annonce les gestes ; le front affiche.
@@ -78,6 +79,12 @@ export const LigneRattachement = z.strictObject({
 })
 export type LigneRattachement = z.infer<typeof LigneRattachement>
 
+/** Entrée du bloc « À traiter » (UX-E43 R5) : le sujet, sa raison en code neutre, les applications touchées et les gestes permis. */
+export const EntreeATraiterEcran = EntreeATraiter.extend({ gestes: GestesEntree })
+export type EntreeATraiterEcran = z.infer<typeof EntreeATraiterEcran>
+export const BlocATraiter = z.strictObject({ total: z.number().int().min(0), entrees: z.array(EntreeATraiterEcran).max(MAX_ENTREES_A_TRAITER) })
+export type BlocATraiter = z.infer<typeof BlocATraiter>
+
 export const BlocRattachement = z.strictObject({
   /**
    * `verifiee` (éventuellement `ancienne`), `libre` (liste indisponible ou désactivée) ou `non_lue` (aucune technologie à proposer : la liste n'est pas lue).
@@ -109,6 +116,8 @@ export const EcranTechnologies = z.strictObject({
   nouvellesVersions: z.array(z.strictObject({ technologie: TecId, titre: z.string(), cycle: CycleTechnologie })),
   manuelles: z.array(LigneManuelle),
   rattachement: BlocRattachement,
+  /** Les exceptions que la source ne règle pas toute seule, triées par gravité (UX-E43). */
+  aTraiter: BlocATraiter,
   gestes: z.strictObject({ creer: Geste, modifier: Geste, synchroniser: Geste, rattacher: Geste }),
 })
 export type EcranTechnologies = z.infer<typeof EcranTechnologies>
@@ -235,6 +244,11 @@ export const lireEcranTechnologies =
       const lignes = retenues.filter((l) => l.categorie === c)
       return lignes.length === 0 ? [] : [{ categorie: c, lignes: tri === null ? lignes : lignes.toSorted(comparer(tri.cle, tri.sens)) }]
     })
+    const propositions = new Map(technologies.flatMap((t) => (t.statut === 'active' && etatRattachement(t) === 'non_rattachee' ? [[t.id, propositionProduit(t.titre, liste?.etat === 'verifiee' ? liste.produits : null)] as const] : [])))
+    const traiter = aTraiterTechnologies({
+      technologies, applications, aujourdhui: deps.horloge.aujourdhui(), erreursProduits: erreursProduits(synchro.valeur), journalInvalide: synchro.valeur.erreur === 'journal_invalide',
+      propositions, maxVersions: MAX_VERSIONS_TECHNOLOGIE,
+    })
     const modifier = geste(acces.valeur, 'enregistrerVersion', 'positionnerVersion', 'modifierTechnologie')
     const parRole = geste(acces.valeur, 'synchroniserTechnologies')
     return ok({
@@ -248,6 +262,7 @@ export const lireEcranTechnologies =
       ...changementsEcran(synchro.valeur, technologies, applications),
       manuelles: lignesManuelles(technologies, catalogue.lignes),
       rattachement: blocRattachement(technologies, liste, rattachement.success ? rattachement.data : null),
+      aTraiter: { total: traiter.total, entrees: traiter.entrees.map((e) => ({ ...e, gestes: gestesDeEntree(acces.valeur, e) })) },
       gestes: {
         creer: geste(acces.valeur, 'creerTechnologie', 'enregistrerVersion'),
         modifier,

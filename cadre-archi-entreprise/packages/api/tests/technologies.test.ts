@@ -115,7 +115,7 @@ describe('synchronisation endoflife.date (UX-E10-F05)', () => {
   it('passage à la demande : journal rendu et lu ; lecteur refusé ; corps strict', async () => {
     await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
     await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', suivreSource: true })
-    expect((await get('/technologies/synchronisation', 'lecteur')).json()).toEqual({ etat: 'actif', verrouille: false, reglage: true, frequenceJours: 7, derniere: null, erreur: null })
+    expect((await get('/technologies/synchronisation', 'lecteur')).json()).toEqual({ etat: 'actif', verrouille: false, reglage: true, frequenceJours: 7, derniere: null, aJourLe: null, erreur: null })
     expect((await post('synchroniserTechnologies', {}, 'lecteur')).statusCode).toBe(403)
     expect((await post('synchroniserTechnologies', { force: true })).statusCode).toBe(400)
     const s = await post('synchroniserTechnologies', {})

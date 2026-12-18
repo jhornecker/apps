@@ -408,8 +408,10 @@ export const ecranTechnologies: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
   "changements": [
@@ -543,7 +545,8 @@ export const ecranTechnologies: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "ged-documentaire",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2029-06-30",
@@ -560,7 +563,8 @@ export const ecranTechnologies: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "kafka",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -577,7 +581,8 @@ export const ecranTechnologies: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "kubernetes-manage",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -594,12 +599,180 @@ export const ecranTechnologies: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "progiciel-erp",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2028-06-30",
           "atteinte": false,
           "enAttente": false
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 6,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "ged-documentaire"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "ged-documentaire",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "kafka"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "kafka",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-011",
+        "titre": "Kubernetes managé",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "kubernetes-manage"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "kubernetes-manage",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "progiciel-erp"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "progiciel-erp",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
         }
       }
     ]
@@ -1030,8 +1203,10 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
   "changements": [
@@ -1165,7 +1340,8 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "ged-documentaire",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2029-06-30",
@@ -1182,7 +1358,8 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "kafka",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -1199,7 +1376,8 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "kubernetes-manage",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -1216,12 +1394,180 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "progiciel-erp",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2028-06-30",
           "atteinte": false,
           "enAttente": false
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 6,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "ged-documentaire"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "ged-documentaire",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "kafka"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "kafka",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-011",
+        "titre": "Kubernetes managé",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "kubernetes-manage"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "kubernetes-manage",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "progiciel-erp"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "progiciel-erp",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
         }
       }
     ]
@@ -1270,9 +1616,11 @@ export const technologieNode: LectureTechnologieApi = {
         "source": "endoflife",
         "motif": null,
         "position": "strategic",
+        "positionAConfirmer": false,
         "valeurSource": null,
         "synchroniseeLe": null,
-        "finModifieeLe": null
+        "finModifieeLe": null,
+        "sourceChangeeLe": null
       },
       {
         "cycle": "24",
@@ -1289,9 +1637,11 @@ export const technologieNode: LectureTechnologieApi = {
         "source": "endoflife",
         "motif": null,
         "position": "invest",
+        "positionAConfirmer": false,
         "valeurSource": null,
         "synchroniseeLe": null,
-        "finModifieeLe": null
+        "finModifieeLe": null,
+        "sourceChangeeLe": null
       },
       {
         "cycle": "20",
@@ -1308,11 +1658,14 @@ export const technologieNode: LectureTechnologieApi = {
         "source": "endoflife",
         "motif": null,
         "position": "decommission",
+        "positionAConfirmer": false,
         "valeurSource": null,
         "synchroniseeLe": null,
-        "finModifieeLe": null
+        "finModifieeLe": null,
+        "sourceChangeeLe": null
       }
     ],
+    "relueLe": null,
     "titre": "Node.js",
     "tags": [],
     "creeLe": "2026-11-20",
@@ -1337,7 +1690,24 @@ export const technologieNode: LectureTechnologieApi = {
           "titre": "Portail distributeurs"
         }
       ],
-      "niveauLibelle": "fin de support dans moins de 2 ans"
+      "niveauLibelle": "fin de support dans moins de 2 ans",
+      "origine": "source",
+      "positionAConfirmer": false,
+      "sourceChangeeLe": null,
+      "gestes": {
+        "positionner": {
+          "permis": true,
+          "raison": null
+        },
+        "revenirALaSource": {
+          "permis": false,
+          "raison": "sans_objet"
+        },
+        "garderCorrection": {
+          "permis": false,
+          "raison": "sans_objet"
+        }
+      }
     },
     {
       "cycle": "24",
@@ -1345,7 +1715,24 @@ export const technologieNode: LectureTechnologieApi = {
       "finAtteinte": false,
       "niveau": "moins_de_2_ans",
       "applications": [],
-      "niveauLibelle": "fin de support dans moins de 2 ans"
+      "niveauLibelle": "fin de support dans moins de 2 ans",
+      "origine": "source",
+      "positionAConfirmer": false,
+      "sourceChangeeLe": null,
+      "gestes": {
+        "positionner": {
+          "permis": true,
+          "raison": null
+        },
+        "revenirALaSource": {
+          "permis": false,
+          "raison": "sans_objet"
+        },
+        "garderCorrection": {
+          "permis": false,
+          "raison": "sans_objet"
+        }
+      }
     },
     {
       "cycle": "20",
@@ -1353,10 +1740,32 @@ export const technologieNode: LectureTechnologieApi = {
       "finAtteinte": true,
       "niveau": "hors_support",
       "applications": [],
-      "niveauLibelle": "hors support"
+      "niveauLibelle": "hors support",
+      "origine": "source",
+      "positionAConfirmer": false,
+      "sourceChangeeLe": null,
+      "gestes": {
+        "positionner": {
+          "permis": true,
+          "raison": null
+        },
+        "revenirALaSource": {
+          "permis": false,
+          "raison": "sans_objet"
+        },
+        "garderCorrection": {
+          "permis": false,
+          "raison": "sans_objet"
+        }
+      }
     }
   ],
-  "synchroniseeLe": null
+  "synchroniseeLe": null,
+  "suivi": {
+    "mode": "endoflife",
+    "produit": "nodejs",
+    "aJourLe": "2026-12-06"
+  }
 }
 
 export const ecranSeuils: EcranSeuilsApi = {

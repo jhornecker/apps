@@ -1,4 +1,4 @@
-import { FREQUENCE_SYNCHRONISATION_JOURS, ok, type EtatSynchronisation, type Result } from '@cadre/domaine'
+import { DateIso, FREQUENCE_SYNCHRONISATION_JOURS, ok, passageAbouti, type EtatSynchronisation, type Result } from '@cadre/domaine'
 import { reglageSynchronisation, type DepsCycleDeVie } from '../commandes/synchroniser-technologies.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -23,6 +23,7 @@ export const lireSynchronisationTechnologies =
       reglage,
       frequenceJours: FREQUENCE_SYNCHRONISATION_JOURS,
       derniere: journal.dernier,
+      aJourLe: journal.dernier !== null && passageAbouti(journal.dernier) ? DateIso.parse(journal.dernier.le.slice(0, 10)) : null,
       erreur: journal.erreur,
     })
   }

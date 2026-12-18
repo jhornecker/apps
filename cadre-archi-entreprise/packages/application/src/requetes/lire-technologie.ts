@@ -1,15 +1,29 @@
-import { DateIso, detailTechnologie, err, ok, TecId, Technologie, DetailTechnologie, type Result } from '@cadre/domaine'
+import { DateIso, detailTechnologie, err, ok, origineVersion, OrigineVersion, TecId, Technologie, DetailTechnologie, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import type { DepsCycleDeVie } from '../commandes/synchroniser-technologies.ts'
 import { tous, type DepsRequete } from './commun.ts'
+import { Geste } from './notation-ecrans-sorties.ts'
+import { geste } from './notation-parc.ts'
+import { suiviTechnologie, SuiviTechnologie } from './suivi-technologies.ts'
 import { libelleNiveauFinSupport } from './libelles-sortie.ts'
 
 export const LectureTechnologie = z.strictObject({
   technologie: Technologie,
   ...DetailTechnologie.shape,
   /** Chaque version porte son niveau en clair (`niveauLibelle`) à côté du code. */
-  versions: z.array(DetailTechnologie.shape.versions.element.extend({ niveauLibelle: z.string().nullable() })),
+  versions: z.array(DetailTechnologie.shape.versions.element.extend({
+    niveauLibelle: z.string().nullable(),
+    /** Origine des dates, calculée par le serveur (UX-E43) : `source`, `corrigee` ou `manuelle`. */
+    origine: OrigineVersion,
+    positionAConfirmer: z.boolean(),
+    /** Version corrigée dont la source a changé une date depuis la correction : date du constat, sinon nulle. */
+    sourceChangeeLe: DateIso.nullable(),
+    gestes: z.strictObject({ positionner: Geste, revenirALaSource: Geste, garderCorrection: Geste }),
+  })),
+  /** Suivi de la technologie : « endoflife.date · redis · à jour le … » ou « suivie à la main » (UX-E43). */
+  suivi: SuiviTechnologie,
   /** Dernière synchronisation d'une de ses versions avec la source (UX-E10-F10, détail « Voir la source »), `null` jamais. */
   synchroniseeLe: DateIso.nullable(),
 })
@@ -17,7 +31,7 @@ export type LectureTechnologie = z.infer<typeof LectureTechnologie>
 
 /** Une technologie et son détail (UX-E10-F04, RG-TEC-10) : versions, fin retenue, applications, produit proposé. Tout rôle reconnu. */
 export const lireTechnologie =
-  (deps: DepsRequete) =>
+  (deps: DepsRequete & DepsCycleDeVie) =>
   async (entree: { id: string }): Promise<Result<LectureTechnologie, ErreurCommande>> => {
     const acces = autoriser(deps, 'lireTechnologie', entree.id)
     if (!acces.ok) return acces
@@ -28,5 +42,18 @@ export const lireTechnologie =
     const applications = await tous(deps.index, 'application')
     const synchroniseeLe = technologie.versions.reduce<DateIso | null>((d, v) => (v.synchroniseeLe !== null && (d === null || v.synchroniseeLe > d) ? v.synchroniseeLe : d), null)
     const detail = detailTechnologie(technologie, applications, deps.horloge.aujourdhui())
-    return ok({ technologie, ...detail, versions: detail.versions.map((v) => ({ ...v, niveauLibelle: libelleNiveauFinSupport(v.niveau) })), synchroniseeLe })
+    const journal = (await deps.journalSynchronisation?.lire()) ?? { dernier: null, erreur: null }
+    const versions = detail.versions.map((v) => {
+      const stockee = technologie.versions.find((x) => x.cycle === v.cycle)
+      const origine = stockee === undefined ? 'manuelle' : origineVersion(stockee)
+      return {
+        ...v, niveauLibelle: libelleNiveauFinSupport(v.niveau), origine, positionAConfirmer: stockee?.positionAConfirmer ?? false, sourceChangeeLe: stockee?.sourceChangeeLe ?? null,
+        gestes: {
+          positionner: geste(acces.valeur, 'positionnerVersion'),
+          revenirALaSource: origine === 'corrigee' ? geste(acces.valeur, 'enregistrerVersion') : { permis: false, raison: 'sans_objet' as const },
+          garderCorrection: stockee?.sourceChangeeLe == null ? { permis: false, raison: 'sans_objet' as const } : geste(acces.valeur, 'garderCorrection'),
+        },
+      }
+    })
+    return ok({ technologie, ...detail, versions, synchroniseeLe, suivi: suiviTechnologie(technologie, { derniere: journal.dernier }) })
   }
