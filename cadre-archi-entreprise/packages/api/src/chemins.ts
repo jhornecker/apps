@@ -213,6 +213,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   rattacherTechnologie: P('/technologies/:id/attach'),
   enregistrerVersion: P('/technologies/:id/versions'),
   positionnerVersion: M('/technologies/:id/versions/:cycle'),
+  garderCorrection: P('/technologies/:id/versions/:cycle/keep-correction'),
+  marquerRelue: P('/technologies/:id/reviewed'),
   retirerVersion: D('/technologies/:id/versions/:cycle'),
   synchroniserTechnologies: P('/technologies/synchronize'),
 

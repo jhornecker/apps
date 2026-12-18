@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 272 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 274 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -418,13 +418,15 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Modifier | PATCH `/teams/{code}` | `POST /commandes/modifierEquipe` | modifierEquipe |
 | Modifier | PATCH `/teams/{code}/daily-rates` | `POST /commandes/definirTjmEquipe` | definirTjmEquipe |
 
-## `/technologies` (7)
+## `/technologies` (9)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/technologies` | `POST /commandes/creerTechnologie` | creerTechnologie |
 | Créer | POST `/technologies/{id}/attach` | `POST /commandes/rattacherTechnologie` | rattacherTechnologie |
+| Créer | POST `/technologies/{id}/reviewed` | `POST /commandes/marquerRelue` | marquerRelue |
 | Créer | POST `/technologies/{id}/versions` | `POST /commandes/enregistrerVersion` | enregistrerVersion |
+| Créer | POST `/technologies/{id}/versions/{cycle}/keep-correction` | `POST /commandes/garderCorrection` | garderCorrection |
 | Créer | POST `/technologies/synchronize` | `POST /commandes/synchroniserTechnologies` | synchroniserTechnologies |
 | Modifier | PATCH `/technologies/{id}` | `POST /commandes/modifierTechnologie` | modifierTechnologie |
 | Modifier | PATCH `/technologies/{id}/versions/{cycle}` | `POST /commandes/positionnerVersion` | positionnerVersion |

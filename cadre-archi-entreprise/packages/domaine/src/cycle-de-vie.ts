@@ -105,7 +105,8 @@ export type ResultatSynchronisation = {
 /** Champs de date dont le changement dans la source d'une version corrigée la signale à l'architecte (UX-E43 R4) : ni la dernière version, ni `lts`. */
 const CHAMPS_DATE_SOURCE: readonly ChampVersion[] = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu', 'sansCalendrier', 'finAtteinte', 'supportActifTermine', 'supportEtenduTermine']
 
-const dates = (c: CycleSource): DatesVersion => ({
+/** Dates d'un cycle de la source, sans son nom de cycle. */
+export const datesDeCycleSource = (c: CycleSource): DatesVersion => ({
   sortie: c.sortie, finSupportActif: c.finSupportActif, finSecurite: c.finSecurite, supportEtendu: c.supportEtendu, lts: c.lts, derniereVersion: c.derniereVersion, sansCalendrier: c.sansCalendrier,
   finAtteinte: c.finAtteinte, supportActifTermine: c.supportActifTermine, supportEtenduTermine: c.supportEtenduTermine,
 })
@@ -125,17 +126,17 @@ export const synchroniserTechnologie = (tech: Technologie, cycles: readonly Cycl
     const source = cycles.find((c) => c.cycle === v.cycle)
     if (source === undefined) return v
     if (v.source === 'endoflife') {
-      const e = ecarts(tech.id, v.cycle, v, dates(source), false)
+      const e = ecarts(tech.id, v.cycle, v, datesDeCycleSource(source), false)
       if (e.length === 0) return v
       changements.push(...e)
-      return { ...v, ...dates(source), synchroniseeLe: jour }
+      return { ...v, ...datesDeCycleSource(source), synchroniseeLe: jour }
     }
     if (v.valeurSource === null) return v
-    const e = ecarts(tech.id, v.cycle, v.valeurSource, dates(source), true)
+    const e = ecarts(tech.id, v.cycle, v.valeurSource, datesDeCycleSource(source), true)
     if (e.length === 0) return v
     changements.push(...e)
     const dateChangee = e.some((x) => CHAMPS_DATE_SOURCE.includes(x.champ))
-    return { ...v, valeurSource: dates(source), synchroniseeLe: jour, sourceChangeeLe: dateChangee ? jour : v.sourceChangeeLe }
+    return { ...v, valeurSource: datesDeCycleSource(source), synchroniseeLe: jour, sourceChangeeLe: dateChangee ? jour : v.sourceChangeeLe }
   })
   return { technologie: changements.length === 0 ? tech : { ...tech, versions }, changements }
 }
