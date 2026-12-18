@@ -69,6 +69,7 @@ import { retenirInitiative } from './commandes/retention.ts'
 import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
 import { previsualiserChargeEquipes } from './requetes/apercu-charge-equipes.ts'
+import { previsualiserCreation } from './requetes/apercu-creation.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
 import { demanderRallonge, retirerDemande } from './commandes/rallonge.ts'
@@ -122,6 +123,8 @@ import { flash } from './requetes/flash.ts'
 import { lireFlashProfil } from './requetes/flash-profil.ts'
 import { lirePerimetres } from './requetes/perimetres.ts'
 import { definirPerimetre } from './commandes/perimetres.ts'
+import { lireDirections } from './requetes/directions.ts'
+import { definirDirections } from './commandes/directions.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
@@ -375,6 +378,7 @@ const composerBase = (deps: DepsApplication) => {
     acterAjustement: acterAjustement(deps),
     previsualiserArbitrage: previsualiserArbitrage(deps),
     previsualiserChargeEquipes: previsualiserChargeEquipes(deps),
+    previsualiserCreation: previsualiserCreation(deps),
     lireFicheArbitrage: lireFicheArbitrage(deps),
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),
     // Reste à faire (UX-E04-F14)
@@ -611,6 +615,8 @@ const composerBase = (deps: DepsApplication) => {
     flashProfil: lireFlashProfil(deps),
     lirePerimetres: lirePerimetres(deps),
     definirPerimetre: definirPerimetre(deps),
+    lireDirections: lireDirections(deps),
+    definirDirections: definirDirections(deps),
     noterVisite: noterVisite(deps),
     // Idéation (UX-E17) : le pot commun des idées, ouvert à toute personne connectée (LLD docs/lld/ideation.md)
     listerIdees: listerIdees(ideation),

@@ -38463,6 +38463,53 @@
                       "$ref": "#/components/schemas/S_68d29a474da9"
                     }
                   },
+                  "valeurDeclaree": {
+                    "type": "object",
+                    "properties": {
+                      "valeurMetier": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "urgence": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "reductionRisque": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "effetLevier": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "taille": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "valeurAttendue": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "demarrage": {
                     "$ref": "#/components/schemas/S_5609e847848e"
                   },
@@ -40508,6 +40555,53 @@
                     "items": {
                       "$ref": "#/components/schemas/S_68d29a474da9"
                     }
+                  },
+                  "valeurDeclaree": {
+                    "type": "object",
+                    "properties": {
+                      "valeurMetier": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "urgence": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "reductionRisque": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "effetLevier": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "taille": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "valeurAttendue": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "demarrage": {
                     "type": "string",
@@ -44852,6 +44946,246 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/S_bd75fe917e3bd379"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/initiatives/creation-preview": {
+      "post": {
+        "operationId": "previsualiserCreation",
+        "summary": "Previsualiser creation",
+        "tags": [
+          "roadmap"
+        ],
+        "x-cadre-nature": "apercu",
+        "x-cadre-action": "previsualiserCreation",
+        "x-cadre-roles": [
+          "architecte",
+          "porteur"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "titre": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "portefeuille": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sponsor": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nature": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "nouveau_produit",
+                          "evolution",
+                          "remplacement",
+                          "tactique"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "applications": {
+                    "default": [],
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_6862e021dde9"
+                    }
+                  },
+                  "enjeux": {
+                    "default": [],
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_6862e021dde9"
+                    }
+                  },
+                  "taille": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "const": 1
+                          },
+                          {
+                            "type": "number",
+                            "const": 2
+                          },
+                          {
+                            "type": "number",
+                            "const": 3
+                          },
+                          {
+                            "type": "number",
+                            "const": 5
+                          },
+                          {
+                            "type": "number",
+                            "const": 8
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notes": {
+                    "default": {},
+                    "type": "object",
+                    "properties": {
+                      "valeurMetier": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "urgence": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "reductionRisque": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      "effetLevier": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "reponses": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "enjeu",
+                        "sponsor",
+                        "nature",
+                        "perimetre",
+                        "donnees",
+                        "utilisateurs",
+                        "realisation",
+                        "integrations",
+                        "contraintes",
+                        "dureeDeVie"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  },
+                  "demarrage": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-T[1-4]$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "duree": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 8
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reprise": {
+                    "type": "string",
+                    "pattern": "^INI-\\d{3,}$"
+                  }
+                },
+                "additionalProperties": false,
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S_ec38e7323d18da6c"
                 }
               }
             }
@@ -60375,6 +60709,198 @@
                   },
                   "required": [
                     "lignes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/settings/directions": {
+      "get": {
+        "operationId": "get_settings_directions",
+        "summary": "Lire directions",
+        "tags": [
+          "perimetres"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lireDirections",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "directions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "libelle": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "libelle",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "erreur": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "directions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      },
+      "put": {
+        "operationId": "definirDirections",
+        "summary": "Definir directions",
+        "tags": [
+          "perimetres"
+        ],
+        "x-cadre-nature": "commande",
+        "x-cadre-action": "definirDirections",
+        "x-cadre-roles": [
+          "architecte"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "directions": {
+                    "maxItems": 60,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_ee0a28e24896"
+                    }
+                  }
+                },
+                "required": [
+                  "directions"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "directions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "libelle": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "libelle",
+                          "active"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "erreur": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "directions"
                   ],
                   "additionalProperties": false
                 }
@@ -83236,6 +83762,10 @@
           "$ref": "#/components/schemas/S_f68af1216893"
         }
       },
+      "S_6862e021dde9": {
+        "type": "string",
+        "maxLength": 20
+      },
       "S_68d29a474da9": {
         "type": "object",
         "properties": {
@@ -99425,6 +99955,29 @@
         "type": "string",
         "maxLength": 2000,
         "pattern": "^https:\\/\\/[^\\s\\p{Cc}/?#@:\\\\]+(?::\\d{1,5})?(?:[/?#][^\\s\\p{Cc}]*)?$"
+      },
+      "S_ee0a28e24896": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "libelle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "active": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "libelle"
+        ],
+        "additionalProperties": false
       },
       "S_eec8a78f55a9": {
         "default": null,

@@ -368,5 +368,8 @@ export const SortieFlashProfil = FlashProfil
 // Périmètres déclarés du Flash (LLD flash-profil 2.3) : `erreur` est un code neutre quand le fichier est invalide (jamais son contenu).
 export const SortiePerimetres = z.object({ utilisateurs: z.array(PerimetreDeUtilisateur), erreur: z.string().nullable().optional() })
 
+/** Directions proposées au champ sponsor (UX-E40, RG-PB-08) ; `erreur` : code neutre quand le fichier est invalide. */
+export const SortieDirections = z.object({ directions: z.array(z.object({ code: z.string(), libelle: z.string(), active: z.boolean() })), erreur: z.string().nullable().optional() })
+
 /** Dernière visite du Flash notée (LLD flash-profil 2.5) : le jour noté. */
 export { SortieNoterVisite } from '@cadre/domaine'

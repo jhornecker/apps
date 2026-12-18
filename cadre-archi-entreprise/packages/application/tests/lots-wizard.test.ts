@@ -110,13 +110,15 @@ describe('création et reprise de la demande d\'opportunité (blocs du wizard)',
     const { deps } = await poser()
     const r = await creerInitiative(deps)({
       titre: 'Portail', categorie: 'nouveau_produit', enjeux: ['ENJ-02' as never], applications: ['APP-001' as never], demarrage: '2027-T3', dureeTrimestres: 2,
-      qualification: [{ question: 'enjeu', reponse: 'Réduire les délais' }],
+      qualification: [{ question: 'enjeu', reponse: 'Réduire les délais' }], valeurDeclaree: { valeurMetier: 4, urgence: 3, taille: 3, valeurAttendue: 'Moitié moins d\'attente' },
     })
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.valeur.liens).toEqual(expect.arrayContaining([{ type: 'sert', cible: 'ENJ-02', couverture: null }, { type: 'touche', cible: 'APP-001', nature: 'modifie' }]))
     expect(r.valeur.dateSouhaitee).toBe('2027-T3')
     expect(r.valeur.qualification.enjeu).toMatchObject({ reponse: 'Réduire les délais', valide: true })
+    expect(r.valeur.wsjf).toMatchObject({ valeurMetier: 4, urgence: 3, taille: 3 })
+    expect(r.valeur.valeur.valeurAttendue).toBe('Moitié moins d\'attente')
   })
 
   it('tout ou rien : un enjeu abandonné ou inconnu refuse la création entière', async () => {

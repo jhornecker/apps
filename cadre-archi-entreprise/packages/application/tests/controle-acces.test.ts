@@ -59,7 +59,7 @@ const jeuAcces = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index: new IndexMemoire(), horloge, identite, journal, lecteurArchive, remplacementReferentiel: new RemplacementReferentielMemoire(depot, lecteurJson) }
 }
 
-import { definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
+import { definirDirections, lireDirections, ParametrageDirectionsMemoire, definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
 import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, lireSynthesePortefeuilles, lireTotauxInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
@@ -68,7 +68,7 @@ import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, liste
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
 import { empreinteObjet } from '../src/commandes/empreinte.ts'
 import { chiffrerInitiative, completerOpportunite, enregistrerLots } from '../src/index.ts'
-import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, retenirInitiative } from '../src/index.ts'
+import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, previsualiserCreation, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
 import { avecAttenduManuel } from './revues-outils.ts'
@@ -379,6 +379,8 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
   flash: async (i, j) => flash(await base(i, j))(),
   flashProfil: async (i, j) => lireFlashProfil(await base(i, j))(),
+  lireDirections: async (i, j) => lireDirections({ ...(await base(i, j)), directions: new ParametrageDirectionsMemoire() })(),
+  definirDirections: async (i, j) => definirDirections({ ...(await base(i, j)), directions: new ParametrageDirectionsMemoire() })({ directions: [{ code: 'dg', libelle: 'Direction générale', active: true }] }),
   lirePerimetres: async (i, j) => lirePerimetres({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })(),
   definirPerimetre: async (i, j) => definirPerimetre({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })({ utilisateur: 'm.martin', portefeuilles: ['digital'], directions: [] }),
   noterVisite: async (i, j) => noterVisite({ ...(await base(i, j)), visites: new JournalVisitesMemoire() })(),
@@ -676,6 +678,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
     return completerOpportunite(await avec(i, j, o))({ id: INI, empreinte: empreinteObjet(o), titre: 'Autre titre' })
   },
   enregistrerLots: async (i, j) => enregistrerLots(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, avecLots: false, lots: [] }),
+  previsualiserCreation: async (i, j) => previsualiserCreation(await avec(i, j, objets.initiative()))({}),
   previsualiserChargeEquipes: async (i, j) => previsualiserChargeEquipes(await avec(i, j, objets.initiative()))({ id: INI, avecLots: false }),
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),

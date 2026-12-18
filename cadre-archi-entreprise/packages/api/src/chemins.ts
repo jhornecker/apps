@@ -25,6 +25,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
 
   // Initiatives
   creerInitiative: P('/initiatives'),
+  previsualiserCreation: P('/initiatives/creation-preview'),
   changerEtapeInitiative: P('/initiatives/:id/change-stage'),
   classerInitiative: P('/initiatives/:id/classify'),
   evaluerRegle: P('/initiatives/:id/rule-evaluations'),
@@ -266,6 +267,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
   previsualiserChargeEquipes: P('/initiatives/:id/work-packages/load-preview'),
+  definirDirections: U('/settings/directions'),
   enregistrerLots: U('/initiatives/:id/work-packages'),
   chiffrerInitiative: M('/budget/initiatives/:id/estimate'),
   completerOpportunite: M('/initiatives/:id/opportunity'),

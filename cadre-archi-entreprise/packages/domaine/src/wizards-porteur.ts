@@ -199,3 +199,77 @@ export const sponsorHorsListe = (sponsor: string | null, directions: readonly Di
   const cle = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase('fr')
   return !directions.some((d) => d.active && cle(d.libelle) === cle(sponsor))
 }
+
+// --- Création : étapes, trimestres proposés, taille (UX-E40, LLD § 4.8) -------------------------------------------------------------
+
+export const ETAPES_CREATION = ['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif'] as const
+export type EtapeCreation = (typeof ETAPES_CREATION)[number]
+
+/** T-shirt ↔ taille WSJF : une seule taille (1, 2, 3, 5, 8 = XS à XL). */
+export const TAILLES_TSHIRT = { 1: 'XS', 2: 'S', 3: 'M', 5: 'L', 8: 'XL' } as const
+
+/** Les 4 axes de la valeur, tous requis pour une étape « Pourquoi » complète (RG-PB-01). */
+export const NB_AXES_VALEUR = 4
+
+const jourUtc = (d: DateIso): number => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)))
+const JOUR_MS = 86_400_000
+
+/**
+ * Trimestres que le wizard propose pour démarrer : seulement à venir ; le trimestre courant n'est proposé que s'il lui reste plus de la moitié de ses jours.
+ * `n` trimestres au plus (8 par défaut).
+ */
+export const trimestresProposes = (aujourdhui: DateIso, n = 8): readonly Trimestre[] => {
+  const courant = trimestreDe(Number(aujourdhui.slice(0, 4)) * 4 + Math.floor((Number(aujourdhui.slice(5, 7)) - 1) / 3))
+  const k = indexDe(courant)
+  const debut = Date.UTC(Math.floor(k / 4), (k % 4) * 3, 1)
+  const fin = Date.UTC(Math.floor((k + 1) / 4), ((k + 1) % 4) * 3, 1)
+  const restants = (fin - jourUtc(aujourdhui)) / JOUR_MS
+  const total = (fin - debut) / JOUR_MS
+  const premier = restants > total / 2 ? k : k + 1
+  return Array.from({ length: n }, (_, j) => trimestreDe(premier + j))
+}
+
+export type BrouillonCreation = {
+  readonly titre: string
+  readonly sponsor: string | null
+  readonly categorie: Initiative['categorie'] | null
+  readonly enjeux: number
+  readonly applications: number
+  readonly notes: number
+  readonly taille: number | null
+  readonly demarrage: Trimestre | null
+  readonly duree: number | null
+  readonly reponses: Readonly<Record<string, string>>
+}
+
+export type EtapeCreationVue = { readonly code: EtapeCreation; readonly complete: boolean; readonly manque: readonly string[] }
+
+/** Qualification du brouillon : une réponse tirée d'une autre étape ne compte que si son champ est renseigné (`se_remplit_<étape>` sinon). */
+export type QuestionManquante = { readonly question: QuestionQualification; readonly origine: 'saisie' | 'se_remplit_quoi' | 'se_remplit_pourquoi' }
+export const qualificationDuBrouillon = (b: BrouillonCreation): { readonly repondues: number; readonly total: number; readonly manquantes: readonly QuestionManquante[] } => {
+  const tirees: Readonly<Partial<Record<QuestionQualification, { ok: boolean; origine: 'se_remplit_quoi' | 'se_remplit_pourquoi' }>>> = {
+    sponsor: { ok: (b.sponsor ?? '').trim() !== '', origine: 'se_remplit_quoi' },
+    nature: { ok: b.categorie !== null, origine: 'se_remplit_quoi' },
+    integrations: { ok: b.applications > 0, origine: 'se_remplit_quoi' },
+    enjeu: { ok: b.enjeux > 0, origine: 'se_remplit_pourquoi' },
+  }
+  const manquantes = QUESTIONS_QUALIFICATION.flatMap((q): QuestionManquante[] => {
+    const t = tirees[q]
+    if (t !== undefined) return t.ok ? [] : [{ question: q, origine: t.origine }]
+    return (b.reponses[q] ?? '').trim() === '' ? [{ question: q, origine: 'saisie' }] : []
+  })
+  return { repondues: QUESTIONS_QUALIFICATION.length - manquantes.length, total: QUESTIONS_QUALIFICATION.length, manquantes }
+}
+
+/** Les cinq étapes dans l'ordre décidé (C1) avec ce qui manque à chacune ; le récapitulatif n'est jamais « complet » (c'est l'action de créer). */
+export const etapesCreation = (b: BrouillonCreation): readonly EtapeCreationVue[] => {
+  const q = qualificationDuBrouillon(b)
+  const manque = {
+    quoi: b.titre.trim() === '' ? ['titre'] : [],
+    que_fait_on: q.manquantes.filter((m) => m.origine === 'saisie').map((m) => m.question),
+    pourquoi: [...(b.enjeux === 0 ? ['enjeux'] : []), ...(b.notes < NB_AXES_VALEUR ? ['valeur'] : [])],
+    combien: [...(b.taille === null ? ['taille'] : []), ...(b.demarrage === null ? ['demarrage'] : []), ...(b.duree === null ? ['duree'] : [])],
+    recapitulatif: [],
+  } satisfies Record<EtapeCreation, readonly string[]>
+  return ETAPES_CREATION.map((code) => ({ code, complete: code !== 'recapitulatif' && manque[code].length === 0, manque: manque[code] }))
+}

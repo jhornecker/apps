@@ -1,9 +1,10 @@
 import {
-  AppId, avecCompletude, CategorieInitiative, DateSouhaitee, DureeTrimestres, EnjId, err, IniId, ok, PersonneDesignee, QUESTIONS_QUALIFICATION, Valeur,
+  AppId, avecCompletude, CategorieInitiative, compacterWsjf, fusionnerWsjf, DateSouhaitee, DureeTrimestres, EnjId, err, IniId, ok, PersonneDesignee, QUESTIONS_QUALIFICATION, Valeur,
   type Initiative, type Lien, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { invalide, modifierInitiative, SIENNES } from './budget-initiative.ts'
+import { lireSaisieValeur } from './valeur.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 // Création et reprise de la demande d'opportunité par le wizard (UX-E40, LLD wizards-porteur-serveur § 4.9, W3) : les mêmes blocs, une seule écriture, tout ou rien.
@@ -18,6 +19,11 @@ export const BlocsOpportunite = {
   enjeux: z.array(EnjId).max(BLOCS_BORNES.enjeux).optional(),
   applications: z.array(AppId).max(BLOCS_BORNES.applications).optional(),
   qualification: z.array(ReponseQualificationSaisie).max(QUESTIONS_QUALIFICATION.length).optional(),
+  /** Valeur déclarée à la création : notes (1 à 5) des quatre axes, taille (1, 2, 3, 5, 8) et valeur attendue, comme `noterValeur`. */
+  valeurDeclaree: z.strictObject({
+    valeurMetier: z.number().nullable().optional(), urgence: z.number().nullable().optional(), reductionRisque: z.number().nullable().optional(), effetLevier: z.number().nullable().optional(),
+    taille: z.number().nullable().optional(), valeurAttendue: z.string().max(2000).nullable().optional(),
+  }).optional(),
   /** Trimestre souhaité de démarrage (`dateSouhaitee`) ; la date ferme se pose ensuite à la porte B. */
   demarrage: DateSouhaitee.optional(),
   dureeTrimestres: DureeTrimestres.optional(),
@@ -27,6 +33,7 @@ export type BlocsOpportunite = {
   enjeux?: readonly EnjId[] | undefined
   applications?: readonly AppId[] | undefined
   qualification?: readonly { question: (typeof QUESTIONS_QUALIFICATION)[number]; reponse: string }[] | undefined
+  valeurDeclaree?: { valeurMetier?: number | null | undefined; urgence?: number | null | undefined; reductionRisque?: number | null | undefined; effetLevier?: number | null | undefined; taille?: number | null | undefined; valeurAttendue?: string | null | undefined } | undefined
 }
 
 const sansDoublon = <T>(l: readonly T[]): boolean => new Set(l).size === l.length
@@ -44,6 +51,10 @@ export const verifierBlocs = async (deps: DepsEcriture, blocs: BlocsOpportunite)
   if (blocs.applications !== undefined) {
     if (!sansDoublon(blocs.applications)) return err(validation('applications', 'doublon'))
     for (const id of blocs.applications) if (!(await deps.depot.lire(id)).ok) return err({ code: 'objet_introuvable', id })
+  }
+  if (blocs.valeurDeclaree !== undefined) {
+    const v = lireSaisieValeur(blocs.valeurDeclaree)
+    if (!v.ok) return v
   }
   if (blocs.qualification !== undefined && !sansDoublon(blocs.qualification.map((q) => q.question))) return err(validation('qualification', 'doublon'))
   return ok(null)
@@ -75,6 +86,15 @@ export const qualificationApresBlocs = (actuelle: Initiative['qualification'], b
   return maj
 }
 
+/** Notes, taille et valeur attendue du bloc `valeurDeclaree`, appliquées comme `noterValeur` (une seule règle de lecture). */
+export const valeurApresBlocs = (i: Pick<Initiative, 'wsjf' | 'valeur'>, blocs: BlocsOpportunite): Pick<Initiative, 'wsjf' | 'valeur'> => {
+  if (blocs.valeurDeclaree === undefined) return i
+  const lue = lireSaisieValeur(blocs.valeurDeclaree)
+  if (!lue.ok) return i
+  const { notes, valeurAttendue } = lue.valeur
+  return { wsjf: compacterWsjf(fusionnerWsjf(i.wsjf, notes)), valeur: { ...i.valeur, ...(valeurAttendue === undefined ? {} : { valeurAttendue }) } }
+}
+
 export const EntreeCompleterOpportunite = z.strictObject({
   id: IniId,
   empreinte: z.string().min(1).max(64),
@@ -101,7 +121,8 @@ export const completerOpportunite =
     return modifierInitiative(deps, 'completerOpportunite', s.id, s.empreinte, { ...SIENNES, sansBudget: true }, (i) => {
       const jour = deps.horloge.aujourdhui()
       const par = deps.identite.utilisateur()?.id ?? 'inconnu'
-      const valeur = s.valeur === undefined ? i.valeur : { ...i.valeur, ...Object.fromEntries(Object.entries(s.valeur).filter(([, v]) => v !== undefined)) }
+      const base = valeurApresBlocs(i, s)
+      const valeur = s.valeur === undefined ? base.valeur : { ...base.valeur, ...Object.fromEntries(Object.entries(s.valeur).filter(([, v]) => v !== undefined)) }
       const apres: Initiative = {
         ...i,
         ...(s.titre === undefined ? {} : { titre: s.titre }),
@@ -113,6 +134,7 @@ export const completerOpportunite =
         ...(s.demarrage === undefined || i.demarrage !== null ? {} : { dateSouhaitee: s.demarrage }),
         ...(s.dureeTrimestres === undefined ? {} : { dureeTrimestres: s.dureeTrimestres }),
         valeur: valeur as Valeur,
+        wsjf: base.wsjf,
         liens: [...liensApresBlocs(i.liens, s)],
         qualification: qualificationApresBlocs(i.qualification, s, par, jour),
       }

@@ -272,6 +272,7 @@
 | POST | `/initiatives/:initiative/work-packages` | commande | ajouterLot | architecte, porteur |
 | POST | `/initiatives/:source/dependencies` | commande | declarerDependance | architecte, porteur |
 | DELETE | `/initiatives/:source/dependencies/:cible` | commande | retirerDependance | architecte, porteur |
+| POST | `/initiatives/creation-preview` | apercu | previsualiserCreation | architecte, porteur |
 | GET | `/initiatives/duplicates` | lecture | doublonsInitiatives | architecte, decideur |
 | GET | `/instances/:id/budget-requests` | lecture | lireDemandesSeance | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/instances/:id/budget-requests/to-register` | lecture | lireDemandesAInscrire | architecte, decideur, porteur, lecteur, responsable_production |
@@ -367,6 +368,8 @@
 | GET | `/schemas/:initiative/:niveau` | lecture | lireSchema | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/search` | lecture | rechercher | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/served-stakes` | lecture | enjeuxServis | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/settings/directions` | lecture | lireDirections | architecte, decideur, porteur, lecteur, responsable_production |
+| PUT | `/settings/directions` | commande | definirDirections | architecte |
 | GET | `/settings/ideas` | lecture | lireParametrageIdees | architecte |
 | GET | `/settings/people` | lecture | listerPersonnes | architecte |
 | POST | `/settings/people` | commande | inviterPersonne | architecte |

@@ -16,7 +16,7 @@ import {
 } from '@cadre/domaine'
 import { adrsCourants, enEcriture, charger, creer, enregistrer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { liensApresBlocs, qualificationApresBlocs, verifierBlocs, type BlocsOpportunite } from './opportunite-wizard.ts'
+import { liensApresBlocs, qualificationApresBlocs, valeurApresBlocs, verifierBlocs, type BlocsOpportunite } from './opportunite-wizard.ts'
 
 type Statut = Initiative['statut']
 const FINALS: readonly Statut[] = ['cloturee', 'abandonnee']
@@ -96,7 +96,7 @@ export const creerInitiative =
         dureeTrimestres: entree.dureeTrimestres ?? null,
         tags: entree.tags ?? [],
         corps: entree.corps ?? '',
-        valeur: fusionnerValeur(Valeur.parse({}), entree.valeur ?? {}),
+        ...valeurApresBlocs({ wsjf: null, valeur: fusionnerValeur(Valeur.parse({}), entree.valeur ?? {}) }, entree),
         qualification: qualificationApresBlocs({} as Initiative['qualification'], entree, auteur, jour),
         liens: [...liensApresBlocs([], entree)],
         creeLe: jour,

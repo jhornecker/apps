@@ -169,6 +169,7 @@ export const PERMISSIONS = {
   acterAjustement: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,
   previsualiserChargeEquipes: ARCHITECTE_PORTEUR,
+  previsualiserCreation: ARCHITECTE_PORTEUR,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
@@ -523,6 +524,8 @@ export const PERMISSIONS = {
   flashProfil: TOUS,
   // Périmètres déclarés du Flash (LLD flash-profil 2.3) : lus et écrits par l'architecte seulement (V1 sans écran)
   lirePerimetres: ARCHITECTE,
+  lireDirections: TOUS,
+  definirDirections: ARCHITECTE,
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,

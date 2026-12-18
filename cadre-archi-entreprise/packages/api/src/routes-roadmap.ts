@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { DureeTrimestres, ExerciceId, InstanceId, IniId, ok, Trimestre, TrimestreEquipe } from '@cadre/domaine'
-import { EntreeChiffrerInitiative, EntreeEnregistrerLots } from '@cadre/application'
+import { EntreeChiffrerInitiative, EntreeEnregistrerLots, SchemaApercuCreation } from '@cadre/application'
 import { z } from 'zod'
 import { SortieApercuChargeEquipes, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
@@ -19,6 +19,9 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
     budget: optionnel(z.number().int().min(0).nullable()),
     lots: optionnel(z.array(strict({ id: optionnel(z.string().max(40)), titre: z.string().min(1).max(200), debut: z.union([Trimestre, z.literal('a_la_suite')]), dureeTrimestres: DureeTrimestres, equipe: z.string().max(60).nullable(), budget: z.number().int().min(0).nullable() })).max(20)),
   }), SortieApercuChargeEquipes, (c, e) => c.previsualiserChargeEquipes(e), { bodyLimit: 16 * 1024 })
+
+  // Aperçu de l'assistant de création (étapes, qualification, voisines, placement) : lecture seule, rien n'est écrit
+  commande(serveur, deps, 'previsualiserCreation', SchemaApercuCreation, sortieObjet, (c, e) => c.previsualiserCreation(e), { bodyLimit: 64 * 1024 })
 
   // Planning et lots d'une initiative en une écriture atomique (wizards du porteur : calendrier, lots, build)
   commande(serveur, deps, 'enregistrerLots', EntreeEnregistrerLots, sortieObjet, (c, e) => c.enregistrerLots(e), { bodyLimit: 64 * 1024 })
