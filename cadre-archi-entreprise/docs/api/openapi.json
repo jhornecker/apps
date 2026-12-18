@@ -17897,6 +17897,349 @@
         }
       }
     },
+    "/budget/initiatives/{id}/planning-budget": {
+      "get": {
+        "operationId": "get_budget_initiatives_id_planning_budget",
+        "summary": "Lire planning budget initiative",
+        "tags": [
+          "budget"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "lirePlanningBudgetInitiative",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^INI-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "periode": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "debut": {
+                              "$ref": "#/components/schemas/S_5609e847848e"
+                            },
+                            "fin": {
+                              "$ref": "#/components/schemas/S_5609e847848e"
+                            },
+                            "duree": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "debut",
+                            "fin",
+                            "duree"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "parDefaut": {
+                            "type": "boolean"
+                          },
+                          "statut": {
+                            "type": "string"
+                          },
+                          "equipe": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "debut": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_5609e847848e"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fin": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_5609e847848e"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "duree": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "dependDe": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "avantDemarrage": {
+                            "type": "boolean"
+                          },
+                          "capex": {
+                            "type": "number"
+                          },
+                          "opex": {
+                            "type": "number"
+                          },
+                          "total": {
+                            "type": "number"
+                          },
+                          "externe": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "parDefaut",
+                          "statut",
+                          "equipe",
+                          "debut",
+                          "fin",
+                          "duree",
+                          "dependDe",
+                          "avantDemarrage",
+                          "capex",
+                          "opex",
+                          "total",
+                          "externe"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "build": {
+                      "type": "object",
+                      "properties": {
+                        "capex": {
+                          "type": "number"
+                        },
+                        "opex": {
+                          "type": "number"
+                        },
+                        "total": {
+                          "type": "number"
+                        },
+                        "externe": {
+                          "type": "number"
+                        },
+                        "accompagnement": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "capex",
+                        "opex",
+                        "total",
+                        "externe",
+                        "accompagnement"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "run": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "annuel": {
+                              "type": "number"
+                            },
+                            "debut": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_5609e847848e"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "annuel",
+                            "debut"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "demande": {
+                      "type": "number"
+                    },
+                    "etat": {
+                      "type": "object",
+                      "properties": {
+                        "demande": {
+                          "type": "number"
+                        },
+                        "retenu": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "consomme": {
+                          "type": "number"
+                        },
+                        "atterrissage": {
+                          "type": "number"
+                        },
+                        "releves": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "demande",
+                        "retenu",
+                        "consomme",
+                        "atterrissage",
+                        "releves"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "repartition": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "trimestre": {
+                            "$ref": "#/components/schemas/S_5609e847848e"
+                          },
+                          "lots": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "prevu": {
+                            "type": "number"
+                          },
+                          "consomme": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "trimestre",
+                          "lots",
+                          "prevu",
+                          "consomme"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "parAnnee": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "number"
+                      }
+                    },
+                    "alertes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "dureeMaxTrimestres": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "periode",
+                    "lots",
+                    "build",
+                    "run",
+                    "demande",
+                    "etat",
+                    "repartition",
+                    "parAnnee",
+                    "alertes",
+                    "dureeMaxTrimestres"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
     "/budget/initiatives/{id}/record-actuals": {
       "post": {
         "operationId": "releverConsomme",

@@ -9,7 +9,7 @@ import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
 import { LectureAtterrissage, SuiviConsomme } from '@cadre/application'
 import {
-  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative,
+  SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative, SortiePlanningBudget,
   SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseExercice, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
 import { SortieApercuDemande, SortieDemandesAInscrire, SortieDemandesInitiative, SortieDemandesSeance } from './sorties-demandes.ts'
@@ -68,6 +68,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     (c, e) => c.listerMontantsExercice({ exercice: e.id, portefeuille: e.portefeuille }))
   lecture(serveur, deps, '/budget/initiatives/:id/amounts', z.object({ id: IniId, exercice: ExerciceId }), SortieMontantsInitiative, (c, e) => c.lireMontantsInitiative(e))
   // UX-E33-F01 : les totaux calculés (exercice facultatif : celui du jour), lus par l'assistant et le MCP.
+  lecture(serveur, deps, '/budget/initiatives/:id/planning-budget', z.object({ id: IniId }), SortiePlanningBudget, (c, e) => c.lirePlanningBudgetInitiative(e))
   lecture(serveur, deps, '/budget/initiatives/:id/totals', z.object({ id: IniId, exercice: optionnel(ExerciceId) }), SortieTotauxInitiative, (c, e) => c.lireTotauxInitiative(e))
   // UX-E36 : l'atterrissage d'une initiative, avec ou sans exercice budgétaire.
   lecture(serveur, deps, '/budget/initiatives/:id/landing', z.object({ id: IniId, etalerJusqua: optionnel(Trimestre) }), LectureAtterrissage, (c, e) => c.lireAtterrissageInitiative(e))

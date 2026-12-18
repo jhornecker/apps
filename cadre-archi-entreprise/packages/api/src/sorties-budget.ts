@@ -295,3 +295,21 @@ export const SortieApercuCloture = z.strictObject({
   droits: z.strictObject({ cloturer: z.boolean(), creerSeance: z.boolean() }),
 }) satisfies z.ZodType<ApercuCloture>
 export const SortieApercuOuvertureCampagne = ApercuOuvertureCampagne
+
+// --- Onglets Planning et Budget par lot (UX-E40) ---
+
+export const SortiePlanningBudget = z.strictObject({
+  periode: z.strictObject({ debut: Trimestre, fin: Trimestre, duree: z.number().int() }).nullable(),
+  lots: z.array(z.strictObject({
+    id: z.string(), titre: z.string(), parDefaut: z.boolean(), statut: z.string(), equipe: z.string().nullable(), debut: Trimestre.nullable(), fin: Trimestre.nullable(), duree: z.number().int(),
+    dependDe: z.array(z.string()), avantDemarrage: z.boolean(), capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(),
+  })),
+  build: z.strictObject({ capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), accompagnement: z.number() }),
+  run: z.strictObject({ annuel: z.number(), debut: Trimestre.nullable() }).nullable(),
+  demande: z.number(),
+  etat: z.strictObject({ demande: z.number(), retenu: z.number().nullable(), consomme: z.number(), atterrissage: z.number(), releves: z.number().int() }),
+  repartition: z.array(z.strictObject({ trimestre: Trimestre, lots: z.array(z.string()), prevu: z.number(), consomme: z.number().nullable() })),
+  parAnnee: z.record(z.string(), z.number()),
+  alertes: z.array(z.string()),
+  dureeMaxTrimestres: z.number().int(),
+})

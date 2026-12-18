@@ -128,6 +128,7 @@ import { definirPerimetre } from './commandes/perimetres.ts'
 import { lireDirections } from './requetes/directions.ts'
 import { definirDirections } from './commandes/directions.ts'
 import { lirePlanning } from './requetes/planning.ts'
+import { lirePlanningBudgetInitiative } from './requetes/planning-budget.ts'
 import { definirPlanning } from './commandes/planning.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
@@ -626,6 +627,7 @@ const composerBase = (deps: DepsApplication) => {
     lireDirections: lireDirections(deps),
     definirDirections: definirDirections(deps),
     lirePlanning: lirePlanning(deps),
+    lirePlanningBudgetInitiative: lirePlanningBudgetInitiative(deps),
     definirPlanning: definirPlanning(deps),
     noterVisite: noterVisite(deps),
     // Idéation (UX-E17) : le pot commun des idées, ouvert à toute personne connectée (LLD docs/lld/ideation.md)

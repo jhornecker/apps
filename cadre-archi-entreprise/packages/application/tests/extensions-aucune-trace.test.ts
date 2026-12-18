@@ -196,6 +196,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   listerExercices: (c) => c.listerExercices(),
   lireExercice: (c) => c.lireExercice({ id: EXE }),
   lireMontantsInitiative: (c) => c.lireMontantsInitiative({ id: INI, exercice: EXE }),
+  lirePlanningBudgetInitiative: (c) => c.lirePlanningBudgetInitiative({ id: INI }),
   lireTotauxInitiative: (c) => c.lireTotauxInitiative({ id: INI, exercice: EXE }),
   lireAtterrissageInitiative: (c) => c.lireAtterrissageInitiative({ id: INI }),
   lireDemandesSeance: (c) => c.lireDemandesSeance({ id: REV }),
