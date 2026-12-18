@@ -284,6 +284,11 @@ const apresChangement = async (): Promise<void> => { await charger(); emit('chan
         </table>
       </div>
       <span class="note">{{ t('planning_lots.budget.charge_formule') }}</span>
+      <span
+        v-if="vue.tjmFigeLe !== null"
+        class="note"
+        data-testid="tjm-fige"
+      >{{ t('planning_lots.budget.tj_fige', { le: vue.tjmFigeLe.slice(0, 10) }) }}</span>
     </section>
 
     <section

@@ -313,6 +313,7 @@ export const SortiePlanningBudget = z.strictObject({
   alertes: z.array(z.string()),
   charge: z.array(z.strictObject({ lot: z.string(), equipe: z.string().nullable(), tj: z.number(), origineTj: z.enum(['equipe', 'portefeuille', 'global']), jours: z.number(), etp: z.number(), duree: z.number().int(), interne: z.number() })),
   dureeMaxTrimestres: z.number().int(),
+  tjmFigeLe: z.string().nullable(),
 })
 
 const EffetDepassement = z.strictObject({

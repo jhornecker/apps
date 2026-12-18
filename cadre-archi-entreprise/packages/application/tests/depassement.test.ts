@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- objets lus du dépôt */
 import { describe, expect, it } from 'vitest'
 import type { IniId, ObjetId, Result } from '@cadre/domaine'
-import { declarerDepassement, definirPlanning, ParametragePlanningMemoire, ParametragePortefeuillesMemoire } from '../src/index.ts'
+import { lirePlanningBudgetInitiative, declarerDepassement, definirPlanning, ParametragePlanningMemoire, ParametragePortefeuillesMemoire } from '../src/index.ts'
 import { monde, objets, type Monde } from './outils.ts'
 
 // « Je dépasse » (UX-E40, W8) : montants fictifs, un lot à 100 k€, coût accordé 100 k€.
@@ -70,5 +70,20 @@ describe('declarerDepassement', () => {
   it('un lecteur ne déclare rien', async () => {
     const { deps } = await monter(['lecteur'])
     expect((await declarerDepassement(deps)({ id: I, motif: 'x', ajustements: [{ lot: L1, delta: 1 }] })).ok).toBe(false)
+  })
+})
+
+describe('TJ de l’époque à la clôture (RG-TJM)', () => {
+  it('exercice ouvert : jamais de photo ; exercice clos avec TJ figés : leur jour est rappelé et ils servent au calcul', async () => {
+    const lire = async (exercice: object) => {
+      const m = monde(['architecte'], 'a.durand')
+      await m.poser(exercice as never, ini({ equipe: null, sousEnveloppes: [{ libelle: null, montant: 90_000, nature: 'capex', source: 'interne', lot: L1 }] }) as never)
+      return ok(await lirePlanningBudgetInitiative({ ...m.deps, extensions: ['budget'], portefeuilles: PTF, planning: new ParametragePlanningMemoire() })({ id: I }))
+    }
+    const ouvert = await lire(objets.exercice())
+    expect(ouvert.tjmFigeLe).toBeNull()
+    const fige = await lire(objets.exercice({ statut: 'clos', tjmFige: { global: { interne: 900, externe: 1000 }, portefeuilles: {}, equipes: {}, le: '2027-12-31T10:00:00.000Z', raison: 'cloture' } }))
+    expect(fige.tjmFigeLe).toBe('2027-12-31T10:00:00.000Z')
+    expect(fige.charge[0]?.tj).toBe(900)
   })
 })

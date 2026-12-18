@@ -837,6 +837,8 @@ export type VuePlanningBudgetApi = {
   alertes: string[]
   charge: { lot: string; equipe: string | null; tj: number; origineTj: 'equipe' | 'portefeuille' | 'global'; jours: number; etp: number; duree: number; interne: number }[]
   dureeMaxTrimestres: number
+  /** Jour où le TJ a été figé (exercice clos) ; nul sur un exercice ouvert : le TJ en vigueur sert. */
+  tjmFigeLe: string | null
 }
 
 export type EffetDepassementApi = { build: VuePlanningBudgetApi['build']; demande: number; charge: VuePlanningBudgetApi['charge'] }

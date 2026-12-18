@@ -14,7 +14,7 @@ import { joursTrimestreDe } from './charge-initiative.ts'
  */
 export const lirePlanningBudgetInitiative =
   (deps: DepsRequete & DepsPlanning) =>
-  async (entree: { id: IniId }): Promise<Result<VuePlanningBudget & { readonly dureeMaxTrimestres: number }, ErreurCommande>> => {
+  async (entree: { id: IniId }): Promise<Result<VuePlanningBudget & { readonly dureeMaxTrimestres: number; readonly tjmFigeLe: string | null }, ErreurCommande>> => {
     const acces = autoriser(deps, 'lirePlanningBudgetInitiative', entree.id)
     if (!acces.ok) return acces
     const actif = exigerBudget(deps)
@@ -25,11 +25,12 @@ export const lirePlanningBudgetInitiative =
   }
 
 /** Vue Planning et Budget d'une initiative (éventuellement modifiée en mémoire, pour simuler un ajustement) : même calcul que la lecture, partagé avec « Je dépasse ». */
-export const vuePlanningBudgetDe = async (deps: DepsRequete & DepsPlanning, i: Initiative): Promise<VuePlanningBudget & { readonly dureeMaxTrimestres: number }> => {
+export const vuePlanningBudgetDe = async (deps: DepsRequete & DepsPlanning, i: Initiative): Promise<VuePlanningBudget & { readonly dureeMaxTrimestres: number; readonly tjmFigeLe: string | null }> => {
   const exercice = budgetActif(deps) ? exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui()) : undefined
   const max = await dureeMaxCourante(deps)
   // RG-CHG-01 : charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée.
   const calcul = exercice === undefined ? undefined : await exerciceCalcul(deps, exercice)
   const contexte = calcul === undefined ? undefined : { tjm: calcul.tjm, joursTrimestre: joursTrimestreDe(calcul), portefeuille: i.portefeuille, equipeInitiative: i.equipe }
-  return { ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max }
+  // Exercice clos : le TJ de l'époque (figé à la clôture) sert au calcul et son jour est rappelé ; exercice ouvert : jamais de photo, le TJ en vigueur.
+  return { ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max, tjmFigeLe: exercice?.tjmFige?.le ?? null }
 }

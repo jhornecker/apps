@@ -84,6 +84,7 @@
     "origine_equipe": "TJM de l'équipe",
     "origine_portefeuille": "hérité du portefeuille",
     "origine_global": "TJM global",
+    "tj_fige": "Exercice clos : TJ figés à la clôture du {le}, rappelés tels qu'ils étaient à l'époque.",
     "tj_eur": "{tj} €",
     "charge_ligne": "{jours} j/h · {etp} ETP sur {n} trim. ({interne} interne)",
     "charge_formule": "Charge = budget interne du lot ÷ TJ, répartie sur la durée du lot à 52,5 j par ETP et par trimestre (210 j/an). Cadre n'affecte personne : si le TJ change, la charge suit ; seul le budget est saisi.",

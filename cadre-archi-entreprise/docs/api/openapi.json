@@ -18436,6 +18436,12 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "tjmFigeLe": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -18449,7 +18455,8 @@
                     "parAnnee",
                     "alertes",
                     "charge",
-                    "dureeMaxTrimestres"
+                    "dureeMaxTrimestres",
+                    "tjmFigeLe"
                   ],
                   "additionalProperties": false
                 }
