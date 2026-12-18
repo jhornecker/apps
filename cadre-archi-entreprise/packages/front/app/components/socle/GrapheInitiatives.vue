@@ -16,7 +16,7 @@ import { marqueCv, traceCv, type CoutValeurApi, type PointCoutValeurApi } from '
  * de toute campagne, reste à servir. Le quadrant, les seuils et la médiane viennent du serveur : ici on liste et on compte, aucune règle.
  */
 const { t, n } = useI18n()
-const { formaterK } = useFormatBudget()
+const { formaterMontantK } = useFormatBudget()
 const { charger: chargerParametrage, libelle } = useParametrage()
 const api = useApiBudget()
 const brut = ref<CoutValeurApi | null>(null)
@@ -155,7 +155,7 @@ const ouvrir = (id: string): void => { void navigateTo(lienFiche(id)) }
               >
                 <code>{{ p.initiative }}</code> {{ p.titre }}
               </button>
-              <span class="chiffres">{{ t('initiatives_cv.ligne', { cout: formaterK(p.cout), valeur: n(p.valeur, 'dixieme') }) }}</span>
+              <span class="chiffres">{{ t('initiatives_cv.ligne', { cout: formaterMontantK(p.cout), valeur: n(p.valeur, 'dixieme') }) }}</span>
             </li>
           </ul>
         </Carte>
@@ -165,7 +165,7 @@ const ouvrir = (id: string): void => { void navigateTo(lienFiche(id)) }
             {{ t('initiatives_cv.ensemble.aide', { n: points.length }) }}
           </p>
           <ul>
-            <li><span>{{ t('initiatives_cv.ensemble.cout_total') }}</span><span class="chiffres">{{ formaterK(coutTotal) }}</span></li>
+            <li><span>{{ t('initiatives_cv.ensemble.cout_total') }}</span><span class="chiffres">{{ formaterMontantK(coutTotal) }}</span></li>
             <li><span>{{ t('initiatives_cv.ensemble.valeur_moyenne') }}</span><span class="chiffres">{{ t('initiatives_cv.ensemble.sur_cinq', { valeur: n(valeurMoyenne, 'dixieme') }) }}</span></li>
             <li><span>{{ t('initiatives_cv.ensemble.dedans') }}</span><span class="chiffres">{{ t('initiatives_cv.ensemble.sur', { n: dedans, total: points.length }) }}</span></li>
           </ul>
