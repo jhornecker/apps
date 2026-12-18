@@ -115,6 +115,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireAdequationTechnique: (c) => c.lireAdequationTechnique({ id: objets.application().id }),
   lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
+  rechercherTechnologiesApplication: (c) => c.rechercherTechnologiesApplication({ id: objets.application().id, q: 'a' }),
   lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
   lireSynchronisationTechnologies: (c) => c.lireSynchronisationTechnologies(),
   lireEcranTechnologies: (c) => c.lireEcranTechnologies({}),
