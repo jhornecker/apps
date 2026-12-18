@@ -49,10 +49,10 @@ export const TRANSITIONS = {
     active: ['retiree'],
     retiree: [],
   },
+  // UX-E42 : plus d'abandon, l'enjeu se déprécie (champ `depreciation`, statut inchangé).
   enjeu: {
-    propose: ['valide', 'abandonne'],
-    valide: ['abandonne'],
-    abandonne: [],
+    propose: ['valide'],
+    valide: [],
   },
   capacite: {
     active: ['retiree'],

@@ -357,7 +357,7 @@ const basculerEnjeu = (id: string): void => { enjeuxVises.value = enjeuxVises.va
 const chargerEnjeux = async (): Promise<void> => {
   try {
     const a = await useApiEnjeux().lireArbreEnjeux()
-    enjeuxArbre.value = a.strategiques.flatMap((st) => st.operationnels.filter((o) => o.statut !== 'abandonne').map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
+    enjeuxArbre.value = a.strategiques.flatMap((st) => st.operationnels.map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
   } catch { enjeuxArbre.value = [] }
 }
 /** Architecture simple : applications touchées (liens `touche` de la fiche) et ajout d'une application par la même commande que la fiche (`gererLien`). */

@@ -6,7 +6,15 @@
       "duree": "la durée (de 1 à 40 trimestres)",
       "debut": "le trimestre de début",
       "fin": "le trimestre de fin"
-    }
+    },
+    "resultat": {
+      "cible": "la cible",
+      "actuel": "la valeur actuelle",
+      "depart": "la valeur de départ",
+      "unite": "l'unité",
+      "libelle": "le libellé"
+    },
+    "horizon": "l'horizon"
   },
   "non_autorise": "Votre rôle ne permet pas cette action.",
   "non_authentifie": "Votre session a expiré. Reconnectez-vous.",
@@ -42,7 +50,8 @@
   "snapshot_non_actable": "Seule une image figée de travail se met en décision.",
   "snapshot_deja_acte": "Cette image figée est déjà actée en décision.",
   "maximum_strategiques_atteint": "Le nombre maximal d'enjeux stratégiques est atteint.",
-  "strategique_avec_operationnels": "Cet enjeu stratégique a encore des enjeux opérationnels : rattachez-les ailleurs ou abandonnez-les d'abord.",
+  "choix_operationnels_requis": "Cet enjeu stratégique a encore des enjeux opérationnels actifs : choisissez de les déprécier aussi ou de les rattacher à un autre enjeu stratégique.",
+  "enjeu_rattache": "Cet enjeu est rattaché à d'autres objets : il ne se supprime pas, dépréciez-le.",
   "annuelle_existante": "La campagne annuelle de cet exercice est déjà ouverte.",
   "campagne_existante": "Une campagne est déjà ouverte sur cette période : ajoutez-y le portefeuille.",
   "chevauchement_campagne": "Ce portefeuille est déjà dans une campagne qui couvre une partie de cette période.",
@@ -110,7 +119,6 @@
     "modifier_par_retenir_notes": "Une note se retient ou se force depuis la notation de l'application.",
     "seuils_non_modifiables": "Les seuils de la notation ne peuvent pas être modifiés sur ce déploiement.",
     "yaml_invalide": "Le fichier de paramétrage est invalide : corrigez-le avant de modifier les seuils.",
-    "enjeu_abandonne": "Cet enjeu est abandonné : il ne reçoit plus de nouveau lien.",
     "deja_servi_via_gap": "Cet enjeu est déjà servi par un écart que l'initiative vise : inutile de le lier en direct.",
     "trop_d_enjeux": "Trop d'enjeux : une initiative en sert au plus 10 en direct, une idée au plus 5.",
     "couverture_sur_initiative": "Un lien direct vers un enjeu ne porte pas de couverture.",
@@ -270,7 +278,18 @@
     "heure_invalide": "L'heure de bascule s'écrit hh:mm.",
     "release_hors_seance": "Cette version n'est pas inscrite à cette séance.",
     "release_inconnue": "Cette version n'existe pas pour cette initiative.",
-    "inattendues": "Des réserves ne se joignent qu'à une acceptation sous réserve."
+    "inattendues": "Des réserves ne se joignent qu'à une acceptation sous réserve.",
+    "cible_depreciee": "Cet enjeu est déprécié : il ne reçoit plus de nouveau lien.",
+    "parent_deprecie": "Cet enjeu est déprécié : rétablissez-le d'abord.",
+    "deja_deprecie": "Ce résultat clé est déjà déprécié.",
+    "deja_actif": "Ce résultat clé est déjà actif.",
+    "maximum_resultats_cles": "Un enjeu porte au plus 5 résultats clés actifs : dépréciez-en un pour en ajouter un autre.",
+    "strategique_deprecie": "Son enjeu stratégique est déprécié : rétablissez-le d'abord, ou rattachez cet enjeu à un autre.",
+    "horizon_passe": "L'horizon ne peut pas être dans le passé.",
+    "jalon_entier": "Le nombre d'étapes doit être d'au moins 1.",
+    "jalon_borne": "Les étapes franchies ne peuvent pas dépasser les étapes prévues.",
+    "jalon_sans_unite": "Un jalon se compte en nombre d'étapes.",
+    "repond_a_hors_strategique": "Choisissez un enjeu stratégique."
   },
   "api_indisponible": "Le serveur d'application ne répond pas. Vérifiez qu'il est démarré, puis réessayez.",
   "api_delai": "Le serveur d'application a mis trop de temps à répondre. Réessayez.",

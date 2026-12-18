@@ -406,8 +406,13 @@
 | POST | `/slides/work-packages/export` | lecture | exporterSlideLots | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/stakes` | commande | creerEnjeu | architecte |
 | POST | `/stakes/:enjeu/key-results` | commande | ajouterResultatCle | architecte |
-| DELETE | `/stakes/:enjeu/key-results/:resultat` | commande | retirerResultatCle | architecte |
 | PATCH | `/stakes/:enjeu/key-results/:resultat` | commande | modifierResultatCle | architecte |
+| POST | `/stakes/:enjeu/key-results/:resultat/deprecate` | commande | deprecierResultatCle | architecte |
+| POST | `/stakes/:enjeu/key-results/:resultat/restore` | commande | retablirResultatCle | architecte |
+| POST | `/stakes/:id/delete` | commande | supprimerEnjeu | architecte |
+| POST | `/stakes/:id/deprecate` | commande | deprecierEnjeu | architecte |
+| GET | `/stakes/:id/deprecation/preview` | lecture | apercuDepreciationEnjeu | architecte, decideur, porteur, lecteur, responsable_production |
+| POST | `/stakes/:id/restore` | commande | retablirEnjeu | architecte |
 | GET | `/stakes/tree` | lecture | lireArbreEnjeux | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/tags/estate` | lecture | parcTags | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/tags/transform` | commande | transformerTags | architecte |

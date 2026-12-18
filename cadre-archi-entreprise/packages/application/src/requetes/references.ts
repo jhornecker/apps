@@ -70,6 +70,11 @@ const estEcarte = async (
     const o = await deps.index.lire(r.id)
     if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) return true
   }
+  // UX-E42 (RG-DEP-06) : un enjeu déprécié ne reçoit plus de lien, il n'est donc plus proposé.
+  if (type === 'enjeu') {
+    const enjeu = await deps.index.lire(r.id)
+    if (enjeu?.type === 'enjeu' && enjeu.depreciation !== null) return true
+  }
   if (type === 'capacite' && entree.niveaux !== undefined) {
     const capacite = await deps.index.lire(r.id)
     if (capacite?.type !== 'capacite' || !entree.niveaux.includes(capacite.niveau)) return true

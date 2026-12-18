@@ -279,7 +279,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
   ajouterResultatCle: async (i, j) => application.ajouterResultatCle(await avec(i, j, objets.enjeu()))({ enjeu: 'ENJ-02', libelle: 'x', mode: 'saisi', cible: 5 }),
   modifierResultatCle: async (i, j) => application.modifierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1', actuel: 2 }),
-  retirerResultatCle: async (i, j) => application.retirerResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1' }),
+  deprecierResultatCle: async (i, j) => application.deprecierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1', motif: 'x' }),
+  retablirResultatCle: async (i, j) => application.retablirResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5, depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1' }),
+  deprecierEnjeu: async (i, j) => application.deprecierEnjeu(await avec(i, j, objets.enjeu()))({ id: 'ENJ-02' as never, motif: 'x' }),
+  retablirEnjeu: async (i, j) => application.retablirEnjeu(await avec(i, j, objets.enjeu({ depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } })))({ id: 'ENJ-02' as never }),
+  supprimerEnjeu: async (i, j) => application.supprimerEnjeu(await avec(i, j, objets.enjeu({ id: 'ENJ-09' })))({ id: 'ENJ-09' as never, motif: 'x' }),
+  apercuDepreciationEnjeu: async (i, j) => application.apercuDepreciationEnjeu(await avec(i, j, objets.enjeu()))({ id: 'ENJ-02' }),
   lireArbreEnjeux: async (i, j) => application.lireArbreEnjeux(await base(i, j))(),
   mettreAJourApplication: async (i, j) =>
     mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),

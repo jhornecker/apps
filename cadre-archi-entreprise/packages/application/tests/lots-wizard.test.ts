@@ -102,7 +102,7 @@ describe('chiffrerInitiative (une porte, une écriture)', () => {
 describe('création et reprise de la demande d\'opportunité (blocs du wizard)', () => {
   const poser = async () => {
     const m = monde()
-    await m.poser(objets.enjeu({ id: 'ENJ-02' }), objets.enjeu({ id: 'ENJ-03', statut: 'abandonne' }), objets.application({ id: 'APP-001' }), objets.initiative({ id: 'INI-001' }))
+    await m.poser(objets.enjeu({ id: 'ENJ-02' }), objets.enjeu({ id: 'ENJ-03', depreciation: { le: '2026-12-01', par: 'a.durand', motif: 'Plus suivi', cascade: null } }), objets.application({ id: 'APP-001' }), objets.initiative({ id: 'INI-001' }))
     return { m, deps: m.deps }
   }
 

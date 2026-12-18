@@ -1,5 +1,5 @@
 import {
-  avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
+  liensBloquantSuppression, avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
   type CalendrierInitiative, type Exercice, type Initiative, type MaturiteChiffrage, type TailleMacro, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -16,6 +16,8 @@ import { lectureMontants } from './budget-initiative.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
 import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
 import { auteursCites, idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
+import { alertesLiensDeprecies, contexteEnjeux, type AlerteLienDeprecie } from './depreciation-enjeux.ts'
+import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 
 type AppTouchee = Extract<Objet, { type: 'application' }>
 
@@ -67,6 +69,23 @@ export type Fiche = {
   finDeSupport: FinSupportLigne | null
   /** UX-E32 : état de chaque champ suivi (calculé, proposé, saisi), calculé par le serveur ; le front ne le déduit plus. Initiative : `qualification` ; application : avis et critères ; séance : compte rendu. */
   etats: Record<string, unknown> | null
+  /** UX-E42 : liens de l'objet (actif) vers un enjeu déprécié, « à remplacer ou retirer » ; non bloquant. Vide sinon. */
+  alertesLiens: readonly AlerteLienDeprecie[]
+  /** UX-E42, enjeu seulement : gestes permis à cet utilisateur dans l'état de l'enjeu (la commande revalide). `null` pour un autre type. */
+  gestesEnjeu: { deprecier: boolean; retablir: boolean; supprimer: boolean } | null
+}
+
+const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((r) => (PERMISSIONS[action] as readonly string[]).includes(r))
+
+/** Gestes de dépréciation d'un enjeu (RG-DEP-01, 02, 11) : déprécier s'il est actif, rétablir s'il est déprécié, supprimer s'il n'est rattaché à rien. */
+const gestesEnjeuDe = (objet: Objet, u: Utilisateur, entrants: Fiche['entrants'] | readonly { source: { id: string }; lien: { type: string } }[]): Fiche['gestesEnjeu'] => {
+  if (objet.type !== 'enjeu') return null
+  const bloquants = liensBloquantSuppression(objet, entrants.map((e) => ({ type: e.lien.type, id: e.source.id })))
+  return {
+    deprecier: objet.depreciation === null && permis(u, 'deprecierEnjeu'),
+    retablir: objet.depreciation !== null && permis(u, 'retablirEnjeu'),
+    supprimer: bloquants.length === 0 && permis(u, 'supprimerEnjeu'),
+  }
 }
 
 export type CalculesInitiative = { chargeInterneJh?: number | undefined; chargeTransverseJh?: number | undefined; coutDemande?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
@@ -183,6 +202,8 @@ export const lireFiche =
       maturiteChiffrage: initiative === null ? null : maturiteChiffrageRevues(initiative),
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
       finDeSupport: objet.type === 'application' ? finSupportDe(objet, await tous(deps.index, 'technologie'), deps.horloge.aujourdhui()) : null,
+      alertesLiens: await (async () => { const c = await contexteEnjeux(deps); return alertesLiensDeprecies(objet, c.enjeux, c.codes) })(),
+      gestesEnjeu: objet.type === 'enjeu' ? gestesEnjeuDe(objet, acces.valeur, (await deps.index.liensEntrants(objet.id)).map((e) => ({ source: { id: e.source as string }, lien: { type: e.lien.type } }))) : null,
       etats: initiative !== null ? { qualification: etatsInitiative(initiative) } : objet.type === 'application' ? etatsApplication(objet) : objet.type === 'instance' ? etatsSeance(objet, null) : null,
     })
   }

@@ -65,7 +65,8 @@ describe('enjeux en OKR (API)', () => {
     }
     expect((await post('ajouterResultatCle', { ...kr, calcul: { code: 'part_applications_etiquette', etiquette: 'x' } })).statusCode).toBe(400)
     expect((await post('modifierResultatCle', { enjeu: 'ENJ-02', resultat: 'O1.1', actuel: 2 })).statusCode).toBe(400)
-    expect((await post('retirerResultatCle', { enjeu: 'ENJ-02', resultat: 'KR-1' }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('deprecierResultatCle', { enjeu: 'ENJ-02', resultat: 'KR-1', motif: 'x' }, 'lecteur')).statusCode).toBe(403)
+    expect((await post('supprimerEnjeu', { id: 'ENJ-02', motif: 'x' }, 'lecteur')).statusCode).toBe(403)
   })
 
   it('lire un enjeu rend la valeur calculée et la progression du serveur, jamais « n.c. » (rejeu du 16 décembre, Q40 et Q41)', async () => {

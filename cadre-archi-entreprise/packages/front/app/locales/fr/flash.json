@@ -57,7 +57,8 @@
     "consulter": "Consulter",
     "tout_voir": "Tout voir",
     "roadmap": "Roadmap",
-    "equipes": "Équipes"
+    "equipes": "Équipes",
+    "revoir": "Revoir"
   },
   "bloc": {
     "echeances": "Gouvernance : échéances des 7 prochains jours",
@@ -79,7 +80,8 @@
     "initiatives_a_qualifier": "Initiatives à qualifier",
     "applications_a_qualifier": "Applications à qualifier",
     "mes_enjeux": "Mes enjeux et leurs résultats clés",
-    "mes_initiatives": "Mes initiatives : prochaines échéances"
+    "mes_initiatives": "Mes initiatives : prochaines échéances",
+    "liens_deprecies": "À revoir : liens vers des enjeux dépréciés"
   },
   "vide": {
     "echeances": "Aucune échéance dans les 7 jours.",
@@ -100,7 +102,8 @@
     "initiatives_a_qualifier": "Toutes les initiatives sont qualifiées.",
     "applications_a_qualifier": "Toutes les applications sont qualifiées.",
     "mes_enjeux": "Aucun enjeu n'est servi par vos initiatives.",
-    "mes_initiatives": "Aucune initiative en cours."
+    "mes_initiatives": "Aucune initiative en cours.",
+    "liens_deprecies": "Aucun lien vers un enjeu déprécié."
   },
   "pastille": {
     "a_arbitrer": "{n} à arbitrer",
@@ -126,7 +129,8 @@
     "nouveau_initiative_creee": "initiative créée",
     "nouveau_nc_ouverte": "non-conformité ouverte",
     "nouveau_seance_tenue": "séance tenue",
-    "nouveau_porte_franchie": "porte franchie"
+    "nouveau_porte_franchie": "porte franchie",
+    "lien_deprecie": "enjeu déprécié"
   },
   "instance": {
     "comite_portefeuille": "Comité de portefeuille",
