@@ -227,6 +227,17 @@ describe('FormulaireLot', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/ajouterLot', 'POST', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours', dureeTrimestres: null, liens: [], demarrage: null })
     expect(w.emitted('fait')).toHaveLength(1)
   })
+  it('avertit AVANT l\'envoi quand le lot démarre avant le chantier, sans bloquer', async () => {
+    const w = monter({ demarrageInitiative: '2027-T3' })
+    expect(w.find('[data-testid="lot-avant-chantier"]').exists()).toBe(false)
+    const select = w.findAll('select').find((x) => x.text().includes('T4 2026') || x.findAll('option').some((o) => o.attributes('value') === '2026-T4'))
+    expect(select).toBeDefined()
+    await select?.setValue('2026-T4')
+    const alerte = w.find('[data-testid="lot-avant-chantier"]')
+    expect(alerte.exists()).toBe(true)
+    expect(alerte.text()).toBe('Ce lot démarre avant le chantier : le démarrage du chantier sera avancé au T4 2026.')
+    expect(ecrire).not.toHaveBeenCalled()
+  })
   it('ajoute une dépendance vers un lot d\'une autre initiative (le lot lui-même n\'est pas proposé)', async () => {
     const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
     await w.find('input.recherche').setValue('INI-041')

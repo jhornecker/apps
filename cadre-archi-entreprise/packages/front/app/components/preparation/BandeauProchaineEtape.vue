@@ -2,57 +2,54 @@
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useApiRevues } from '~/api/revues'
-import type { RevuesApi } from '~/api/revues.types'
-import { prochaineRevue, questionsManquantes } from '~/utils/a-completer'
-import { porteSuivante } from '~/utils/preparation-porte'
+import { useApiWizards } from '~/api/wizards'
+import type { ProchaineEtapeApi } from '~/api/wizards.types'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
  * Bandeau « Prochaine étape » en haut de la Synthèse (UX-E40, maquette porte-a.html) : un titre, la séance visée, une jauge et UN bouton dont le
- * libellé suit l'état (compléter la demande, préparer ou reprendre la porte A puis B, inscrire). Tout vient des lectures du serveur ; aucune règle ici.
+ * libellé suit l'état (compléter la demande, préparer ou reprendre la porte A puis B, inscrire). Tout vient de la lecture `next-step` du serveur ; aucune règle ici.
  */
 const props = defineProps<{ fiche: FicheVue; /** Le parcours est ouvert juste dessous : le bouton disparaît, le bandeau reste comme repère. */ ouvert?: boolean }>()
 /** `completer` : la demande d'opportunité est incomplète ; la Synthèse rouvre le parcours de création sur cette initiative. */
 const emit = defineEmits<{ ouvrir: [onglet: string]; completer: [] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { date } = useFormat()
-const api = useApiRevues()
+const api = useApiWizards()
 const preparation = usePreparationPorte()
-const revues = ref<RevuesApi | undefined>(undefined)
+const prochaine = ref<ProchaineEtapeApi | undefined>(undefined)
 const lu = ref(false)
 const charger = async (): Promise<void> => {
-  try { revues.value = await api.lireRevues({ id: props.fiche.id }) } catch { revues.value = undefined }
+  try { prochaine.value = await api.lireProchaineEtape({ id: props.fiche.id }) } catch { prochaine.value = undefined }
   lu.value = true
 }
 onMounted(charger)
 watch(() => [props.fiche.id, props.fiche.empreinte, preparation.ouverte.value], () => void charger())
 
-const ouverte = computed(() => prochaineRevue(revues.value))
-/** Porte visée : celle de la revue ouverte, sinon celle qui suit l'étape servie (idée → A, avant-projet → B). */
-const cible = computed(() => porteSuivante(revues.value?.situation.code, ouverte.value))
-/** Revue de la porte visée, si sa préparation est déjà ouverte ; sinon le bouton l'ouvrira. */
-const revue = computed(() => (ouverte.value?.type === cible.value ? ouverte.value : undefined))
+const genre = computed(() => prochaine.value?.genre ?? 'aucune')
+const demandeIncomplete = computed(() => genre.value === 'completer_opportunite')
+/** Porte visée : celle de la préparation en cours, sinon celle qui suit l'étape servie (idée → A, avant-projet → B). */
+const cible = computed(() => prochaine.value?.porte ?? null)
 const porte = computed(() => (cible.value === 'b' ? 'B' : 'A'))
-const total = computed(() => revue.value?.score.total ?? 0)
-const reste = computed(() => (revue.value === undefined ? 0 : revue.value.score.total - revue.value.score.fournis))
-const pret = computed(() => revue.value !== undefined && reste.value === 0)
-const commence = computed(() => (revue.value?.score.fournis ?? 0) > 0)
-/** Demande d'opportunité incomplète : l'initiative est encore en brouillon et des questions de qualification restent sans réponse. */
-const nbManquantes = computed(() => questionsManquantes((props.fiche.brut['qualification'] ?? {}) as never).length)
-const demandeIncomplete = computed(() => props.fiche.statut === 'brouillon' && nbManquantes.value > 0)
+const total = computed(() => prochaine.value?.jauge?.total ?? 0)
+const reste = computed(() => total.value - (prochaine.value?.jauge?.fournis ?? 0))
+const pret = computed(() => genre.value === 'inscrire')
+const commence = computed(() => genre.value === 'reprendre' || genre.value === 'inscrire')
+const nbManquantes = computed(() => reste.value)
 
 const titre = computed(() => {
   if (demandeIncomplete.value) return t('preparation.bandeau.demande_titre')
-  if (revue.value === undefined) return t('preparation.bandeau.a_ouvrir', { porte: porte.value })
+  if (!commence.value) return t('preparation.bandeau.a_ouvrir', { porte: porte.value })
   return pret.value ? t('preparation.bandeau.titre_pret', { porte: porte.value }) : t('preparation.bandeau.titre', { porte: porte.value, n: reste.value, total: total.value }, reste.value)
 })
 const detail = computed(() => {
   if (demandeIncomplete.value) return t('preparation.bandeau.demande_reste', { n: nbManquantes.value }, nbManquantes.value)
-  const s = revue.value?.seance
+  const s = prochaine.value?.comite
   return s ? t('preparation.bandeau.comite', { date: date(s.date) }) : t('preparation.bandeau.sans_comite')
 })
-const jauge = computed(() => (demandeIncomplete.value ? 0 : revue.value?.score.pourcent ?? 0))
+/** « Manque : X, Y. » (fiche.html) : les attendus encore à fournir, libellés ; lus du serveur. */
+const manque = computed(() => (prochaine.value?.manque ?? []).map((c) => (te(`validation.attendu.${c}`) ? t(`validation.attendu.${c}`) : c)).join(', '))
+const jauge = computed(() => { const j = prochaine.value?.jauge; return demandeIncomplete.value || j === null || j === undefined || j.total === 0 ? 0 : Math.round(j.fournis / j.total * 100) })
 const libelleBouton = computed(() => {
   if (demandeIncomplete.value) return t('preparation.bandeau.completer_demande')
   const p = { porte: porte.value }
@@ -76,6 +73,11 @@ const libelleBouton = computed(() => {
       <div class="t">
         <b>{{ titre }}</b>
         <span class="petit m">{{ detail }}</span>
+        <span
+          v-if="manque !== '' && !demandeIncomplete"
+          class="petit"
+          data-testid="bandeau-manque"
+        >{{ t('preparation.bandeau.manque', { liste: manque }) }}</span>
         <progress
           class="jauge"
           :value="jauge"

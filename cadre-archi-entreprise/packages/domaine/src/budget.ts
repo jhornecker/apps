@@ -8,8 +8,8 @@ import { DateIso } from './temps.ts'
 // Extension Budget (UX-E04, F01 et F02) : schémas partagés, conversions d'exercice et traitement « aucune trace » sans l'extension.
 // Montants en euros entiers (`devise` du référentiel), jamais en K€ dans les fichiers.
 
-export const MontantEuros = z.number().int().min(0).max(1_000_000_000_000)
-export type MontantEuros = z.infer<typeof MontantEuros>
+import { MontantEuros } from './montant.ts'
+export { MontantEuros }
 /** Montant signé : le run peut être négatif (décommissionnement). */
 export const MontantSigne = z.number().int().min(-1_000_000_000_000).max(1_000_000_000_000)
 export type MontantSigne = z.infer<typeof MontantSigne>
@@ -215,6 +215,8 @@ export const champsBudgetInitiative = {
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
 export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire', 'consomme', 'modulation'] as const
+/** Clé budget d'un lot (UX-E40) : son budget, montant simple. */
+export const CLES_BUDGET_LOT = ['budget'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
 export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'demandeBudgetaire'] as const
@@ -222,8 +224,9 @@ export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE, decision: CLE
 
 // --- Extension inactive : aucune trace ---
 
+const ID_LOT = /^INI-\d{3,}-L\d+$/
 const clesBudgetDe = (o: Record<string, unknown>): readonly string[] =>
-  o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : o['type'] === 'decision' ? CLES_BUDGET_DECISION : []
+  o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : o['type'] === 'decision' ? CLES_BUDGET_DECISION : typeof o['id'] === 'string' && ID_LOT.test(o['id']) && 'livrables' in o ? CLES_BUDGET_LOT : []
 
 /**
  * Une ligne chiffrée d'une revue d'engagement (UX-E21) : budget vu, écart demandé, ligne du volet, option d'une décision, lien `franchit`. Elle porte toujours le montant et la durée

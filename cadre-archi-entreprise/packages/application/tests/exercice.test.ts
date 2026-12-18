@@ -76,7 +76,7 @@ describe('creerExercice', () => {
   it('crée EXE-AAAA ouvert, avec les défauts de la spec', async () => {
     const { m, deps } = avecBudget()
     const r = await creerExercice(deps)({ annee: 2028, titre: 'Budget 2028' })
-    expect(r.ok && r.valeur).toMatchObject({ id: 'EXE-2028', statut: 'ouvert', annee: 2028, debutMois: 1, tjmFige: null, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, creePar: 'a.durand' })
+    expect(r.ok && r.valeur).toMatchObject({ id: 'EXE-2028', statut: 'ouvert', annee: 2028, debutMois: 1, tjmFige: null, joursProductifsEtpAn: 210, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, creePar: 'a.durand' })
     expect(r.ok && r.valeur.transverses.map((t) => [t.code, t.pourcentage])).toEqual([['architecture', 5], ['securite', 3], ['devops', 5], ['production', 5], ['data', 3], ['pmo', 2]])
     expect((await lire(m, 'EXE-2028'))?.titre).toBe('Budget 2028')
   })

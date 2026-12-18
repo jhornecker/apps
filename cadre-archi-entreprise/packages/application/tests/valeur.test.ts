@@ -129,7 +129,7 @@ describe('valeur déclarée à la porte B (UX-E08-F02)', () => {
     const b = r.valeur.revues.find((x) => x.type === 'b')
     // La valeur déclarée n'est plus une ligne du recueil de la porte B (elle se lit dans « Qualification et valeur ») ; son détail reste servi.
     expect(b?.attendus.some((a) => a.code === 'valeur_declaree')).toBe(false)
-    expect(b?.score).toMatchObject({ total: 9 })
+    expect(b?.score).toMatchObject({ total: 12 })
     expect(r.valeur.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
   })
 })

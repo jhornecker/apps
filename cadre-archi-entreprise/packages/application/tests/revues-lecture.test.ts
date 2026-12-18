@@ -66,7 +66,7 @@ describe('lireRevues', () => {
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
     const [revue] = (await lire(m)).revues
     expect(revue).toMatchObject({
-      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 9 },
+      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 12 },
       avisPrealable: { etat: 'a_demander', position: null, seance: null }, perimetre: { portee: 'initiative', lots: [] }, decision: null, issue: null,
     })
     expect(revue?.seancesPossibles.map((s) => s.id)).toEqual(['INS-01', 'INS-02'])

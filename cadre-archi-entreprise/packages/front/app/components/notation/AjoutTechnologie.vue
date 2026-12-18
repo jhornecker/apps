@@ -181,7 +181,7 @@ input[type='search'] { box-sizing: border-box; width: 100%; font: inherit; paddi
 input[type='search']:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 .resultats { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; max-height: 50vh; overflow-y: auto; }
 .resultats li { padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--bordure); }
-.resultats li.retenue { background: var(--surface-discrete, transparent); }
+.resultats li.retenue { background: var(--surface-douce); }
 .tete { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
 .tete > :first-child { flex: 1; min-width: 0; }
 .pris { color: var(--texte-secondaire); font-size: 0.875rem; }

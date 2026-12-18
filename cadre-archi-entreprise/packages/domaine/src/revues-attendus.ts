@@ -9,6 +9,7 @@ import { refusRevue } from './revues-regles.ts'
 import { indexDe, trimestreDeDate } from './consolidation.ts'
 import type { DateIso } from './temps.ts'
 import { statutValeurDeclaree, type StatutAttendu } from './validation.ts'
+import { etatQualification } from './wizards-porteur.ts'
 
 // Attendus d'une revue (UX-E21, LLD § 2.5, tableau « la seule référence ») : un attendu que Cadre peut constater se coche tout seul et n'est plus
 // déclarable à la main ; seul `cadrage` reste manuel. Un attendu d'architecture partiel à cause d'un avis « avec réserves » peut être forcé (RG-REV-23).
@@ -16,14 +17,22 @@ import { statutValeurDeclaree, type StatutAttendu } from './validation.ts'
 /** Attendus calculés par le code, par type de revue : ils ne se déclarent pas. */
 export const ATTENDUS_DERIVES: Readonly<Record<TypeRevue, readonly string[]>> = {
   a: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'archi_simple'],
-  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'charge_transverse', 'hld', 'analyse_secu', 'conformite', 'avis_da', 'cadrage'],
+  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'charge_transverse', 'hld', 'analyse_secu', 'conformite', 'avis_da', 'cadrage', 'qualification', 'objectifs'],
   intermediaire: ['budget_propose', 'avancement_lots', 'raf_reestime'],
 }
+
+/**
+ * RG-PB-02 : sans porte A franchie, les attendus de la demande d'opportunité et de la porte A s'ajoutent, en tête, à ceux de la porte B (« le trou est accepté
+ * sur le passage, jamais sur le contenu »). Sans doublon ; la porte A seule et la porte B après une porte A franchie ne changent pas.
+ */
+export const ATTENDUS_DE_A_SUR_B = ['qualification', 'valeur', 'objectifs', 'complexite', 'macro_chiffrage'] as const
+export const attendusDeLaPreparation = (type: TypeRevue, attendusParametres: readonly string[], porteANonFranchie: boolean): readonly string[] =>
+  type === 'b' && porteANonFranchie ? [...ATTENDUS_DE_A_SUR_B, ...attendusParametres.filter((c) => !(ATTENDUS_DE_A_SUR_B as readonly string[]).includes(c))] : attendusParametres
 
 /** Attendus d'architecture, les seuls forçables. */
 export const ATTENDUS_FORCABLES = ['archi_simple'] as const
 
-type InitiativeAttendus = Pick<Initiative, 'dureeTrimestres' | 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire'>
+type InitiativeAttendus = Pick<Initiative, 'qualification' | 'sponsor' | 'categorie' | 'dureeTrimestres' | 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire' | 'noteCadrage' | 'liens'>
 
 export type ContexteAttendus = {
   readonly aujourdhui: DateIso
@@ -33,9 +42,24 @@ export type ContexteAttendus = {
   readonly budgetActif: boolean
   /** Trimestre de début des lots (`AAAA-Tn`) d'après les dates de l'initiative et de ses lots ; absent : l'avancement des lots n'est pas évalué (fourni). */
   readonly debutsLots?: Readonly<Record<string, string>>
+  /** Enjeux servis par l'initiative, en direct ou par un gap (calculés à la lecture) : attendu `objectifs`. Absent : 0. */
+  readonly enjeuxServis?: number
 }
 
+/** Cadrage : un document lié, ou une note avec périmètre et au moins un enjeu servi en direct (C4) ; partiel si l'un des deux manque. */
+const cadrageAttendu = (i: Pick<Initiative, 'documentsGouvernance' | 'noteCadrage' | 'liens'>): StatutAttendu => {
+  if (i.documentsGouvernance.cadrage !== null) return 'fourni'
+  const note = i.noteCadrage !== undefined
+  const enjeu = i.liens.some((l) => l.type === 'sert' && String(l.cible).startsWith('ENJ-'))
+  return statut(note && enjeu, note || enjeu)
+}
 const statut = (fournie: boolean, partielle: boolean): StatutAttendu => (fournie ? 'fourni' : partielle ? 'partiel' : 'non_demarre')
+
+/** `qualification` : fourni à 10 sur 10, partiel dès une réponse (`etatQualification`, la seule source du « n sur 10 »). */
+const qualificationAttendue = (i: Pick<Initiative, 'qualification' | 'sponsor' | 'categorie'>): StatutAttendu => {
+  const { repondues, total } = etatQualification(i)
+  return repondues >= total ? 'fourni' : repondues > 0 ? 'partiel' : 'non_demarre'
+}
 
 const coutSaisi = (i: Pick<Initiative, 'sousEnveloppes'>): boolean => i.sousEnveloppes.some((s) => s.montant > 0)
 
@@ -86,7 +110,9 @@ export const attendusDeriveRevue = (i: InitiativeAttendus, revue: Pick<RevueEnga
       hld: statut(faits.hld, false),
       analyse_secu: statut(faits.secu, false),
       conformite: statut(i.documentsGouvernance.conformite !== null, false),
-      cadrage: statut(i.documentsGouvernance.cadrage !== null, false),
+      cadrage: cadrageAttendu(i),
+      qualification: qualificationAttendue(i),
+      objectifs: statut((c.enjeuxServis ?? 0) > 0, false),
       avis_da: statut(revue.avis !== null, false),
     }
   }

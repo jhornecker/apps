@@ -8,7 +8,7 @@ import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, noteAction, preparer, prochainId, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import {
-  attendusParametres, contexteAttendusRevue, contexteBudgetRevue, decisionOuverteDe, decisionsDeRevue, libelleDeType, revueDeLInitiative, surInitiative, trouverRevue, type DepsRevues,
+  attendusDeLaRevue, attendusParametres, contexteAttendusRevue, contexteBudgetRevue, decisionOuverteDe, decisionsDeRevue, libelleDeType, revueDeLInitiative, surInitiative, trouverRevue, type DepsRevues,
 } from './revues-commun.ts'
 import { evenementDecision, MOTIF_MAX } from './trace-decision.ts'
 import { parametrageValidation } from './validation.ts'
@@ -115,7 +115,7 @@ export const proposerDecisionRevue =
       const auteur = c.utilisateur.id
       const aujourdhui = deps.horloge.aujourdhui()
       const libelle = libelleDeType(c.param, revue.type)
-      const score = scoreRevue(i, revue, attendusParametres(c.param, revue.type), contexteAttendusRevue(deps, i))
+      const score = scoreRevue(i, revue, attendusDeLaRevue(c.param, revue, i), contexteAttendusRevue(deps, i))
       const seance = revue.seance === null ? undefined : await deps.depot.lire(revue.seance)
       const inscrite = seance?.ok === true && seance.valeur.type === 'instance' && seance.valeur.statut === 'planifiee'
       const franchit: Lien = {

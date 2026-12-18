@@ -174,7 +174,7 @@ export const SortieLotsInitiative = z.object({
   modifiable: z.boolean(),
   demarrage: z.string().nullable(), dureeTrimestres: z.number().int().nullable(), minimum: z.number().int(), reste: z.number().int(),
   lots: z.array(z.object({
-    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), demarrage: Trimestre.nullable(), equipe: z.string().nullable(), equipePropre: EquipeLue.nullable(), equipeEffective: EquipeLue.nullable(), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), confiance: Confiance.nullable(),
+    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), demarrage: Trimestre.nullable(), equipe: z.string().nullable(), equipePropre: EquipeLue.nullable(), equipeEffective: EquipeLue.nullable(), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), budget: z.number().nullable(), confiance: Confiance.nullable(),
     statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), suiteDe: LotIniId.nullable(), periode: PeriodeSortie.nullable(),
     alertesDependances: z.array(z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE), cible: z.string() })),
   })),
@@ -197,6 +197,32 @@ export const SortieEquipes = SortieEquipesApplication
 
 // --- Roadmap en lecture seule (UX-E12-F03) : le schéma zod est celui de l'application, une seule source ---------------------------
 export const SortieVueRoadmap = LectureRoadmap
+
+// --- Aperçu de la charge des équipes d'un projet en cours de saisie (UX-E40, W2) ---------------------------------------------------
+export const SortieApercuChargeEquipes = z.object({
+  joursProductifsTrimestre: z.number(),
+  surcharge: z.boolean(),
+  equipes: z.array(z.object({
+    equipe: z.string(), libelle: z.string(), personnes: z.number(), surcharge: z.boolean(),
+    trimestres: z.array(z.object({ trimestre: Trimestre, joursProjet: z.number(), joursAutres: z.number(), capaciteJours: z.number(), taux: z.number().nullable(), niveau: z.enum(['normal', 'orange', 'rouge']).nullable() })),
+  })),
+  build: z.object({ montant: z.number().nullable(), origine: z.enum(['lots', 'saisi']), lotsSansBudget: z.number() }),
+  coherence: z.array(z.object({ code: z.enum(['lot_sans_budget', 'charge_sans_equipe', 'lot_hors_calendrier']), lots: z.array(z.string()), geste: z.enum(['caler_lots', 'affecter_equipe', 'revoir_chiffrage']), nombre: z.number() })),
+})
+
+// --- Aperçu de l'assistant de création (UX-E40, W2) : lecture seule -----------------------------------------------------------------
+export const SortieApercuCreation = z.object({
+  etapes: z.array(z.object({ code: z.enum(['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif']), complete: z.boolean(), manque: z.array(z.string()) })),
+  qualification: z.object({ repondues: z.number(), total: z.number(), manquantes: z.array(z.object({ question: z.string(), origine: z.string() })) }),
+  voisines: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), proximite: z.enum(['tres', 'peu']) })),
+  applications: z.array(z.object({ id: z.string(), titre: z.string() })),
+  placement: z.object({ niveau: z.number().nullable(), cout: z.number().nullable(), quadrant: z.enum(['quick_wins', 'projets_majeurs', 'petits_gains', 'a_questionner']).nullable(), points: z.array(z.object({ cout: z.number(), valeur: z.number() })) }),
+  trimestresProposes: z.array(Trimestre),
+  dureeMax: z.number(),
+  directions: z.array(z.object({ code: z.string(), libelle: z.string() })),
+  titreReprise: z.object({ id: z.string(), titre: z.string() }).nullable(),
+  etapeReprise: z.enum(['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif']).nullable(),
+})
 
 /** Export pptx de la roadmap : le fichier part dans la réponse (base64), rien n'est stocké. */
 export const SortieExportReferentiel = z.object({
@@ -355,6 +381,9 @@ export const SortieFlashProfil = FlashProfil
 
 // Périmètres déclarés du Flash (LLD flash-profil 2.3) : `erreur` est un code neutre quand le fichier est invalide (jamais son contenu).
 export const SortiePerimetres = z.object({ utilisateurs: z.array(PerimetreDeUtilisateur), erreur: z.string().nullable().optional() })
+
+/** Directions proposées au champ sponsor (UX-E40, RG-PB-08) ; `erreur` : code neutre quand le fichier est invalide. */
+export const SortieDirections = z.object({ directions: z.array(z.object({ code: z.string(), libelle: z.string(), active: z.boolean() })), erreur: z.string().nullable().optional() })
 
 /** Dernière visite du Flash notée (LLD flash-profil 2.5) : le jour noté. */
 export { SortieNoterVisite } from '@cadre/domaine'

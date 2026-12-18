@@ -1323,7 +1323,8 @@ export const conversationContradiction: ConversationVueApi = {
             "effetLevier",
             "taille",
             "natureValeur",
-            "valeurAttendue"
+            "valeurAttendue",
+            "lots"
           ],
           "ecartees": [],
           "contradictions": [],

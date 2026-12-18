@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { composerUseCases } from '@cadre/application'
-import { Commentaire, DecisionId, DocumentDecision, PieceJointe } from '@cadre/domaine'
+import { Commentaire, DecisionId, DocumentDecision, IniId, Objet, PieceJointe, TypeDocumentGouvernance } from '@cadre/domaine'
 import { z } from 'zod'
 import { corpsErreur, statutHttp } from './erreurs.ts'
 import { decrire } from './catalogue.ts'
@@ -19,6 +19,14 @@ export const enregistrerRoutesDocuments = (serveur: FastifyInstance, deps: DepsR
     PieceJointe,
     (c, e) => c.joindreDocument({ id: e.id, nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
     // Base64 : un tiers de plus que le fichier, plus l'enveloppe JSON.
+    { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 },
+  )
+  // Document de gouvernance déposé en fichier (UX-E40) : même enveloppe base64 que `joindreDocument`.
+  commande(
+    serveur, deps, 'deposerDocumentGouvernance',
+    strict({ initiative: IniId, type: TypeDocumentGouvernance, nom: z.string().max(255), contenuBase64: z.string() }),
+    Objet,
+    (c, e) => c.deposerDocumentGouvernance({ initiative: e.initiative, type: e.type, nom: e.nom, contenu: new Uint8Array(Buffer.from(e.contenuBase64, 'base64')) }),
     { bodyLimit: Math.ceil(tailleMax * 1.4) + 4096 },
   )
   decrire(serveur, { methode: 'GET', chemin: '/objects/:id/documents', operation: 'telechargerPieceJointe', action: 'telechargerPieceJointe', nature: 'lecture', sortie: 'fichier' })

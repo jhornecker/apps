@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Créer une opportunité · maquette</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;
+ --ok:#176f3d;--ok-f:#dcf3e5;--att:#8a5600;--att-f:#fdf0d8;--ko:#a3242c;--ko-f:#fbe3e4}
+@media (prefers-color-scheme:dark){:root{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--ko:#f19aa0;--ko-f:#3a1a1d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem}
+h1{font-size:1.3rem;margin:.2rem 0}h2{font-size:1.05rem;margin:0}h3{font-size:.95rem;margin:0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:.88rem;border:0;background:none;color:var(--texte);padding:.45rem .85rem;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--doux);color:var(--accent);font-weight:600}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
+.carte>header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1.1rem 1.2rem;display:grid;gap:1rem}
+.pied{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+label.k{cursor:pointer}
+input[type=text],select,textarea{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--bordure);border-radius:8px;background:var(--surface);color:var(--texte)}
+textarea{min-height:4.5rem;resize:vertical}
+.aide{font-size:.8rem;color:var(--texte2);margin-top:.25rem}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:44rem){.deux{grid-template-columns:1fr}}
+.btn{font:inherit;font-size:.9rem;padding:.5rem 1rem;border-radius:8px;border:1px solid var(--bordure);background:var(--surface);color:var(--texte);cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.l{border:0;background:none;color:var(--accent);padding:.5rem .3rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.etapes{display:flex;gap:0;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.etapes li{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--texte2);padding:.2rem .7rem .2rem 0}
+.etapes li b{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:99px;border:1px solid var(--bordure);font-size:.78rem}
+.etapes li[aria-current=step]{color:var(--accent);font-weight:600}.etapes li[aria-current=step] b{background:var(--accent);border-color:var(--accent);color:#fff}
+.etapes li.fait b{background:var(--ok-f);border-color:var(--ok-f);color:var(--ok)}
+.etapes li+li::before{content:"";width:1.2rem;height:1px;background:var(--bordure);margin-right:.5rem}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2);white-space:nowrap}
+.pill.ok{background:var(--ok-f);color:var(--ok)}.pill.att{background:var(--att-f);color:var(--att)}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem}
+.puce{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .7rem;border:1px solid var(--bordure);border-radius:99px;font-size:.85rem;cursor:pointer;background:var(--surface);color:var(--texte);font-family:inherit}
+.puce[aria-pressed=true]{border-color:var(--accent);background:var(--doux);color:var(--accent);font-weight:600}
+.tailles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+@media (max-width:44rem){.tailles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.taille{font:inherit;text-align:left;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);color:var(--texte);padding:.6rem .7rem;cursor:pointer;display:grid;gap:.15rem}
+.taille b{font-size:1.15rem}.taille span{font-size:.78rem;color:var(--texte2)}
+.taille[aria-pressed=true]{border-color:var(--accent);background:var(--doux)}.taille[aria-pressed=true] b{color:var(--accent)}
+.axe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem 1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--bordure)}
+.axe:first-of-type{border-top:0}.axe small{grid-column:1/-1;color:var(--texte2);font-size:.8rem}
+.notes{display:inline-flex;gap:.25rem}
+.notes button{font:inherit;width:2rem;height:2rem;border:1px solid var(--bordure);border-radius:7px;background:var(--surface);color:var(--texte);cursor:pointer}
+.notes button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.encart{background:var(--doux);border-radius:10px;padding:.8rem 1rem;display:grid;gap:.3rem}
+.encart .gros{font-size:1.3rem;font-weight:700}
+.q{display:grid;gap:.3rem;padding:.7rem 0;border-top:1px solid var(--bordure)}.q:first-of-type{border-top:0}
+.q .ligne{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.q .ligne input{flex:1;min-width:14rem}
+.case{display:inline-flex;gap:.35rem;align-items:center;font-size:.82rem;color:var(--texte2);white-space:nowrap}
+.deduit{font-size:.78rem;color:var(--ok)}
+.avalider{border:1px dashed #d9a441;background:#fffaf0;color:#5c4510;border-radius:10px;padding:.7rem .95rem;font-size:.86rem}
+@media (prefers-color-scheme:dark){.avalider{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}}
+.manque{list-style:none;margin:0;padding:0}.manque li{display:flex;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--bordure)}
+.manque li:first-child{border-top:0}.manque li span{flex:1}
+table{border-collapse:collapse;width:100%;font-size:.88rem}td{padding:.4rem .5rem;border-bottom:1px solid var(--bordure);vertical-align:top}
+td:first-child{color:var(--texte2);width:11rem}
+.depot{border:1px dashed var(--bordure);border-radius:10px;padding:1rem;text-align:center;color:var(--texte2);font-size:.88rem}
+.ecran{display:none}.ecran.on{display:grid;gap:1rem}
+.erreur{color:var(--ko);font-size:.82rem}
+svg text{font-family:inherit}
+</style></head>
+<body>
+<main>
+<nav class="seg" aria-label="Maquettes du wizard" style="justify-self:start"><a href="index.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;background:var(--doux);color:var(--accent);font-weight:600" aria-current=page>1 · Créer une opportunité</a><a href="porte-a.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">2 · Préparer la porte A</a><a href="porte-b.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">3 · Préparer la porte B</a><a href="fiche.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">4 · La fiche du porteur</a><a href="je-depasse.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">5 · Je dépasse</a></nav>
+<div><span class="m petit">Maquette · wizard d'opportunité · données fictives · montants en k€ · 17 décembre 2026</span>
+<h1>Créer une opportunité</h1>
+<p class="m" style="margin:.2rem 0 0">Quatre étapes courtes pour sortir avec un projet prêt pour la porte A : ce qu'il est, pourquoi il compte, son ordre de grandeur, et ce qu'on sait déjà. Le chiffrage détaillé, les lots et les équipes restent dans la fiche, pour la porte B.</p></div>
+
+<div class="seg" role="group" aria-label="Point d'entrée de la maquette">
+ <button data-entree="vide" aria-pressed="true">A · Depuis le bouton « + Initiative »</button>
+ <button data-entree="idee" aria-pressed="false">B · Depuis une idée (« Incorporer »)</button>
+ <button data-entree="doc" aria-pressed="false">C · Depuis un document</button>
+</div>
+
+<section class="carte" aria-labelledby="titre-wizard">
+<header>
+ <h2 id="titre-wizard">Nouvelle opportunité</h2>
+ <span class="pill" id="origine-pill">Saisie</span>
+ <ol class="etapes" id="etapes" style="margin-left:auto" aria-label="Étapes"></ol>
+</header>
+
+<!-- 1 Quoi -->
+<div class="ecran on corps" id="e1">
+ <div id="bandeau-doc" class="encart" hidden><b>Prérempli depuis « Note de cadrage kiosques.docx » (6 paragraphes lus)</b><span class="petit m">Chaque valeur reprise porte la mention « lu dans le document ». Rien n'est enregistré avant « Créer l'initiative ».</span></div>
+ <div id="depot" class="depot" hidden>Déposez une note de cadrage, une étude d'opportunité ou un compte rendu (docx, pptx, pdf, md, txt) : l'assistant préremplit les étapes, vous relisez chacune.<br><button class="btn" style="margin-top:.6rem" id="simuler-doc">Simuler le dépôt</button></div>
+ <div><label class="k" for="titre">Titre *</label><input type="text" id="titre" placeholder="Ex. : Kiosques d'accueil des patients"><div class="erreur" id="err-titre" hidden>Donnez un titre au projet.</div><div class="aide" id="doublon" hidden>Un titre voisin existe déjà : <b>INI-007 · Bornes d'accueil des urgences</b> (en réalisation). Vérifiez qu'il ne s'agit pas du même projet.</div></div>
+ <div><label class="k" for="desc">En deux phrases, de quoi s'agit-il ?</label><textarea id="desc" placeholder="Le besoin, pour qui, et ce qui change."></textarea></div>
+ <div class="deux">
+  <div><label class="k" for="ptf">Portefeuille</label><select id="ptf"><option value="">Choisir…</option><option>Parcours patient</option><option>Soins et plateau technique</option><option>Socle technique</option><option>Support et pilotage</option></select><div class="aide">Qui l'arbitrera au budget.</div></div>
+  <div><label class="k" for="sponsor">Sponsor (direction)</label><select id="sponsor"><option value="">Choisir…</option><option>Direction générale</option><option>Direction des usagers</option><option>Direction des soins</option><option>Direction des finances</option><option>Direction des ressources humaines</option><option>Direction du système d'information</option></select><div class="aide">La direction qui porte la demande. Liste tenue au Paramétrage par l'admin.</div></div>
+ </div>
+ <div class="deux">
+  <div><span class="k">Porteur</span><div class="ligne" style="display:flex;gap:.5rem;align-items:center"><span class="pill" style="font-size:.85rem">JH · Jean Hornecker (vous)</span><button class="btn l petit">changer</button></div></div>
+  <div><span class="k">Nature du changement</span><div class="puces" data-choix="nature"><button class="puce" aria-pressed="true">Nouveau produit</button><button class="puce">Évolution</button><button class="puce">Remplacement</button><button class="puce">Solution tactique</button></div></div>
+ </div>
+ <div><span class="k">Applications touchées (facultatif)</span><div class="puces" id="apps"><button class="puce">+ Rechercher une application</button></div><div class="aide">Cadre propose : <button class="puce" data-app>Portail de rendez-vous</button> <button class="puce" data-app>Espace patient</button></div></div>
+</div>
+
+<!-- 2 Pourquoi -->
+<div class="ecran corps" id="e2">
+ <div><span class="k">Objectifs servis</span><div class="aide" style="margin:0 0 .4rem">Choisissez un ou deux objectifs opérationnels. Le stratégique suit.</div>
+  <div class="puces" data-choix="enjeux" data-multi="1">
+   <button class="puce" aria-pressed="false">O1.1 · Faciliter l'accès au rendez-vous</button>
+   <button class="puce" aria-pressed="false">O1.2 · Réduire l'attente à l'accueil</button>
+   <button class="puce" aria-pressed="false">O2.1 · Sortir du hors-support</button>
+   <button class="puce" aria-pressed="false">O3.1 · Fiabiliser la facturation</button>
+  </div></div>
+ <div><span class="k">Valeur, sur 5 (facultatif, mais attendue à la porte A)</span><div id="axes"></div></div>
+ <div class="encart"><span class="k" style="margin:0">Niveau de valeur</span><span class="gros" id="niveau">—</span><span class="petit m" id="niveau-det">Aucune note pour l'instant.</span></div>
+ <div><label class="k" for="va">Valeur attendue, en une phrase (facultatif)</label><textarea id="va" placeholder="Ex. : moitié moins d'attente au guichet d'admission en 2028."></textarea></div>
+</div>
+
+<!-- 3 Combien -->
+<div class="ecran corps" id="e3">
+ <div><span class="k">Taille du projet</span><div class="aide" style="margin:0 0 .5rem">Un ordre de grandeur suffit : le chiffrage détaillé viendra si le projet passe la porte A.</div>
+  <div class="tailles" id="tailles"></div></div>
+ <div class="deux">
+  <div><label class="k" for="trim">Démarrage souhaité</label><select id="trim"><option value="">Pas encore connu</option><option>T2 2027</option><option selected>T3 2027</option><option>T4 2027</option><option>T1 2028</option></select></div>
+  <div><label class="k" for="duree">Durée pressentie</label><select id="duree"><option value="">Pas encore connue</option><option>1 trimestre</option><option selected>2 trimestres</option><option>3 trimestres</option><option>4 trimestres</option><option>5 trimestres</option><option>6 trimestres</option><option>7 trimestres</option><option>8 trimestres</option></select><div class="aide">8 trimestres au plus ; au-delà, découpez en plusieurs initiatives.</div></div>
+ </div>
+ <div class="encart" style="grid-template-columns:minmax(0,1fr) 15rem;align-items:center;gap:1rem">
+  <div style="display:grid;gap:.3rem"><span class="k" style="margin:0">Où il se place</span><span id="place" class="petit">Choisissez une taille et notez la valeur pour voir le projet face au portefeuille.</span></div>
+  <svg id="mini" viewBox="0 0 240 150" role="img" aria-labelledby="mini-t"><title id="mini-t">Le projet placé sur coût × valeur parmi les projets du portefeuille</title></svg>
+ </div>
+</div>
+
+<!-- 4 Qualification -->
+<div class="ecran corps" id="e4">
+ <p class="m petit" style="margin:0">Les dix questions de la qualification. Répondez à ce que vous savez ; « je ne sais pas encore » est une réponse. Vous pourrez compléter dans l'onglet Qualification de la fiche. <b id="compte-q"></b></p>
+ <div id="questions"></div>
+</div>
+
+<!-- 5 Récapitulatif -->
+<div class="ecran corps" id="e5">
+ <div class="deux" style="align-items:start">
+  <div><h3 style="margin-bottom:.5rem">Ce qui sera créé</h3><table id="recap"></table></div>
+  <div style="display:grid;gap:.6rem"><h3>Pour passer la porte A, il restera</h3><ul class="manque" id="manque"></ul>
+   <p class="petit m" style="margin:0">L'initiative est créée en « Qualification ». Ces éléments se complètent dans sa fiche ; aucun ne bloque la création.</p></div>
+ </div>
+</div>
+
+<div class="pied">
+ <button class="btn" id="prec">Précédent</button>
+ <span class="m petit" id="pos" style="margin-right:auto"></span>
+ <button class="btn l" id="annuler">Annuler</button>
+ <button class="btn p" id="suiv">Suivant</button>
+</div>
+</section>
+
+<section class="carte" id="cree" hidden><div class="corps">
+ <h2>C'est créé : <span style="font-family:ui-monospace,monospace;font-size:.9rem" class="pill">INI-024</span> <span id="cree-titre"></span></h2>
+ <p class="m" style="margin:0">La fiche s'ouvre sur l'onglet Synthèse, avec le bloc « Prochaine étape : porte A » et la liste de ce qui manque.</p>
+</div></section>
+
+<div class="encart" style="margin-bottom:1rem"><b>Décidé le 18 décembre 2026</b><span class="petit m">Tout se raisonne au trimestre (début et durée). Durée pressentie de 1 à 8 trimestres. Directions tenues au Paramétrage. La porte A est facultative : le projet peut aller directement en porte B, qui reprendra alors les attendus de la porte A.</span></div>
+<div class="avalider"><b>À valider par le porteur.</b>
+<ol style="margin:.4rem 0 0;padding-left:1.2rem">
+ <li><b>La taille T-shirt remplace-t-elle la taille WSJF (1, 2, 3, 5, 8) ?</b> Proposition : une seule taille, XS à XL, correspondant à 1, 2, 3, 5, 8 ; le WSJF la relit.</li>
+ <li><b>Barème des tailles</b> (fourchettes affichées) : dans le Paramétrage, propre à chaque client. Valeurs de la maquette : XS &lt; 50 k€, S 50–150, M 150–400, L 400–1 000, XL &gt; 1 000.</li>
+ <li><b>La valeur devient un attendu de la porte A</b> (aujourd'hui exigée à la porte B, RG-VPB-06). Elle reste facultative à la création.</li>
+ <li><b>L'ordre de grandeur n'est pas un chiffrage</b> : il place le projet sur coût × valeur et dans la roadmap « non retenue », jamais dans le budget de l'exercice ni dans la campagne.</li>
+ <li><b>Entrée B</b> : « Incorporer » une idée ouvre ce wizard prérempli (titre, description, portefeuille) au lieu de créer l'initiative d'un coup. <b>Entrée C</b> : l'assistant préremplit, chaque valeur citée du document ; la création reste un seul geste humain.</li>
+ <li>Le formulaire « Modifier » de la fiche reste pour corriger l'identité ; la création ne passe plus que par ce wizard (et par le chat).</li>
+</ol></div>
+</main>
+
+<script>
+const ETAPES=['Quoi','Pourquoi','Combien, quand','Qualification','Récapitulatif'];
+const TAILLES=[['XS','< 50 k€',30],['S','50 – 150 k€',100],['M','150 – 400 k€',275],['L','400 – 1 000 k€',700],['XL','> 1 000 k€',1300]];
+const AXES=[['valeurMetier','Valeur métier','Ce que le projet apporte aux utilisateurs ou à l\'hôpital.'],['urgence','Urgence','Ce que coûte d\'attendre un an.'],['risque','Réduction du risque','Risque évité : réglementaire, sécurité, obsolescence.'],['levier','Effet de levier','Ce que le projet rend possible ensuite.']];
+const QUESTIONS=[['enjeu','Quel problème ou quel objectif ?'],['sponsor','Qui porte la demande ?'],['nature','Nouveau produit, évolution, remplacement ?'],['perimetre','Quel périmètre (sites, services, processus) ?'],['donnees','Quelles données, dont données de santé ?'],['utilisateurs','Combien d\'utilisateurs, lesquels ?'],['realisation','Fait en interne, par un éditeur, en SaaS ?'],['integrations','Avec quelles applications échange-t-il ?'],['contraintes','Contraintes : réglementaires, calendrier, budget ?'],['dureeDeVie','Durée de vie attendue de la solution ?']];
+const DEDUITES={sponsor:'sponsor',nature:'nature'};
+function deduite(k){return k==='sponsor'?$('#sponsor').value!=='':k==='nature'?document.querySelector('[data-choix=nature] [aria-pressed=true]')!==null:false}
+function repondue(k){return DEDUITES[k]?deduite(k):!!reps[k]}
+const PTF=[[120,3.8],[420,4.2],[900,3.1],[260,2.2],[60,2.8],[650,1.9]];
+let etape=0,taille=null,notes={},entree='vide',reps={};
+const $=s=>document.querySelector(s);
+function complete(i){if(i===0)return $('#titre').value.trim()!=='';if(i===1)return document.querySelector('[data-choix=enjeux] [aria-pressed=true]')!==null&&Object.keys(notes).length===4;if(i===2)return taille!==null&&$('#trim').value!==''&&$('#duree').value!=='';if(i===3)return QUESTIONS.every(([k])=>repondue(k));return false}
+function rendreEtapes(){$('#etapes').innerHTML=ETAPES.map((e,i)=>{const ok=i<etape&&complete(i);return `<li ${i===etape?'aria-current="step"':''} class="${ok?'fait':''}" title="${i<etape&&!ok?'à compléter':''}"><b>${ok?'✓':i+1}</b>${e}${i<etape&&!ok?' <span class="petit" style="color:var(--att)">· à compléter</span>':''}</li>`}).join('');
+ document.querySelectorAll('.ecran').forEach((s,i)=>s.classList.toggle('on',i===etape));
+ $('#prec').disabled=etape===0;$('#suiv').textContent=etape===4?'Créer l\'initiative':'Suivant';
+ $('#pos').textContent=`Étape ${etape+1} sur 5`;if(etape===4)recap();if(etape===2)place();}
+function niveau(){const v=Object.values(notes);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null}
+function rendreAxes(){$('#axes').innerHTML=AXES.map(([k,l,a])=>`<div class="axe"><b>${l}</b><span class="notes" role="group" aria-label="${l}">${[1,2,3,4,5].map(n=>`<button data-axe="${k}" data-n="${n}" aria-pressed="${notes[k]===n}">${n}</button>`).join('')}</span><small>${a}</small></div>`).join('');
+ const n=niveau();$('#niveau').textContent=n===null?'—':n.toLocaleString('fr-FR',{minimumFractionDigits:1})+' / 5';
+ $('#niveau-det').textContent=n===null?'Aucune note pour l\'instant.':`Moyenne de ${Object.keys(notes).length} note(s) sur 4.`}
+function rendreTailles(){$('#tailles').innerHTML=TAILLES.map(([t,f])=>`<button class="taille" data-t="${t}" aria-pressed="${taille===t}"><b>${t}</b><span>${f}</span></button>`).join('')}
+function place(){const s=$('#mini'),n=niveau(),t=TAILLES.find(x=>x[0]===taille);
+ const x=c=>20+Math.min(1,Math.log10(c/20)/Math.log10(80))*210,y=v=>135-(v-1)/4*120;
+ let h=`<line x1="20" y1="15" x2="20" y2="135" stroke="currentColor" opacity=".3"/><line x1="20" y1="135" x2="235" y2="135" stroke="currentColor" opacity=".3"/><line x1="20" y1="${y(3)}" x2="235" y2="${y(3)}" stroke="currentColor" opacity=".2" stroke-dasharray="3 3"/><text x="232" y="148" font-size="9" text-anchor="end" fill="currentColor" opacity=".6">coût</text><text x="24" y="12" font-size="9" fill="currentColor" opacity=".6">valeur</text>`;
+ h+=PTF.map(([c,v])=>`<circle cx="${x(c)}" cy="${y(v)}" r="4" fill="currentColor" opacity=".25"/>`).join('');
+ if(t&&n!==null){h+=`<circle cx="${x(t[2])}" cy="${y(n)}" r="7" fill="var(--accent)"/>`;
+  const q=n>=3?(t[2]<300?'Quick win':'Projet majeur'):(t[2]<300?'Petit gain':'À questionner');
+  $('#place').innerHTML=`Taille <b>${t[0]}</b> (${t[1]}), valeur <b>${n.toLocaleString('fr-FR',{minimumFractionDigits:1})}</b> : le projet tomberait dans <b>${q}</b> parmi les projets de ${$('#ptf').value||'son portefeuille'}. Position indicative, recalculée au chiffrage.`;}
+ else $('#place').textContent=!t?'Choisissez une taille pour voir le projet face au portefeuille.':'Notez au moins un axe de valeur (étape 2) pour placer le projet.';
+ s.innerHTML=h;}
+function rendreQuestions(){let nb=0;$('#questions').innerHTML=QUESTIONS.map(([k,l])=>{const d=DEDUITES[k];const r=reps[k]??'';if(repondue(k))nb++;
+ return `<div class="q"><label class="k" for="q-${k}" style="margin:0">${l}</label><div class="ligne">${d&&deduite(k)?`<span class="deduit">Déjà répondu à l'étape 1 (${d})</span>`:d?`<span class="aide" style="margin:0">Se remplit à l'étape 1 (${d}) : pas encore renseigné.</span>`:`<input type="text" id="q-${k}" data-q="${k}" value="${r}" placeholder="Votre réponse"><label class="case"><input type="checkbox" data-nsp="${k}"> je ne sais pas encore</label>`}</div>${reps['src-'+k]?`<span class="aide">Lu dans le document : « ${reps['src-'+k]} »</span>`:''}</div>`}).join('');
+ $('#compte-q').textContent=`${nb} sur 10 répondues.`}
+function recap(){const n=niveau(),t=TAILLES.find(x=>x[0]===taille),enj=[...document.querySelectorAll('[data-choix=enjeux] [aria-pressed=true]')].map(b=>b.textContent);
+ const L=[['Titre',$('#titre').value||'—'],['Portefeuille',$('#ptf').value||'—'],['Sponsor',$('#sponsor').value||'—'],['Porteur','Jean Hornecker (vous)'],['Objectifs servis',enj.join(' ; ')||'—'],['Valeur',n===null?'—':n.toLocaleString('fr-FR',{minimumFractionDigits:1})+' / 5'],['Taille',t?`${t[0]} (${t[1]})`:'—'],['Démarrage, durée',`${$('#trim').value||'à dater'} · ${$('#duree').value||'durée à préciser'}`],['Qualification',$('#compte-q').textContent]];
+ $('#recap').innerHTML=L.map(([a,b])=>`<tr><td>${a}</td><td>${b.replace(/</g,'&lt;')}</td></tr>`).join('');
+ const M=[];if(!enj.length)M.push(['Objectifs servis','att']);if(Object.keys(notes).length<4)M.push([`Valeur : ${4-Object.keys(notes).length} axe(s) à noter`,'att']);
+ if(!t)M.push(['Taille du projet','att']);const qr=QUESTIONS.filter(([k])=>!repondue(k)).length;if(qr)M.push([`Qualification : ${qr} question(s)`,'att']);
+ M.push(['Avis d\'architecture (si le projet touche le SI)','']);M.push(['Inscription à un comité d\'investissement','']);
+ $('#manque').innerHTML=M.map(([l,c])=>`<li><span>${l}</span><span class="pill ${c}" style="flex:0">${c?'à compléter':'plus tard'}</span></li>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.axe){const k=b.dataset.axe,n=+b.dataset.n;notes[k]===n?delete notes[k]:notes[k]=n;rendreAxes()}
+ else if(b.dataset.t){taille=taille===b.dataset.t?null:b.dataset.t;rendreTailles();place()}
+ else if(b.closest('[data-choix]')){const g=b.closest('[data-choix]');if(!g.dataset.multi)g.querySelectorAll('.puce').forEach(p=>p.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')}
+ else if(b.hasAttribute('data-app')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')}
+ else if(b.dataset.entree){document.querySelectorAll('[data-entree]').forEach(x=>x.setAttribute('aria-pressed',x===b));demarrer(b.dataset.entree)}
+ else if(b.id==='simuler-doc'){remplirDoc()}
+ else if(b.id==='suiv'){if(etape===0&&!$('#titre').value.trim()){$('#err-titre').hidden=false;$('#titre').focus();return}
+  if(etape===4){$('#cree').hidden=false;$('#cree-titre').textContent=$('#titre').value;$('#cree').scrollIntoView({behavior:'smooth'});return}
+  if(etape===3)document.querySelectorAll('[data-q]').forEach(i=>{if(i.value.trim())reps[i.dataset.q]=i.value.trim()});
+  etape++;rendreEtapes();if(etape===3)rendreQuestions()}
+ else if(b.id==='prec'&&etape>0){etape--;rendreEtapes()}});
+$('#titre').addEventListener('input',e=>{$('#err-titre').hidden=true;$('#doublon').hidden=!/borne|accueil/i.test(e.target.value)});
+function demarrer(t){entree=t;etape=0;notes={};taille=null;reps={};$('#cree').hidden=true;
+ $('#titre').value='';$('#desc').value='';$('#ptf').value='';$('#sponsor').value='';$('#doublon').hidden=true;
+ $('#depot').hidden=t!=='doc';$('#bandeau-doc').hidden=true;
+ $('#origine-pill').textContent={vide:'Saisie',idee:'Depuis IDE-003',doc:'Depuis un document'}[t];
+ if(t==='idee'){$('#titre').value='Kiosques d\'accueil des patients';$('#desc').value='Des bornes pour enregistrer son arrivée sans passer au guichet. Idée soutenue par 14 personnes.';$('#ptf').value='Parcours patient';$('#doublon').hidden=false}
+ rendreAxes();rendreTailles();rendreEtapes()}
+function remplirDoc(){$('#depot').hidden=true;$('#bandeau-doc').hidden=false;
+ $('#titre').value='Kiosques d\'accueil des patients';$('#desc').value='Bornes d\'enregistrement à l\'arrivée pour les consultations externes, sur les deux sites.';$('#ptf').value='Parcours patient';$('#sponsor').value='Direction des usagers';$('#doublon').hidden=false;
+ notes={valeurMetier:4,urgence:3};taille='M';reps={perimetre:'Consultations externes, sites Nord et Sud','src-perimetre':'pour les consultations externes des deux sites (§ 2)',utilisateurs:'Environ 1 200 patients par jour','src-utilisateurs':'environ 1 200 patients accueillis chaque jour (§ 3)'};
+ rendreAxes();rendreTailles()}
+demarrer('vide');
+</script>
+</body></html>

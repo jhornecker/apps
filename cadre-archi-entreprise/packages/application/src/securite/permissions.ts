@@ -168,6 +168,10 @@ export const PERMISSIONS = {
   definirEtalement: ARCHITECTE_DECIDEUR,
   acterAjustement: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,
+  previsualiserChargeEquipes: ARCHITECTE_PORTEUR,
+  redigerNoteCadrage: ARCHITECTE_PORTEUR,
+  definirChargeTransverse: ARCHITECTE_PORTEUR,
+  previsualiserCreation: ARCHITECTE_PORTEUR,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
@@ -227,6 +231,9 @@ export const PERMISSIONS = {
   reprendreEngagees: ARCHITECTE_DECIDEUR,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
+  enregistrerLots: ARCHITECTE_PORTEUR,
+  chiffrerInitiative: ARCHITECTE_PORTEUR,
+  completerOpportunite: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,
@@ -267,6 +274,8 @@ export const PERMISSIONS = {
   // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.
   rouvrirPorte: ARCHITECTE_DECIDEUR,
   lireRevues: TOUS,
+  lirePreparationPorte: TOUS,
+  lireProchaineEtape: TOUS,
   lireDecisionRevue: TOUS,
   proposerComplexite: ARCHITECTE_PORTEUR,
   validerComplexite: ARCHITECTE_PORTEUR,
@@ -297,6 +306,7 @@ export const PERMISSIONS = {
   telechargerDossierPresente: TOUS,
   // UX-E35 : l'assistant propose des scénarios (rien n'est écrit) ; porteur sur SON initiative, contrôlé dans le use case.
   proposerScenariosDossier: ARCHITECTE_PORTEUR,
+  proposerNoteCadrage: ARCHITECTE_PORTEUR,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,
@@ -494,6 +504,7 @@ export const PERMISSIONS = {
   lireMisesEnProduction: TOUS,
   lireComiteMep: TOUS,
   definirDocumentGouvernance: ARCHITECTE_PORTEUR,
+  deposerDocumentGouvernance: ARCHITECTE_PORTEUR,
   ajouterRelease: ARCHITECTE_PORTEUR,
   modifierRelease: ARCHITECTE_PORTEUR,
   retirerRelease: ARCHITECTE_PORTEUR,
@@ -520,6 +531,8 @@ export const PERMISSIONS = {
   flashProfil: TOUS,
   // Périmètres déclarés du Flash (LLD flash-profil 2.3) : lus et écrits par l'architecte seulement (V1 sans écran)
   lirePerimetres: ARCHITECTE,
+  lireDirections: TOUS,
+  definirDirections: ARCHITECTE,
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,
