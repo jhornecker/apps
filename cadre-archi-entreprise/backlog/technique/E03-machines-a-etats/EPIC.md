@@ -18,6 +18,15 @@ Le porteur a décidé (18/12) d'en faire **une seule refonte de passage à l'éc
 5. **Pas de cycles, pas d'échos** : A → B → C → B → C est interdit et détecté.
 6. **Par grands objets** : le socle d'abord, conçu pour le cas le plus dur (initiative et budget), rodé sur un objet moyen, puis étendu.
 
+## Préalable : filet de non-régression Playwright (décision du porteur, 18/12)
+
+Aucune ligne de la refonte avant que les parcours stables soient figés en Playwright. Constat au 18/12 : **aucun test Playwright dans le dépôt** (la convention `tests.md` les prévoit, ils n'ont pas été écrits) ; les seuls tests de bout en bout sont les passes manuelles avec Haiku.
+
+- **Parcours à figer d'abord** (stables à la passe du 18/12, `rapports-passe-2026-12-18/synthese.md` § 4) : idée (déposer, soutenir, commenter, incorporer) ; enjeu opérationnel et résultats clés ; technologie (créer, versions, positions, lien à une application, filtre hors support) ; lots (trois lots datés, dépendance, « Qu'est-ce qui bloque ») ; exports (présence et ouverture des fichiers) ; refus clairs (campagne en double, sans portefeuille, TJM hors bornes, plafond des stratégiques, durée de lot, produit inconnu, dates incohérentes, fichiers invalides, adresses inconnues).
+- **Puis, une fois corrigés** : campagne (ouvrir, lire, résorber, snapshot, clôture) après le correctif de la retenue ; conformité d'une application après l'enregistrement au clic ; budget et équipes après la spec Planning/Budget. Les portes, la création d'opportunité et les séances attendent la fin de leur refonte.
+- **Exigences** : jeu de données fictif chargé avant chaque parcours (même chemin que `jdd:charger` une fois le stockage migré) ; sélecteurs par rôle et libellé (accessibilité), jamais par classe CSS ; aucune connexion réelle à l'IdP (session de test) ; exécution en CI sur `epic/**` et `lot/**`.
+- **Règle de la refonte** : chaque lot de TECH-E03 n'est fusionnable que si toute la suite Playwright passe, sans modification des parcours (un parcours ne se réécrit que si le porteur a décidé d'un changement de comportement).
+
 ## Stockage : de fichiers `.md` à une base transactionnelle (préalable)
 
 ### Constat
@@ -146,6 +155,8 @@ Livrable par objet : le tableau de tri (dans la fiche de l'objet), puis la machi
 
 | Feature | Titre | Dépend de | Lot |
 | --- | --- | --- | --- |
+| TECH-E03-P01 | Socle Playwright (config, session de test, chargement du jeu, CI) et parcours stables | — | L-1 |
+| TECH-E03-P02 | Parcours redevenus stables après correctifs (campagne, conformité, budget et équipes) | P01, correctifs de la passe | L-1 (au fil de l'eau) |
 | TECH-E03-S01 | Choix de la base, schéma, LLD du stockage (ports inchangés, concurrence optimiste, transaction) | décision porteur (question 5) | L0 |
 | TECH-E03-S02 | Adaptateur base pour `DepotObjets` et l'index (liens, listes, recherche), historique en table | S01 | L1 |
 | TECH-E03-S03 | Adaptateurs base pour le paramétrage, les conversations, les journaux et les réactions | S01 | L1 (parallèle) |
@@ -165,7 +176,7 @@ Livrable par objet : le tableau de tri (dans la fiche de l'objet), puis la machi
 
 **Gel** : pendant S02 à S05, aucune nouvelle fonctionnalité qui touche au stockage (tout nouveau champ ou fichier de paramétrage attend la bascule).
 
-Le stockage (L0 à L2) puis le socle (L3, L4) se font en séquence (domaine et ports d'abord, règle du projet). Les objets moyens et simples (F08, F09) peuvent se paralléliser en worktrees une fois l'enjeu rodé.
+Le filet Playwright (L-1), puis le stockage (L0 à L2), puis le socle (L3, L4) se font en séquence (domaine et ports d'abord, règle du projet). Les objets moyens et simples (F08, F09) peuvent se paralléliser en worktrees une fois l'enjeu rodé.
 
 ## Critères de sortie
 
