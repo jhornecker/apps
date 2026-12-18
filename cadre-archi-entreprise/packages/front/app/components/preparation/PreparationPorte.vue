@@ -32,7 +32,7 @@ import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type 
 const props = defineProps<{ fiche: FicheVue; porte: 'a' | 'b' | null; etape: string | null; avecBudget?: boolean }>()
 const emit = defineEmits<{ change: []; ouvrirFiche: [onglet: string] }>()
 const { t, te } = useI18n()
-const { date } = useFormat()
+const { date, nombre } = useFormat()
 const objets = useApiObjets()
 const revuesApi = useApiRevues()
 const budget = useApiBudget()
@@ -150,10 +150,13 @@ const aideArchitecte = ref(false)
 const pct = ref('')
 const jours = ref('')
 /** Lots du dispositif : ceux déjà créés (avec `id`, modifiés en place) et ceux à créer. Un début vide = à la suite du lot précédent (le premier : au démarrage). */
-type LigneLot = { id?: string; titre: string; demarrage: string; duree: number; equipe: string; supprimable?: boolean; depart?: string }
+type LigneLot = { id?: string; titre: string; demarrage: string; duree: number; equipe: string; budget: string; supprimable?: boolean; depart?: string }
+/** « Découper en lots ? » (porte-b.html) : avec lots, chaque lot a son budget et l'initiative en est le cumul ; sans lot, un lot unique porté par une équipe. */
+const avecLots = ref(true)
+const equipeUnique = ref('')
 const lotsALister = ref<LigneLot[]>([])
 const lotsRetires = ref<string[]>([])
-const signatureLot = (l: LigneLot): string => JSON.stringify([l.titre.trim(), l.demarrage, l.duree, l.equipe])
+const signatureLot = (l: LigneLot): string => JSON.stringify([l.titre.trim(), l.demarrage, l.duree, l.equipe, l.budget.trim()])
 const debutLot = (i: number): string => {
   const l = lotsALister.value[i]
   if (l === undefined) return ''
@@ -197,11 +200,14 @@ const chargerLots = async (proposer: boolean): Promise<void> => {
   }
   try {
     const x = await roadmap.lireLotsInitiative({ id: props.fiche.id })
-    lus = x.lots.map((l) => ({ id: l.id, titre: l.titre, demarrage: l.demarrage ?? '', duree: l.dureeTrimestres ?? 1, equipe: codeEquipe(l), supprimable: l.supprimable }))
+    lus = x.lots.map((l) => ({ id: l.id, titre: l.titre, demarrage: l.demarrage ?? '', duree: l.dureeTrimestres ?? 1, equipe: codeEquipe(l), budget: typeof l.budget === 'number' ? String(Math.round(l.budget / 1000)) : '', supprimable: l.supprimable }))
     for (const l of lus) l.depart = signatureLot(l)
   } catch { lus = [] }
   // Sans lot créé, Cadre propose deux lots à la suite sur la durée de l'initiative (maquette porte-b.html).
-  lotsALister.value = lus.length > 0 || !proposer ? lus : [{ titre: t('preparation.lots.pilote'), demarrage: '', duree: 1, equipe: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: Math.max(1, duree.value - 1), equipe: '' }]
+  lotsALister.value = lus.length > 0 || !proposer ? lus : [{ titre: t('preparation.lots.pilote'), demarrage: '', duree: 1, equipe: '', budget: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: Math.max(1, duree.value - 1), equipe: '', budget: '' }]
+  avecLots.value = lus.length > 0 || proposer
+  const eq0 = props.fiche.brut['equipe']
+  equipeUnique.value = typeof eq0 === 'string' ? eq0 : ''
   const q = equipes.value.find((x) => x.portefeuille === props.fiche.brut['portefeuille'])
   if (q !== undefined) for (const l of lotsALister.value) if (l.id === undefined && l.equipe === '') l.equipe = q.id
 }
@@ -225,26 +231,37 @@ const sousEnvInterneK = computed(() => (etapeCourante.value?.genre === 'chiffrag
   : (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000)))
 const sansBudgetInterne = computed(() => lotsALister.value.some((l) => l.equipe !== '') && sousEnvInterneK.value <= 0 && buildK.value <= 0)
 /** Charge des équipes : calculée par le serveur (même calcul que la Roadmap capacitaire, toutes les initiatives de l'équipe), sur la saisie en cours. Rien n'est écrit. */
-type CelluleCharge = { trimestre: string; taux: number | null; niveau: string | null }
-type ApercuCharge = { surcharge: boolean; equipes: readonly { libelle: string; personnes: number; trimestres: readonly CelluleCharge[] }[] }
+type CelluleCharge = { trimestre: string; joursProjet: number; joursAutres: number; capaciteJours: number; taux: number | null; niveau: string | null }
+type ApercuCharge = { surcharge: boolean; joursProductifsTrimestre: number; equipes: readonly { libelle: string; personnes: number; surcharge: boolean; trimestres: readonly CelluleCharge[] }[]; build: { montant: number | null; origine: string; lotsSansBudget: number } }
 const apercuCharge = ref<ApercuCharge | null>(null)
-const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => {
+const chargeLots = computed<{ surcharge: boolean; lignes: readonly { texte: string; surcharge: boolean }[]; texte: string } | null>(() => {
   const a = apercuCharge.value
   if (a === null || a.equipes.length === 0) return null
-  const parties = a.equipes.map((q) => `${t('preparation.lots.equipe_a', { nom: q.libelle })} ${q.trimestres.filter((c) => c.taux !== null && c.taux > 0).map((c) => t('preparation.lots.taux', { pct: c.taux, trimestre: libelleTrimestre(c.trimestre) })).join(', ')} (${t('preparation.lots.personnes', { n: q.personnes }, q.personnes)})`)
-  return { surcharge: a.surcharge, texte: `${t('preparation.lots.charge', { detail: parties.join(' ; ') })} ${t(a.surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')}` }
+  const lignes = a.equipes.map((q) => ({
+    surcharge: q.surcharge,
+    texte: t('preparation.lots.charge_ligne', {
+      nom: q.libelle, n: q.personnes, jt: Math.round(q.trimestres[0]?.capaciteJours ?? 0),
+      detail: q.trimestres.filter((c) => c.joursProjet > 0).map((c) => t('preparation.lots.charge_cellule', { trimestre: libelleTrimestre(c.trimestre), pct: c.taux ?? 0, autres: c.joursAutres, ici: c.joursProjet })).join(', '),
+    }),
+  }))
+  return { surcharge: a.surcharge, lignes, texte: `${lignes.map((l) => l.texte).join(' ')} ${t(a.surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')}` }
 })
+/** Cumul des budgets des lots, servi par le serveur (`build` de l'aperçu) en k€ ; nul tant qu'un lot n'a pas de budget. */
+const cumulLotsK = computed(() => { const m = apercuCharge.value?.build; return m === undefined || m.montant === null || m.origine !== 'lots' ? null : Math.round(m.montant / 1000) })
+/** Budget d'un lot saisi en k€ (texte) → euros ; vide ou illisible : non budgété. */
+const budgetEuros = (v: string): number | null => { const m = lireMontantK(v); return typeof m === 'number' ? m : null }
 const rafraichirCharge = async (): Promise<void> => {
   if (lotsALister.value.length === 0 && demarrage.value === '') { apercuCharge.value = null; return }
   try {
     apercuCharge.value = await wizards.previsualiserChargeEquipes({
-      id: props.fiche.id, avecLots: lotsALister.value.length > 0, demarrage: demarrage.value === '' ? null : demarrage.value, dureeTrimestres: duree.value,
-      lots: lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({ ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), debut: l.demarrage === '' ? 'a_la_suite' : l.demarrage, dureeTrimestres: l.duree, equipe: l.equipe === '' ? null : l.equipe, budget: null })),
+      id: props.fiche.id, avecLots: avecLots.value && lotsALister.value.length > 0, demarrage: demarrage.value === '' ? null : demarrage.value, dureeTrimestres: duree.value,
+      equipe: avecLots.value || equipeUnique.value === '' ? null : equipeUnique.value,
+      lots: avecLots.value ? lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({ ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), debut: l.demarrage === '' ? 'a_la_suite' : l.demarrage, dureeTrimestres: l.duree, equipe: l.equipe === '' ? null : l.equipe, budget: budgetEuros(l.budget) })) : [],
     }) as unknown as ApercuCharge
   } catch { apercuCharge.value = null }
 }
 let pauseCharge: ReturnType<typeof setTimeout> | undefined
-watch([lotsALister, demarrage, duree], () => { clearTimeout(pauseCharge); pauseCharge = setTimeout(() => { void rafraichirCharge() }, 300) }, { deep: true })
+watch([lotsALister, demarrage, duree, avecLots, equipeUnique], () => { clearTimeout(pauseCharge); pauseCharge = setTimeout(() => { void rafraichirCharge() }, 300) }, { deep: true })
 onBeforeUnmount(() => { clearTimeout(pauseCharge) })
 const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
 const url = ref('')
@@ -433,13 +450,15 @@ const enregistrer = async (quitter = false): Promise<void> => {
       case 'lots': {
         // Planning, lots et équipes : une écriture atomique (`enregistrerLots`) ; un lot absent de la liste est retiré par le serveur, jamais recréé.
         await wizards.enregistrerLots({
-          id, avecLots: lotsALister.value.some((l) => l.titre.trim() !== ''),
+          id, avecLots: avecLots.value && lotsALister.value.some((l) => l.titre.trim() !== ''),
           ...(demarrage.value === '' ? {} : { calendrier: { debut: demarrage.value, duree: duree.value } }),
-          lots: lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({
+          lots: avecLots.value ? lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({
             ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), dureeTrimestres: l.duree,
-            ...(l.demarrage === '' ? {} : { demarrage: l.demarrage }), ...(l.equipe === '' ? {} : { equipe: l.equipe }),
-          })),
+            ...(l.demarrage === '' ? {} : { demarrage: l.demarrage }), ...(l.equipe === '' ? {} : { equipe: l.equipe }), budget: budgetEuros(l.budget),
+          })) : [],
         })
+        // Sans lot : l'équipe qui réalise est celle de l'initiative.
+        if (!avecLots.value) await parametrageApi.affecterEquipeInitiative({ initiative: id, equipe: equipeUnique.value === '' ? null : equipeUnique.value })
         return
       }
       case 'documents':
@@ -1093,12 +1112,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
 
             <!-- Lots -->
             <template v-else-if="etapeCourante.genre === 'lots'">
-              <p
-                class="m petit"
-                style="margin: 0"
-              >
-                {{ t('preparation.lots.aide_planning') }}
-              </p>
               <div class="deux">
                 <div>
                   <label
@@ -1138,77 +1151,150 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </select>
                 </div>
               </div>
-              <p
-                class="m petit"
-                style="margin: 0"
-              >
-                {{ nomPortefeuille === '' ? t('preparation.lots.aide') : t('preparation.lots.aide_pf', { portefeuille: nomPortefeuille }) }}
-              </p>
+              <span
+                class="aide"
+                style="margin-top: -0.4rem"
+              >{{ t('preparation.lots.calendrier_une_fois') }}</span>
+              <div>
+                <span class="k">{{ t('preparation.lots.decouper') }}</span>
+                <div
+                  class="radios"
+                  style="display: flex; gap: 0.4rem"
+                >
+                  <button
+                    type="button"
+                    class="puce"
+                    :aria-pressed="avecLots"
+                    @click="avecLots = true"
+                  >
+                    {{ t('preparation.lots.oui_lots') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="puce"
+                    :aria-pressed="!avecLots"
+                    @click="avecLots = false"
+                  >
+                    {{ t('preparation.lots.non_bloc') }}
+                  </button>
+                </div>
+                <span class="aide">{{ t('preparation.lots.aide_decouper') }}</span>
+              </div>
               <div
-                v-for="(l, i) in lotsALister"
-                :key="i"
-                class="lot"
+                v-if="!avecLots"
+                class="deux"
               >
-                <label><span class="k">{{ t('preparation.lots.lot') }}</span><input
-                  v-model="l.titre"
-                  type="text"
-                ></label>
-                <label><span class="k">{{ t('preparation.lots.debut') }}</span>
-                  <select v-model="l.demarrage">
-                    <option value="">{{ i === 0 ? t('preparation.lots.au_demarrage') : t('preparation.lots.a_la_suite') }}</option>
-                    <option
-                      v-for="q in trimestresChoix"
-                      :key="q"
-                      :value="q"
-                    >{{ libelleTrimestre(q) }}</option>
-                  </select></label>
-                <label><span class="k">{{ t('preparation.lots.duree') }}</span>
-                  <select v-model.number="l.duree">
-                    <option
-                      v-for="n in [1, 2, 3, 4, 5, 6, 7, 8]"
-                      :key="n"
-                      :value="n"
-                    >{{ t('preparation.chiffrage.trimestres', { n }, n) }}</option>
-                  </select></label>
-                <label><span class="k">{{ t('preparation.lots.equipe') }}</span>
-                  <select v-model="l.equipe">
-                    <option value="">{{ t('preparation.lots.aucune_equipe') }}</option>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-pl-eq"
+                  >{{ t('preparation.lots.equipe_realise') }}</label>
+                  <select
+                    id="wz-pl-eq"
+                    v-model="equipeUnique"
+                  >
+                    <option value="">
+                      {{ t('preparation.lots.aucune_equipe') }}
+                    </option>
                     <option
                       v-for="q in equipes"
                       :key="q.id"
                       :value="q.id"
-                    >{{ aLibelleEquipe(q) }}</option>
-                  </select></label>
+                    >
+                      {{ aLibelleEquipe(q) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <template v-else>
+                <div
+                  v-for="(l, i) in lotsALister"
+                  :key="i"
+                  class="lot"
+                >
+                  <label><span class="k">{{ t('preparation.lots.lot') }}</span><input
+                    v-model="l.titre"
+                    type="text"
+                  ></label>
+                  <label><span class="k">{{ t('preparation.lots.debut') }}</span>
+                    <select v-model="l.demarrage">
+                      <option value="">{{ i === 0 ? t('preparation.lots.au_demarrage') : t('preparation.lots.a_la_suite') }}</option>
+                      <option
+                        v-for="q in trimestresChoix"
+                        :key="q"
+                        :value="q"
+                      >{{ libelleTrimestre(q) }}</option>
+                    </select></label>
+                  <label><span class="k">{{ t('preparation.lots.duree') }}</span>
+                    <select v-model.number="l.duree">
+                      <option
+                        v-for="n in [1, 2, 3, 4, 5, 6, 7, 8]"
+                        :key="n"
+                        :value="n"
+                      >{{ t('preparation.chiffrage.trimestres', { n }, n) }}</option>
+                    </select></label>
+                  <label><span class="k">{{ t('preparation.lots.equipe') }}</span>
+                    <select v-model="l.equipe">
+                      <option value="">{{ t('preparation.lots.aucune_equipe') }}</option>
+                      <option
+                        v-for="q in equipes"
+                        :key="q.id"
+                        :value="q.id"
+                      >{{ aLibelleEquipe(q) }}</option>
+                    </select></label>
+                  <label><span class="k">{{ t('preparation.lots.budget') }}</span><span class="nombre"><input
+                    v-model="l.budget"
+                    type="text"
+                    inputmode="decimal"
+                  > {{ t('preparation.lots.unite_k') }}</span></label>
+                  <button
+                    type="button"
+                    class="btn l petit"
+                    :aria-label="t('preparation.lots.retirer')"
+                    :disabled="l.supprimable === false"
+                    @click="retirerLot(i)"
+                  >
+                    {{ t('preparation.lots.retirer') }}
+                  </button>
+                </div>
                 <button
                   type="button"
                   class="btn l petit"
-                  :aria-label="t('preparation.lots.retirer')"
-                  :disabled="l.supprimable === false"
-                  @click="retirerLot(i)"
+                  style="justify-self: start"
+                  @click="lotsALister.push({ titre: '', demarrage: '', duree: 1, equipe: '', budget: '' })"
                 >
-                  {{ t('preparation.lots.retirer') }}
+                  {{ t('preparation.lots.ajouter') }}
                 </button>
-              </div>
-              <button
-                type="button"
-                class="btn l petit"
-                style="justify-self: start"
-                @click="lotsALister.push({ titre: '', demarrage: '', duree: 1, equipe: '' })"
-              >
-                {{ t('preparation.lots.ajouter') }}
-              </button>
+                <span
+                  v-if="cumulLotsK !== null"
+                  class="calc-cadre"
+                >{{ t('preparation.lots.cumul', { k: nombre(cumulLotsK) }) }}</span>
+              </template>
               <span
                 v-if="depassementLots > 0"
                 class="ecart"
               >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
-              <span
-                v-if="chargeLots !== null"
-                :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
-              >{{ chargeLots.texte }}</span>
-              <span
-                v-else-if="lotsALister.length > 0"
-                class="ecart"
-              >{{ t('preparation.lots.sans_equipe') }}</span>
+              <div class="encart">
+                <b>{{ t('preparation.lots.charge_titre') }}</b>
+                <span class="petit">{{ t('preparation.lots.charge_aide', { jt: apercuCharge === null ? 52.5 : apercuCharge.joursProductifsTrimestre, an: apercuCharge === null ? 210 : apercuCharge.joursProductifsTrimestre * 4 }) }}</span>
+                <template v-if="chargeLots !== null">
+                  <span
+                    v-for="(ligne, k) in chargeLots.lignes"
+                    :key="k"
+                    class="petit"
+                    :style="ligne.surcharge ? 'color: var(--att)' : undefined"
+                  >{{ ligne.texte }}</span>
+                  <span
+                    v-if="chargeLots.surcharge"
+                    class="petit"
+                    style="color: var(--att)"
+                  >{{ t('preparation.lots.surcharge_signalee') }}</span>
+                </template>
+                <span
+                  v-else
+                  class="petit m"
+                >{{ t('preparation.lots.sans_equipe') }}</span>
+              </div>
             </template>
 
             <!-- Note de cadrage -->
