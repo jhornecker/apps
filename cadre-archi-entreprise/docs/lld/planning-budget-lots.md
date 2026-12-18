@@ -109,7 +109,7 @@ Fonction pure `etendueDesLots(i): { debut, fin, duree } | null` (`lots-dates.ts`
 
 - `DUREE_MAX_ECRITURE = 8` (`temps.ts`) et `DureeTrimestresSaisie = DureeTrimestres.max(8)` utilisé par **toutes les entrées de commande** (lots, calendrier, création, wizards, chat, MCP, import). Le schéma stocké `DureeTrimestres` reste à 40 : un fichier existant se relit.
 - Refus lisibles : `duree_lot_max` (un lot > 8) et `duree_initiative_max` (l'étendue des lots après l'écriture > 8, avec `{ debut, fin, duree }` dans l'erreur). Textes dans le fichier de langue.
-- Données existantes au-delà de 8 : aucun refus en lecture ; la lecture sert l'alerte `duree_hors_borne` (fiche, Roadmap) jusqu'à ce que quelqu'un redécoupe (Q3, § 9).
+- Données existantes au-delà de 8 : aucun refus en lecture ; la lecture sert l'alerte `duree_hors_borne` (fiche, Roadmap) jusqu'à ce que quelqu'un redécoupe (Q3 tranchée le 18 déc. 15h40 : rien n'est coupé à la migration).
 
 ### 3.5 Run et répartition (RG-BUD-02, 03)
 
@@ -231,6 +231,6 @@ Inchangés : lire = qui lit l'initiative ; écrire lots, montants, répartition 
 
 - **Q1 — Run dans la demande : tranchée le 18 déc. 15h36** (« la 1re année uniquement ») : demandé = build + première année de run (§ 3.5), C3 remplacé.
 - **Q2 — tranchée le 18 déc. 15h37** : au prorata des durées des lots comme point de départ, puis modulable à la main, avec une alerte « à vérifier » jusqu'à la première saisie (§ 6.1).
-- **Q3 — Données au-delà de 8 trimestres** : les garder lisibles avec une alerte « à redécouper » (recommandé), ou les couper à la migration.
+- **Q3 — tranchée le 18 déc. 15h40** : lisibles avec l'alerte « à redécouper », refus seulement pour une nouvelle saisie au-delà de 8.
 - **Q4 — Découpage** : le lot par défaut cède le budget du nouveau lot (maquette) ; doit-il aussi céder ses trimestres (raccourcir sa période) ? Recommandé : non, le porteur ajuste les dates, l'étendue suit.
 - RG-TJM-01 : en attente de la proposition du porteur, hors de cet addendum.
