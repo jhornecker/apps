@@ -95,6 +95,7 @@
       "nombre": "Nombre",
       "euros": "Euros",
       "heures": "Heures",
+      "jours": "Jours",
       "minutes": "Minutes"
     },
     "jalon_cible": "Nombre d'étapes",
