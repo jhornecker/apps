@@ -43,7 +43,7 @@ Le chat sait déjà presque tout ce que le MCP doit faire, mais **dans une conve
 | Masse par segment (2 000 lignes) | `proposer_masse` | Résout le segment, calcule chaque ligne, vérifie les droits ligne par ligne. Application par paquets de 100, réentrante, reprenable, arrêtable. |
 | Masse depuis un tableau | `preparer_masse_source` | Le modèle ne voit que les en-têtes et des profils de colonnes, jamais une cellule ; 5 décisions au plus dans le chat, au-delà un fichier d'arbitrage. |
 | Remplir depuis un texte | `remplir_depuis_source` | Chaque valeur doit citer un extrait retrouvé littéralement. |
-| Lire un tableau | `lire_tableau` | **Bouchon** : rend toujours `non_implemente`. |
+| Lire un tableau | `lire_tableau` | Écrit le 18 décembre 2026 : grille libre (adresses A1), synthèse calculée par le code, données personnelles masquées, 2 000 cellules par appel, 10 lectures par conversation (`chat/tableau/lire-grille.ts`). |
 | Correspondance de valeurs | `correspondance.ts` | Valeur inconnue → question ; choix retenu **dans la conversation** seulement. |
 | Trace | `modification/trace.ts` | `tracerSaisie` pose `canal: assistant`, `saisie: CNV-….PRO-n` et le nom de la source sur la note de chaque écriture. |
 | Validation | `acquiescement.ts` | Le « oui » est un bouton ou un mot reconnu par le code ; le jeton de la proposition n'est jamais rendu au modèle ; 30 minutes de validité. |
