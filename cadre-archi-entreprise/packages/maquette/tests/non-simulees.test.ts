@@ -7,7 +7,6 @@ const CAS: { nom: string; entree: unknown; lecteur: 403 | 404 }[] = [
   { nom: 'exporterNotationParc', entree: {}, lecteur: 404 },
   { nom: 'previsualiserImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
   { nom: 'appliquerImportNotation', entree: { nom: 'a.xlsx', contenuBase64: b64 }, lecteur: 403 },
-  { nom: 'synchroniserTechnologies', entree: {}, lecteur: 403 },
   { nom: 'genererDossier', entree: { initiative: 'INI-001', format: 'pptx' }, lecteur: 403 },
   { nom: 'preparerDossierRevue', entree: { id: 'INI-007', revue: 'INI-007-E1' }, lecteur: 403 },
   { nom: 'exporterRoadmap', entree: {}, lecteur: 404 },

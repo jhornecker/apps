@@ -61,7 +61,7 @@ describe('routes du rattachement (UX-E10-F15)', () => {
   it('GET /technologies/produits : proposition, résultats, « Vouliez-vous dire » ; tout rôle ; nom et q bornés à 80', async () => {
     const r = await get('/technologies/produits?nom=Node.js&q=nodejsx', 'lecteur')
     expect(r.statusCode).toBe(200)
-    expect(r.json()).toEqual({ liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true }, resultats: [], connu: false, retenu: null, vouliezVousDire: ['nodejs'] })
+    expect(r.json()).toEqual({ liste: { etat: 'verifiee', raison: null, ancienne: false }, proposition: { produit: 'nodejs', verifie: true, exacte: true }, resultats: [], connu: false, retenu: null, vouliezVousDire: ['nodejs'] })
     expect((await get('/technologies/produits?nom=Apache%20Tomcat')).json()).toMatchObject({ resultats: ['apache-tomcat'] })
     expect((await get(`/technologies/produits?q=${'a'.repeat(80)}`)).statusCode).toBe(200)
     expect((await get(`/technologies/produits?q=${'a'.repeat(81)}`)).statusCode).toBe(400)
@@ -71,7 +71,7 @@ describe('routes du rattachement (UX-E10-F15)', () => {
 
   it('GET /technologies/ecran?rattachement= : bloc, filtre, geste du lecteur ; mode libre sans appel', async () => {
     await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
-    await post('creerTechnologie', { titre: 'Apache Tomcat', categorie: 'socle_execution' })
+    await post('creerTechnologie', { titre: 'Apache Tomca', categorie: 'socle_execution' })
     const e = (await get('/technologies/ecran')).json()
     expect(e.rattachement.compteurs).toEqual({ nonRattachees: 1, manuelles: 0, rattachees: 1 })
     expect(e.rattachement.lignes.map((l: { technologie: string }) => l.technologie)).toEqual(['TEC-002'])

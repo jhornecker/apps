@@ -337,12 +337,6 @@ export const ecranTechnologies: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -414,114 +408,6 @@ export const ecranTechnologies: EcranTechnologiesApi = {
     "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "libre",
@@ -1132,12 +1018,6 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -1209,114 +1089,6 @@ export const ecranTechnologiesLecteur: EcranTechnologiesApi = {
     "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "libre",

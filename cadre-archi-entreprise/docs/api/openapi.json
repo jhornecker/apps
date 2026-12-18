@@ -68612,36 +68612,6 @@
                     "compteurs": {
                       "$ref": "#/components/schemas/S_19d667df28ba45b0"
                     },
-                    "alerte": {
-                      "type": "object",
-                      "properties": {
-                        "avant": {
-                          "$ref": "#/components/schemas/S_80543b2a5e88"
-                        },
-                        "versions": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "applications": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        "criticiteHaute": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
-                        }
-                      },
-                      "required": [
-                        "avant",
-                        "versions",
-                        "applications",
-                        "criticiteHaute"
-                      ],
-                      "additionalProperties": false
-                    },
                     "synchronisation": {
                       "type": "object",
                       "properties": {
@@ -68686,7 +68656,7 @@
                                   "maxItems": 500,
                                   "type": "array",
                                   "items": {
-                                    "$ref": "#/components/schemas/S_5beccc9a4968"
+                                    "$ref": "#/components/schemas/S_011a4c13073d"
                                   }
                                 },
                                 "nouvellesVersions": {
@@ -68754,179 +68724,6 @@
                         "erreur"
                       ],
                       "additionalProperties": false
-                    },
-                    "changements": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "technologie": {
-                            "$ref": "#/components/schemas/S_e0d820f5a4ca"
-                          },
-                          "titre": {
-                            "type": "string"
-                          },
-                          "cycle": {
-                            "$ref": "#/components/schemas/S_1537a42eca0a"
-                          },
-                          "champs": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "champ": {
-                                  "$ref": "#/components/schemas/S_b07d30bac9b2"
-                                },
-                                "avant": {
-                                  "$ref": "#/components/schemas/S_768bd07939d2"
-                                },
-                                "apres": {
-                                  "$ref": "#/components/schemas/S_768bd07939d2"
-                                },
-                                "surValeurSource": {
-                                  "type": "boolean"
-                                }
-                              },
-                              "required": [
-                                "champ",
-                                "avant",
-                                "apres",
-                                "surValeurSource"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
-                          "aRevoir": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "id": {
-                                  "$ref": "#/components/schemas/S_b24c4783b479"
-                                },
-                                "titre": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "id",
-                                "titre"
-                              ],
-                              "additionalProperties": false
-                            }
-                          }
-                        },
-                        "required": [
-                          "technologie",
-                          "titre",
-                          "cycle",
-                          "champs",
-                          "aRevoir"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "nouvellesVersions": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "technologie": {
-                            "$ref": "#/components/schemas/S_e0d820f5a4ca"
-                          },
-                          "titre": {
-                            "type": "string"
-                          },
-                          "cycle": {
-                            "$ref": "#/components/schemas/S_1537a42eca0a"
-                          }
-                        },
-                        "required": [
-                          "technologie",
-                          "titre",
-                          "cycle"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "manuelles": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "technologie": {
-                            "$ref": "#/components/schemas/S_e0d820f5a4ca"
-                          },
-                          "titre": {
-                            "type": "string"
-                          },
-                          "cycle": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/components/schemas/S_1537a42eca0a"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "etat": {
-                            "type": "string",
-                            "enum": [
-                              "saisie",
-                              "sans_calendrier",
-                              "a_saisir"
-                            ]
-                          },
-                          "finRetenue": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/components/schemas/S_80543b2a5e88"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "motif": {
-                            "type": [
-                              "string",
-                              "null"
-                            ]
-                          },
-                          "produitEndoflife": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/components/schemas/S_25884c37e239"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "produitPropose": {
-                            "anyOf": [
-                              {
-                                "$ref": "#/components/schemas/S_25884c37e239"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        "required": [
-                          "technologie",
-                          "titre",
-                          "cycle",
-                          "etat",
-                          "finRetenue",
-                          "motif",
-                          "produitEndoflife",
-                          "produitPropose"
-                        ],
-                        "additionalProperties": false
-                      }
                     },
                     "rattachement": {
                       "type": "object",
@@ -69169,11 +68966,7 @@
                     "groupes",
                     "lignesFiltrees",
                     "compteurs",
-                    "alerte",
                     "synchronisation",
-                    "changements",
-                    "nouvellesVersions",
-                    "manuelles",
                     "rattachement",
                     "aTraiter",
                     "gestes"
@@ -70768,6 +70561,61 @@
             }
           ]
         }
+      },
+      "S_011a4c13073d": {
+        "type": "object",
+        "properties": {
+          "technologie": {
+            "$ref": "#/components/schemas/S_e0d820f5a4ca"
+          },
+          "cycle": {
+            "$ref": "#/components/schemas/S_1537a42eca0a"
+          },
+          "champ": {
+            "type": "string",
+            "enum": [
+              "sortie",
+              "finSupportActif",
+              "finSecurite",
+              "supportEtendu",
+              "lts",
+              "derniereVersion",
+              "sansCalendrier",
+              "finAtteinte",
+              "supportActifTermine",
+              "supportEtenduTermine"
+            ]
+          },
+          "avant": {
+            "$ref": "#/components/schemas/S_768bd07939d2"
+          },
+          "apres": {
+            "$ref": "#/components/schemas/S_768bd07939d2"
+          },
+          "surValeurSource": {
+            "type": "boolean"
+          },
+          "signal": {
+            "type": "boolean"
+          },
+          "applications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S_b24c4783b479"
+            }
+          }
+        },
+        "required": [
+          "technologie",
+          "cycle",
+          "champ",
+          "avant",
+          "apres",
+          "surValeurSource",
+          "signal",
+          "applications"
+        ],
+        "additionalProperties": false
       },
       "S_01267b9a50003953": {
         "type": "array",
@@ -84022,49 +83870,6 @@
         ],
         "additionalProperties": false
       },
-      "S_5beccc9a4968": {
-        "type": "object",
-        "properties": {
-          "technologie": {
-            "$ref": "#/components/schemas/S_e0d820f5a4ca"
-          },
-          "cycle": {
-            "$ref": "#/components/schemas/S_1537a42eca0a"
-          },
-          "champ": {
-            "$ref": "#/components/schemas/S_b07d30bac9b2"
-          },
-          "avant": {
-            "$ref": "#/components/schemas/S_768bd07939d2"
-          },
-          "apres": {
-            "$ref": "#/components/schemas/S_768bd07939d2"
-          },
-          "surValeurSource": {
-            "type": "boolean"
-          },
-          "signal": {
-            "type": "boolean"
-          },
-          "applications": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/S_b24c4783b479"
-            }
-          }
-        },
-        "required": [
-          "technologie",
-          "cycle",
-          "champ",
-          "avant",
-          "apres",
-          "surValeurSource",
-          "signal",
-          "applications"
-        ],
-        "additionalProperties": false
-      },
       "S_5c021b2eb7ed": {
         "type": "object",
         "properties": {
@@ -94069,21 +93874,6 @@
       "S_b01529a43b9e": {
         "type": "string",
         "const": "decision"
-      },
-      "S_b07d30bac9b2": {
-        "type": "string",
-        "enum": [
-          "sortie",
-          "finSupportActif",
-          "finSecurite",
-          "supportEtendu",
-          "lts",
-          "derniereVersion",
-          "sansCalendrier",
-          "finAtteinte",
-          "supportActifTermine",
-          "supportEtenduTermine"
-        ]
       },
       "S_b07da68f48cc": {
         "anyOf": [

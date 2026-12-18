@@ -1,6 +1,6 @@
 import { comparerCodes,
-  AppId, aTraiterTechnologies, catalogueTechnologies, EntreeATraiter, MAX_ENTREES_A_TRAITER, MAX_VERSIONS_TECHNOLOGIE, CatalogueTechnologies, CategorieTechnologie, ChampVersion, ChangementVersion, CycleTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation, Instant,
-  finRetenue, LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, propositionProduit, PropositionProduit, proposerProduit, SuiviEndoflife, TecId,
+  aTraiterTechnologies, catalogueTechnologies, EntreeATraiter, MAX_ENTREES_A_TRAITER, MAX_VERSIONS_TECHNOLOGIE, CatalogueTechnologies, CategorieTechnologie, DateIso, EtatRattachement, etatRattachement, EtatSynchronisation, Instant,
+  finRetenue, LigneCatalogue, ok, PositionTechnologie, ProduitEndoflife, propositionProduit, PropositionProduit, SuiviEndoflife, TecId,
   type Result, type Technologie,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -22,31 +22,6 @@ export const CleTriCatalogue = z.enum(['technologie', 'version', 'position', 'fi
 export type CleTriCatalogue = z.infer<typeof CleTriCatalogue>
 export const FiltreFinCatalogue = z.enum(['hors_support', 'moins_de_2_ans', 'supportee', 'sans_date'])
 export type FiltreFinCatalogue = z.infer<typeof FiltreFinCatalogue>
-
-/** Une version saisie à la main, ou une technologie sans version (« à saisir ») : encadré « Dates saisies à la main » (RG-VTE-08). */
-export const LigneManuelle = z.strictObject({
-  technologie: TecId,
-  titre: z.string(),
-  cycle: CycleTechnologie.nullable(),
-  etat: z.enum(['saisie', 'sans_calendrier', 'a_saisir']),
-  finRetenue: DateIso.nullable(),
-  motif: z.string().nullable(),
-  produitEndoflife: ProduitEndoflife.nullable(),
-  /** Produit de la source proposé pour « Chercher dans la source » (F05), quand aucun n'est posé. */
-  produitPropose: ProduitEndoflife.nullable(),
-})
-export type LigneManuelle = z.infer<typeof LigneManuelle>
-
-/** Changements de la dernière synchronisation, regroupés par version (RG-VTE-04) : champs changés et applications à revoir. */
-export const ChangementEcran = z.strictObject({
-  technologie: TecId,
-  titre: z.string(),
-  cycle: CycleTechnologie,
-  champs: z.array(z.strictObject({ champ: ChampVersion, avant: ChangementVersion.shape.avant, apres: ChangementVersion.shape.apres, surValeurSource: z.boolean() })),
-  /** Applications qui passent « à revoir », avec leur titre ; vide : aucun effet sur les notes. */
-  aRevoir: z.array(z.strictObject({ id: AppId, titre: z.string() })),
-})
-export type ChangementEcran = z.infer<typeof ChangementEcran>
 
 /**
  * Filtre de position du catalogue : une position, `aucune` (non positionnées) ou `classee` (les versions positionnées des technologies actives :
@@ -110,11 +85,7 @@ export const EcranTechnologies = z.strictObject({
   groupes: z.array(z.strictObject({ categorie: CategorieTechnologie, lignes: z.array(LigneCatalogue) })),
   lignesFiltrees: z.number().int(),
   compteurs: CatalogueTechnologies.shape.compteurs,
-  alerte: CatalogueTechnologies.shape.alerte,
   synchronisation: EtatSynchronisation,
-  changements: z.array(ChangementEcran),
-  nouvellesVersions: z.array(z.strictObject({ technologie: TecId, titre: z.string(), cycle: CycleTechnologie })),
-  manuelles: z.array(LigneManuelle),
   rattachement: BlocRattachement,
   /** Les exceptions que la source ne règle pas toute seule, triées par gravité (UX-E43). */
   aTraiter: BlocATraiter,
@@ -148,17 +119,6 @@ const comparer = (cle: CleTriCatalogue, sens: 'asc' | 'desc') => (a: LigneCatalo
   return sens === 'asc' ? c : -c
 }
 
-/** Encadré « Dates saisies à la main » : versions manuelles et technologies actives sans version. */
-export const lignesManuelles = (technologies: readonly Technologie[], lignes: readonly LigneCatalogue[]): LigneManuelle[] =>
-  technologies.filter((t) => t.statut === 'active').toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr')).flatMap((t): LigneManuelle[] => {
-    const base = { technologie: t.id, titre: t.titre, produitEndoflife: t.produitEndoflife, produitPropose: t.produitEndoflife === null ? proposerProduit(t.titre) : null }
-    if (t.versions.length === 0) return [{ ...base, cycle: null, etat: 'a_saisir' as const, finRetenue: null, motif: null }]
-    return t.versions.filter((v) => v.source === 'manuelle' || v.sansCalendrier).map((v) => ({
-      ...base, cycle: v.cycle, etat: v.sansCalendrier ? ('sans_calendrier' as const) : ('saisie' as const), motif: v.motif,
-      finRetenue: lignes.find((l) => l.technologie === t.id && l.cycle === v.cycle)?.finRetenue ?? null,
-    }))
-  })
-
 /** Fin de support d'une technologie (colonne « fin » du bloc) : la fin retenue la plus proche de ses versions. */
 const finDeTechnologie = (t: Technologie): FinRattachement => {
   const dates = t.versions.map((v) => finRetenue(v)).filter((d): d is string => d !== null).toSorted(comparerCodes)
@@ -191,26 +151,6 @@ export const blocRattachement = (
     compteurs: { nonRattachees: parEtat('non_rattachee'), manuelles: parEtat('manuel'), rattachees: parEtat('rattachee') },
     lignes,
   }
-}
-
-/** Changements du dernier passage regroupés par version, dans l'ordre du journal. */
-export const changementsEcran = (
-  synchro: EtatSynchronisation, technologies: readonly Technologie[], applications: readonly { id: string; titre: string }[] = [],
-): Pick<EcranTechnologies, 'changements' | 'nouvellesVersions'> => {
-  const titre = (id: string): string => technologies.find((t) => t.id === id)?.titre ?? id
-  const changements: ChangementEcran[] = []
-  for (const c of synchro.derniere?.changements ?? []) {
-    let g = changements.find((x) => x.technologie === c.technologie && x.cycle === c.cycle)
-    if (g === undefined) {
-      g = { technologie: c.technologie, titre: titre(c.technologie), cycle: c.cycle, champs: [], aRevoir: [] }
-      changements.push(g)
-    }
-    g.champs.push({ champ: c.champ, avant: c.avant, apres: c.apres, surValeurSource: c.surValeurSource })
-    if (c.signal) for (const a of c.applications) if (!g.aRevoir.some((x) => x.id === a)) g.aRevoir.push({ id: a, titre: applications.find((x) => x.id === a)?.titre ?? a })
-  }
-  for (const g of changements) g.aRevoir.sort((a, b) => a.id.localeCompare(b.id))
-  const nouvellesVersions = (synchro.derniere?.nouvellesVersions ?? []).map((n) => ({ technologie: n.technologie, titre: titre(n.technologie), cycle: n.cycle }))
-  return { changements, nouvellesVersions }
 }
 
 /** Écran du référentiel des technologies (UX-E10-F10). Tout rôle reconnu ; hors architecte, les gestes d'écriture sont refusés (`role`). */
@@ -257,10 +197,7 @@ export const lireEcranTechnologies =
       groupes,
       lignesFiltrees: retenues.length,
       compteurs: catalogue.compteurs,
-      alerte: catalogue.alerte,
       synchronisation: synchro.valeur,
-      ...changementsEcran(synchro.valeur, technologies, applications),
-      manuelles: lignesManuelles(technologies, catalogue.lignes),
       rattachement: blocRattachement(technologies, liste, rattachement.success ? rattachement.data : null),
       aTraiter: { total: traiter.total, entrees: traiter.entrees.map((e) => ({ ...e, gestes: gestesDeEntree(acces.valeur, e) })) },
       gestes: {
