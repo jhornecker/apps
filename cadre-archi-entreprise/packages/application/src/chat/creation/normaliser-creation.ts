@@ -93,6 +93,8 @@ const normaliserChamp = async (
   if (!normalisee.ok) return refus(objet.cle, nom, normalisee.erreur)
   const lue = noteDeNormalisation(normalisee.valeur.infos)
   if (lue.note !== null) etat.notes.set(nom, lue.note)
+  // C9 (5e passe) : un run dit sans sa nature prend « autre » par défaut ; la carte le dit, pour que l'utilisateur le corrige au lieu de le découvrir après.
+  else if (champ.genre === 'run' && typeof brut === 'object' && brut !== null && !Array.isArray(brut) && !('nature' in brut)) etat.notes.set(nom, { code: 'run_nature_par_defaut', parametres: {} })
   etat.infos.push(...lue.infos)
   etat.champs[nom] = normalisee.valeur.valeur as ObjetPropose['champs'][string]
   return undefined
