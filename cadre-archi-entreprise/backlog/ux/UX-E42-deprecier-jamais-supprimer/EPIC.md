@@ -18,7 +18,7 @@
 
 ## Décisions à prendre (une à la fois, avant le développement)
 
-Voir `docs/lld/depreciation.md` § 7 : qui voit le bloc « À revoir » du Flash.
+Toutes tranchées (LLD § 8).
 
 ## Critères de sortie
 

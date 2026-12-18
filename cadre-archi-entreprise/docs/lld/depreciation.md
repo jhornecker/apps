@@ -2,7 +2,7 @@
 
 **Décision du porteur, 18 décembre 2026** (tests H4, C8) : un enjeu ne se supprime pas. Une erreur de saisie se corrige en modifiant les champs ; un enjeu (ou un résultat clé) qui ne sert plus se **déprécie**, avec un motif, réversible par « Rétablir ». **Périmètre restreint par le porteur (18 décembre, 15h01) : « on ne fait ça que sur les enjeux »** : enjeux stratégiques et opérationnels, et leurs résultats clés. Les autres types et les suppressions existantes (`supprimerLot`, `supprimerCapacite`, `supprimerIdee`) ne changent pas. Epic et stories : `backlog/ux/UX-E42-deprecier-jamais-supprimer/`.
 
-**Branche** : `claude/project-thread-n9turf`, partie de `lot/mobile-pwa` (3090d3c7). Aucun code avant le feu vert du coordinateur et la réponse à la question du § 7.
+**Branche** : `claude/project-thread-n9turf`, partie de `lot/mobile-pwa` (3090d3c7). Aucun code avant le feu vert du coordinateur. Conception close (question du § 7 tranchée).
 
 ## 0. En bref
 
@@ -115,7 +115,7 @@ supprimerEnjeu({ id: EnjId, motif, empreinte? })
 - **Arbre des enjeux** (`lireArbreEnjeux`, `GET /enjeux/arbre`) : actifs par défaut ; `deprecies=inclure` renvoie aussi les dépréciés, à leur place, marqués, et `compteurs.deprecies` ; la progression ignore les résultats clés dépréciés ; `bandeauPlafond` porte `maximum_atteint` et le conseil `deprecier_pour_creer`.
 - **Liste des enjeux** (`listerObjets` type `enjeu`, export) : critère `deprecies` = `masquer` (défaut) | `inclure` | `seulement`, compté par le serveur.
 - **Recherche de cible** (`RechercheObjet`, `ReferenceRecherche`, assistant) : un enjeu déprécié n'est jamais proposé comme cible d'un nouveau lien ; il reste trouvable dans la recherche générale (badge « déprécié »).
-- **Flash** : bloc liste `liens_deprecies` (« À revoir : liens vers des enjeux dépréciés »), une ligne par objet du périmètre qui porte au moins une alerte RG-DEP-07 ; profils selon la question du § 7.
+- **Flash** : bloc liste `liens_deprecies` (« À revoir : liens vers des enjeux dépréciés »), une ligne par objet du périmètre qui porte au moins une alerte RG-DEP-07 : l'admin (architecte) voit tous les objets ; le porteur et le manager portfolio, les gaps et initiatives de leurs initiatives et portefeuilles ; les autres profils n'ont pas le bloc.
 
 ### 2.5 Front
 
@@ -165,3 +165,4 @@ Tests demandés par le porteur : déprécier puis rétablir (D2) ; suppression p
 
 - 18 décembre 15h01 : périmètre restreint aux enjeux et à leurs résultats clés (« on ne fait ça que sur les enjeux »). Les questions sur les autres types, les statuts « retirée », les suppressions existantes et les droits tombent (droits : architecte, comme les autres gestes sur les enjeux).
 - 18 décembre 15h01 : « on autorise la suppression sur un enjeu rattaché à rien », « attention à l'arbre ! » → RG-DEP-11 à 13 (§ 2.3 bis) : aucun lien hors le `repond_a` de la feuille vers son stratégique ; un stratégique avec des opérationnels ne se supprime jamais.
+- 18 décembre 15h03 : Q1 tranchée, bloc « À revoir » du Flash : admin tout, porteur et manager portfolio les leurs, autres profils rien.
