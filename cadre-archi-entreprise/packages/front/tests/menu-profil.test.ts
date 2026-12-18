@@ -27,7 +27,8 @@ describe('vues par profil du menu (carte des accès du 18 décembre)', () => {
     expect(accesRubrique('architecte', 'budget')).toBe('masque')
     expect(accesRubrique('architecte', 'parametrage')).toBe('masque')
     expect(groupeReplieParDefaut('architecte', 'architecture')).toBe(false)
-    expect(ongletMasque('architecte', 'initiative', 'planning-budget')).toBe(true)
+    expect(ongletMasque('architecte', 'initiative', 'budget')).toBe(true)
+    expect(ongletMasque('architecte', 'initiative', 'planning')).toBe(false)
   })
 
   it('la gouvernance : budget et comités, sans le détail d\'architecture', () => {

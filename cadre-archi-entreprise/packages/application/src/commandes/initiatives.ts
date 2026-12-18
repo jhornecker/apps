@@ -96,6 +96,9 @@ export const creerInitiative =
         dureeTrimestres: entree.dureeTrimestres ?? null,
         tags: entree.tags ?? [],
         corps: entree.corps ?? '',
+        // RG-LOT-01 : une initiative naît avec son lot par défaut, qui porte sa durée.
+        lots: [{ id: `${id}-L1`, titre: 'Réalisation', statut: 'a_planifier', dureeTrimestres: entree.dureeTrimestres ?? null, parDefaut: true }],
+        compteurLots: 1,
         ...valeurApresBlocs({ wsjf: null, valeur: fusionnerValeur(Valeur.parse({}), entree.valeur ?? {}) }, entree),
         qualification: qualificationApresBlocs({} as Initiative['qualification'], entree, auteur, jour),
         liens: [...liensApresBlocs([], entree)],

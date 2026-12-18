@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
 import { coutSaisi } from './budget-montants.ts'
+import { budgetDuLot, lotBudgete } from './budget-lots.ts'
 import type { SousEnveloppe } from './budget.ts'
 import { reponsesDeduites } from './completude.ts'
 import { dureeDesLots } from './lots.ts'
@@ -24,8 +25,8 @@ export const lotsActifs = <L extends { readonly statut: string }>(lots: readonly
 
 export const buildDeInitiative = (i: PorteuseDeBuild): BuildServi => {
   const actifs = lotsActifs(i.lots)
-  const sansBudget = actifs.filter((l) => l.budget === null || l.budget === undefined).length
-  if (actifs.length > 0 && sansBudget === 0) return { montant: actifs.reduce((s, l) => s + (l.budget ?? 0), 0), origine: 'lots', lotsSansBudget: 0 }
+  const sansBudget = actifs.filter((l) => !lotBudgete(i.sousEnveloppes, l)).length
+  if (actifs.length > 0 && sansBudget === 0) return { montant: actifs.reduce((s, l) => s + budgetDuLot(i.sousEnveloppes, l).total, 0), origine: 'lots', lotsSansBudget: 0 }
   return { montant: i.sousEnveloppes.length === 0 ? null : coutSaisi(i.sousEnveloppes), origine: 'saisi', lotsSansBudget: actifs.length === 0 ? 0 : sansBudget }
 }
 
@@ -100,9 +101,10 @@ export const proposerPrevisions = (i: InitiativePrevisible, modulation: readonly
   let budgetesPlaces = 0
   for (const l of actifs) {
     const p = placements[l.id]
-    if (l.budget === null || l.budget === undefined || p === undefined) continue
-    budgetesPlaces += l.budget
-    repartir(l.budget, p.duree).forEach((m, n) => verser(indexDe(p.debut) + n, m, { lot: l.id, titre: l.titre ?? null, montant: m }))
+    if (!lotBudgete(i.sousEnveloppes, l) || p === undefined) continue
+    const budgetLot = budgetDuLot(i.sousEnveloppes, l).total
+    budgetesPlaces += budgetLot
+    repartir(budgetLot, p.duree).forEach((m, n) => verser(indexDe(p.debut) + n, m, { lot: l.id, titre: l.titre ?? null, montant: m }))
   }
   const reste = build - budgetesPlaces
   const debut = i.demarrage ?? null
@@ -162,7 +164,7 @@ export type SignalCoherenceCharge = { readonly code: CodeCoherenceCharge; readon
 export const coherenceCharge = (i: InitiativePrevisible & { readonly equipe: string | null; readonly lots: readonly (LotPrevisible & { readonly equipe: string | null })[] }): readonly SignalCoherenceCharge[] => {
   const actifs = lotsActifs(i.lots)
   const signaux: SignalCoherenceCharge[] = []
-  const sansBudget = actifs.filter((l) => l.budget === null || l.budget === undefined)
+  const sansBudget = actifs.filter((l) => !lotBudgete(i.sousEnveloppes, l))
   if (actifs.length > 0 && sansBudget.length > 0) signaux.push({ code: 'lot_sans_budget', lots: sansBudget.map((l) => l.id), geste: 'revoir_chiffrage', nombre: sansBudget.length })
   const sansEquipe = actifs.filter((l) => l.equipe === null && i.equipe === null)
   if (sansEquipe.length > 0 || (actifs.length === 0 && i.equipe === null)) signaux.push({ code: 'charge_sans_equipe', lots: sansEquipe.map((l) => l.id), geste: 'affecter_equipe', nombre: Math.max(sansEquipe.length, 1) })

@@ -43,6 +43,9 @@ const TABLEAUX_NATIFS_ADMIS = [
   // Consommé et atterrissage (UX-E36) : champs de saisie dans les cellules et pied à deux lignes (total, atterrissage détaillé) ; même mise en page dans la fenêtre de modulation.
   'components/fiches/planning-budget/ConsommeAtterrissage.vue',
   'components/fiches/planning-budget/FenetreModulation.vue',
+  // Onglets Planning et Budget par lot (UX-E40) : tableaux de lecture calculés par le serveur (lots, build par lot, répartition par trimestre), transposés de la maquette.
+  'components/fiches/planning-lots/OngletBudgetLots.vue',
+  'components/fiches/planning-lots/OngletPlanningLots.vue',
   // Onglets Architecture et Gouvernance d'une initiative (UX-E20) : documents attendus avec état et lien par ligne ; décisions et séances en lignes courtes sans en-tête. À rapprocher de `Tableau` plus tard.
   'components/mep/DocumentsGouvernance.vue',
   'components/validation/OngletValidation.vue',

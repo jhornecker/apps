@@ -27,6 +27,7 @@ import { avecCompletude, numeroFinal,
 import type { DepotObjets, ErreurStockage } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
+import type { ParametragePlanning } from '../ports/parametrage-planning.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
 import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
@@ -38,7 +39,7 @@ import type { Utilisateur } from '../ports/identite.ts'
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; planning?: ParametragePlanning | undefined; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined
   /** Correspondance `sub → oid` tenue au fil des écritures (LLD noms-personnes § 2.1, annuaire-partout § 3) ; absente : rien n'est noté. */
   correspondancePersonnes?: CorrespondancePersonnes | undefined
   /** Journal technique, pour un échec de la correspondance (sans identifiant). */

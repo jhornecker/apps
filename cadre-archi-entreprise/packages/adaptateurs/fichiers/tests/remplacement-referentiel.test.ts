@@ -194,7 +194,7 @@ describe('RemplacementReferentielFichiers : préparation', () => {
     const [nom] = await readdir(join(racine, DOSSIER_CHARGEMENTS))
     const migre = await readFile(join(racine, DOSSIER_CHARGEMENTS, nom ?? '', 'nouveau/initiatives/INI-001.md'), 'utf8')
     expect(migre).toContain('origine: technique')
-    expect(migre).toContain('compteur_lots: 0')
+    expect(migre).toContain('compteur_lots: 1')
     expect(migre).not.toContain('roadmaps')
   })
 

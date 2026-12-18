@@ -59,7 +59,7 @@ describe('executerMigration', () => {
     expect(code).toBe(0)
     expect(m.info.join('\n')).toContain('initiatives · INI-001 · modifié : roadmaps_vers_origine:technique')
     expect(m.info.join('\n')).toContain('initiatives · INI-001 · à saisir : portefeuille')
-    expect(m.info.join('\n')).toContain('Résumé : 1 modifié(s)')
+    expect(m.info.join('\n')).toContain('Résumé : 2 modifié(s)')
     expect(m.info.join('\n')).toContain('Index reconstruit : 1 objets')
     expect(m.info.join('\n')).toContain('Journal :')
     const index = new IndexSqlite({ base: m.index })

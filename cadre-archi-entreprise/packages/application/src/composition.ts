@@ -74,6 +74,7 @@ import { previsualiserChargeEquipes } from './requetes/apercu-charge-equipes.ts'
 import { previsualiserCreation } from './requetes/apercu-creation.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
+import { declarerDepassement } from './commandes/depassement.ts'
 import { demanderRallonge, retirerDemande } from './commandes/rallonge.ts'
 import { demanderBudget, reporterPoint } from './commandes/demandes-budgetaires.ts'
 import { apercuDemande, lireDemandesAInscrire, lireDemandesInitiative, lireDemandesSeance } from './requetes/demandes-budgetaires.ts'
@@ -127,6 +128,9 @@ import { lirePerimetres } from './requetes/perimetres.ts'
 import { definirPerimetre } from './commandes/perimetres.ts'
 import { lireDirections } from './requetes/directions.ts'
 import { definirDirections } from './commandes/directions.ts'
+import { lirePlanning } from './requetes/planning.ts'
+import { lirePlanningBudgetInitiative } from './requetes/planning-budget.ts'
+import { definirPlanning } from './commandes/planning.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
@@ -392,6 +396,7 @@ const composerBase = (deps: DepsApplication) => {
     releverConsomme: releverConsomme(deps),
     modulerTrimestres: modulerTrimestres(deps),
     demanderRallonge: demanderRallonge(deps),
+    declarerDepassement: declarerDepassement(deps),
     retirerDemande: retirerDemande(deps),
     demanderBudget: demanderBudget(deps),
     reporterPoint: reporterPoint(deps),
@@ -629,6 +634,9 @@ const composerBase = (deps: DepsApplication) => {
     definirPerimetre: definirPerimetre(deps),
     lireDirections: lireDirections(deps),
     definirDirections: definirDirections(deps),
+    lirePlanning: lirePlanning(deps),
+    lirePlanningBudgetInitiative: lirePlanningBudgetInitiative(deps),
+    definirPlanning: definirPlanning(deps),
     noterVisite: noterVisite(deps),
     // Idéation (UX-E17) : le pot commun des idées, ouvert à toute personne connectée (LLD docs/lld/ideation.md)
     listerIdees: listerIdees(ideation),

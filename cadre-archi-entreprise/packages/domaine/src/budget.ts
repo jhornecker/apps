@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CampagneId, DecisionId, ExerciceId } from './id.ts'
+import { CampagneId, DecisionId, ExerciceId, LotIniId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
 import { Personne } from './objets/commun.ts'
@@ -65,6 +65,8 @@ export const SousEnveloppe = z.strictObject({
   montant: MontantEuros,
   nature: NatureMontant.default('capex'),
   source: SourceMontant.default('interne'),
+  /** Lot de l'initiative auquel appartient cette ligne de build (UX-E40, RG-BUD-01) ; absente : ligne pas encore rattachée (fichier d'avant la migration). */
+  lot: LotIniId.optional(),
   /** UX-E36 : sous-enveloppe posée par la rallonge accordée de cette décision ; absente pour une saisie ordinaire. */
   rallonge: DecisionId.optional(),
   /** Trimestres relevés en dépassement que la rallonge couvre (rangés ici, jamais ré-étalés). */
@@ -191,6 +193,8 @@ export const champsBudgetInitiative = {
   statutBudget: StatutBudget.nullable().default(null),
   /** Surcharge du % des fonctions transverses (code → %) ; `{}` : % de l'exercice. */
   transversesPct: z.record(CodeParametre, Pourcentage).default({}),
+  /** RG-BUD-01 : la migration a réparti le budget d'avant sur les lots au prorata des durées ; levé à la première écriture des sous-enveloppes. Omis du fichier tant qu'il n'est pas posé. */
+  budgetReparti: z.literal(true).optional(),
   /** Note libre posée à l'arbitrage (F07), 500 caractères au plus ; nulle par défaut. */
   annotationArbitrage: AnnotationArbitrage.nullable().default(null),
   /** Campagne où l'initiative est retenue (F12) ; nulle : seulement projetée, ou ni l'un ni l'autre. */
