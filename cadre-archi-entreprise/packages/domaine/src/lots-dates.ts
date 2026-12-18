@@ -6,7 +6,7 @@ import { trimestreDeDate, type Periode } from './consolidation.ts'
 // Dates de l'initiative et de ses lots (UX-E12-F01, F02) : fonctions pures, rien n'est stocké au-delà de `demarrage` (initiative et lot).
 
 /** Initiative vue par les règles de dates : seuls ces champs comptent (type structurel). */
-export type LotDate = { readonly id: LotIniId; readonly statut: string; readonly dureeTrimestres?: number | null | undefined; readonly demarrage?: Trimestre | null | undefined }
+export type LotDate = { readonly id: LotIniId; readonly statut: string; readonly parDefaut?: boolean | undefined; readonly dureeTrimestres?: number | null | undefined; readonly demarrage?: Trimestre | null | undefined }
 export type InitiativeDatee = {
   readonly id: IniId
   readonly statut: string
@@ -19,6 +19,13 @@ export type InitiativeDatee = {
 export const DUREE_PAR_DEFAUT = 1
 
 const duree = (lot: Pick<LotDate, 'dureeTrimestres'>): number => lot.dureeTrimestres ?? DUREE_PAR_DEFAUT
+
+/** Durée d'un lot dans son initiative : le lot par défaut, seul lot actif et sans durée propre, prend celle de l'initiative (RG-LOT-01). */
+const dureeDuLot = (i: InitiativeDatee, lot: LotDate): number => {
+  if (lot.dureeTrimestres !== undefined && lot.dureeTrimestres !== null) return lot.dureeTrimestres
+  const seul = lot.parDefaut === true && i.lots.filter((l) => l.statut !== 'abandonne').length === 1
+  return seul ? (i.dureeTrimestres ?? DUREE_PAR_DEFAUT) : DUREE_PAR_DEFAUT
+}
 
 /**
  * RG-LOT-02 : trimestre effectif et durée de chaque lot (clé de lot ; clé d'initiative pour le lot implicite). Jamais stocké.
@@ -35,8 +42,8 @@ export const placementsDeInitiative = (i: InitiativeDatee): Readonly<Record<stri
     if (lot.statut === 'abandonne') continue
     const debut = lot.demarrage === undefined || lot.demarrage === null ? suivant : indexDe(lot.demarrage)
     if (debut === null) continue
-    placements[lot.id] = { debut: trimestreDe(debut), duree: duree(lot) }
-    suivant = debut + duree(lot)
+    placements[lot.id] = { debut: trimestreDe(debut), duree: dureeDuLot(i, lot) }
+    suivant = debut + dureeDuLot(i, lot)
   }
   return placements
 }
@@ -56,7 +63,7 @@ export const precedentsDesLots = (i: InitiativeDatee): Readonly<Partial<Record<L
     const debut = date === null ? suivant : indexDe(date)
     if (date === null && debut !== null) precedents[lot.id] = precedent
     precedent = lot.id
-    if (debut !== null) suivant = debut + duree(lot)
+    if (debut !== null) suivant = debut + dureeDuLot(i, lot)
   }
   return precedents
 }
@@ -85,7 +92,7 @@ export const calendrierApresChangementDeLots = (i: InitiativeDatee): { readonly 
 export const calendrierDepuisLots = (i: InitiativeDatee): { readonly demarrage: Trimestre | null; readonly dureeTrimestres: number } | null => {
   const actifs = i.lots.filter((l) => l.statut !== 'abandonne')
   if (actifs.length === 0) return null
-  if (i.demarrage === undefined || i.demarrage === null) return { demarrage: null, dureeTrimestres: actifs.reduce((somme, l) => somme + duree(l), 0) }
+  if (i.demarrage === undefined || i.demarrage === null) return { demarrage: null, dureeTrimestres: actifs.reduce((somme, l) => somme + dureeDuLot(i, l), 0) }
   const avance = calendrierApresChangementDeLots(i)
   const depart = avance === null ? i.demarrage : avance.demarrage
   const placements = Object.values(placementsDeInitiative({ ...i, demarrage: depart }))

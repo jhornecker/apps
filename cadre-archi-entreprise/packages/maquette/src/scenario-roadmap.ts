@@ -27,8 +27,16 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
     if (demarrage !== null) await appeler('definirDemarrage', { id, demarrage, ...(dureeTrimestres === null ? {} : { dureeTrimestres }) })
     return id
   }
-  /** Ajoute un lot et rend son identifiant. */
+  /** Premier lot d'une initiative : celui qu'elle a déjà (« Réalisation », RG-LOT-01) est renseigné ; les suivants sont ajoutés. Rend l'identifiant du lot. */
+  const renseignes = new Set<string>()
   const lot = async (corps: Record<string, unknown>): Promise<string> => {
+    const initiative = String(corps['initiative'])
+    if (!renseignes.has(initiative)) {
+      renseignes.add(initiative)
+      const { initiative: _i, ...champs } = corps
+      await appeler('modifierLot', { lot: `${initiative}-L1`, livrables: null, dureeTrimestres: 1, demarrage: null, equipe: null, ...champs })
+      return `${initiative}-L1`
+    }
     const { lots } = (await appeler('ajouterLot', { livrables: null, dureeTrimestres: 1, demarrage: null, equipe: null, ...corps })) as { lots: { id: string }[] }
     const id = lots.at(-1)?.id
     if (id === undefined) throw new Error(`scenario_maquette_roadmap: lot sans identifiant ${JSON.stringify(corps)}`)

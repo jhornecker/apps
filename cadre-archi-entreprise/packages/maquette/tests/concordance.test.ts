@@ -523,7 +523,7 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['dependance_sur_soi_lot']?.statut).toBe(422)
     expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
     expect(vrai['relire_fiche']?.statut).toBe(200)
-    expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+    expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(3)
   })
 
   it('éditeur de graphe C1/C2 : mêmes lectures, mêmes enregistrements (actuel, cible), même conflit de version, mêmes refus et même mise en page proposée', async () => {
