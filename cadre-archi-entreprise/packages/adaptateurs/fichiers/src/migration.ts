@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Initiative, type Nc, type Objet } from '@cadre/domaine'
+import { Initiative, LotInitiative, statutLotImplicite, Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -1122,8 +1122,69 @@ export const etapeDemandesBudgetaires: EtapeMigration = {
   },
 }
 
+// --- UX-E40 : lot par défaut et budget rattaché aux lots (LLD planning-budget-lots § 4) ---
+
+/** Montant réparti au prorata des poids, à l'euro, le reste sur le dernier : la somme est exacte. */
+const repartirAuProrata = (montant: number, poids: readonly number[]): number[] => {
+  const total = poids.reduce((a, b) => a + b, 0)
+  let reste = montant
+  return poids.map((p, k) => {
+    const part = k === poids.length - 1 ? reste : Math.round((montant * p) / total)
+    reste -= part
+    return part
+  })
+}
+
+/** Conversion pure d'une initiative : lot par défaut, ou répartition du budget non rattaché sur ses lots. `null` : rien à convertir. Partagée avec le générateur des seeds. */
+export const convertirLotParDefaut = (i: Initiative): { readonly candidat: Initiative; readonly detail: string } | null => {
+  const libres = i.sousEnveloppes.filter((s) => s.lot === undefined && s.rallonge === undefined)
+  if (i.lots.length === 0) {
+    const lot = LotInitiative.parse({ id: `${i.id}-L1`, titre: 'Réalisation', statut: statutLotImplicite(i.statut), dureeTrimestres: i.dureeTrimestres, parDefaut: true })
+    const sousEnveloppes = i.sousEnveloppes.map((s) => (s.lot === undefined && s.rallonge === undefined ? { ...s, lot: lot.id } : s))
+    return { candidat: { ...i, lots: [lot], compteurLots: Math.max(i.compteurLots, 1), sousEnveloppes }, detail: 'lot_par_defaut' }
+  }
+  if (libres.length === 0) return null
+  const actifs = i.lots.filter((l) => l.statut !== 'abandonne')
+  if (actifs.length === 0) return null
+  const poids = actifs.map((l) => l.dureeTrimestres ?? 1)
+  const reparties = libres.flatMap((s) => repartirAuProrata(s.montant, poids).map((montant, k) => ({ ...s, montant, lot: actifs[k]?.id })))
+  const gardees = i.sousEnveloppes.filter((s) => !(s.lot === undefined && s.rallonge === undefined))
+  return { candidat: { ...i, budgetReparti: true, sousEnveloppes: [...gardees, ...reparties.filter((s) => s.montant > 0)] as typeof i.sousEnveloppes }, detail: `budget_reparti:${String(actifs.length)}` }
+}
+
+const traiterLotParDefaut = (ctx: ContexteMigration): Traitement => async (id, { texte }, entrees) => {
+  const etape = 'lot_par_defaut'
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'initiative') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const converti = convertirLotParDefaut(lu.valeur)
+  if (converti === null) return
+  const verifie = Initiative.safeParse(converti.candidat)
+  if (!verifie.success) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, verifie.data)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: converti.detail })
+}
+
+/** Toute initiative a au moins un lot (« Réalisation » par défaut) ; le budget d'avant, non rattaché, se répartit sur les lots au prorata des durées. Idempotente ; à blanc, rien n'est écrit. */
+export const etapeLotParDefaut: EtapeMigration = {
+  code: 'lot_par_defaut',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('lot_par_defaut', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterLotParDefaut(ctx))
+  },
+}
+
 /** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires]
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires, etapeLotParDefaut]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

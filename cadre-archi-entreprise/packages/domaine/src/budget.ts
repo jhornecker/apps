@@ -193,6 +193,8 @@ export const champsBudgetInitiative = {
   statutBudget: StatutBudget.nullable().default(null),
   /** Surcharge du % des fonctions transverses (code → %) ; `{}` : % de l'exercice. */
   transversesPct: z.record(CodeParametre, Pourcentage).default({}),
+  /** RG-BUD-01 : la migration a réparti le budget d'avant sur les lots au prorata des durées ; levé à la première écriture des sous-enveloppes. Omis du fichier tant qu'il n'est pas posé. */
+  budgetReparti: z.literal(true).optional(),
   /** Note libre posée à l'arbitrage (F07), 500 caractères au plus ; nulle par défaut. */
   annotationArbitrage: AnnotationArbitrage.nullable().default(null),
   /** Campagne où l'initiative est retenue (F12) ; nulle : seulement projetée, ou ni l'un ni l'autre. */

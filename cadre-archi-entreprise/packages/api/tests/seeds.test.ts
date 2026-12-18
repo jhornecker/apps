@@ -96,7 +96,7 @@ describe('jeu de données de démonstration (seeds)', () => {
       expect((await get('/objets/INI-010/alertes')).json()).toEqual({ alertes: ['portefeuille_manquant'] })
       expect((await get('/objets/INI-001/alertes')).json()).toEqual({ alertes: [] })
       expect((await get('/objets?type=initiative&portefeuille=finance')).json().map((l: { id: string }) => l.id)).toEqual(['INI-004', 'INI-007', 'INI-009'])
-      expect((await get('/lots')).json().map((l: { id: string }) => l.id)).toEqual(['INI-001-L1', 'INI-001-L2', 'INI-003-L1', 'INI-004-L1', 'INI-004-L2', 'INI-004-L4'])
+      expect((await get('/lots')).json().map((l: { id: string }) => l.id)).toEqual(['INI-001-L1', 'INI-001-L2', 'INI-002-L1', 'INI-003-L1', 'INI-004-L1', 'INI-004-L2', 'INI-004-L4', 'INI-005-L1', 'INI-006-L1', 'INI-007-L1', 'INI-008-L1', 'INI-009-L1', 'INI-010-L1'])
       expect((await get('/lots?initiative=INI-004')).json()).toHaveLength(3)
       expect((await get('/flash')).statusCode).toBe(200)
       expect((await get('/matrice-gaps')).statusCode).toBe(200)
