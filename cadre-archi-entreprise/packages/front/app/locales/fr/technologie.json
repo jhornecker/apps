@@ -280,6 +280,16 @@
       "categorie": "Catégorie",
       "annuler": "Annuler",
       "valider": "Enregistrer"
+    },
+    "a_traiter": {
+      "titre": "À traiter",
+      "rien": "Rien à traiter : la source est à jour et toutes les versions utilisées sont positionnées.",
+      "hors_support": "{n} version hors support encore utilisée | {n} versions hors support encore utilisées",
+      "sans_position": "{n} version utilisée sans position confirmée | {n} versions utilisées sans position confirmée",
+      "rattachements": "{n} rattachement à trancher | {n} rattachements à trancher",
+      "applications": "{n} application | {n} applications",
+      "aide_legende": "Légende : positions et effet sur les applications",
+      "maj": "endoflife.date · à jour le {le}"
     }
   },
   "filtre_fin": {

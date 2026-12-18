@@ -3,14 +3,13 @@ import { useApiTechnologies } from '~/api/technologies'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
-import BlocRattachement from '~/components/technologies/BlocRattachement.vue'
-import AideTechnologies from '~/components/technologies/AideTechnologies.vue'
+import BlocATraiter from '~/components/technologies/BlocATraiter.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
+import IconeInfo from '~/components/socle/IconeInfo.vue'
 import CatalogueTechnologies from '~/components/technologies/CatalogueTechnologies.vue'
-import DatesManuelles from '~/components/technologies/DatesManuelles.vue'
 import DetailTechnologie from '~/components/technologies/DetailTechnologie.vue'
 import DialogueTechnologie from '~/components/technologies/DialogueTechnologie.vue'
 import FiltresTechnologies from '~/components/technologies/FiltresTechnologies.vue'
-import SourceDates from '~/components/technologies/SourceDates.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { criteresDe, requeteEcran, type EcranTechnologiesApi } from '~/utils/technologies'
 
@@ -71,6 +70,11 @@ const cree = (id: string): void => {
   aller({ tec: id })
   void charger()
 }
+/** Légendes d'avant (effet sur les applications, positions) : une infobulle sur le titre du catalogue. */
+const legende = computed(() => [
+  t('technologie.ecran.effet.fin'), t('technologie.ecran.effet.critere'), t('technologie.ecran.effet.catalogue'),
+  ...(['invest', 'strategic', 'tolerate', 'decommission'] as const).map((p) => `${t(`technologie.position.${p}`)} : ${t(`technologie.ecran.positions.${p}`)}`),
+])
 const POSITION_CLASSEE = 'classee'
 // Deux cases : « technologies » (aucun filtre de position) et « classées » (filtre `position=classee`, appliqué par le serveur) ; un second clic retire le filtre.
 const kpis = computed(() => {
@@ -134,29 +138,22 @@ const kpis = computed(() => {
     >
       {{ message }}
     </p>
-    <SourceDates :ecran="ecran" />
-    <section
-      v-if="ecran.alerte.versions > 0"
-      class="alerte"
-    >
-      <span><span aria-hidden="true">{{ t('technologie.ecran.alerte.symbole') }}</span> {{ t('technologie.ecran.alerte.texte', { versions: ecran.alerte.versions, avant: d(new Date(`${ecran.alerte.avant}T00:00:00`), 'court'), applications: ecran.alerte.applications, haute: ecran.alerte.criticiteHaute }) }}</span>
-      <NuxtLink
-        to="/applications"
-        class="bouton petit"
-      >
-        {{ t('technologie.ecran.alerte.carte') }}
-      </NuxtLink>
-    </section>
-    <BlocRattachement
-      :bloc="ecran.rattachement"
-      :rattacher="ecran.gestes.rattacher"
-      @change="charger"
+    <BlocATraiter
+      :ecran="ecran"
       @ouvrir="(id) => aller({ tec: id })"
+      @change="charger"
     />
     <div class="grille">
       <Carte :titre="t('technologie.ecran.catalogue.titre')">
         <template #action>
           <span class="discret">{{ t('technologie.ecran.catalogue.aide') }}</span>
+          <Infobulle
+            alignement="droite"
+            :titre="t('technologie.ecran.a_traiter.aide_legende')"
+            :liste="legende"
+          >
+            <IconeInfo :taille="16" />
+          </Infobulle>
         </template>
         <FiltresTechnologies
           class="filtres-catalogue"
@@ -187,11 +184,7 @@ const kpis = computed(() => {
           @fermer="aller({ tec: undefined })"
           @change="charger"
         />
-        <DatesManuelles
-          :manuelles="ecran.manuelles"
-          @ouvrir="(id) => aller({ tec: id })"
-        />
-        <AideTechnologies />
+
       </div>
     </div>
     <DialogueTechnologie

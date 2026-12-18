@@ -29,9 +29,6 @@ describe('page Technologies', () => {
     expect(w.text()).toContain('Socles d\'exécution')
     expect(w.find('tr.choisie').exists()).toBe(true)
     expect(w.text()).toContain('Applications impactées')
-    // Applications « à revoir » d'un changement : lien d'ID avec leur titre, rendus par le serveur.
-    const app = F.ecranTechnologies.changements.flatMap((c) => c.aRevoir)[0]
-    expect(w.find(`.a-revoir [title="${app?.id ?? ''} · ${app?.titre ?? ''}"]`).exists()).toBe(true)
     // Sous-titre pluralisé (vue-i18n).
     const [[{ sousTitre }]] = vi.mocked(definirEcran).mock.calls.slice(-1) as [[{ sousTitre: string }]]
     expect(sousTitre).toMatch(/^\d+ technologies? · .+ · /)
@@ -108,36 +105,17 @@ describe('bandeau de compteurs : deux cases qui filtrent', () => {
   })
 })
 
-describe('source des dates : accordéon', () => {
-  it('fermé par défaut, état de la source sur la ligne du titre, détail inerte puis lisible à l\'ouverture', async () => {
+describe('bloc À traiter (maquette)', () => {
+  it('regroupe hors support utilisé, versions sans position et rattachements ; plus d’alerte rouge ni d’accordéon source', async () => {
     preparer({})
     api(async (c) => (c.startsWith('technologies/ecran') ? F.ecranTechnologies : F.technologieNode))
     const w = mount(PageTechnologies, { global: global() })
     await flushPromises()
-    const acc = w.findAll('section.accordeon').find((a) => a.text().includes('Source des dates de fin'))
-    if (acc === undefined) throw new Error('accordéon absent')
-    const entete = acc.find('button.entete')
-    expect(entete.attributes('aria-expanded')).toBe('false')
-    expect(entete.find('svg.info').exists()).toBe(true)
-    expect(entete.find('.resume').text()).not.toBe('')
-    expect(acc.find('.volet').attributes('inert')).toBeDefined()
-    await entete.trigger('click')
-    expect(entete.attributes('aria-expanded')).toBe('true')
-    expect(acc.find('.volet').attributes('inert')).toBeUndefined()
-  })
-})
-
-describe('source des dates : erreur de synchronisation', () => {
-  it('reste visible au-dessus de l\'accordéon fermé (hors du volet inerte)', async () => {
-    preparer({})
-    const ecran = { ...F.ecranTechnologies, synchronisation: { ...F.ecranTechnologies.synchronisation, erreur: 'indisponible' as const } }
-    api(async (c) => (c.startsWith('technologies/ecran') ? ecran : F.technologieNode))
-    const w = mount(PageTechnologies, { global: global() })
-    await flushPromises()
-    const alerte = w.get('.source-dates > [role="alert"]')
-    expect(alerte.text()).toBe('Source indisponible')
-    expect(w.get('.source-dates button.entete').attributes('aria-expanded')).toBe('false')
-    expect(w.find('.source-dates .volet [role="alert"]').exists()).toBe(false)
+    const bloc = w.get('section.a-traiter')
+    expect(bloc.get('h2').text()).toMatch(/^À traiter/)
+    expect(bloc.text()).toContain('rattachements à trancher')
+    expect(w.find('.alerte').exists()).toBe(false)
+    expect(w.find('.source-dates').exists()).toBe(false)
   })
 })
 
