@@ -43,7 +43,7 @@
     "documenter": "Documenter",
     "architecture": "Faire valider l'architecture",
     "inscription": "Inscription",
-    "rappel": "Rappel"
+    "rappel": "Rappel de la porte A"
   },
   "deja": "Déjà fourni, rien à refaire : {liste}.",
   "position": "{n} sur {total} à compléter",

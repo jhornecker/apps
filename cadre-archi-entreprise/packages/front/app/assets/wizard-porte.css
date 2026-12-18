@@ -127,7 +127,7 @@
 .wz .encart.place svg .moi{fill:var(--accent)}
 @media (max-width:44rem){.wz .encart.place{grid-template-columns:1fr}}
 .wz .pied > *{white-space:nowrap}
-.wz .pied > .m.petit{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wz .pied > .m.petit{min-width:0;white-space:normal}
 @media (max-width:44rem){.wz .pied > *{white-space:normal}}
 .wz .etapes li > button{all:unset;display:inline-flex;align-items:center;gap:.4rem;cursor:pointer;border-radius:6px}
 .wz .etapes li > button:hover:not(:disabled){text-decoration:underline}
