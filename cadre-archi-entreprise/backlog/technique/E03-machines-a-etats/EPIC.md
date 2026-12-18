@@ -77,9 +77,10 @@ Deux choses distinctes, à ne pas confondre :
 
 ```ts
 export const REGLES_LOT = defineRegles({
-  'RG-LOT-04 duree-max-8-trimestres': {
+  'RG-LOT-04 duree-max-trimestres': {
     genre: 'garde',
-    evaluer: (lot) => lot.dureeTrimestres <= 8 || refus({ max: 8 }),
+    parametres: { max: DUREE_MAX_TRIMESTRES },          // 8 par défaut, surchargeable par le paramétrage
+    evaluer: (lot, { max }) => lot.dureeTrimestres <= max || refus({ max }),
   },
   'RG-LOT-03 lot-avant-demarrage-avance-demarrage': {
     genre: 'action',
@@ -88,11 +89,12 @@ export const REGLES_LOT = defineRegles({
   'RG-INI-07 identifiant-obligatoire': { genre: 'invariant', evaluer: … },
 })
 
-ajouterLot: { gardes: ['RG-LOT-04 duree-max-8-trimestres'], actions: ['RG-LOT-03 lot-avant-demarrage-avance-demarrage'], emet: 'LotCree' }
+ajouterLot: { gardes: ['RG-LOT-04 duree-max-trimestres'], actions: ['RG-LOT-03 lot-avant-demarrage-avance-demarrage'], emet: 'LotCree' }
 ```
 
+- **L'identifiant ne porte jamais de valeur** : `duree-max-trimestres`, pas `duree-max-8-trimestres`. Les seuils, plafonds et bornes sont des **paramètres de la règle** : une constante nommée du domaine (une seule définition), surchargeable par le paramétrage quand le porteur le décide. Le refus rend la valeur appliquée (`{ max: 8 }`), que l'écran affiche (« la durée ne peut pas dépasser 8 trimestres »). C'est aussi ce qui supprime les constantes recopiées (ex. les 50 jours par trimestre écrits à trois endroits).
 - **Le compilateur refuse un identifiant inconnu** (type dérivé des clés du catalogue) ; un test signale une règle qu'aucune transition ne référence (code mort).
-- **Un refus porte l'identifiant complet** : journal (« refusé par RG-LOT-04 duree-max-8-trimestres »), aperçu, tests (nommés par l'identifiant) et écran. À l'écran : « Règle RG-INI-07 · Identifiant obligatoire » ; la phrase est traduite (`regle.<identifiant>` dans `locales/fr`, règle « aucun texte en dur ») ; sans traduction, la description de l'identifiant reste lisible.
+- **Un refus porte l'identifiant complet** : journal (« refusé par RG-LOT-04 duree-max-trimestres (max 8) »), aperçu, tests (nommés par l'identifiant) et écran. À l'écran : « Règle RG-INI-07 · Identifiant obligatoire » ; la phrase est traduite (`regle.<identifiant>` dans `locales/fr`, règle « aucun texte en dur ») ; sans traduction, la description de l'identifiant reste lisible.
 - **Unicité** : un numéro n'est jamais réattribué ; une règle retirée garde son numéro au registre (marquée retirée).
 - **Une seule source** : la spec, la carte générée, le code, le test et le bug citent le même identifiant ; la carte générée liste, par transition, ses règles (identifiant, genre, phrase).
 
