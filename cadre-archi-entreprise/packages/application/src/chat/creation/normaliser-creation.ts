@@ -1,4 +1,4 @@
-import { champSaisie, type ChampSaisie, type FamilleListe, type ObjetPropose, type PrealableSaisie, type SignalSaisie, type TypeObjet, type TypeSaisie } from '@cadre/domaine'
+import { champSaisie, type ValeurSaisie, type ChampSaisie, type FamilleListe, type ObjetPropose, type PrealableSaisie, type SignalSaisie, type TypeObjet, type TypeSaisie } from '@cadre/domaine'
 import { noteDeChoix, noteDeNormalisation, resoudreValeur } from '../correspondance.ts'
 import { lireParametre, visibiliteModele } from '../modele/decrire-modele.ts'
 import { candidatsCodes, candidatsParametre, normaliserValeur, type RefusValeur } from '../modification/normaliser.ts'
@@ -14,7 +14,7 @@ import { decrireType } from '../creation.ts'
  * pose la question (arrêt du tour).
  */
 
-const GENRES_NORMALISES: ReadonlySet<ChampSaisie['genre']> = new Set(['code', 'code_parametre', 'trimestre', 'montant', 'note_valeur', 'note_taille', 'nombre'])
+const GENRES_NORMALISES: ReadonlySet<ChampSaisie['genre']> = new Set(['code', 'code_parametre', 'trimestre', 'montant', 'note_valeur', 'note_taille', 'nombre', 'run', 'lots'])
 
 export type CreationNormalisee = {
   readonly ok: true
@@ -72,17 +72,17 @@ const reprendreValeurInconnue = async (
 
 /** Normalise un champ de l'objet ; retourne un refus qui arrête le tour, `undefined` sinon. */
 const normaliserChamp = async (
-  ctx: ContexteOutilChat, objet: ObjetPropose, nom: string, brut: ObjetPropose['champs'][string], visibilite: ReturnType<typeof visibiliteModele>, etat: EtatCreation,
+  ctx: ContexteOutilChat, objet: ObjetPropose, nom: string, brut: ObjetPropose['champs'][string] | ValeurSaisie, visibilite: ReturnType<typeof visibiliteModele>, etat: EtatCreation,
 ): Promise<RefusCreation | undefined> => {
   const catalogue = champSaisie(objet.type as TypeSaisie, nom)
   if (catalogue !== undefined && !visibilite.champVisible(objet.type as TypeSaisie, catalogue)) return erreur({ code: 'champ_inconnu', cle: objet.cle, champ: nom })
   const champ = catalogue ?? champAChoix(objet.type, nom)
-  if (champ === undefined || !GENRES_NORMALISES.has(champ.genre) || (typeof brut !== 'string' && typeof brut !== 'number')) {
-    etat.champs[nom] = brut
+  if (champ === undefined || !GENRES_NORMALISES.has(champ.genre) || (typeof brut !== 'string' && typeof brut !== 'number' && champ.genre !== 'run' && champ.genre !== 'lots')) {
+    etat.champs[nom] = brut as ObjetPropose['champs'][string]
     return undefined
   }
   const parametre = champ.parametre === null ? [] : await lireParametre({ ...ctx.deps, visibilite }, champ.parametre)
-  let normalisee = normaliserValeur(champ, brut, { valeursParametre: parametre })
+  let normalisee = normaliserValeur(champ, brut as ValeurSaisie, { valeursParametre: parametre })
   const dit = typeof brut === 'string' ? brut : String(brut)
   if (!normalisee.ok && normalisee.erreur.code === 'valeur_inconnue' && normalisee.erreur.famille !== null && dit.trim() !== '') {
     const reprise = await reprendreValeurInconnue(ctx, objet, nom, champ, dit, normalisee.erreur.famille, parametre, etat)
@@ -93,15 +93,18 @@ const normaliserChamp = async (
   if (!normalisee.ok) return refus(objet.cle, nom, normalisee.erreur)
   const lue = noteDeNormalisation(normalisee.valeur.infos)
   if (lue.note !== null) etat.notes.set(nom, lue.note)
+  // C9 (5e passe) : un run dit sans sa nature prend « autre » par défaut ; la carte le dit, pour que l'utilisateur le corrige au lieu de le découvrir après.
+  else if (champ.genre === 'run' && typeof brut === 'object' && brut !== null && !Array.isArray(brut) && !('nature' in brut)) etat.notes.set(nom, { code: 'run_nature_par_defaut', parametres: {} })
   etat.infos.push(...lue.infos)
   etat.champs[nom] = normalisee.valeur.valeur as ObjetPropose['champs'][string]
   return undefined
 }
 
-export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPropose): Promise<CreationNormalisee | RefusCreation> => {
+/** `structures` : les champs structurés dits par l'utilisateur (run annuel, lots), gardés hors de l'objet (ils ne sont pas dans la liste blanche de création). */
+export const normaliserCreation = async (ctx: ContexteOutilChat, objet: ObjetPropose, structures: Readonly<Record<string, ValeurSaisie>> = {}): Promise<CreationNormalisee | RefusCreation> => {
   const visibilite = visibiliteModele(ctx.deps, ctx.utilisateur)
   const etat: EtatCreation = { champs: {}, infos: [], prealables: [], notes: new Map<string, SignalSaisie>() }
-  for (const [nom, brut] of Object.entries(objet.champs)) {
+  for (const [nom, brut] of [...Object.entries(objet.champs), ...Object.entries(structures)]) {
     const arret = await normaliserChamp(ctx, objet, nom, brut, visibilite, etat)
     if (arret !== undefined) return arret
   }

@@ -258,6 +258,10 @@ const instance = (code: string): string => {
             />
           </span>
           <span
+            v-if="s.chemin"
+            class="complement"
+          >{{ s.chemin }}</span>
+          <span
             v-if="s.date"
             class="complement"
           >{{ dateLongue(s.date) }}<template v-if="s.instance"> · {{ instance(s.instance) }}</template></span>

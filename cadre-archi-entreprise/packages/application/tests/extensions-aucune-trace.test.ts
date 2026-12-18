@@ -79,7 +79,7 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|valoriser|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$|ideesProchesDuTexte$|rapprochementIdee$|doublonsInitiatives$)/
-const ECRITURE = /^(relever|moduler|heriter|forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire|demarrer|regler|replanifier|reporter|comprendre|reinitialiser)/
+const ECRITURE = /^(rediger|chiffrer|completer|relever|moduler|heriter|forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire|demarrer|regler|replanifier|reporter|comprendre|reinitialiser|deprecier|retablir)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -95,10 +95,13 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   flash: (c) => c.flash(),
   flashProfil: (c) => c.flashProfil(),
   lirePerimetres: (c) => c.lirePerimetres(),
+  lireDirections: (c) => c.lireDirections(),
+  definirDirections: (c) => c.definirDirections({ directions: [] }),
   lireChecklistMep: 'modèle de checklist du comité de mise en production : aucun champ d’extension, et le port de paramétrage n’est pas composé ici',
   lireParametrageIdees: 'réglage de la durée de vie des idées : aucun champ d’extension, et le port de paramétrage n’est pas composé ici',
   matriceGaps: (c) => c.matriceGaps({ colonnes: 'toutes' }),
   lireArbreEnjeux: (c) => c.lireArbreEnjeux(),
+  apercuDepreciationEnjeu: (c) => c.apercuDepreciationEnjeu({ id: 'ENJ-02' }),
   carteCapacites: (c) => c.carteCapacites(),
   matriceTime: (c) => c.matriceTime(),
   lireNotationApplication: (c) => c.lireNotationApplication({ id: objets.application().id }),
@@ -115,6 +118,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireAdequationTechnique: (c) => c.lireAdequationTechnique({ id: objets.application().id }),
   lireCatalogueTechnologies: (c) => c.lireCatalogueTechnologies(),
   lireTechnologie: (c) => c.lireTechnologie({ id: 'TEC-001' }),
+  rechercherTechnologiesApplication: (c) => c.rechercherTechnologiesApplication({ id: objets.application().id, q: 'a' }),
   lireCorrespondancesStack: (c) => c.lireCorrespondancesStack({ id: objets.application().id }),
   lireSynchronisationTechnologies: (c) => c.lireSynchronisationTechnologies(),
   lireEcranTechnologies: (c) => c.lireEcranTechnologies({}),
@@ -144,6 +148,8 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireOrdreConstruction: (c) => c.lireOrdreConstruction(),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
+  lirePreparationPorte: (c) => c.lirePreparationPorte({ id: INI, porte: 'b' }),
+  lireProchaineEtape: (c) => c.lireProchaineEtape({ id: INI }),
   lireRevues: (c) => c.lireRevues({ id: INI }),
   lireDecisionRevue: 'décision de revue (UX-E21) : lue par id de décision liée à une revue ; sans champ d\'extension, couverte par revues-lecture.test.ts',
   lireGesteDecision: 'geste de décision (UX-E29) : lu par id de décision ; sans champ d\'extension, couvert par geste-decision-lecture.test.ts',
@@ -202,6 +208,13 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireRoadmapBudget: (c) => c.lireRoadmapBudget({ exercice: EXE }),
   lireRoadmapCapacitaire: (c) => c.lireRoadmapCapacitaire({ exercice: EXE }),
   previsualiserPassageExercice: (c) => c.previsualiserPassageExercice({ exercice: EXE }),
+  completerOpportunite: (c) => c.completerOpportunite({ id: INI, empreinte: 'x', titre: 'Autre titre' }),
+  redigerNoteCadrage: (c) => c.redigerNoteCadrage({ id: INI, empreinte: 'x', perimetre: 'p' }),
+  definirChargeTransverse: (c) => c.definirChargeTransverse({ id: INI, empreinte: 'x', pourcentage: 10 }),
+  chiffrerInitiative: (c) => c.chiffrerInitiative({ id: INI, empreinte: 'x', porte: 'a' }),
+  enregistrerLots: (c) => c.enregistrerLots({ id: INI, avecLots: false, lots: [] }),
+  previsualiserCreation: (c) => c.previsualiserCreation({}),
+  previsualiserChargeEquipes: (c) => c.previsualiserChargeEquipes({ id: INI, avecLots: false }),
   previsualiserArbitrage: (c) => c.previsualiserArbitrage({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: (c) => c.lireFicheArbitrage({ id: INI, exercice: EXE }),
   lireSyntheseExercice: (c) => c.lireSyntheseExercice({ exercice: EXE }),

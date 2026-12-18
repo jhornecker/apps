@@ -633,8 +633,16 @@
     "dependances": "Dépendances non tenues",
     "stylo": "Modifier cette initiative seulement, sans passer toute la page en édition",
     "ouvrir_nouvel_onglet": "(ouvrir la fiche de l'initiative dans un nouvel onglet)",
-    "retenue_periode": "Planifiée dans la campagne de période",
-    "projetee_annuelle": "Retenue dans l'annuelle",
+    "raison": {
+      "exercice_clos": "Exercice clos : plus de modification.",
+      "initiative_close": "Initiative clôturée ou abandonnée.",
+      "retenue_dans_campagne": "Déjà planifiée dans une campagne : elle est retenue de fait. Retirez-la de la campagne pour changer.",
+      "reliquat_engage": "Reliquat d'une campagne précédente : déjà déduit du budget.",
+      "campagne_inconnue": "Aucune campagne de période ouverte pour la planifier.",
+      "regle_retenue": "Une règle de la campagne l'empêche (portefeuille hors campagne, état de l'initiative…).",
+      "droit_manquant": "Votre rôle ne permet pas ce changement."
+    },
+    "statut_campagne": "Statut dans le budget",
     "dont_anterieures": "dont années précédentes (k€)",
     "dont_suivantes": "dont années suivantes, report (k€)",
     "dont_exercice": "dont {annee} (build)",
@@ -1062,6 +1070,7 @@
     }
   },
   "arbitrer": {
+    "courante": { "etiquette": "Campagne en cours de travail", "enveloppes": "enveloppes communes à toutes les campagnes de l'exercice" },
     "fil": "Budget {annee}",
     "separateur": "›",
     "fil_mois": "· {debut} → {fin}",
@@ -1283,7 +1292,7 @@
     "colonne": {
       "base": "Base",
       "retenu": "Retenu",
-      "ecart": "Écart",
+      "ecart": "Écart à la base",
       "enveloppe": "Enveloppe",
       "atterrissage": "Atterrissage"
     },

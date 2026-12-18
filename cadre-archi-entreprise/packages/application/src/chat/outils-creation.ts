@@ -1,5 +1,5 @@
 import { libelleChoix } from './modele/libeller-sortie.ts'
-import { numeroFinal, champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
+import { numeroFinal, champSaisie, ObjetPropose, Proposition as PropositionSchema, TypeSaisie, type ValeurSaisie, type ChangementNormalise, type Conversation, type PrealableSaisie, type Proposition, type SignalSaisie } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { decrireModele, lireParametre, visibiliteModele } from './modele/decrire-modele.ts'
@@ -121,7 +121,14 @@ export const construireProposition = async (
   return valide.success ? { proposition: valide.data } : { erreur: { code: 'proposition_invalide' } }
 }
 
-const EntreeObjet = ObjetPropose.partial({ liens: true, fichiers: true })
+/** Champs structurés d'une création (compléments chiffrés) : run annuel `{ annuel, nature?, debut? }`, lots `[{ titre, dureeTrimestres }]`. */
+const CHAMPS_STRUCTURES = ['run', 'lots'] as const
+const ChampsSimples = ObjetPropose.shape.champs.def.valueType.options
+const ChampStructure = z.union([
+  z.strictObject({ annuel: z.union([z.string().max(60), z.number()]), nature: z.string().max(40).optional(), debut: z.string().max(40).optional() }),
+  z.array(z.strictObject({ titre: z.string().max(200), dureeTrimestres: z.union([z.string().max(40), z.number(), z.null()]).optional() })).max(50),
+])
+const EntreeObjet = ObjetPropose.partial({ liens: true, fichiers: true }).extend({ champs: z.record(z.string().max(64), z.union([ChampStructure, ...ChampsSimples])) })
 
 type EtatProposition = {
   readonly objets: ObjetPropose[]
@@ -133,10 +140,16 @@ type EtatProposition = {
 
 /** Défauts de la page (seulement pour un champ absent), puis les mêmes règles de valeur que la modification ; retourne la sortie qui arrête le tour, s'il y en a une. */
 const preparerObjet = async (ctx: ContexteOutilChat, o: z.infer<typeof EntreeObjet>, page: ReturnType<typeof pageCourante>, etat: EtatProposition): Promise<SortieOutilChat | undefined> => {
-  const brut = ObjetPropose.parse({ ...o, liens: o.liens ?? [], fichiers: o.fichiers ?? [] })
+  const structures: Record<string, ValeurSaisie> = {}
+  const champsSimples: Record<string, ObjetPropose['champs'][string]> = {}
+  for (const [nom, v] of Object.entries(o.champs)) {
+    if ((CHAMPS_STRUCTURES as readonly string[]).includes(nom) && typeof v === 'object' && v !== null) structures[nom] = v as ValeurSaisie
+    else champsSimples[nom] = v as ObjetPropose['champs'][string]
+  }
+  const brut = ObjetPropose.parse({ ...o, champs: champsSimples, liens: o.liens ?? [], fichiers: o.fichiers ?? [] })
   const parent = page !== null && page.page === 'fiche' && page.type === 'capacite' && brut.type === 'capacite' ? await lireVisible(ctx.deps, page.objet) : undefined
   const defauts = defautsContexte(brut.type, brut.champs, page, { niveauParent: parent?.type === 'capacite' ? parent.niveau : null })
-  const normalisee = await normaliserCreation(ctx, ObjetPropose.parse({ ...brut, champs: defauts.champs }))
+  const normalisee = await normaliserCreation(ctx, ObjetPropose.parse({ ...brut, champs: defauts.champs }), structures)
   if (!normalisee.ok) return normalisee.sortie
   const separes = separerComplements(brut.type, normalisee.champs)
   etat.objets.push(ObjetPropose.parse({ ...brut, champs: separes.champs }))

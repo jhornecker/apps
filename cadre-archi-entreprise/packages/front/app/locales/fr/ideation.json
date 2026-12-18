@@ -205,7 +205,7 @@
     },
     "supprimer": {
       "titre": "Supprimer l'idée",
-      "intro": "À réserver au contenu à retirer (propos déplacé, données personnelles). La fiche part dans la corbeille et ses soutiens sont retirés ; une idée incorporée ne se supprime pas.",
+      "intro": "À réserver au contenu à retirer (propos déplacé, données personnelles). La fiche disparaît de la liste et de la recherche, et ses soutiens sont retirés ; elle ne se restaure pas depuis l'écran. Pour garder l'idée, archivez-la : elle reste restaurable. Une idée incorporée ne se supprime pas.",
       "valider": "Supprimer"
     }
   },

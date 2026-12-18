@@ -371,6 +371,9 @@
     }
   },
   "annuaire": "annuaire",
+  "portefeuille": {
+    "aucun": "Sans portefeuille"
+  },
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
   "planning_budget": {
     "calendrier": "Calendrier",
@@ -564,6 +567,11 @@
     "application": "Application",
     "vide": "Aucune application ne sert encore une capacité visée par cet enjeu.",
     "lecture": "Ces applications sont déduites des capacités visées : le lien se pose sur la capacité."
+  },
+  "app_techno": {
+    "saisie_libre": "{texte} (saisie libre, aucune technologie référencée)",
+    "annee_saisie": "{annee} (année saisie, aucune version de technologie datée)",
+    "fin_calculee": "{date}, {delai} (fixée par {techno})"
   },
   "touche_app": {
     "capacites": "{n} capacité servie | {n} capacités servies",

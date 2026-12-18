@@ -48,6 +48,8 @@ export const FONCTIONS_TRANSVERSES_PAR_DEFAUT = [
 
 /** Borne de la trace du run basculé (une ligne par initiative) ; le passage d'exercice la contrôle avant toute écriture. */
 export const MAX_RUN_BASCULE = 2000
+/** Jours productifs d'un ETP par an, vacances comprises (RG-PB-06 bis) : l'unique définition du défaut. */
+export const JOURS_PRODUCTIFS_ETP_AN_DEFAUT = 210
 
 /** Trace du passage d'exercice (UX-E04-F10) : l'exercice d'origine, le run existant reconduit et le run basculé initiative par initiative. */
 export const RepriseExercice = z.strictObject({
@@ -100,7 +102,7 @@ export const Exercice = z
     // TJ et capacités
     /** Photo des TJM (UX-E34) : posée par la clôture de l'exercice et par la conversion ; nulle = l'exercice hérite du Paramétrage. Omise du fichier tant qu'elle est nulle. */
     tjmFige: InstantaneTjm.nullable().default(null),
-    joursProductifsEtpAn: z.number().int().min(1).max(366).default(200),
+    joursProductifsEtpAn: z.number().int().min(1).max(366).default(JOURS_PRODUCTIFS_ETP_AN_DEFAUT),
     // Accompagnement et lissage ; nom distinct de `accompagnementPct` (L5-E01, « faire faire »)
     accompagnementExternePct: Pourcentage.default(15),
     plafondMonteeChargePct: Pourcentage.default(20),

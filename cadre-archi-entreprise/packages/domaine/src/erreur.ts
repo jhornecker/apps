@@ -133,9 +133,12 @@ export type ErreurMetier =
   | { readonly code: 'retenue_dans_une_campagne'; readonly initiative: string; readonly campagne: string }
   /** Clôture de l'annuelle refusée tant que des campagnes de période sont en cours (UX-E04-F15 RG-CLO-07, Q4). */
   | { readonly code: 'campagnes_de_periode_ouvertes'; readonly exercice: string; readonly campagnes: readonly string[] }
-  /** Enjeux en OKR : plafond d'enjeux stratégiques atteint (RG-ENJ-01) ; abandon d'un stratégique qui a encore des opérationnels (RG-ENJ-06). */
+  /** Enjeux en OKR : plafond d'enjeux stratégiques atteint (RG-ENJ-01). */
   | { readonly code: 'maximum_strategiques_atteint'; readonly max: number }
-  | { readonly code: 'strategique_avec_operationnels'; readonly id: string; readonly operationnels: readonly string[] }
+  /** UX-E42 (RG-DEP-10) : déprécier un stratégique qui a des opérationnels actifs exige un choix (les déprécier aussi, ou les rattacher). */
+  | { readonly code: 'choix_operationnels_requis'; readonly id: string; readonly operationnels: readonly string[] }
+  /** UX-E42 (RG-DEP-11, 12) : un enjeu lié à quelque chose (hors le `repond_a` d'une feuille opérationnelle) ne se supprime pas : il se déprécie. */
+  | { readonly code: 'enjeu_rattache'; readonly id: string; readonly liens: readonly { readonly type: string; readonly id: string }[] }
   /** L'objet a changé depuis la lecture qui a servi à la modification (empreinte du contenu différente). */
   | { readonly code: 'conflit_modification'; readonly id: string }
   /** Schéma C1/C2 : la révision envoyée n'est plus celle du fichier (modifié entre-temps) ; porte la révision courante et l'auteur de la dernière version. */

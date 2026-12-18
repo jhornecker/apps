@@ -239,6 +239,67 @@ export const correspondancesStack = (app: AvecLiens & { readonly stack: readonly
   return sortie
 }
 
+/** Une version proposée par la recherche : `correspond` (cycle qui commence par la version saisie), `coche` (pré-cochée). */
+export const VersionRecherchee = z.strictObject({ cycle: CycleTechnologie, correspond: z.boolean(), coche: z.boolean() })
+export type VersionRecherchee = z.infer<typeof VersionRecherchee>
+
+/** Technologie trouvée pour la fenêtre d'ajout : toutes ses versions, celles qui répondent à la saisie en tête (`versionInconnue` : aucune ne la porte). */
+export const TechnologieRecherchee = z.strictObject({
+  technologie: TecId,
+  titre: z.string(),
+  dejaLiee: z.boolean(),
+  versions: z.array(VersionRecherchee),
+  /** Une version a été saisie et aucun cycle du référentiel ne la porte : les versions sont rangées de la plus proche à la plus éloignée. */
+  versionInconnue: z.boolean(),
+})
+export type TechnologieRecherchee = z.infer<typeof TechnologieRecherchee>
+
+/** Nombre maximal de technologies rendues par la recherche d'ajout. */
+export const MAX_TECHNOLOGIES_RECHERCHEES = 20
+
+/** Saisie découpée : nom (mots avant le premier mot qui commence par un chiffre) et version (le reste, collé). « redis 6.2 » → `redis`, `6.2`. */
+export const decouperSaisieTechnologie = (saisie: string): { nom: string; version: string } => {
+  const m = mots(saisie)
+  const i = m.findIndex((x) => /^\d/.test(x))
+  return i < 0 ? { nom: m.join(' '), version: '' } : { nom: m.slice(0, i).join(' '), version: m.slice(i).join('') }
+}
+
+const nombres = (cycle: string): number[] => cycle.split(/[^0-9]+/).filter((x) => x !== '').map(Number)
+
+/** Écart entre deux cycles, composante par composante (majeure d'abord) ; les cycles sans chiffre sont les plus éloignés. */
+const distanceCycle = (cycle: string, voulu: number[]): number => {
+  const n = nombres(cycle)
+  if (n.length === 0 || voulu.length === 0) return Number.MAX_SAFE_INTEGER
+  return voulu.reduce((somme, v, i) => somme + Math.abs((n[i] ?? 0) - v) * 1000 ** (voulu.length - i - 1), 0)
+}
+
+/**
+ * Recherche d'ajout ou de changement de version (F04) : « redis 6 » → Redis, versions commençant par 6 en tête ; une seule correspondance est cochée d'avance.
+ * Sans correspondance, la version est « inconnue » et les versions sont rangées de la plus proche à la plus éloignée. Une technologie déjà liée garde ses
+ * versions actuelles cochées tant que la saisie ne désigne pas une version unique. Le catalogue donné est celui des technologies actives.
+ */
+export const rechercherTechnologies = (app: AvecLiens, technologies: readonly Technologie[], saisie: string): TechnologieRecherchee[] => {
+  const { nom, version } = decouperSaisieTechnologie(saisie)
+  const voulu = nombres(version)
+  return technologies
+    .filter((t) => nom === '' ? version === '' : mots(t.titre).join(' ').includes(nom))
+    .toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr'))
+    .slice(0, MAX_TECHNOLOGIES_RECHERCHEES)
+    .map((t) => {
+      const lien = app.liens.find((l) => l.type === 'utilise' && l.cible === t.id)
+      const actuelles = lien?.type === 'utilise' ? lien.versions : []
+      const cycles = t.versions.map((v) => v.cycle)
+      const trouves = version === '' ? [] : cycles.filter((c) => c.toLowerCase().startsWith(version))
+      const inconnue = version !== '' && trouves.length === 0
+      const ordre = inconnue ? cycles.toSorted((a, b) => distanceCycle(a, voulu) - distanceCycle(b, voulu)) : [...trouves, ...cycles.filter((c) => !trouves.includes(c))]
+      const cochees = trouves.length === 1 ? trouves : actuelles
+      return {
+        technologie: t.id as TecId, titre: t.titre, dejaLiee: lien !== undefined, versionInconnue: inconnue,
+        versions: ordre.map((c) => ({ cycle: c, correspond: trouves.includes(c), coche: cochees.includes(c) })),
+      }
+    })
+}
+
 // --- Catalogue (RG-TEC-10) ---
 
 export const LigneCatalogue = z.strictObject({

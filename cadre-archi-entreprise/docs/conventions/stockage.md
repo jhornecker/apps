@@ -242,3 +242,10 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Aucune migration. `parametrage/checklist-mep.yaml` (`version`, `points`) : modèle du client, relu à chaque lecture, écrit de façon atomique par l'adaptateur ; absent, c'est le modèle Cadre (`MODELE_CADRE`), invalide, le dernier modèle valide reste servi. Les seeds fictifs en portent une copie (`generer-seeds.ts`).
 - Les clés `reponses`, `ajouts` et `figee` du passage sont omises tant qu'elles sont vides ; un fichier d'avant se relit et se réécrit à l'identique. `figee` est écrite une fois au verdict (ou à la clôture qui reporte les versions sans verdict).
 - Le verdict sous réserve écrit l'instance (actions) puis l'initiative, avec retour arrière de l'instance si la seconde écriture échoue.
+
+## Wizards du porteur (UX-E40, 18 décembre 2026)
+
+- Aucune migration. Clé `budget` d'un lot (euros entiers), **omise tant qu'elle est nulle**, masquée avec l'extension Budget. `limite_inscription` d'une instance, `note_cadrage` de l'initiative et `piece` d'un document de gouvernance : omises tant que nulles.
+- `parametrage/directions.yaml` (`directions: [{ code, libelle, active }]`) : absent = liste vide ; invalide = dernière liste valide servie, erreur neutre, jamais écrasé ; écrit par `definirDirections` (admin), fichier temporaire puis `rename`, sans historique de version.
+- `parametrage/depassement.yaml` (`seuilAjustementPct`, entier 0 à 100) : absent = 10 ; invalide = dernière valeur valide servie, erreur neutre, jamais écrasé ; écrit par `definirSeuilDepassement` (admin), fichier temporaire puis `rename`.
+- `joursProductifsEtpAn` : défaut 210 pour un nouvel exercice ; un exercice écrit garde sa valeur. `parametres_caf.jours_productifs_trimestre` : ignorée à la lecture, plus écrite.

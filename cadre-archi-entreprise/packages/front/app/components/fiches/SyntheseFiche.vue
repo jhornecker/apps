@@ -8,7 +8,6 @@ import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
 import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
-import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
@@ -25,6 +24,7 @@ import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
+import PastillePortefeuille from './PastillePortefeuille.vue'
 
 /**
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
@@ -74,6 +74,28 @@ const masquees = computed<readonly string[]>(() => (props.fiche.type === 'decisi
 const clesTuiles = computed(() => (TUILES_PAR_TYPE[props.fiche.type] ?? []).filter((c) => !masquees.value.includes(c)))
 const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
 const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle) && !masquees.value.includes(a.cle)))
+/**
+ * C13 (5e passe) : une application avait deux sources pour ses technologies. La carte cite désormais les technologies référencées (lien `utilise`) et la fin de
+ * support calculée par le serveur ; le texte libre et l'année saisie ne restent qu'en repli, signalés comme tels.
+ */
+const { date: formaterDate } = useFormat()
+const technologiesReferencees = computed(() => props.fiche.sections.filter((x) => x.sens === 'sortant').flatMap((x) => x.lignes).filter((l) => l.lien.type === 'utilise' && l.titre !== null).map((l) => l.titre as string))
+const valeurAttribut = (a: (typeof attributsCarte.value)[number]): string => {
+  if (props.fiche.type !== 'application') return formater(a)
+  if (a.cle === 'stack') {
+    if (technologiesReferencees.value.length > 0) return technologiesReferencees.value.join(', ')
+    const libre = formater(a)
+    return libre === '' ? '' : t('fiche.app_techno.saisie_libre', { texte: libre })
+  }
+  if (a.cle === 'finSupport') {
+    const f = props.fiche.finDeSupport ?? null
+    if (f === null) return formater(a)
+    if (f.technologie === null) return formater(a) === '' ? '' : t('fiche.app_techno.annee_saisie', { annee: formater(a) })
+    const date = f.le === null ? (f.niveauLibelle ?? '') : formaterDate(f.le)
+    return t('fiche.app_techno.fin_calculee', { date, techno: f.technologie.titre, delai: f.delaiLibelle ?? f.niveauLibelle ?? '' })
+  }
+  return formater(a)
+}
 /** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
 const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>
@@ -134,12 +156,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
     />
-    <CarteACompleter
-      v-if="!edition && fiche.type === 'initiative'"
-      :fiche="fiche"
-      @change="emit('change')"
-      @ouvrir="emit('ouvrir', $event)"
-    />
     <AlertesRattachement
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
@@ -199,7 +215,16 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
           >
             <dt>{{ a.libelle }}</dt>
             <dd>
-              {{ a.texte }}
+              <PastillePortefeuille
+                v-if="a.cle === 'portefeuille' && !edition"
+                :objet="fiche.brut"
+                :modifiable="fiche.modifiable"
+                :empreinte="fiche.empreinte"
+                @change="emit('change')"
+              />
+              <template v-else>
+                {{ a.texte }}
+              </template>
               <Pill
                 v-if="a.annuaire"
                 couleur="conforme"
@@ -245,10 +270,10 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
             <dd>
               <TexteAvecIds
                 v-if="a.format === 'texte'"
-                :texte="formater(a)"
+                :texte="valeurAttribut(a)"
               />
               <template v-else>
-                {{ formater(a) }}
+                {{ valeurAttribut(a) }}
               </template>
             </dd>
           </template>

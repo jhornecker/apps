@@ -6,6 +6,7 @@ import type { JournalExport } from '../ports/journal-export.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { codesDesEnjeux, enjeuxServisPar } from './enjeux-servis.ts'
+import { LIBELLES_CHAMPS, LIBELLES_STATUTS } from '../chat/modele/libelles-codes.ts'
 import { calculerListe, COLONNES_LISTE } from './lister.ts'
 import { TYPE_TAGS } from './parc-tags.ts'
 
@@ -80,14 +81,24 @@ export const exporterListe =
         return [...enjeuxServisPar(o, parGap).keys()].filter((id) => visibles.has(id)).map((id) => codes.get(id) ?? id).toSorted(comparerCodes).join(', ')
       }
     }
+    // Le fichier dit les mots de l'écran (libellés des statuts, origines, catégories, portefeuilles), pas les codes (test Haiku N12b) ;
+    // un code inconnu reste tel quel : jamais de libellé inventé.
+    const portefeuilles = new Map((await deps.portefeuilles?.lire())?.parametrage.portefeuilles.map((p) => [p.code, p.libelle]) ?? [])
+    const libeller = (colonne: string, code: string | number | null): string | number | null => {
+      if (typeof code !== 'string') return code
+      if (colonne === 'portefeuille') return portefeuilles.get(code) ?? code
+      if (colonne === 'statut') return LIBELLES_STATUTS['initiative']?.[code] ?? code
+      if (colonne === 'origine' || colonne === 'categorie') return LIBELLES_CHAMPS[colonne]?.[code] ?? code
+      return code
+    }
     const entete: Cellule[] = e.colonnes.map((c) => (c.startsWith(PREFIXE_COLONNE_TAG) && !NATIVES.includes(c) ? c.slice(PREFIXE_COLONNE_TAG.length).trim() : (LIBELLES[c] ?? c)))
     const lignes = liste.valeur.map(({ ligne, objet }): Cellule[] =>
       e.colonnes.map((c): Cellule => {
         if (c === 'id') return ligne.id
         if (c === 'titre') return ligne.titre
-        if (c === 'statut') return ligne.statut
+        if (c === 'statut') return libeller('statut', ligne.statut)
         if (c === 'enjeux_servis') return servis?.(objet) ?? ''
-        if (NATIVES.includes(c)) return ligne.extrait[c] ?? null
+        if (NATIVES.includes(c)) return libeller(c, ligne.extrait[c] ?? null)
         const valeurs = valeursDeFamille(ligne.tags, c.slice(PREFIXE_COLONNE_TAG.length).trim())
         return valeurs.length === 0 ? null : valeurs.join(', ')
       }),

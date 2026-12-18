@@ -18,8 +18,8 @@ describe('ID d’exercice', () => {
 
 describe('schéma Exercice', () => {
   it('pose les défauts de la spec', () => {
-    const e = Exercice.parse(sans(EXERCICE, 'debutMois'))
-    expect(e).toMatchObject({ debutMois: 1, tjmFige: null, joursProductifsEtpAn: 200, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [] })
+    const e = Exercice.parse(sans(EXERCICE, 'debutMois', 'joursProductifsEtpAn'))
+    expect(e).toMatchObject({ debutMois: 1, tjmFige: null, joursProductifsEtpAn: 210, accompagnementExternePct: 15, plafondMonteeChargePct: 20, coutIntegrationEtpJours: 20, portefeuilles: [] })
     expect(e.transverses.map((t) => [t.code, t.pourcentage])).toEqual(FONCTIONS_TRANSVERSES_PAR_DEFAUT.map((f) => [f.code, f.pourcentage]))
     expect(e.transverses.every((t) => t.active && t.capaciteEtp === null && t.libelle === null)).toBe(true)
   })

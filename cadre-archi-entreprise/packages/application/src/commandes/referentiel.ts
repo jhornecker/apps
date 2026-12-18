@@ -152,10 +152,10 @@ export const creerGap =
     return ecrit.ok ? ok(ecrit.valeur as Gap) : ecrit
   }
 
-/** RG-ENJ-01 : refuse un nouvel enjeu stratégique quand le plafond du client (non abandonnés) est atteint. Création directe et import. */
+/** RG-ENJ-01 : refuse un nouvel enjeu stratégique quand le plafond du client (non dépréciés, UX-E42) est atteint. Création directe et import. */
 export const plafondStrategiques = async (deps: DepsEcriture): Promise<Result<null, ErreurCommande>> => {
   const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
-  const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && o.statut !== 'abandonne')
+  const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && o.depreciation === null)
   return actifs.length >= max ? err({ code: 'maximum_strategiques_atteint', max }) : ok(null)
 }
 
@@ -184,6 +184,8 @@ export const creerEnjeu =
     const niveau = entree.niveau ?? 'operationnel'
     const strategique = niveau === 'strategique'
     if (strategique && entree.strategique !== undefined) return err(validation('strategique', 'repond_a_hors_strategique'))
+    // M1 (test H4) : un horizon dans le passé est refusé avec sa règle, jamais un refus sans cause.
+    if (entree.horizon !== undefined && entree.horizon < Number(deps.horloge.aujourdhui().slice(0, 4))) return err(validation('horizon', 'horizon_passe'))
     const origine = strategique ? 'sdsi' : (entree.origine ?? 'sdsi')
     // Le plafond est lu avant la création (`creer` prend déjà le verrou d'écriture, non réentrant).
     if (strategique) {

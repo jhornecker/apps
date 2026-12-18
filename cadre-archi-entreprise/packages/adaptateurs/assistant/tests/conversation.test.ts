@@ -173,7 +173,7 @@ describe('creerConversationnel', () => {
     expect(t).toContain('rappelle alors l\'outil avec la valeur telle qu\'il l\'avait dite')
     expect(t).not.toContain('`valeur_inconnue` ou `montant_illisible`, pose UNE question')
     // Créer : langage courant, page comme défaut, reformulation, correction par le chat.
-    for (const m of ['en langage courant', 'prend la page affichée comme défaut', 'la priorité et le démarrage', 'pour corriger, l\'utilisateur le dit dans le chat']) expect(t.toLowerCase()).toContain(m.toLowerCase())
+    for (const m of ['en langage courant', 'prend la page affichée comme défaut', 'UNE SEULE proposition', 'pour corriger, l\'utilisateur le dit dans le chat']) expect(t.toLowerCase()).toContain(m.toLowerCase())
   })
 })
 

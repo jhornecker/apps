@@ -4,6 +4,8 @@ import type { definirPriorite } from '../../commandes/priorite.ts'
 import type { modifierRegle, mettreAJourApplication } from '../../commandes/referentiel.ts'
 import type { noterValeur } from '../../commandes/valeur.ts'
 import type { definirDemarrage, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative } from '../../commandes/budget-initiative.ts'
+import type { chiffrerInitiative } from '../../commandes/chiffrage-wizard.ts'
+import type { enregistrerLots } from '../../commandes/lots-wizard.ts'
 import type { modulerTrimestres } from '../../commandes/consomme.ts'
 import type { changerStatutLot, modifierLot } from '../../commandes/lots.ts'
 import type { creerPortefeuille } from '../../commandes/creer-portefeuille.ts'
@@ -28,6 +30,8 @@ export type CasSaisie = {
   changerStatutLot: ReturnType<typeof changerStatutLot>
   definirTransversesInitiative: ReturnType<typeof definirTransversesInitiative>
   modulerTrimestres: ReturnType<typeof modulerTrimestres>
+  chiffrerInitiative: ReturnType<typeof chiffrerInitiative>
+  enregistrerLots: ReturnType<typeof enregistrerLots>
 }
 
 /**

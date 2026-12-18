@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Préparer la porte B · maquette</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;
+ --ok:#176f3d;--ok-f:#dcf3e5;--att:#8a5600;--att-f:#fdf0d8;--ko:#a3242c;--ko-f:#fbe3e4}
+@media (prefers-color-scheme:dark){:root{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--ko:#f19aa0;--ko-f:#3a1a1d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem}
+h1{font-size:1.3rem;margin:.2rem 0}h2{font-size:1.05rem;margin:0}h3{font-size:.95rem;margin:0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:.88rem;border:0;background:none;color:var(--texte);padding:.45rem .85rem;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--doux);color:var(--accent);font-weight:600}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
+.carte>header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1.1rem 1.2rem;display:grid;gap:1rem}
+.pied{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+label.k{cursor:pointer}
+input[type=text],select,textarea{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--bordure);border-radius:8px;background:var(--surface);color:var(--texte)}
+textarea{min-height:4.5rem;resize:vertical}
+.aide{font-size:.8rem;color:var(--texte2);margin-top:.25rem}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:44rem){.deux{grid-template-columns:1fr}}
+.btn{font:inherit;font-size:.9rem;padding:.5rem 1rem;border-radius:8px;border:1px solid var(--bordure);background:var(--surface);color:var(--texte);cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.l{border:0;background:none;color:var(--accent);padding:.5rem .3rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.etapes{display:flex;gap:0;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.etapes li{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--texte2);padding:.2rem .7rem .2rem 0}
+.etapes li b{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:99px;border:1px solid var(--bordure);font-size:.78rem}
+.etapes li[aria-current=step]{color:var(--accent);font-weight:600}.etapes li[aria-current=step] b{background:var(--accent);border-color:var(--accent);color:#fff}
+.etapes li.fait b{background:var(--ok-f);border-color:var(--ok-f);color:var(--ok)}
+.etapes li+li::before{content:"";width:1.2rem;height:1px;background:var(--bordure);margin-right:.5rem}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2);white-space:nowrap}
+.pill.ok{background:var(--ok-f);color:var(--ok)}.pill.att{background:var(--att-f);color:var(--att)}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem}
+.puce{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .7rem;border:1px solid var(--bordure);border-radius:99px;font-size:.85rem;cursor:pointer;background:var(--surface);color:var(--texte);font-family:inherit}
+.puce[aria-pressed=true]{border-color:var(--accent);background:var(--doux);color:var(--accent);font-weight:600}
+.tailles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+@media (max-width:44rem){.tailles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.taille{font:inherit;text-align:left;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);color:var(--texte);padding:.6rem .7rem;cursor:pointer;display:grid;gap:.15rem}
+.taille b{font-size:1.15rem}.taille span{font-size:.78rem;color:var(--texte2)}
+.taille[aria-pressed=true]{border-color:var(--accent);background:var(--doux)}.taille[aria-pressed=true] b{color:var(--accent)}
+.axe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem 1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--bordure)}
+.axe:first-of-type{border-top:0}.axe small{grid-column:1/-1;color:var(--texte2);font-size:.8rem}
+.notes{display:inline-flex;gap:.25rem}
+.notes button{font:inherit;width:2rem;height:2rem;border:1px solid var(--bordure);border-radius:7px;background:var(--surface);color:var(--texte);cursor:pointer}
+.notes button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.encart{background:var(--doux);border-radius:10px;padding:.8rem 1rem;display:grid;gap:.3rem}
+.encart .gros{font-size:1.3rem;font-weight:700}
+.q{display:grid;gap:.3rem;padding:.7rem 0;border-top:1px solid var(--bordure)}.q:first-of-type{border-top:0}
+.q .ligne{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.q .ligne input{flex:1;min-width:14rem}
+.case{display:inline-flex;gap:.35rem;align-items:center;font-size:.82rem;color:var(--texte2);white-space:nowrap}
+.deduit{font-size:.78rem;color:var(--ok)}
+.avalider{border:1px dashed #d9a441;background:#fffaf0;color:#5c4510;border-radius:10px;padding:.7rem .95rem;font-size:.86rem}
+@media (prefers-color-scheme:dark){.avalider{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}}
+.manque{list-style:none;margin:0;padding:0}.manque li{display:flex;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--bordure)}
+.manque li:first-child{border-top:0}.manque li span{flex:1}
+table{border-collapse:collapse;width:100%;font-size:.88rem}td{padding:.4rem .5rem;border-bottom:1px solid var(--bordure);vertical-align:top}
+td:first-child{color:var(--texte2);width:11rem}
+.depot{border:1px dashed var(--bordure);border-radius:10px;padding:1rem;text-align:center;color:var(--texte2);font-size:.88rem}
+.ecran{display:none}.ecran.on{display:grid;gap:1rem}
+.erreur{color:var(--ko);font-size:.82rem}
+svg text{font-family:inherit}
+
+.fiche-tete{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;background:var(--doux);padding:.05rem .4rem;border-radius:5px}
+.prochaine{border:1px solid var(--accent);background:var(--doux);border-radius:12px;padding:.9rem 1.1rem;display:flex;gap:.6rem 1.2rem;align-items:center;flex-wrap:wrap}
+.prochaine .t{flex:1;min-width:16rem;display:grid;gap:.15rem}
+.jauge{height:.45rem;background:var(--surface);border-radius:99px;overflow:hidden;min-width:10rem}.jauge i{display:block;height:100%;background:var(--accent)}
+.attendus{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.attendus li{display:flex;gap:.6rem;align-items:center;font-size:.9rem}
+.attendus li .pill{flex:0 0 auto}
+.fourni{color:var(--texte2)}
+.choix-seance{display:grid;gap:.5rem}
+.seance{display:flex;gap:.8rem;align-items:center;border:1px solid var(--bordure);border-radius:10px;padding:.6rem .8rem;cursor:pointer}
+.seance:has(input:checked){border-color:var(--accent);background:var(--doux)}
+.seance .d{flex:1}
+.nombre{display:flex;align-items:center;gap:.4rem}.nombre input{width:8rem;text-align:right}
+.calc-cadre{font-size:.82rem;color:var(--ok)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+@media (max-width:44rem){.trois{grid-template-columns:1fr}}
+.radios{display:flex;gap:.4rem;flex-wrap:wrap}
+.grille-etal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.grille-etal label{display:grid;gap:.2rem;font-size:.8rem;color:var(--texte2)}
+.grille-etal input{text-align:right}
+.lot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) minmax(0,.9fr) auto;gap:.5rem;align-items:end;padding:.5rem 0;border-top:1px solid var(--bordure)}
+.lot:first-of-type{border-top:0}
+@media (max-width:44rem){.lot,.grille-etal{grid-template-columns:1fr 1fr}}
+.groupe{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);padding:.2rem 0}
+.etapes li.attente b{background:var(--att-f);border-color:var(--att-f);color:var(--att)}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.3rem .8rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--bordure)}
+.doc:first-of-type{border-top:0}
+.ecart{color:var(--att);font-size:.82rem}
+</style></head>
+<body>
+<main>
+<nav class="seg" aria-label="Maquettes du wizard" style="justify-self:start"><a href="index.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">1 · Créer une opportunité</a><a href="porte-a.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">2 · Préparer la porte A</a><a href="porte-b.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;background:var(--doux);color:var(--accent);font-weight:600" aria-current=page>3 · Préparer la porte B</a><a href="fiche.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">4 · La fiche du porteur</a><a href="je-depasse.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">5 · Je dépasse</a></nav>
+<div><span class="m petit">Maquette · wizard de porte · données fictives · montants en k€ · 18 décembre 2026</span>
+<h1>Préparer la porte B</h1>
+<p class="m" style="margin:.2rem 0 0">Même moteur que la porte A, tout au trimestre : planifier (calendrier, lots facultatifs, équipes), chiffrer (le budget est maître), documenter, faire valider l'architecture, puis l'inscription. Si la porte A n'a pas été passée, ses attendus s'ajoutent : la porte B couvre tous les points.</p></div>
+
+<div class="seg" role="group" aria-label="Situation de la maquette">
+ <button data-cas="debut" aria-pressed="true">1 · Juste après la porte A</button>
+ <button data-cas="attente" aria-pressed="false">2 · Avis d'architecture demandé, en attente</button>
+ <button data-cas="pret" aria-pressed="false">3 · Tout est fourni</button>
+ <button data-cas="sansA" aria-pressed="false">4 · Directement en porte B (porte A non passée)</button>
+</div>
+
+<section class="carte"><header class="fiche-tete">
+ <span class="m petit">Initiative</span><span class="id">INI-024</span><h2>Kiosques d'accueil des patients</h2>
+ <span class="pill ok" id="pill-a">Porte A franchie · 14/01/2027</span><span class="pill">Parcours patient</span><span class="pill">Taille M</span>
+</header>
+<div class="corps">
+ <div class="prochaine" id="prochaine">
+  <div class="t"><b id="pro-titre"></b><span class="petit m" id="pro-det"></span><div class="jauge" aria-hidden="true"><i id="pro-jauge"></i></div></div>
+  <button class="btn p" id="ouvrir"></button>
+ </div>
+</div></section>
+
+<section class="carte" id="wizard" hidden aria-labelledby="w-titre">
+<header>
+ <h2 id="w-titre">Préparer la porte B · Lancement</h2>
+ <ol class="etapes" id="etapes" style="margin-left:auto" aria-label="Étapes"></ol>
+</header>
+<div class="corps" id="w-corps"></div>
+<div class="pied">
+ <button class="btn" id="prec">Précédent</button>
+ <span class="m petit" id="pos" style="margin-right:auto"></span>
+ <button class="btn l" id="quitter">Quitter, je reprendrai plus tard</button>
+ <button class="btn p" id="suiv">Enregistrer et continuer</button>
+</div>
+</section>
+
+<section class="carte" id="fin" hidden><div class="corps">
+ <h2>Inscrit au comité d'investissement du 11 février 2027 pour la porte B</h2>
+ <p class="m" style="margin:0">Le dossier de porte B est généré (chiffrage, lots, valeur, documents, avis d'architecture). La gouvernance prend le relais pour la séance.</p>
+</div></section>
+
+<div class="encart" style="margin-bottom:1rem"><b>Décidé le 18 décembre 2026</b><span class="petit m">Tout au trimestre. Porte A facultative, mais la porte B couvre tous les points (scénario 4). Lots facultatifs : avec lots, chaque lot a son budget et l'initiative en est le cumul ; sinon un lot unique, budget global. Le budget est maître ; les prévisions par trimestre ventilent. Une équipe affectée dit qui fait quoi, sans être réservée en entier ; Cadre revalide la charge cumulée (210 jours par personne et par an, ÷ 4) et alerte sans bloquer. Le calendrier se saisit une seule fois. HLD, sécurité et conformité sont réunis en une étape « Documents de gouvernance ».</span></div>
+<div class="avalider"><b>À valider par le porteur.</b>
+<ol style="margin:.4rem 0 0;padding-left:1.2rem">
+ <li><b>Quatre temps, dans cet ordre</b> : planifier (<code>lots</code> : calendrier, lots facultatifs, équipes), chiffrer (<code>macro_chiffrage</code>, <code>charge_transverse</code>), documenter (<code>cadrage</code>, puis <code>documents</code> : HLD, sécurité et conformité réunis en « Documents de gouvernance »), architecture (<code>avis_da</code>). Porte A non passée : <code>qualification</code>, <code>valeur</code>, <code>objectifs</code>, <code>complexite</code> s'ajoutent en tête.</li>
+ <li><b>Chiffrer</b> part de l'estimation (porte A, ou taille de la création) : budget global, run, <b>prévisions par trimestre proposées par Cadre</b> et ajustables, sous-enveloppes. L'écart à l'estimation est affiché (le comité le verra).</li>
+ <li><b>Charge transverse</b> : un pourcentage, ou des jours, avec le défaut du paramètre de l'exercice (15 %). Si elle ne doit plus être saisie (champs Capacité sans écran depuis UX-E12-L3), l'attendu est à retirer du Paramétrage, et l'étape disparaît d'elle-même (constat B-06).</li>
+ <li><b>Charge</b> : calculée par Cadre (serveur), au trimestre, pour toutes les initiatives de l'équipe ; le wizard n'a plus de calcul propre (aujourd'hui 60 jours et ce seul projet).</li>
+ <li><b>Documents</b> : un lien https ou un dépôt par document ; « Remplir avec l'assistant » pour la note de cadrage depuis un document déjà déposé. Formulaire de conformité : lien vers le formulaire du client tant qu'il n'existe pas dans Cadre.</li>
+ <li><b>Avis de la Design Authority</b> : le porteur <b>demande</b> l'avis (choix de la séance DA) ; l'étape passe « en attente » et le wizard continue. L'inscription au comité est proposée dès que l'avis est rendu, ou avant si la gouvernance l'accepte (prérequis <code>avis_architecture</code> de la porte B : à trancher avec la refonte des instances).</li>
+</ol></div>
+</main>
+
+<script>
+const ATT={qualification:['Qualification','porteA'],valeur:['Valeur déclarée','porteA'],objectifs:['Objectifs servis','porteA'],complexite:['Complexité','porteA'],lots:['Planning et lots','planifier'],macro_chiffrage:['Chiffrage','chiffrer'],charge_transverse:['Charge transverse','chiffrer'],cadrage:['Note de cadrage','documenter'],documents:['Documents de gouvernance','documenter'],avis_da:['Avis d\'architecture','architecture']};
+const GROUPES={porteA:'Attendus de la porte A (non passée)',planifier:'Planifier',chiffrer:'Chiffrer',documenter:'Documenter',architecture:'Faire valider l\'architecture'};
+const B0={lots:'non_demarre',macro_chiffrage:'partiel',charge_transverse:'non_demarre',cadrage:'non_demarre',documents:'non_demarre',avis_da:'non_demarre'};
+const A_OK={qualification:'fourni',valeur:'fourni',objectifs:'fourni',complexite:'fourni'};
+const CAS={debut:{...A_OK,...B0},
+ attente:{...A_OK,lots:'fourni',macro_chiffrage:'fourni',charge_transverse:'fourni',cadrage:'fourni',documents:'partiel',avis_da:'attente'},
+ pret:{...A_OK,lots:'fourni',macro_chiffrage:'fourni',charge_transverse:'fourni',cadrage:'fourni',documents:'fourni',avis_da:'fourni'},
+ sansA:{qualification:'partiel',valeur:'non_demarre',objectifs:'non_demarre',complexite:'non_demarre',...B0,macro_chiffrage:'non_demarre'}};
+const LIB={fourni:['Fourni','ok'],partiel:['Partiel','att'],non_demarre:['À faire',''],attente:['Avis demandé · DA du 21/01','att']};
+let cas='debut',etat={},etapes=[],i=0,avecLots=true;
+const $=s=>document.querySelector(s);
+const pill=c=>`<span class="pill ${LIB[c][1]}">${LIB[c][0]}</span>`;
+const codes=()=>Object.keys(ATT).filter(k=>ATT[k][1]!=='porteA'||cas==='sansA');
+const nbFourni=()=>codes().filter(k=>etat[k]==='fourni').length;
+function bandeau(){const n=nbFourni(),t=codes().length,att=etat.avis_da==='attente';
+ $('#pro-titre').textContent=n===t?'Prochaine étape : porte B, tout est prêt':`Prochaine étape : porte B · ${t-n} élément${t-n>1?'s':''} sur ${t} à compléter`;
+ $('#pro-det').textContent=att?'Avis de la Design Authority demandé pour la séance du 21 janvier : vous pouvez avancer le reste.':'Prochain comité d\'investissement : 11 février 2027 (inscriptions jusqu\'au 4 février).';
+ $('#pro-jauge').style.width=(n/t*100)+'%';
+ $('#ouvrir').textContent=n===t?'Inscrire au comité':(cas==='debut'&&n===0?'Préparer la porte B':'Reprendre la préparation')}
+const nb=(id,v,u)=>`<div class="nombre"><input type="text" id="${id}" value="${v}"> ${u}</div>`;
+const LOTS=[['Pilote site Nord','T3 2027','1 trimestre','Équipe accueil (3 pers.)','90'],['Déploiement site Sud','à la suite','2 trimestres','Équipe portail (4 pers.)','220']];
+const ETAPE={
+ qualification:()=>`<p class="m petit" style="margin:0">La porte A n'a pas été passée : ses attendus sont demandés ici. Qualification : 4 réponses sur 10. Répondez à ce que vous savez.</p>
+  ${['Quel périmètre (sites, services, processus) ?','Quelles données, dont données de santé ?','Combien d\'utilisateurs, lesquels ?','Fait en interne, par un éditeur, en SaaS ?','Contraintes : réglementaires, calendrier, budget ?','Durée de vie attendue de la solution ?'].map(q=>`<div><label class="k">${q}</label><input type="text" placeholder="Votre réponse"></div>`).join('')}`,
+ valeur:()=>`<p class="m petit" style="margin:0">Requise pour franchir la porte B. Notez les quatre axes, de 1 à 5.</p>
+  ${['Valeur métier','Urgence','Réduction du risque','Effet de levier'].map(a=>`<div class="ligne" style="display:flex;gap:.5rem;align-items:center"><span style="min-width:10rem">${a}</span><span class="radios" style="display:flex;gap:.3rem">${[1,2,3,4,5].map(n=>`<button class="puce">${n}</button>`).join('')}</span></div>`).join('')}
+  <div><label class="k">Valeur attendue, en une phrase</label><input type="text" placeholder="Ex. : moitié moins d'attente au guichet en 2028"></div>`,
+ objectifs:()=>`<p class="m petit" style="margin:0">Choisissez un ou deux objectifs opérationnels ; le stratégique suit.</p>
+  <div class="puces">${['O1.1 · Faciliter l\'accès au rendez-vous','O1.2 · Un dossier patient partagé','O2.2 · Renforcer la cybersécurité'].map(o=>`<button class="puce">${o}</button>`).join('')}</div>`,
+ complexite:()=>`<p class="m petit" style="margin:0">Trois questions : Cadre en déduit le niveau de complexité (et si l'avis d'architecture est requis).</p>
+  <div class="deux"><div><span class="k">Applications touchées</span><div class="radios" style="display:flex;gap:.3rem"><button class="puce">Une</button><button class="puce">2 ou 3</button><button class="puce">Plus de 3</button></div></div>
+  <div><span class="k">Données de santé</span><div class="radios" style="display:flex;gap:.3rem"><button class="puce">Oui</button><button class="puce">Non</button><button class="puce">Je ne sais pas</button></div></div></div>`,
+ macro_chiffrage:()=>`<p class="m petit" style="margin:0">${cas==='sansA'?'Estimation initiale (taille M, à la création) : <b>150 à 400 k€</b>.':'Estimation de la porte A : <b>275 k€</b> de build, <b>25 k€/an</b> de run.'} Le budget est maître : précisez-le. Calendrier repris du planning : T3 2027, 3 trimestres.</p>
+  <div class="deux"><div><span class="k">Build</span>${avecLots?'<div class="nombre"><b>310</b> k€</div><span class="calc-cadre">Cumul des budgets des lots, modifiable dans Planifier.</span>':nb('b','310','k€')}<span class="ecart">${cas==='sansA'?'Dans la fourchette de la taille M':'+35 k€ par rapport à la porte A (+13 %)'}</span></div><div><span class="k">Run</span>${nb('r','25','k€ / an')}</div></div>
+  <div><span class="k">Prévisions par trimestre</span><div class="grille-etal" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+   <label>T3 2027<input type="text" value="${avecLots?'90':'103'}">${avecLots?'<span class="petit m">Pilote site Nord · 90</span>':''}</label><label>T4 2027<input type="text" value="${avecLots?'110':'103'}">${avecLots?'<span class="petit m">Déploiement site Sud · 110</span>':''}</label><label>T1 2028<input type="text" value="${avecLots?'110':'104'}">${avecLots?'<span class="petit m">Déploiement site Sud · 110</span>':''}</label></div>
+   <span class="calc-cadre">Proposées par Cadre ${avecLots?'à partir du budget et des trimestres de chaque lot (90 k€ en T3 2027, 220 k€ sur T4 2027 et T1 2028)':'à parts égales sur la durée'} ; ajustez si vous savez mieux. Total 310 k€ = build.</span></div>
+  <div><span class="k">Sous-enveloppes</span><table><tr><td>Bornes et licences</td><td>Investissement · externe</td><td style="text-align:right">180 k€</td></tr><tr><td>Intégration et paramétrage</td><td>Investissement · interne</td><td style="text-align:right">130 k€</td></tr><tr><td>Licences et support</td><td>Fonctionnement · run</td><td style="text-align:right">25 k€</td></tr></table><span class="calc-cadre">Total 335 k€ = build 310 + une année de run 25 : cohérent.</span><button class="btn l petit">+ Ajouter une sous-enveloppe</button></div>`,
+ charge_transverse:()=>`<p class="m petit" style="margin:0">Temps des équipes transverses (architecture, sécurité, production) qui accompagnent le projet.</p>
+  <div class="deux"><div><span class="k">En pourcentage du build</span>${nb('ct','15','%')}<span class="aide">Paramètre de l'exercice 2027 : 15 % (valeur proposée).</span></div>
+  <div><span class="k">Ou en jours</span>${nb('ctj','','j/h')}<span class="aide">Si vous le savez ; sinon Cadre convertit : 15 % ≈ 66 j/h.</span></div></div>`,
+ lots:()=>`<div class="deux"><div><label class="k">Démarrage</label><select><option>T3 2027</option><option>T4 2027</option><option>T1 2028</option></select></div>
+  <div><label class="k">Durée</label><select>${[1,2,3,4,5,6,7,8].map(n=>`<option${n===3?' selected':''}>${n} trimestre${n>1?'s':''}</option>`).join('')}</select></div></div>
+  <span class="aide" style="margin-top:-.4rem">Le calendrier se saisit une fois, ici ; le chiffrage le reprend.</span>
+  <div><span class="k">Découper en lots ?</span><div class="radios" style="display:flex;gap:.4rem"><button class="puce" data-lots="oui" aria-pressed="${avecLots}">Oui, en lots</button><button class="puce" data-lots="non" aria-pressed="${!avecLots}">Non, un seul bloc</button></div>
+  <span class="aide">Facultatif. Avec des lots, chaque lot a son budget et l'initiative en est le cumul ; sans lot, elle est traitée comme un lot unique, avec un budget global.</span></div>
+  ${avecLots?LOTS.map(([n,d,u,q,k])=>`<div class="lot"><label><span class="k">Lot</span><input type="text" value="${n}"></label><label><span class="k">Début</span><select><option>${d}</option><option>T3 2027</option><option>T4 2027</option></select></label><label><span class="k">Durée</span><select><option>${u}</option><option>1 trimestre</option><option>2 trimestres</option></select></label><label><span class="k">Équipe</span><select><option>${q}</option><option>Équipe accueil (3 pers.)</option><option>Équipe portail (4 pers.)</option></select></label><label><span class="k">Budget</span><div class="nombre"><input type="text" value="${k}"> k€</div></label><button class="btn l petit" aria-label="Retirer le lot">Retirer</button></div>`).join('')+'<button class="btn l petit" style="justify-self:start">+ Ajouter un lot</button><span class="calc-cadre">Budget de l\'initiative = cumul des lots : <b>310 k€</b> (90 + 220).</span>'
+   :`<div class="deux"><div><label class="k">Équipe qui réalise</label><select><option>Équipe accueil (3 pers.)</option><option>Équipe portail (4 pers.)</option></select></div><div><label class="k">Charge estimée</label>${nb('jh','390','jours')}</div></div>`}
+  <div class="encart"><b>Charge cumulée des équipes, calculée par Cadre</b>
+   <span class="petit">Affecter une équipe dit qui fait quoi ; elle n'est pas réservée en entier. Cadre ajoute ce projet à toutes les initiatives de l'équipe, sur la base de 210 jours par personne et par an (52,5 par trimestre).</span>
+   ${avecLots?`<span class="petit">Équipe accueil (3 pers., 157 j par trimestre) : T3 2027 à <b>74 %</b> (52 j ailleurs + 65 j ici).</span>
+   <span class="petit" style="color:var(--att)">Équipe portail (4 pers., 210 j par trimestre) : T4 2027 à <b>108 %</b>, T1 2028 à 96 % (160 j ailleurs + 65 j ici en T4). Surcharge signalée au comité, rien n'est bloqué.</span>`
+   :`<span class="petit">Équipe accueil (3 pers., 157 j par trimestre) : <b>61 %</b> en T3 2027, 58 % en T4, 63 % en T1 2028 (dont 130 j par trimestre pour ce projet).</span>`}</div>`,
+ cadrage:()=>`<div class="encart" style="grid-template-columns:1fr auto;align-items:center"><span class="petit">Un document est déjà déposé sur la fiche : <b>Note de cadrage kiosques.docx</b>.</span><button class="btn">Remplir avec l'assistant</button></div>
+  <div><label class="k" for="per">Périmètre</label><textarea id="per">Consultations externes des sites Nord et Sud. Hors urgences et hospitalisation.</textarea></div>
+  <div class="deux"><div><label class="k" for="obj">Objectif mesurable</label><input type="text" id="obj" value="50 % des arrivées enregistrées en borne fin 2028"></div><div><label class="k" for="hors">Hors périmètre</label><input type="text" id="hors" value="Paiement en borne"></div></div>`,
+ documents:()=>`<p class="m petit" style="margin:0">Les trois documents de gouvernance, au même endroit : un lien https ou un dépôt chacun. ${cas==='attente'?'1 sur 3 fourni.':''}</p>
+  ${[['HLD','Document d\'architecture (HLD)',cas==='attente'?'https://exemple.invalid/hld-kiosques.pdf':''],['Sécurité','Formulaire sécurité',''],['Conformité','Formulaire conformité (RGPD, HDS)','']].map(([c,l,v])=>`<div class="doc"><div><span class="k">${l}</span><input type="text" placeholder="Lien https vers le document" value="${v}"></div><span class="m petit">ou</span><div class="depot" style="grid-column:1/-1">Déposez le fichier (pdf, docx, pptx)</div></div>`).join('')}`,
+ avis_da:()=>etat.avis_da==='attente'?`<div class="encart"><b>Avis demandé · séance de la Design Authority du 21 janvier 2027</b><span class="petit m">Le dossier transmis : chiffrage, lots, documents de gouvernance, note de cadrage. Vous serez notifié quand l'avis sera rendu. Rien à faire ici en attendant.</span></div>`:
+  `<p class="m petit" style="margin:0">La porte B demande l'avis de la Design Authority. Vous le demandez ici ; l'architecte le rend en séance.</p>
+  <div class="choix-seance"><label class="seance"><input type="radio" name="da" checked><span class="d"><b>Design Authority · 21 janvier 2027</b><br><span class="petit m">Demandes jusqu'au 14 janvier · 2 sujets inscrits</span></span></label>
+  <label class="seance"><input type="radio" name="da"><span class="d"><b>Design Authority · 4 février 2027</b><br><span class="petit m">Demandes jusqu'au 28 janvier</span></span></label></div>
+  <span class="aide">Joint automatiquement : le HLD, l'architecture simple de la porte A, les applications touchées.</span>`,
+ inscription:()=>{const m=codes().filter(k=>etat[k]!=='fourni');
+  return `<div class="deux" style="align-items:start"><div style="display:grid;gap:.4rem"><h3>Où en est la porte B</h3>
+   ${Object.entries(GROUPES).map(([g,l])=>`<div class="groupe">${l}</div><ul class="attendus">${codes().filter(k=>ATT[k][1]===g).map(k=>`<li>${pill(etat[k])}<span class="${etat[k]==='fourni'?'fourni':''}">${ATT[k][0]}</span></li>`).join('')}</ul>`).join('')}
+   ${cas==='sansA'?'':`<div class="groupe">Rappel de la porte A</div><ul class="attendus"><li>${pill('fourni')}<span class="fourni">Valeur déclarée (requise pour franchir)</span></li><li>${pill('fourni')}<span class="fourni">Complexité</span></li></ul>`}
+   ${m.length?`<p class="petit" style="margin:0;color:var(--att)">${m.length} attendu${m.length>1?'s':''} non fourni${m.length>1?'s':''}.${etat.avis_da!=='fourni'?' L\'avis d\'architecture est un prérequis de la porte B : l\'inscription sera une demande, validée par la gouvernance.':''}</p>`:''}</div>
+  <div style="display:grid;gap:.5rem"><h3>Choisir la séance</h3><div class="choix-seance">
+   <label class="seance"><input type="radio" name="s" checked><span class="d"><b>Comité d'investissement · 11 février 2027</b><br><span class="petit m">Inscriptions jusqu'au 4 février</span></span></label>
+   <label class="seance"><input type="radio" name="s"><span class="d"><b>Comité d'investissement · 11 mars 2027</b><br><span class="petit m">Inscriptions jusqu'au 4 mars</span></span></label></div>
+   <p class="petit m" style="margin:0">Le dossier de porte B est généré depuis la fiche ; vous le relirez avant la séance.</p></div></div>`}};
+function docEtape(t,v){return `<div class="doc"><div><span class="k">${t}</span><input type="text" placeholder="Lien https vers le document" value="${v}"></div><span class="m petit">ou</span><div class="depot" style="grid-column:1/-1">Déposez le fichier (pdf, docx, pptx)</div></div>`}
+function construire(){etat={...CAS[cas]};etapes=codes().filter(k=>etat[k]!=='fourni'&&etat[k]!=='attente');if(etat.avis_da==='attente')etapes.push('avis_da');etapes.push('inscription');i=0;bandeau()}
+function titre(e){return e==='inscription'?'Inscription':ATT[e][0]}
+function rendre(){const k=etapes[i];
+ $('#etapes').innerHTML=etapes.map((e,j)=>`<li ${j===i?'aria-current="step"':''} class="${j<i?'fait':''} ${etat[e]==='attente'&&j!==i?'attente':''}"><b>${j<i?'✓':j+1}</b>${e==='inscription'?'Inscription':ATT[e][0]}</li>`).join('');
+ const deja=codes().filter(a=>CAS[cas][a]==='fourni');
+ $('#w-corps').innerHTML=`<div class="groupe">${k==='inscription'?'Inscription':GROUPES[ATT[k][1]]}</div>`+(i===0&&deja.length?`<p class="petit m" style="margin:0">Déjà fourni, rien à refaire : ${deja.map(a=>ATT[a][0]).join(', ')}.</p>`:'')+ETAPE[k]();
+ $('#prec').disabled=i===0;
+ $('#suiv').textContent=k==='inscription'?(etat.avis_da==='fourni'?'Inscrire au comité':'Demander l\'inscription'):k==='avis_da'&&etat.avis_da!=='attente'?'Demander l\'avis et continuer':'Enregistrer et continuer';
+ $('#pos').textContent=k==='inscription'?'Dernière étape':`${i+1} sur ${etapes.length-1}`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.cas){document.querySelectorAll('[data-cas]').forEach(x=>x.setAttribute('aria-pressed',x===b));cas=b.dataset.cas;$('#pill-a').textContent=cas==='sansA'?'Porte A non passée':'Porte A franchie · 14/01/2027';$('#pill-a').className=cas==='sansA'?'pill':'pill ok';$('#wizard').hidden=true;$('#fin').hidden=true;$('#prochaine').hidden=false;construire()}
+ else if(b.id==='ouvrir'){$('#wizard').hidden=false;rendre();$('#wizard').scrollIntoView({behavior:'smooth'})}
+ else if(b.id==='suiv'){const k=etapes[i];if(k==='inscription'){$('#wizard').hidden=true;$('#prochaine').hidden=true;$('#fin').hidden=false;
+   if(etat.avis_da!=='fourni')$('#fin h2').textContent='Demande d\'inscription envoyée à la gouvernance pour le comité du 11 février 2027';return}
+  etat[k]=k==='avis_da'?(etat.avis_da==='attente'?'attente':'attente'):'fourni';bandeau();i++;rendre()}
+ else if(b.id==='prec'&&i>0){i--;rendre()}
+ else if(b.id==='quitter'){$('#wizard').hidden=true;cas='attente';bandeau()}
+ else if(b.dataset.lots){avecLots=b.dataset.lots==='oui';rendre()}
+ else if(b.classList.contains('puce')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true')}});
+construire();
+</script>
+</body></html>

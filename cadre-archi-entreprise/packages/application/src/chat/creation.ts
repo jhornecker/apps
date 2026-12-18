@@ -1,5 +1,5 @@
 import {
-  AppId, CapId, CategorieInitiative, CodeParametre, TypeDecision, TypeInstance, Criticite, DateIso, Echeance, EnjId, erreurParent, ForceRegle, FamilleRegle, GraviteNc, HebergementApplication, OrganeInstance,
+  AppId, CapId, CategorieInitiative, CodeParametre, DureeTrimestres, TypeDecision, TypeInstance, Criticite, DateIso, Echeance, EnjId, erreurParent, ForceRegle, FamilleRegle, GraviteNc, HebergementApplication, OrganeInstance,
   IniId, Lien, lienGerable, NatureApplication, NiveauCapacite, NiveauRegle, PrioriteGap, RegId, RequisAvant, SourceNc, TYPES_OBJET, typeDepuisId,
   VerificationRegle, err, objetVisible,
   type Objet, type ObjetPropose, type Result, type SyntheseObjet, type TypeObjet,
@@ -62,7 +62,7 @@ const SCHEMAS = {
     titre: court, priorite: PrioriteGap, etatActuel: texte, etatCible: texte, enjeu: z.union([EnjId, Ref]).optional(), applications: z.array(z.union([AppId, Ref])).max(20).optional(), corps: texte.optional(),
   }),
   initiative: o({
-    titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(),
+    titre: court, categorie: CategorieInitiative, sponsor: court.optional(), porteur: court.optional(), echeance: Echeance.optional(), dureeTrimestres: DureeTrimestres.optional(),
     portefeuille: CodeParametre.optional(), origine: CodeParametre.optional(), corps: texte.optional(),
   }),
   application: o({

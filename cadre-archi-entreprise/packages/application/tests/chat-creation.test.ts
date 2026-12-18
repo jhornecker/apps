@@ -160,6 +160,29 @@ describe('rôles', () => {
   })
 })
 
+describe('création complète d\'une initiative : build, run, durée et lots dans une seule proposition', () => {
+  const objetsDemandes = [{ cle: 'o1', type: 'initiative', champs: { titre: 'Jambes en l\'air', categorie: 'evolution', dureeTrimestres: 3, build: '450 k', run: { annuel: '100 k' }, lots: [{ titre: 'Lot 1', dureeTrimestres: 1 }, { titre: 'Lot 2', dureeTrimestres: 2 }] } }]
+  it('la carte montre build, run et lots ; la confirmation écrit initiative, chiffrage et lots', async () => {
+    const e = demarrer(['architecte'], [tour(objetsDemandes)])
+    // Build et run n'existent qu'avec l'extension Budget.
+    const avecBudget = composerUseCases({ ...e.deps, extensions: ['architecture', 'budget'] })
+    await monde1(e.m)
+    const r = await proposer({ ...e, cas: avecBudget }, objetsDemandes)
+    expect(r.retour).toMatchObject({ ok: true })
+    const champs = r.proposition?.creation?.objets[0]?.lignes.map((l) => l.champ) ?? []
+    expect(champs).toEqual(expect.arrayContaining(['titre', 'dureeTrimestres', 'build', 'run', 'lots']))
+    const fait = await avecBudget.confirmerProposition({ conversation: r.id, proposition: 'PRO-1', jeton: r.proposition?.jeton ?? '' })
+    expect(fait).toMatchObject({ ok: true, valeur: { statut: 'executee', erreur: null } })
+    const id = val(fait)?.resultat[0]?.id ?? ''
+    const lu = await e.m.depot.lire(id as never)
+    const ini = (lu.ok ? lu.valeur : {}) as { sousEnveloppes?: { montant: number }[]; run?: { annuel: number } | null; lots?: { titre: string; dureeTrimestres: number | null }[]; dureeTrimestres?: number | null }
+    expect(ini.sousEnveloppes?.reduce((t, x) => t + x.montant, 0)).toBe(450_000)
+    expect(ini.run?.annuel).toBe(100_000)
+    expect(ini.lots?.map((l) => [l.titre, l.dureeTrimestres])).toEqual([['Lot 1', 1], ['Lot 2', 2]])
+    expect(ini.dureeTrimestres).toBe(3)
+  })
+})
+
 describe('jeton unique, expirant', () => {
   const prete = async (extra: Partial<Env> = {}) => {
     const e = demarrer(['architecte'], [tour(CAS['initiative']?.objets ?? [])])

@@ -4,7 +4,9 @@ import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsRequete } from './commun.ts'
-import { codesEnjeuxIndex, type ResumeReference } from './references.ts'
+import { LIBELLES_CHAMPS } from '../chat/modele/libelles-codes.ts'
+import { tous } from './commun.ts'
+import { codesEnjeuxIndex, dateEnClair, formesDeDate, normaliserRecherche, type ResumeReference } from './references.ts'
 
 export const RESULTATS_MAX = 50
 
@@ -41,7 +43,19 @@ export const rechercher =
       const enjeu = await deps.index.lire(id as ResumeObjet['id'])
       if (enjeu !== undefined) parCode.push({ id: enjeu.id, type: enjeu.type, titre: enjeu.titre, statut: enjeu.statut })
     }
-    const trouves: readonly ResumeReference[] = [...trouvesIndex, ...parCode].map((r) => (codes.has(r.id) ? { ...r, code: codes.get(r.id) } : r))
+    // Séances : une revue se retrouve par sa date en clair (« janvier 2027 », « 14 janvier ») et par son type (« séance », « comité », « design authority »).
+    const dejaCodes = new Set<string>([...dejaTrouves, ...parCode.map((r) => r.id)])
+    const nq = normaliserRecherche(texte)
+    const parDate: ResumeReference[] = []
+    for (const i of await tous(deps.index, 'instance')) {
+      if (dejaCodes.has(i.id)) continue
+      const type = normaliserRecherche(LIBELLES_CHAMPS['typeInstance']?.[i.typeInstance] ?? '')
+      const parType = nq.length >= 3 && ('seance'.startsWith(nq) || type.includes(nq))
+      if (parType || formesDeDate(i.date).some((f) => f.includes(nq))) parDate.push({ id: i.id, type: i.type, titre: i.titre, statut: i.statut })
+    }
+    // Le résultat dit la date en clair, jamais en ISO ; la date accompagne la revue (convention : une revue se retrouve par sa date).
+    const enClair = (r: ResumeReference): ResumeReference => (r.type === 'instance' ? { ...r, titre: r.titre.replaceAll(/\d{4}-\d{2}-\d{2}/g, (d) => dateEnClair(d as never)) } : r)
+    const trouves: readonly ResumeReference[] = [...trouvesIndex, ...parCode, ...parDate].map((r) => enClair(codes.has(r.id) ? { ...r, code: codes.get(r.id) } : r))
     const extensions = extensionsActives(deps)
     // Extension inactive : aucune trace des décisions `adr` et des instances `revue_architecture` (leurs données restent intactes).
     if (extensions.includes('architecture') && extensions.includes('budget')) return ok(trouves.slice(0, RESULTATS_MAX))

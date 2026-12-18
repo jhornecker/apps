@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { CodeParametre } from './codes.ts'
-import type { DateIso } from './temps.ts'
+import { DateIso } from './temps.ts'
 import type { CodePorte, IssueDePorte, ParametrageValidation } from './parametrage-validation.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
@@ -19,6 +19,16 @@ export type ValidationInitiative = z.infer<typeof ValidationInitiative>
  * État d'un attendu d'une revue : fourni (compte dans le score), partiel, non démarré. Jamais bloquant (RG-GAT-04), à deux exceptions nommées :
  * « on n'engage pas sans valeur » (`refusFranchissement`, RG-VPB-06) et « on n'engage pas sans chiffre » (RG-REV-26, `revues-regles.ts`).
  */
+/** Note de cadrage de la porte B (UX-E40, C4) : périmètre et hors périmètre ; les enjeux visés sont les liens directs `sert`, rien n'en est copié ici. */
+export const NoteCadrage = z.strictObject({
+  perimetre: z.string().trim().min(1).max(2000),
+  horsPerimetre: z.string().trim().max(1000).default(''),
+  origine: z.enum(['personne', 'assistant']),
+  par: z.string().trim().min(1),
+  le: DateIso,
+})
+export type NoteCadrage = z.infer<typeof NoteCadrage>
+
 export const StatutAttendu = z.enum(['fourni', 'partiel', 'non_demarre'])
 export type StatutAttendu = z.infer<typeof StatutAttendu>
 
@@ -30,6 +40,8 @@ export const champsValidation = {
   /** Complexité proposée par l'assistant, en brouillon tant qu'un humain ne l'a pas validée. */
   complexiteProposee: CodeParametre.nullable().default(null),
   complexiteValidePar: z.string().trim().min(1).nullable().default(null),
+  /** Note de cadrage (porte B) : omise tant qu'il n'y en a pas. */
+  noteCadrage: NoteCadrage.optional(),
 } as const
 
 // --- Étapes d'instruction du MVP → cycle de validation (migration et lecture tolérante) ---

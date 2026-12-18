@@ -47,7 +47,7 @@ export const sansTjm = (e: ExerciceCalcul): Exercice => Exercice.parse(Object.fr
 /** L'exercice de la démonstration : enveloppe 7 200, structure 1 500, run existant 2 600 (K€) ; disponible 2 205, réserve 305 avec 895 de reliquats. */
 export const exercice2027 = (): ExerciceCalcul =>
   calcul(Exercice.parse({
-    ...communs, id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, titre: 'Budget 2027',
+    ...communs, id: 'EXE-2027', type: 'exercice', statut: 'ouvert', annee: 2027, titre: 'Budget 2027', joursProductifsEtpAn: 200,
     enveloppe: 7_200_000, fraisStructure: 1_500_000, runExistant: 2_600_000,
     portefeuilles: [
       { portefeuille: 'digital', enveloppe: 900_000 },

@@ -7,6 +7,7 @@
     "prochaine": "Prochaine étape : porte {porte}",
     "reste": "{n} élément à compléter sur {total} | {n} éléments à compléter sur {total}",
     "tout_pret": "Tout est prêt : il ne reste qu'à choisir la séance du comité.",
+    "manque": "Manque : {liste}.",
     "preparer": "Préparer la porte {porte}",
     "reprendre": "Reprendre la préparation",
     "reprendre_porte": "Reprendre la porte {porte}",
@@ -38,11 +39,11 @@
   },
   "groupe": {
     "chiffrer": "Chiffrer",
-    "decouper": "Découper",
+    "decouper": "Planifier",
     "documenter": "Documenter",
     "architecture": "Faire valider l'architecture",
     "inscription": "Inscription",
-    "rappel": "Rappel"
+    "rappel": "Rappel de la porte A"
   },
   "deja": "Déjà fourni, rien à refaire : {liste}.",
   "position": "{n} sur {total} à compléter",
@@ -107,7 +108,9 @@
     }
   },
   "complexite": {
-    "aide": "Trois questions : Cadre en déduit le niveau de complexité.",
+    "aide": "Cadre propose le niveau de complexité d'après la qualification, les lots et les applications touchées ; vous le validez.",
+    "proposer": "Demander la proposition de Cadre",
+    "aucune": "Aucune proposition pour l'instant.",
     "applis": "Applications touchées",
     "une": "Une",
     "deux_trois": "2 ou 3",
@@ -176,8 +179,22 @@
     "personnes": "{n} personne | {n} personnes",
     "pas_surcharge": "Pas de surcharge.",
     "surcharge": "Surcharge : au-delà de 100 % sur au moins un trimestre.",
-    "simule": "(Simulé : {jours} jours par personne et par trimestre, TJM {tjm} €.)",
     "au_demarrage": "au démarrage",
+    "avant_chantier": "Ce lot démarre avant le chantier : le démarrage du chantier sera avancé au {trimestre}.",
+    "calendrier_une_fois": "Le calendrier se saisit une fois, ici ; le chiffrage le reprend.",
+    "decouper": "Découper en lots ?",
+    "oui_lots": "Oui, en lots",
+    "non_bloc": "Non, un seul bloc",
+    "aide_decouper": "Facultatif. Avec des lots, chaque lot a son budget et l'initiative en est le cumul ; sans lot, elle est traitée comme un lot unique, avec un budget global.",
+    "equipe_realise": "Équipe qui réalise",
+    "budget": "Budget",
+    "unite_k": "k€",
+    "cumul": "Budget de l'initiative = cumul des lots : {k} k€.",
+    "charge_titre": "Charge cumulée des équipes, calculée par Cadre",
+    "charge_aide": "Affecter une équipe dit qui fait quoi ; elle n'est pas réservée en entier. Cadre ajoute ce projet à toutes les initiatives de l'équipe, sur la base de {an} jours par personne et par an ({jt} par trimestre).",
+    "charge_ligne": "{nom} ({n} pers., {jt} j par trimestre) : {detail}.",
+    "charge_cellule": "{trimestre} à {pct} % ({autres} j ailleurs + {ici} j ici)",
+    "surcharge_signalee": "Surcharge signalée au comité, rien n'est bloqué.",
     "aide_planning": "Fixez le démarrage et la durée de l'initiative, puis ses lots et ses équipes. Le chiffrage répartira le build sur ces trimestres.",
     "depasse": "Les lots finissent {n} trimestre après la fin de l'initiative : allongez la durée ou raccourcissez les lots. | Les lots finissent {n} trimestres après la fin de l'initiative : allongez la durée ou raccourcissez les lots.",
     "sans_equipe": "Aucun lot n'a d'équipe dont on connaît l'effectif : la cohérence entre le budget interne et la charge des équipes ne peut pas être vérifiée.",
@@ -186,7 +203,9 @@
   "cadrage": {
     "depose": "Un document est déjà déposé sur la fiche : {nom}.",
     "assistant": "Remplir avec l'assistant",
-    "assistant_simule": "Simulé dans la maquette : rien n'est rempli par l'assistant.",
+    "aucun_document": "Aucun document n'est déposé sur la fiche : déposez-en un dans l'onglet Échanges pour que l'assistant le lise.",
+    "rempli": "Proposé d'après {nom} : relisez et corrigez, rien n'est enregistré avant « Enregistrer et continuer ».",
+    "assistant_indisponible": "L'assistant n'est pas disponible : rédigez la note vous-même.",
     "perimetre": "Périmètre",
     "enjeux": "Enjeux visés",
     "hors": "Hors périmètre",
@@ -347,7 +366,6 @@
     "voisin": "Un titre voisin existe déjà : {id} · {titre} ({statut}). Vérifiez qu'il ne s'agit pas du même projet.",
     "applis_proposees": "Cadre propose :",
     "sponsor_rechercher": "Tapez pour chercher une direction",
-    "sponsor_simule": "(Liste des directions simulée : le Paramétrage n'en a pas encore ; une direction tapée est ajoutée.)",
     "repondu_plus_loin": "Vous y répondrez à l'étape « {etape} » : {source}.",
     "champ_deduit": {
       "sponsor": "sponsor",
@@ -363,7 +381,7 @@
   },
   "position_b": "{n} sur {total}",
   "etape_b": {
-    "lots": "Planning et dispositif",
+    "lots": "Planning et lots",
     "macro_chiffrage": "Chiffrage",
     "charge_transverse": "Charge transverse",
     "cadrage": "Note de cadrage",
@@ -376,11 +394,16 @@
     "conformite": "Formulaire conformité (RGPD, HDS)"
   },
   "chiffrage_b": {
-    "porte_a": "Porte A : {build} k€ de build, {run} k€/an de run, {debut} sur {duree}. Précisez maintenant.",
+    "porte_a": "Estimation de la porte A : {build} k€ de build, {run} k€/an de run. Le budget est maître : précisez-le. Calendrier repris du planning : {debut}, {duree}.",
+    "cumul_lots": "Cumul des budgets des lots, modifiable dans Planifier.",
+    "proposees_lots": "Proposées par Cadre à partir du budget et des trimestres de chaque lot ; ajustez si vous savez mieux.",
+    "proposees_egales": "Proposées par Cadre à parts égales sur la durée ; ajustez si vous savez mieux.",
+    "se_ok": "Total {total} k€ = build : cohérent.",
+    "se_ko": "Total {total} k€, différent du build ({build} k€) : à ajuster ou à signaler.",
     "build": "Build",
     "run": "Run",
     "ecart": "{ecart} k€ par rapport à la porte A ({pct} %)",
-    "repartition": "Répartition du build par trimestre",
+    "repartition": "Prévisions par trimestre",
     "total_ok": "Total {total} k€ = build, de {debut} sur {duree}.",
     "total_ko": "Total {total} k€, différent du build ({build} k€) : ajustez les cases.",
     "sous_enveloppes": "Sous-enveloppes",
@@ -401,10 +424,13 @@
     "inscriptions": "Inscriptions jusqu'au {date}",
     "demandes": "Demandes jusqu'au {date}",
     "sujets": "{n} sujet inscrit | {n} sujets inscrits",
-    "simule": "(date limite simulée)"
+    "hors_delai": "hors délai"
   },
   "documents_b": {
-    "aide": "Donnez le lien de chaque document. Ceux qui manquent pourront être ajoutés plus tard.",
-    "fourni": "Déjà fourni."
+    "aide": "Les trois documents de gouvernance, au même endroit : un lien https ou un dépôt chacun.",
+    "fourni": "Déjà fourni.",
+    "ou": "ou",
+    "deposer": "Déposez le fichier (pdf, docx, pptx)",
+    "depose": "Fichier déposé : {nom}"
   }
 }

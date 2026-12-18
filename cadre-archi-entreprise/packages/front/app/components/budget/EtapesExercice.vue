@@ -41,7 +41,8 @@ const items = computed<EtapeFrise[]>(() => ETAPES_EXERCICE.map((e, i) => ({
 
 <style scoped>
 .bloc-etapes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.5rem 1rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-sizing: border-box; }
-.frise { flex: 1 1 24rem; min-width: 0; }
+/* Base assez large pour les 4 étapes avec leurs libellés : la zone de droite (vue, campagne) passe alors à la ligne au lieu d'écraser la frise. */
+.frise { flex: 1 1 38rem; min-width: 0; }
 .droite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-left: auto; }
 .droite:empty { display: none; }
 @media (max-width: 40rem) { .droite { width: 100%; margin-left: 0; } }

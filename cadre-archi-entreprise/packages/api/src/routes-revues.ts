@@ -1,4 +1,4 @@
-import { EntreeDefinirCriteresDecision, EntreeDefinirDocumentDecision, EntreeDefinirOptionsDecision, EntreeRouvrirDecision, EntreeRattacherDecisionRevue, EntreeDemanderAvisRevue, EntreeForcerAttendu, EntreeModifierRevue, EntreePreparerRevue, EntreeProposerDecisionRevue, EntreeRendreDecisionRevue, EntreeRenseignerAttenduRevue, EntreeRetirerRevue, EntreeRouvrirPorte } from '@cadre/application'
+import { EntreeProchaineEtape, EntreePreparationPorte, EntreeDefinirCriteresDecision, EntreeDefinirDocumentDecision, EntreeDefinirOptionsDecision, EntreeRouvrirDecision, EntreeRattacherDecisionRevue, EntreeDemanderAvisRevue, EntreeForcerAttendu, EntreeModifierRevue, EntreePreparerRevue, EntreeProposerDecisionRevue, EntreeRendreDecisionRevue, EntreeRenseignerAttenduRevue, EntreeRetirerRevue, EntreeRouvrirPorte } from '@cadre/application'
 import { DecisionId, IniId, RevueEngagement, RevueIniId } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -14,6 +14,8 @@ const SortieAttendu = z.object({ revue: RevueIniId, code: z.string() })
 
 export const enregistrerRoutesRevues = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   lecture(serveur, deps, '/initiatives/:id/reviews', z.object({ id: IniId }), SortieRevues, (c, e) => c.lireRevues(e))
+  lecture(serveur, deps, '/initiatives/:id/gate-preparation', EntreePreparationPorte, z.record(z.string(), z.unknown()), (c, e) => c.lirePreparationPorte(e))
+  lecture(serveur, deps, '/initiatives/:id/next-step', EntreeProchaineEtape, z.record(z.string(), z.unknown()), (c, e) => c.lireProchaineEtape(e))
   commande(serveur, deps, 'preparerRevue', EntreePreparerRevue, SortieResultatRevue, (c, e) => c.preparerRevue(e))
   commande(serveur, deps, 'modifierRevue', EntreeModifierRevue, SortieResultatRevue, (c, e) => c.modifierRevue(e))
   commande(serveur, deps, 'retirerRevue', EntreeRetirerRevue, SortieRevueRetiree, (c, e) => c.retirerRevue(e))

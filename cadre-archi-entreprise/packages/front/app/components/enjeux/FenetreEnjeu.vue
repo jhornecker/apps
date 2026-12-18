@@ -3,16 +3,21 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiEnjeux } from '~/api/enjeux'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
-import { libellePersonne, type PersonneApi } from '~/utils/personnes'
-import { largeurProgression, valeurActuelle, valeurCibleFormatee, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi } from '~/utils/enjeux-okr'
+import DialogueRaison from '~/components/notation/DialogueRaison.vue'
+import GestesEnjeu from '~/components/enjeux/GestesEnjeu.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { libellePersonne, nomAffiche, type PersonneApi } from '~/utils/personnes'
+import { largeurProgression, valeurActuelle, valeurCibleFormatee, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type ResultatCleApi } from '~/utils/enjeux-okr'
+import { datesIsoEnTexte } from '~/utils/dates'
 import { lienFiche } from '~/utils/ids'
 
 /**
  * Détail d'un enjeu opérationnel, ouvert au clic sur sa tuile de la carte : résultats clés (« + » collé au titre, stylo par résultat), écarts
- * rattachés (liste lue sur la matrice des écarts) et « Rattacher un écart ». Présentation seulement : le serveur décide des droits.
+ * rattachés (liste lue sur la matrice des écarts) et « Rattacher un écart ». UX-E42 : « Déprécier » l'enjeu ou un résultat clé (motif
+ * obligatoire), résultats clés dépréciés repliés avec « Rétablir ». Présentation seulement : le serveur décide des droits.
  */
 const props = defineProps<{ arbre: ArbreEnjeuxApi; strategique: EnjeuStrategiqueApi; enjeu: EnjeuOperationnelApi; peutAjouter: boolean }>()
-const emit = defineEmits<{ ferme: []; resultat: [CibleResultat]; rattacher: [EnjeuOperationnelApi] }>()
+const emit = defineEmits<{ ferme: []; resultat: [CibleResultat]; rattacher: [EnjeuOperationnelApi]; change: [message: string]; supprime: [] }>()
 const { t } = useI18n()
 const api = useApiEnjeux()
 type EcartLigne = { id: string; titre: string; statut: string }
@@ -29,6 +34,19 @@ onMounted(async () => {
 })
 const nomPorteur = (p: PersonneApi | null): string => libellePersonne(p, props.arbre.noms)
 const titre = computed(() => `${props.enjeu.code} · ${props.enjeu.titre}`)
+const envoiKr = useEnvoi()
+const krADeprecier = ref<ResultatCleApi | undefined>(undefined)
+const deprecierKr = async (motif: string): Promise<void> => {
+  const r = krADeprecier.value
+  if (r === undefined) return
+  const ok = await envoiKr.executer(() => api.deprecierResultatCle({ enjeu: props.enjeu.id, resultat: r.id, motif }))
+  krADeprecier.value = undefined
+  if (ok) emit('change', t('enjeux.depreciation.kr_message_deprecie'))
+}
+const retablirKr = async (r: ResultatCleApi): Promise<void> => {
+  const ok = await envoiKr.executer(() => api.retablirResultatCle({ enjeu: props.enjeu.id, resultat: r.id }))
+  if (ok) emit('change', t('enjeux.depreciation.kr_message_retabli'))
+}
 </script>
 
 <template>
@@ -56,6 +74,14 @@ const titre = computed(() => `${props.enjeu.code} · ${props.enjeu.titre}`)
         {{ t('enjeux.detail.fiche') }}
       </NuxtLink>
     </div>
+    <GestesEnjeu
+      :id="enjeu.id"
+      :titre="enjeu.titre"
+      :peut="peutAjouter"
+      class="gestes"
+      @change="(m) => emit('change', m)"
+      @supprime="emit('supprime')"
+    />
     <section class="bloc">
       <div class="bloc-titre">
         <h3>{{ t('enjeux.resultats_cles') }}</h3>
@@ -94,6 +120,17 @@ const titre = computed(() => `${props.enjeu.code} · ${props.enjeu.titre}`)
               >
                 <span aria-hidden="true">{{ "✎" }}</span>
               </button>
+              <button
+                v-if="peutAjouter"
+                type="button"
+                class="stylo"
+                data-testid="deprecier-resultat"
+                :aria-label="t('enjeux.depreciation.kr_deprecier', { libelle: r.libelle })"
+                :title="t('enjeux.depreciation.kr_deprecier', { libelle: r.libelle })"
+                @click="krADeprecier = r"
+              >
+                <span aria-hidden="true">{{ "⊘" }}</span>
+              </button>
             </span>
           </div>
           <div class="kr-valeur">
@@ -114,8 +151,49 @@ const titre = computed(() => `${props.enjeu.code} · ${props.enjeu.titre}`)
               max="100"
             />
           </div>
+          <p
+            v-for="a in r.alertes"
+            :key="a"
+            class="kr-alerte"
+            data-testid="alerte-resultat"
+          >
+            {{ t(`enjeux.alerte_resultat.${a}`) }}
+          </p>
         </div>
       </div>
+      <MessageErreur :message="envoiKr.erreur.value" />
+      <details
+        v-if="enjeu.resultatsClesDeprecies.length > 0"
+        class="deprecies"
+        data-testid="resultats-deprecies"
+      >
+        <summary>{{ t('enjeux.depreciation.kr_deprecies', { n: enjeu.resultatsClesDeprecies.length }) }}</summary>
+        <ul>
+          <li
+            v-for="r in enjeu.resultatsClesDeprecies"
+            :key="r.id"
+          >
+            <span class="kr-libelle">{{ r.libelle }}</span>
+            <Pill
+              :libelle="t('enjeux.depreciation.pastille')"
+              couleur="brouillon"
+            />
+            <span
+              v-if="r.depreciation"
+              class="muted"
+            >{{ t('enjeux.depreciation.le', { date: datesIsoEnTexte(r.depreciation.le), par: nomAffiche(arbre.noms, r.depreciation.par), motif: r.depreciation.motif }) }}</span>
+            <button
+              v-if="peutAjouter"
+              type="button"
+              class="bouton"
+              :disabled="envoiKr.envoi.value"
+              @click="retablirKr(r)"
+            >
+              {{ t('enjeux.depreciation.kr_retablir') }}
+            </button>
+          </li>
+        </ul>
+      </details>
     </section>
     <section class="bloc">
       <div class="bloc-titre">
@@ -163,6 +241,13 @@ const titre = computed(() => `${props.enjeu.code} · ${props.enjeu.titre}`)
         </li>
       </ul>
     </section>
+    <DialogueRaison
+      v-if="krADeprecier !== undefined"
+      :titre="t('enjeux.depreciation.kr_titre', { libelle: krADeprecier.libelle })"
+      :libelle="t('enjeux.depreciation.kr_motif')"
+      @ferme="krADeprecier = undefined"
+      @valide="deprecierKr"
+    />
   </Dialogue>
 </template>
 
@@ -170,6 +255,11 @@ const titre = computed(() => `${props.enjeu.code} · ${props.enjeu.titre}`)
 dialog.fenetre-enjeu { width: min(44rem, 94vw); }
 .contexte { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: 0.9rem; }
 .fiche { margin-left: auto; font-size: 0.85rem; }
+.gestes { justify-content: flex-end; }
+.kr-alerte { margin: 0.3rem 0 0; font-size: 0.75rem; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
+.deprecies summary { cursor: pointer; font-size: 0.85rem; color: var(--texte-secondaire); }
+.deprecies ul { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.deprecies li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; opacity: 0.85; }
 .bloc { display: grid; gap: 0.6rem; }
 .bloc + .bloc { border-top: 1px solid var(--bordure); padding-top: 0.9rem; }
 .bloc-titre { display: flex; align-items: center; gap: 0.6rem; }

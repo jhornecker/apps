@@ -227,7 +227,7 @@ const ressourceDe = (chemin: string): string => {
 const TYPES = ['Créer', 'Modifier', 'Retirer', 'Geste'] as const
 const typeDeCommande = (e: EntreeCatalogue): (typeof TYPES)[number] => {
   if (e.methode === 'DELETE') return 'Retirer'
-  if (e.methode === 'PATCH') return 'Modifier'
+  if (e.methode === 'PATCH' || e.methode === 'PUT') return 'Modifier'
   const dernier = e.chemin.split('/').at(-1) ?? ''
   return /(er|ir|re|apercu|delete)$/.test(dernier.split('-')[0] ?? '') ? 'Geste' : 'Créer'
 }
@@ -259,7 +259,7 @@ export const genererCheminsFront = (catalogue: readonly EntreeCatalogue[]): stri
     .sort((a, b) => a.operation.localeCompare(b.operation))
     .map((e) => `  ${e.operation}: ['${e.methode}', '${cheminOpenApi(e.chemin).replace(/^\//, '')}'],`)
   return ['// Généré par `pnpm catalogue:api` (packages/api) depuis le catalogue d\'API : ne pas modifier à la main.', '// nom d\'opération → [verbe, chemin]. UX-E18-F13.',
-    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', '',
+    "export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT' | 'PATCH' | 'DELETE', string]>> = {", ...lignes, '}', '',
     '// Anciens chemins (lectures et routes écrites à la main) → chemins anglais : les clients écrivent l\'ancien nom, le transport envoie le nouveau.',
     'export const CHEMINS_ANCIENS: Readonly<Record<string, string>> = {', ...Object.entries(ANCIENS_CHEMINS).map(([a, n]) => `  '${a.replace(/^\//, '')}': '${n.replace(/^\//, '')}',`), '}', ''].join('\n')
 }

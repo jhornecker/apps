@@ -61,6 +61,22 @@ export const precedentsDesLots = (i: InitiativeDatee): Readonly<Partial<Record<L
   return precedents
 }
 
+/**
+ * Calendrier de l'initiative quand un lot démarre AVANT elle (décision du porteur du 18 décembre) : le démarrage est avancé au début du premier lot, la durée suit
+ * l'étendue des lots (du premier début à la fin du dernier). `null` : rien à avancer (initiative non datée, aucun lot placé, aucun lot antérieur).
+ */
+export const calendrierApresChangementDeLots = (i: InitiativeDatee): { readonly demarrage: Trimestre; readonly dureeTrimestres: number } | null => {
+  if (i.demarrage === undefined || i.demarrage === null) return null
+  const debuts = Object.values(placementsDeInitiative(i)).map((p) => indexDe(p.debut))
+  if (debuts.length === 0 || Math.min(...debuts) >= indexDe(i.demarrage)) return null
+  const avance = trimestreDe(Math.min(...debuts))
+  // Les lots à la suite se replacent depuis le nouveau démarrage : l'étendue se mesure sur ce nouveau calendrier.
+  const placements = Object.values(placementsDeInitiative({ ...i, demarrage: avance }))
+  const debut = Math.min(...placements.map((p) => indexDe(p.debut)))
+  const fin = Math.max(...placements.map((p) => indexDe(p.debut) + p.duree))
+  return { demarrage: trimestreDe(debut), dureeTrimestres: fin - debut }
+}
+
 /** RG-LOT-03 : lots dont le trimestre effectif précède le démarrage de l'initiative. Vide si l'initiative n'est pas datée. */
 export const lotsAvantDemarrage = (i: InitiativeDatee): ReadonlySet<LotIniId> => {
   const avant = new Set<LotIniId>()

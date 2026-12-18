@@ -29,6 +29,8 @@ export type LotVue = {
   /** Taille, charge et confiance (extension Capacité) : retirées des réponses de l'API quand elle est inactive. */
   readonly taille: TailleMacro | null
   readonly chargeJh: number | null
+  /** Budget du lot en euros (nul : non budgété) ; l'initiative en est le cumul quand tous ses lots actifs en ont un. */
+  readonly budget: number | null
   readonly confiance: Confiance | null
   /** Statuts que le cycle de vie permet d'atteindre depuis l'état actuel (vide pour un lot final). */
   readonly statutsAtteignables: readonly StatutLot[]
@@ -111,7 +113,7 @@ export const lireLotsInitiative =
       id: l.id,
       titre: l.titre,
       statut: l.statut,
-      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, equipePropre: versEquipeLue(resoudreEquipe(l.equipe, declarees)), equipeEffective: versEquipeLue(resoudreEquipe(equipeEffective(l, objet), declarees)), taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
+      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, equipePropre: versEquipeLue(resoudreEquipe(l.equipe, declarees)), equipeEffective: versEquipeLue(resoudreEquipe(equipeEffective(l, objet), declarees)), taille: l.taille, chargeJh: l.chargeJh, budget: l.budget ?? null, confiance: l.confiance,
       liens: l.liens,
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),

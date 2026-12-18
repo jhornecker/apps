@@ -141,6 +141,7 @@ export const convertirCellule = (champ: ChampSaisie, cellule: Cellule, ctx: Cont
     // Une cellule seule ne porte ni une répartition par trimestre ni des pourcentages par fonction : le LLM les lit dans le tableau (lire_tableau).
     case 'pourcentages':
     case 'repartition':
+    case 'lots':
       return illisible(cellule)
     case 'reference':
       return illisible(cellule)

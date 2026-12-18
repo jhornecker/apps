@@ -14,6 +14,8 @@ import { encoderPersonne, idAnnuaireSaisi, PERSONNES_DELAI_MS, type NomsApi, typ
  * l'Entrée appartient au formulaire), Échap ferme la liste sans fermer le dialogue qui porte le champ.
  */
 const MIN = 2
+/** Identifiant d'annuaire brut (UUID) resté en texte : jamais une saisie au clavier, donc sans risque de faire disparaître le champ en cours de frappe. */
+const IDENTIFIANT_BRUT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const props = defineProps<{
   modelValue: string
@@ -35,7 +37,8 @@ const conteneur = ref<HTMLElement | null>(null)
 const champ = ref<HTMLInputElement | null>(null)
 const retrait = ref<HTMLButtonElement | null>(null)
 
-const choisie = computed(() => idAnnuaireSaisi(props.modelValue))
+// Un texte qui est l'identifiant d'une personne que l'annuaire connaît s'affiche par son nom, comme une personne choisie (M7).
+const choisie = computed(() => idAnnuaireSaisi(props.modelValue) ?? (IDENTIFIANT_BRUT.test(props.modelValue.trim()) && props.noms?.[props.modelValue.trim()] !== undefined ? props.modelValue.trim() : null))
 const texte = ref(choisie.value === null ? props.modelValue : '')
 watch(() => props.modelValue, (v) => {
   if (idAnnuaireSaisi(v) === null && v.trim() !== texte.value.trim()) texte.value = v

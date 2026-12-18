@@ -9,6 +9,7 @@ import { lectureMontants, type LectureMontantsInitiative } from './budget-initia
 import { arrondi, chargerCampagne, type DepsCampagne } from './campagne.ts'
 import { chargerPeriode } from './synthese-campagnes.ts'
 import { gestesDeLigne } from './grille-arbitrage.ts'
+import { choixRetentionDe, ciblesPeriode, type ChoixRetention } from './grille-campagne.ts'
 import { proprietaireResteAFaire } from './reste-a-faire.ts'
 
 // Fiche d'arbitrage d'une initiative (UX-E04-F07) : une seule lecture pour le panneau commun (Arbitrer, Détail, Ajuster). Elle embarque la lecture des montants
@@ -53,6 +54,10 @@ export type FicheArbitrage = {
     readonly retenueDans: CampagneId | null
     readonly projetee: boolean
     readonly droits: { readonly retenir: boolean; readonly projeter: boolean }
+    /** Pourquoi une case est grisée (`null` quand elle est permise) : le serveur dit, l'écran affiche. */
+    readonly raisons: { readonly retenir: RaisonCase | null; readonly projeter: RaisonCase | null }
+    /** Les statuts du menu de la fiche : les mêmes que la pastille de la grille (annuelle comme période). */
+    readonly choixRetention: readonly ChoixRetention[]
     readonly atterrissage: { readonly total: number | null; readonly ecart: number | null }
   }
   readonly lots: readonly { readonly id: string; readonly titre: string; readonly statut: StatutLot; readonly dureeTrimestres: number | null }[]
@@ -84,22 +89,45 @@ const periodeCiblee = (campagne: CampagneId | undefined, exercice: ExerciceId): 
 const peutAnnoter = (i: Parameters<typeof roleSurObjet>[0], utilisateur: UtilisateurFiche): boolean =>
   roleSurObjet(i, utilisateur) || utilisateur.roles.some((r) => r === 'decideur')
 
+export type RaisonCase = 'exercice_clos' | 'initiative_close' | 'retenue_dans_campagne' | 'reliquat_engage' | 'campagne_inconnue' | 'regle_retenue' | 'droit_manquant'
+
 const campagneDeFiche = (c: {
   retenueDans: FicheArbitrage['campagne']['retenueDans']
   projetee: boolean
   possible: boolean
   reliquat: boolean
   peutRetenir: boolean
+  ouvert: boolean
+  cibleConnue: boolean
+  choixRetention: readonly ChoixRetention[]
   atterrissage: { total: number | null; ecart: number | null }
   permis: (action: keyof typeof PERMISSIONS) => boolean
-}): FicheArbitrage['campagne'] => ({
-  retenueDans: c.retenueDans, projetee: c.projetee,
-  droits: {
-    retenir: c.possible && (c.retenueDans !== null ? c.permis('retirerDeCampagne') : c.peutRetenir),
-    projeter: c.possible && c.retenueDans === null && !c.reliquat && c.permis(c.projetee ? 'definirStatutBudget' : 'retenirInitiative'),
-  },
-  atterrissage: { total: arrondi(c.atterrissage.total), ecart: arrondi(c.atterrissage.ecart) },
-})
+}): FicheArbitrage['campagne'] => {
+  const retenir = c.possible && (c.retenueDans !== null ? c.permis('retirerDeCampagne') : c.peutRetenir)
+  const projeter = c.possible && c.retenueDans === null && !c.reliquat && c.permis(c.projetee ? 'definirStatutBudget' : 'retenirInitiative')
+  const ferme: RaisonCase | null = !c.ouvert ? 'exercice_clos' : !c.possible ? 'initiative_close' : null
+  const raisonRetenir = (): RaisonCase | null => {
+    if (retenir) return null
+    if (ferme !== null) return ferme
+    if (c.retenueDans !== null) return 'droit_manquant'
+    if (!c.cibleConnue) return 'campagne_inconnue'
+    return c.permis('retenirDansCampagne') ? 'regle_retenue' : 'droit_manquant'
+  }
+  const raisonProjeter = (): RaisonCase | null => {
+    if (projeter) return null
+    if (ferme !== null) return ferme
+    if (c.retenueDans !== null) return 'retenue_dans_campagne'
+    if (c.reliquat) return 'reliquat_engage'
+    return 'droit_manquant'
+  }
+  return {
+    retenueDans: c.retenueDans, projetee: c.projetee,
+    droits: { retenir, projeter },
+    raisons: { retenir: raisonRetenir(), projeter: raisonProjeter() },
+    choixRetention: c.choixRetention,
+    atterrissage: { total: arrondi(c.atterrissage.total), ecart: arrondi(c.atterrissage.ecart) },
+  }
+}
 
 /**
  * La fiche d'une initiative sur un exercice : montants (F02), situation d'arbitrage, alertes de la grille (RG-FIC-02), lots, options et droits (RG-FIC-01).
@@ -133,6 +161,9 @@ export const lireFicheArbitrage =
     const cible = periodeCiblee(lu.data.campagne, exercice.id)
     const peutRetenir = cible !== null && controlerRetenue(exercice, cible, i, m).ok && permis('retenirDansCampagne')
     const projetee = estProjetee(m) && retenueDans === null
+    const choixRetention = choixRetentionDe(
+      retenueDans !== null ? { nature: 'retenue', coche: true, campagne: retenueDans } : { nature: 'case', coche: projetee, campagne: null }, i.portefeuille, ciblesPeriode(exercice),
+    )
     const periodes = chargerPeriode(charge.valeur)
     const atterrissage = atterrissageExercice(periodes.cadre, periodes.lignes)
     const proprietaire = proprietaireResteAFaire(i, utilisateur)
@@ -149,7 +180,7 @@ export const lireFicheArbitrage =
         buildExercice: budget.montants.buildExercice, buildNominalExercice: budget.montants.buildNominalExercice, plafondBuildExercice: budget.montants.plafondBuildExercice, report: budget.montants.report,
         ajuste: ajustementAffiche(m) !== null, annotation: i.annotationArbitrage, alertes: alertesDeLigne(ligne, nonTenues), dependancesNonTenues: nonTenues,
       },
-      campagne: campagneDeFiche({ retenueDans, projetee, possible, reliquat: m.reliquatEngage, peutRetenir, atterrissage, permis }),
+      campagne: campagneDeFiche({ retenueDans, projetee, possible, reliquat: m.reliquatEngage, peutRetenir, ouvert, cibleConnue: cible !== null, choixRetention, atterrissage, permis }),
       lots: i.lots.map((l) => ({ id: l.id, titre: l.titre, statut: l.statut, dureeTrimestres: l.dureeTrimestres })),
       options: { demarrages: demarragesProposes(campagne.trimestres), durees: [...DUREES_PROPOSEES] },
       droits: {

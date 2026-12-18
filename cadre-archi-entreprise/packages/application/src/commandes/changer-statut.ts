@@ -22,12 +22,6 @@ export type EntreeChangerStatut = { id: ObjetId; vers: string; empreinte?: strin
 /** Transitions d'ADR qui exigent un motif (elles défont ou retirent une décision). */
 export const motifRequisPourAdr = (de: string, vers: string): boolean => (de === 'soumise' && vers === 'brouillon') || (de === 'acceptee' && vers === 'depreciee')
 
-/** RG-ENJ-06 : un enjeu stratégique ne s'abandonne pas tant que des opérationnels actifs lui répondent. */
-const refusAbandonEnjeu = async (deps: DepsEcriture, objet: Extract<Objet, { type: 'enjeu' }>): Promise<ErreurCommande | null> => {
-  const encore = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.statut !== 'abandonne' && o.liens.some((l) => l.type === 'repond_a' && l.cible === objet.id))
-  return encore.length > 0 ? { code: 'strategique_avec_operationnels', id: objet.id, operationnels: encore.map((o) => o.id) } : null
-}
-
 /** Déprécier un ADR qui accepte une NC la laisserait « acceptée » sans ADR acceptant : on le refuse tant qu'elle en dépend. */
 const refusDepreciation = async (deps: DepsEcriture, objet: Decision): Promise<ErreurCommande | null> => {
   for (const l of objet.liens) {
@@ -38,12 +32,8 @@ const refusDepreciation = async (deps: DepsEcriture, objet: Decision): Promise<E
   return null
 }
 
-/** Refus propres au type : enjeu stratégique avec opérationnels actifs, décision soumise sans texte, ADR déprécié dont une NC acceptée dépend. */
+/** Refus propres au type : décision soumise sans texte, ADR déprécié dont une NC acceptée dépend. */
 const refusSpecifique = async (deps: DepsEcriture, objet: Objet, vers: string): Promise<ErreurCommande | null> => {
-  if (objet.type === 'enjeu' && objet.niveau === 'strategique' && vers === 'abandonne') {
-    const refus = await refusAbandonEnjeu(deps, objet)
-    if (refus !== null) return refus
-  }
   if (objet.type !== 'decision') return null
   // Une décision n'est soumise qu'avec un texte (même règle que `soumettreDecision`).
   if (vers === 'soumise' && objet.corps.trim() === '') return validation('corps', 'decision_sans_texte')

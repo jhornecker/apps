@@ -1,5 +1,5 @@
 import {
-  composerFlashProfil, derniereVisite, err, finCalendrier, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
+  codesEnjeux, composerFlashProfil, derniereVisite, type Objet, err, finCalendrier, nombreCriteresSaisis, ok, perimetreDeclareDe, profilDe, sponsorDansDirections, PARAMETRAGE_PERIMETRES_PAR_DEFAUT,
   type DateIso, type FlashProfil, type LecturesFlashProfil, type PerimetreFlash, type ProfilFlash, type Result,
   estPersonneDesignee,
 } from '@cadre/domaine'
@@ -18,6 +18,7 @@ import { flash } from './flash.ts'
 import { lirePortefeuilles, type DepsPortefeuilles } from './portefeuilles.ts'
 import { lireEcheancesInstances } from './registre-decisions.ts'
 import { listerSynthesesCampagnes } from './synthese-campagnes.ts'
+import { alertesLiensDeprecies } from './depreciation-enjeux.ts'
 
 // Flash par profil (LLD docs/lld/flash-profil.md, lots F1 à F3) : le serveur choisit le profil, lit chaque type d'objet une fois dans l'index, appelle les requêtes
 // existantes avec le même utilisateur (chacune garde ses droits) et compose la réponse par une fonction pure du domaine.
@@ -118,6 +119,13 @@ const nouveautesDuPerimetre = (s: Sources, duPerimetre: Sources['initiatives'], 
     .map((r) => ({ id: i.id as string, titre: i.titre, nature: 'porte_franchie' as const, date: r.trancheeLe as DateIso, chemin: `/fiches/${i.id}?onglet=gouvernance` }))),
 ]
 
+/** UX-E42 (décision du porteur, 18 déc.) : une ligne par objet actif qui garde un lien vers un enjeu déprécié ; la cible dite par son code ou son ID et son titre. */
+const liensDeprecies = (s: Sources, objets: readonly Objet[]): NonNullable<LecturesFlashProfil['liensDeprecies']> => {
+  const enjeux = new Map(s.enjeux.map((e) => [e.id as string, e]))
+  const codes = codesEnjeux(s.enjeux)
+  return objets.flatMap((o) => alertesLiensDeprecies(o, enjeux, codes).slice(0, 1).map((a) => ({ id: o.id as string, titre: o.titre, cible: a.code === null ? a.titre : `${a.code} · ${a.titre}`, deprecieLe: a.depreciele as DateIso })))
+}
+
 /** Lectures du Flash, filtrées par le périmètre (RG-FLP-02) : un manager voit ses portefeuilles, un directeur ses directions. */
 const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string, idAnnuaire: string | undefined, aujourdhui: DateIso, derniereVisiteLue: DateIso): { lectures: LecturesFlashProfil; perimetre: PerimetreFlash } => {
   const manager = profil === 'manager_portfolio'
@@ -158,6 +166,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => ({ id: o.id, code: o.code, titre: o.titre, progression: progressionMinimale(o.resultatsCles) })),
     nombreEnjeuxOperationnels: operationnels.length,
     montantsInitiatives: (s.montants?.lignes ?? []).map((m) => ({ initiative: m.id, totalExercice: m.totalExercice })),
+    liensDeprecies: liensDeprecies(s, profil === 'architecte' ? [...s.initiatives, ...s.gaps, ...s.enjeux] : manager ? duPerimetre : []),
   }
   return { lectures, perimetre: perimetreAffiche(profil, declare, libelle) }
 }

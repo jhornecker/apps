@@ -228,6 +228,8 @@ export type LecturesFlashProfil = {
   readonly enjeuxServis: readonly { id: string; code: string; titre: string; progression: number | null }[]
   readonly nombreEnjeuxOperationnels: number
   readonly montantsInitiatives: readonly { initiative: string; totalExercice: number }[]
+  /** UX-E42 : objets actifs du profil (architecte : tous ; manager : ses initiatives) qui gardent un lien vers un enjeu déprécié, « à revoir ». */
+  readonly liensDeprecies?: readonly { id: string; titre: string; cible: string; deprecieLe: DateIso }[]
 }
 
 const lien = (cle: string, chemin: string): LienFlash => ({ cle, chemin })
@@ -404,12 +406,18 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
   const entete: Pick<FlashProfil, 'profil' | 'lectureSeule' | 'perimetre' | 'derniereVisite' | 'simule'> = { profil, lectureSeule, perimetre, derniereVisite: l.derniereVisite, simule: [...l.simule] }
   const liste = (code: string, largeur: number, lienBloc: LienFlash | null, lignes: LigneListeFlash[]): BlocFlash => ({ code, largeur, lien: lienBloc, type: 'liste', lignes })
 
+  // UX-E42 : bloc « À revoir », seulement quand un lien vers un enjeu déprécié reste à remplacer ou retirer (architecte, manager).
+  const aRevoir: BlocFlash[] = (l.liensDeprecies ?? []).length === 0 ? [] : [liste('liens_deprecies', 12, null, (l.liensDeprecies ?? []).slice(0, LIGNES_PAR_BLOC).map((x) => ({
+    id: x.id, titre: x.titre, pastille: { code: 'lien_deprecie', couleur: 'attente' }, indication: x.cible, lien: lien('revoir', fiche(x.id)),
+  })))]
+
   switch (profil) {
     case 'architecte':
       return {
         ...entete,
         tuiles: [tuileEcheances, tuileIni, tuileApps, tuileBudget],
         blocs: [
+          ...aRevoir,
           { code: 'echeances', largeur: 7, lien: lien('calendrier', '/instances'), type: 'echeances', lignes: echeances },
           { code: 'qualification', largeur: 5, lien: null, type: 'barres', lignes: barresQualification() },
           liste('decisions_en_attente', 4, lien('tout_voir', '/decisions'), decisions),
@@ -445,6 +453,7 @@ export const composerFlashProfil = (l: LecturesFlashProfil, profil: ProfilFlash,
         blocs: [
           { code: 'echeances_portefeuille', largeur: 7, lien: lien('calendrier', '/instances'), type: 'echeances', lignes: echeances },
           { code: 'budget_portefeuille', largeur: 5, lien: lien('budget', '/budget'), type: 'barres', lignes: barresBudget },
+          ...aRevoir,
           liste('initiatives_a_qualifier', 4, lien('tout_voir', '/initiatives'), [...iniAQualifier.map((i) => ligneIni(i, 'a_qualifier')), ...iniEnCours.map((i) => ligneIni(i, 'en_qualification'))].slice(0, LIGNES_PAR_BLOC)),
           liste('applications_a_qualifier', 4, lien('tout_voir', '/applications'), [...appsAQualifier.map((a) => ligneApp(a, 'a_qualifier')), ...appsEnCours.map((a) => ligneApp(a, 'en_qualification'))].slice(0, LIGNES_PAR_BLOC)),
           liste('decisions_avis', 4, lien('tout_voir', '/decisions'), decisions),

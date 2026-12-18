@@ -25,6 +25,16 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['lecteur']) => {
 const base: EntreeExporterListe = { type: 'initiative', format: 'xlsx', colonnes: ['id', 'titre', 'statut', 'sponsor', 'enjeux_servis', 'tag:Impact'] }
 
 describe('exporterListe', () => {
+  it('écrit les libellés de l’écran (statut, origine, catégorie, portefeuille), pas les codes', async () => {
+    const m = await monter()
+    const r = await exporterListe({ ...depsExport(m), portefeuilles: { lire: async () => ({ parametrage: { portefeuilles: [{ code: 'parcours', libelle: 'Parcours patient' }] }, erreur: null, source: 'fichier' }) } as never })({ ...base, format: 'csv', colonnes: ['statut', 'origine', 'categorie', 'portefeuille'] })
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    const [, ...lignes] = lireCsv(r.valeur.contenu) as unknown[][]
+    expect(lignes[1]?.[0]).toBe('En instruction')
+    for (const l of lignes) expect(l.every((c) => c === null || !/^[a-z]+(_[a-z]+)+$/.test(String(c)))).toBe(true)
+  })
+
   it('xlsx : une feuille `initiatives`, en-têtes français, colonnes dans l’ordre reçu, enjeux servis en codes, valeurs de la famille jointes', async () => {
     const m = await monter()
     const r = await exporterListe(depsExport(m))(base)
@@ -35,9 +45,9 @@ describe('exporterListe', () => {
       nom: 'initiatives',
       lignes: [
         ['Identifiant', 'Titre', 'Statut', 'Sponsor', 'Enjeux servis', 'Impact'],
-        ['INI-001', 'Portail distributeur', 'brouillon', 'DSI', 'O1.1, S1', 'finance, ops'],
-        ['INI-002', 'Refonte contrats', 'en_instruction', null, '', 'finance'],
-        ['INI-003', '=HYPERLINK("x")', 'brouillon', null, '', null],
+        ['INI-001', 'Portail distributeur', 'Brouillon', 'DSI', 'O1.1, S1', 'finance, ops'],
+        ['INI-002', 'Refonte contrats', 'En instruction', null, '', 'finance'],
+        ['INI-003', '=HYPERLINK("x")', 'Brouillon', null, '', null],
       ],
     }])
   })

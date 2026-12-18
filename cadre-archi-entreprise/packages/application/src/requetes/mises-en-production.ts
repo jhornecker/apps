@@ -13,7 +13,7 @@ import { chargerReferenceFiche, ficheVue, type DepsModeleMep, type FicheVue, typ
 
 // Lecture des mises en production (UX-E16) : tout est calculé ici, par le code ; le front affiche tel quel (état, inscriptible, décidable, gestes).
 
-export type DocumentVue = { readonly type: TypeDocumentGouvernance; readonly lien: { readonly url: string; readonly libelle: string; readonly par: string; readonly le: DateIso } | null }
+export type DocumentVue = { readonly type: TypeDocumentGouvernance; readonly lien: { readonly url: string | null; readonly piece?: { readonly nom: string; readonly chemin: string } | undefined; readonly libelle: string; readonly par: string; readonly le: DateIso } | null }
 
 export type ReleaseVue = {
   readonly id: string

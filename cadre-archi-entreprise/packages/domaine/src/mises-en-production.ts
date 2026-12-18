@@ -22,8 +22,11 @@ export const TYPES_DOCUMENT_MEP = ['hld', 'securite', 'conformite'] as const
 // `UrlHttps` vit dans `objets/commun.ts` (réutilisé par le document d'une décision, UX-E21) ; ré-export pour ne rien casser.
 export { UrlHttps } from './objets/commun.ts'
 
+/** Un document de gouvernance est un lien https OU un fichier déposé (UX-E40 : « un lien https ou un dépôt chacun »). */
 export const DocumentLie = z.strictObject({
-  url: UrlHttps,
+  url: UrlHttps.nullable().default(null),
+  /** Fichier déposé sur la fiche (`documents/<ID>/…`), quand il n'y a pas de lien. */
+  piece: z.strictObject({ nom: z.string().trim().min(1).max(255), chemin: z.string().min(1).max(512) }).optional(),
   libelle: z.string().trim().min(1).max(200),
   par: Personne,
   le: DateIso,

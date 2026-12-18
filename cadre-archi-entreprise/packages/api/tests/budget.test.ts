@@ -132,8 +132,8 @@ describe('API Budget : extension active', () => {
     expect((await h.post('definirParametresPortefeuilleExercice', { id: 'EXE-2027', portefeuille: 'digital', capaciteEtp: 9 })).statusCode).toBe(400)
     const lu = (await h.get('/budget/exercices/EXE-2027')).json()
     expect(lu.synthese.portefeuilles[0].capaciteEtp).toBe(9)
-    expect(lu.complements.capacite).toEqual({ etp: 9, jh: 1800, jhTrimestre: 450, euros: 1_260_000 })
-    expect(lu.complements.portefeuilles.digital).toMatchObject({ capaciteJh: 1800, capaciteJhTrimestre: 450, capaciteEuros: 1_260_000 })
+    expect(lu.complements.capacite).toEqual({ etp: 9, jh: 1890, jhTrimestre: 473, euros: 1_323_000 })
+    expect(lu.complements.portefeuilles.digital).toMatchObject({ capaciteJh: 1890, capaciteJhTrimestre: 473, capaciteEuros: 1_323_000 })
   })
 })
 

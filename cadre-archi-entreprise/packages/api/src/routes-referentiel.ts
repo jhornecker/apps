@@ -55,7 +55,16 @@ export const enregistrerRoutesReferentiel = (serveur: FastifyInstance, deps: Dep
   const idResultat = z.string().regex(/^KR-\d{1,2}$/)
   commande(serveur, deps, 'ajouterResultatCle', strict({ enjeu: EnjId, libelle: z.string(), mode: ModeMesure, ...valeursResultat }), sortieObjet, (c, e) => c.ajouterResultatCle(e))
   commande(serveur, deps, 'modifierResultatCle', strict({ enjeu: EnjId, resultat: idResultat, libelle: optionnel(z.string()), mode: optionnel(ModeMesure), ...valeursResultat }), sortieObjet, (c, e) => c.modifierResultatCle(e))
-  commande(serveur, deps, 'retirerResultatCle', strict({ enjeu: EnjId, resultat: idResultat }), sortieObjet, (c, e) => c.retirerResultatCle(e))
+  // UX-E42 : déprécier, rétablir (jamais retirer) ; supprimer seulement un enjeu rattaché à rien
+  const motif = z.string().max(500)
+  commande(serveur, deps, 'deprecierResultatCle', strict({ enjeu: EnjId, resultat: idResultat, motif }), sortieObjet, (c, e) => c.deprecierResultatCle(e))
+  commande(serveur, deps, 'retablirResultatCle', strict({ enjeu: EnjId, resultat: idResultat, motif: optionnel(motif) }), sortieObjet, (c, e) => c.retablirResultatCle(e))
+  commande(serveur, deps, 'deprecierEnjeu', strict({
+    id: EnjId, motif, empreinte: optionnel(z.string()),
+    operationnels: optionnel(z.discriminatedUnion('mode', [z.strictObject({ mode: z.literal('deprecier') }), z.strictObject({ mode: z.literal('rattacher'), vers: EnjId })])),
+  }), sortieObjet, (c, e) => c.deprecierEnjeu(e))
+  commande(serveur, deps, 'retablirEnjeu', strict({ id: EnjId, motif: optionnel(motif), empreinte: optionnel(z.string()) }), sortieObjet, (c, e) => c.retablirEnjeu(e))
+  commande(serveur, deps, 'supprimerEnjeu', strict({ id: EnjId, motif, empreinte: optionnel(z.string()) }), z.object({ id: EnjId }), (c, e) => c.supprimerEnjeu(e))
   commande(serveur, deps, 'creerCapacite', strict({
     titre: z.string(), niveau: NiveauCapacite, parent: optionnel(CapId), responsableMetier: optionnel(PersonneDesignee),
     maturiteActuelle: optionnel(z.number().int()), maturiteCible: optionnel(z.number().int()), criticite: optionnel(Criticite), corps: optionnel(z.string()),
