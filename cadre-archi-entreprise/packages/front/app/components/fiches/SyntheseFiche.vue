@@ -168,10 +168,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       v-else-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
       :arbitrage="fiche.brut['arbitrage'] as never"
     />
-    <VersionsTechnologie
-      v-if="!edition && fiche.type === 'technologie'"
-      :fiche="fiche"
-    />
     <CeQueToucheArbitrage
       v-if="!edition && decisionGeste"
       :fiche="fiche"

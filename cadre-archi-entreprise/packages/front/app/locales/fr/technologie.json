@@ -154,7 +154,25 @@
       "aucune_version": "Aucune version au catalogue.",
       "ajouter_version": "+ Ajouter une version",
       "correction": "corrigée à la main : {motif}",
-      "corriger_version": "Corriger la date de la version {cycle} à la main"
+      "corriger_version": "Corriger la date de la version {cycle} à la main",
+      "impactees": "Applications impactées ({n})",
+      "aucune_impactee": "Aucune application impactée.",
+      "raison_hors_support": "hors support depuis {date}",
+      "raison_moins_de_2_ans": "fin de support {date}",
+      "raison_a_decommissionner": "à décommissionner",
+      "version_utilisee": "version {cycle}",
+      "suivi": "Suivi",
+      "suivi_source": "endoflife.date · {produit} · à jour le {le}",
+      "suivi_source_jamais": "endoflife.date · {produit} · pas encore synchronisé",
+      "suivi_main": "suivie à la main",
+      "origine_source": "date de la source",
+      "origine_corrigee": "corrigée à la main",
+      "versions": "Versions",
+      "modifier": "Modifier",
+      "historique": "Historique",
+      "criticite_haute": "haute",
+      "criticite_moyenne": "moyenne",
+      "criticite_basse": "basse"
     },
     "etat_version": {
       "actif_termine": "support actif terminé",
@@ -255,7 +273,14 @@
       },
       "liste": "liste officielle lue le {le} · aucun produit | liste officielle lue le {le} · 1 produit | liste officielle lue le {le} · {n} produits"
     },
-    "sous_titre_rattachement": "{base} · {non}"
+    "sous_titre_rattachement": "{base} · {non}",
+    "modification": {
+      "titre": "Modifier la technologie",
+      "nom": "Nom",
+      "categorie": "Catégorie",
+      "annuler": "Annuler",
+      "valider": "Enregistrer"
+    }
   },
   "filtre_fin": {
     "hors_support": "Hors support",

@@ -37,7 +37,7 @@ const enregistrer = async (): Promise<void> => {
   if (props.nouvelle && cycle.value.trim() === '') return void (erreur.value = t('technologie.ecran.version.cycle_requis'))
   const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
   const m = motif.value.trim()
-  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), dates, motif: m === '' ? null : m }))) emit('enregistre')
+  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), ...(props.nouvelle ? { ajout: true } : {}), dates, motif: m === '' ? null : m }))) emit('enregistre')
 }
 const revenir = async (): Promise<void> => {
   if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')

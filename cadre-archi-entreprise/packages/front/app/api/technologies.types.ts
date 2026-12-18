@@ -120,10 +120,13 @@ export type VersionApi = DatesVersionApi & {
   synchroniseeLe: string | null
   finModifieeLe: string | null
 }
+export type ApplicationImpacteeApi = { id: string; titre: string; criticite: 'basse' | 'moyenne' | 'haute'; versions: string[]; raison: 'hors_support' | 'moins_de_2_ans' | 'a_decommissionner'; finRetenue: string | null }
 export type LectureTechnologieApi = {
   technologie: { id: string; titre: string; statut: 'active' | 'retiree'; categorie: CategorieTechnologie; produitEndoflife: string | null; versions: VersionApi[] } & Record<string, unknown>
   produitPropose: string | null
   synchroniseeLe: string | null
+  /** Calculé par le serveur : gravité puis criticité. */
+  applicationsImpactees: ApplicationImpacteeApi[]
   versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; niveauLibelle?: string | null; applications: { id: string; titre: string }[] }[]
 }
 /** Ligne du tableau du catalogue : un en-tête de catégorie (`groupe`), puis ses lignes dans l'ordre du serveur (aucun tri ici). */

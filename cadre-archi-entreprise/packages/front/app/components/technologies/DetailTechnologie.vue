@@ -4,6 +4,8 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogueVersion from '~/components/technologies/DialogueVersion.vue'
 import PastillePosition from '~/components/technologies/PastillePosition.vue'
+import DialogueModification from '~/components/technologies/DialogueModification.vue'
+import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
 import { useFormat } from '~/composables/useFormat'
 import type { Geste } from '~/utils/notation'
 import { COULEUR_POSITION, POSITIONS_TECHNOLOGIE, type LectureTechnologieApi, type VersionApi } from '~/utils/technologies'
@@ -21,6 +23,7 @@ const lu = ref<LectureTechnologieApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const correction = ref<VersionApi | null>(null)
 const ajout = ref(false)
+const modification = ref(false)
 const versionVide = (): VersionApi => ({ cycle: '', source: 'manuelle', motif: null, position: null, valeurSource: null, synchroniseeLe: null, finModifieeLe: null, sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false })
 let numero = 0
 const charger = async (): Promise<void> => {
@@ -44,6 +47,10 @@ const options = computed(() => (props.modifier.permis
 const positionner = async (cycle: string, valeur: string): Promise<void> => {
   await api.positionnerVersion({ id: props.id, cycle, position: valeur === '' ? null : valeur })
 }
+const impactees = computed(() => lu.value?.applicationsImpactees ?? [])
+const raison = (a: { raison: string; finRetenue: string | null }): string =>
+  t(`technologie.ecran.detail.raison_${a.raison}`, { date: a.finRetenue ? date(a.finRetenue, 'mois') : '' })
+const origine = (v: VersionApi): string => (v.source === 'manuelle' || v.finModifieeLe !== null ? t('technologie.ecran.detail.origine_corrigee') : t('technologie.ecran.detail.origine_source'))
 const apres = async (): Promise<void> => {
   await charger()
   emit('change')
@@ -72,7 +79,43 @@ const apres = async (): Promise<void> => {
       @reessayer="charger"
     />
     <template v-else>
-      <h3>{{ t('technologie.ecran.detail.positions') }}</h3>
+      <h3>{{ t('technologie.ecran.detail.impactees', { n: impactees.length }) }}</h3>
+      <p
+        v-if="impactees.length === 0"
+        class="discret"
+      >
+        {{ t('technologie.ecran.detail.aucune_impactee') }}
+      </p>
+      <ul
+        v-else
+        class="impactees"
+      >
+        <li
+          v-for="a in impactees"
+          :key="a.id"
+        >
+          <IdLink
+            :id="a.id"
+            :titre="a.titre"
+            en-ligne
+          />
+          <span class="discret">{{ t(`technologie.ecran.detail.criticite_${a.criticite}`) }} · {{ t('technologie.ecran.detail.version_utilisee', { cycle: a.versions.join(', ') }) }}</span>
+          <span
+            class="fin ecart"
+            :class="a.raison"
+          >{{ raison(a) }}</span>
+        </li>
+      </ul>
+      <h3>{{ t('technologie.ecran.detail.suivi') }}</h3>
+      <p class="suivi">
+        <template v-if="tec.produitEndoflife">
+          {{ lu.synchroniseeLe ? t('technologie.ecran.detail.suivi_source', { produit: tec.produitEndoflife, le: date(lu.synchroniseeLe) }) : t('technologie.ecran.detail.suivi_source_jamais', { produit: tec.produitEndoflife }) }}
+        </template>
+        <template v-else>
+          {{ t('technologie.ecran.detail.suivi_main') }}
+        </template>
+      </p>
+      <h3>{{ t('technologie.ecran.detail.versions') }}</h3>
       <p class="discret">
         {{ t('technologie.ecran.detail.positions_aide') }}
       </p>
@@ -126,7 +169,8 @@ const apres = async (): Promise<void> => {
               v-if="lecture(v.cycle)?.finRetenue"
               class="fin ecart"
               :class="lecture(v.cycle)?.niveau"
-            >{{ t(lecture(v.cycle)?.finAtteinte || lecture(v.cycle)?.niveau === 'hors_support' ? 'technologie.ecran.detail.fin_depassee' : 'technologie.ecran.detail.fin', { date: date(lecture(v.cycle)?.finRetenue, 'mois') }) }}</span>
+            > {{ t(lecture(v.cycle)?.finAtteinte || lecture(v.cycle)?.niveau === 'hors_support' ? 'technologie.ecran.detail.fin_depassee' : 'technologie.ecran.detail.fin', { date: date(lecture(v.cycle)?.finRetenue, 'mois') }) }}</span>
+            <span class="discret origine"> · {{ origine(v) }}</span>
             <div class="apps">
               <IdLink
                 v-for="a in lecture(v.cycle)?.applications ?? []"
@@ -151,13 +195,26 @@ const apres = async (): Promise<void> => {
       >
         {{ t('technologie.ecran.detail.ajouter_version') }}
       </button>
-      <NuxtLink
-        :to="`/fiches/${encodeURIComponent(id)}`"
-        class="petit"
+      <button
+        v-if="modifier.permis"
+        type="button"
+        class="bouton petit ajout"
+        @click="modification = true"
       >
-        {{ t('technologie.ecran.detail.fiche') }}
-      </NuxtLink>
+        {{ t('technologie.ecran.detail.modifier') }}
+      </button>
+      <Accordeon :titre="t('technologie.ecran.detail.historique')">
+        <OngletHistorique :id="id" />
+      </Accordeon>
     </template>
+    <DialogueModification
+      v-if="modification && tec"
+      :id="id"
+      :titre="tec.titre"
+      :categorie="tec.categorie"
+      @ferme="modification = false"
+      @enregistre="modification = false; apres()"
+    />
     <DialogueVersion
       v-if="ajout && tec"
       nouvelle
@@ -188,6 +245,10 @@ const apres = async (): Promise<void> => {
 h3 { margin: 0.6rem 0 0.2rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); }
 p { margin: 0 0 0.5rem; font-size: 0.86rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
+.impactees { list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.86rem; display: grid; gap: 0.35rem; }
+.impactees li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; align-items: baseline; }
+.impactees .fin.a_decommissionner { color: var(--texte-secondaire); font-weight: 600; }
+.suivi { color: var(--texte); }
 .ajout { margin: 0.25rem 1rem 0.5rem 0; }
 .versions { list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.86rem; }
 .versions li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--bordure); }

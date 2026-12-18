@@ -1356,7 +1356,10 @@ export const technologieNode: LectureTechnologieApi = {
       "niveauLibelle": "hors support"
     }
   ],
-  "synchroniseeLe": null
+  "synchroniseeLe": null,
+  "applicationsImpactees": [
+    { "id": "APP-002", "titre": "Portail clients", "criticite": "haute", "versions": ["22"], "raison": "moins_de_2_ans", "finRetenue": "2027-04-30" }
+  ]
 }
 
 export const ecranSeuils: EcranSeuilsApi = {

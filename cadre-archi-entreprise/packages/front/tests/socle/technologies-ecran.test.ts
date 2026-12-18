@@ -28,7 +28,7 @@ describe('page Technologies', () => {
     expect(w.text()).toContain('Stratégique')
     expect(w.text()).toContain('Socles d\'exécution')
     expect(w.find('tr.choisie').exists()).toBe(true)
-    expect(w.text()).toContain('Position par version')
+    expect(w.text()).toContain('Applications impactées')
     // Applications « à revoir » d'un changement : lien d'ID avec leur titre, rendus par le serveur.
     const app = F.ecranTechnologies.changements.flatMap((c) => c.aRevoir)[0]
     expect(w.find(`.a-revoir [title="${app?.id ?? ''} · ${app?.titre ?? ''}"]`).exists()).toBe(true)
@@ -152,6 +152,24 @@ describe('détail d’une technologie et écritures', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/positionnerVersion', 'POST', { id: 'TEC-001', cycle: '22', position: 'tolerate' })
     expect(lire).toHaveBeenCalledTimes(2)
     expect(w.emitted('change')).toHaveLength(1)
+  })
+  it('applications impactées en tête (serveur), suivi endoflife.date, historique ; plus de lien vers une fiche technologie', async () => {
+    api(async () => F.technologieNode)
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    const titres = w.findAll('h3').map((h) => h.text())
+    expect(titres[0]).toBe('Applications impactées (1)')
+    expect(w.find('.impactees').text()).toContain('Portail clients')
+    expect(w.find('.impactees').text()).toContain('haute')
+    expect(w.text()).toContain('endoflife.date · nodejs')
+    expect(w.text()).toContain('Historique')
+    expect(w.find('a[href^="/fiches/TEC-"]').exists()).toBe(false)
+  })
+  it('aucune application impactée : message en clair', async () => {
+    api(async () => ({ ...F.technologieNode, applicationsImpactees: [] }))
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    expect(w.text()).toContain('Aucune application impactée.')
   })
   it('un petit crayon à droite de chaque numéro de version ouvre la fenêtre de correction ; absent sans droit', async () => {
     api(async () => F.technologieNode)
