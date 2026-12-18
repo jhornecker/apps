@@ -30,6 +30,16 @@ describe('declarerDependance (RG-DEP-01, RG-DEP-02)', () => {
     expect(r.ok).toBe(true)
     expect((await lue(m)).lots[1]?.liens).toEqual([{ type: 'depend_de', cible: 'INI-001-L1', nature: 'debut_debut', criticite: 'souhaitable', justification: 'Socle commun', livrableAttendu: null, aConfirmer: false, assumee: null }])
   })
+  it('N2 : un lot qui dépend d\'une AUTRE initiative est écrit dans le lot et rendu dans « requis par » de la cible', async () => {
+    const m = monde()
+    await m.poser(initiative('INI-022', { lots: [lot('INI-022', 1), lot('INI-022', 2), lot('INI-022', 3)], compteurLots: 3 }), initiative('INI-014'))
+    const r = await declarerDependance(m.deps)({ source: 'INI-022-L3', cible: 'INI-014' })
+    expect(r.ok).toBe(true)
+    expect((await lue(m, 'INI-022' as IniId)).lots[2]?.liens).toMatchObject([{ type: 'depend_de', cible: 'INI-014' }])
+    expect((await m.index.dependancesEntrantes('INI-014' as never)).map((d) => d.source)).toEqual(['INI-022-L3'])
+    const lecture = await lireDependancesInitiative(m.deps)({ id: 'INI-022' as IniId })
+    expect(lecture.ok && lecture.valeur.noeuds.find((n) => n.noeud === 'INI-022-L3')?.dependDe.map((d) => d.cible)).toEqual(['INI-014'])
+  })
   it('la nature livrable exige le livrable attendu', async () => {
     const m = monde()
     await m.poser(initiative('INI-001'), initiative('INI-002'))

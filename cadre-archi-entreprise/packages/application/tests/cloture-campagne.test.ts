@@ -97,6 +97,14 @@ describe('cloturerCampagne (RG-CLO-01 à 06, 09, 10)', () => {
     expect(await derniereNote(m, EXE)).toMatchObject({ action: 'cloturerCampagne', motif: 'Dépassement accepté' })
   })
 
+  it('C3 : l’empreinte rendue par l’aperçu est acceptée par la clôture (aperçu puis clôture, sans conflit)', async () => {
+    const m = await jeu()
+    const apercu = ok(await previsualiserCloture(deps(m))({ campagne: T1 }))
+    const r = await cloturerCampagne(deps(m))({ ...ENTREE, empreinte: apercu.empreinte })
+    expect(r).toMatchObject({ ok: true })
+    expect(ok(r)).toMatchObject({ campagne: T1, dejaCloturee: false })
+  })
+
   it('sans séance ni motif : décision sans lien inscrit_a, corps vide ; rejouer ne fait rien (idempotence)', async () => {
     const m = await jeu()
     const r = ok(await cloturerCampagne(deps(m))({ campagne: T1, titre: 'Clôture T1', motif: '  ' }))

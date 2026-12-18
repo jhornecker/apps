@@ -29,6 +29,28 @@ export const Circulation = z.strictObject({
 })
 export type Circulation = z.infer<typeof Circulation>
 
+// Structure (UX-E38, LLD docs/lld/donnees-maitres-structure.md § 2.1) : attributs de l'agrégat, Value objects, références par ID.
+export const CARDINALITES = ['un', 'un_n', 'zero_n'] as const
+export const Cardinalite = z.enum(CARDINALITES)
+export const BORNES_STRUCTURE = { attributs: 30, attributMax: 120, valueObjects: 20, nomMax: 80, references: 20 } as const
+export const CleValueObject = z.string().regex(/^[a-z0-9_]{1,40}$/)
+const Attribut = z.string().trim().min(1).max(BORNES_STRUCTURE.attributMax)
+export const ValueObject = z.strictObject({
+  cle: CleValueObject,
+  nom: z.string().trim().min(1).max(BORNES_STRUCTURE.nomMax),
+  cardinalite: Cardinalite,
+  attributs: z.array(Attribut).max(BORNES_STRUCTURE.attributs).default([]),
+})
+export type ValueObject = z.infer<typeof ValueObject>
+export const Structure = z.strictObject({
+  revision: z.number().int().min(0).default(0),
+  attributs: z.array(Attribut).max(BORNES_STRUCTURE.attributs).default([]),
+  valueObjects: z.array(ValueObject).max(BORNES_STRUCTURE.valueObjects).default([]),
+  references: z.array(DmId).max(BORNES_STRUCTURE.references).default([]),
+})
+export type Structure = z.infer<typeof Structure>
+export const STRUCTURE_VIDE: Structure = { revision: 0, attributs: [], valueObjects: [], references: [] }
+
 export const DonneeMaitre = z.strictObject({
   id: DmId,
   type: z.literal('donnee_maitre'),
@@ -42,6 +64,8 @@ export const DonneeMaitre = z.strictObject({
   circulation: Circulation,
   /** Cible facultative ; omise du fichier tant que nulle. */
   circulationCible: Circulation.nullable().default(null),
+  /** Structure (UX-E38) ; omise du fichier tant que vide. */
+  structure: Structure.default(STRUCTURE_VIDE),
   ...champsCommuns,
   titre: z.string().trim().min(1).max(BORNES_DONNEE_MAITRE.titreMax),
 })

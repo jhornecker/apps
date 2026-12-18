@@ -1,0 +1,140 @@
+{
+  "titre": "Recueil des éléments",
+  "compteur": "{fournis} sur {total}",
+  "voir": "Voir",
+  "cocher": "Marquer comme fourni",
+  "decocher": "Retirer la coche",
+  "ouvrir": "Ouvrir",
+  "ajouter_lien": "Ajouter le lien",
+  "planning_budget": "Planning et budget",
+  "qualification_valeur": "Qualification et valeur",
+  "decouper": "Découper en lots",
+  "avancer_revue": "Avancer la revue",
+  "demander_da": "Demander une revue Design Authority",
+  "macro_chiffrage": {
+    "fait": "Montant et durée saisis dans Planning et budget",
+    "manque": "Montant et durée à saisir dans Planning et budget",
+    "manque_montant": "Montant à saisir dans Planning et budget (la durée est saisie)",
+    "manque_duree": "Durée à saisir dans Planning et budget (le montant est saisi)",
+    "sur": "sur {duree}"
+  },
+  "lots": {
+    "fait": "{n} lot | {n} lots",
+    "manque": "Aucun lot : découpez l'initiative en lots"
+  },
+  "charge_transverse": {
+    "fait": "Charge transverse calculée d'après le chiffrage",
+    "manque": "Calculée dès que le montant est saisi dans Planning et budget",
+    "jh": "{n} j/h, calculés d'après le chiffrage"
+  },
+  "document": {
+    "fait": "Lien renseigné le {date}",
+    "manque": "Aucun lien renseigné"
+  },
+  "avis": {
+    "a_demander": "Pas encore demandée",
+    "a_demander_aide": "La demande crée un avis d'architecture et l'inscrit à la prochaine séance de la Design Authority.",
+    "demande": "Demandée",
+    "demande_seance": "Demandée, séance du {date}",
+    "apres_comite": "après le comité du {date} : avancez la séance de la Design Authority avant ce comité",
+    "avant_comite": "avant le comité du {date}",
+    "rendu": "Avis rendu : {avis}",
+    "rendu_seance": "Avis rendu : {avis} · séance du {date}"
+  },
+  "complexite": {
+    "aide": "Non obligatoire : l'assistant la propose à la création de l'initiative. La porte B lit ce champ.",
+    "fait": "Complexité {niveau}",
+    "manque": "Non renseignée",
+    "propose": "Non renseignée (l'assistant propose : {niveau})",
+    "fait_par": "{niveau}, validée par {personne}"
+  },
+  "valeur": {
+    "fait": "Valeur et ROI renseignés",
+    "manque": "Valeur attendue à renseigner"
+  },
+  "portefeuille_origine": {
+    "fait": "Portefeuille et origine renseignés",
+    "manque": "Portefeuille et origine à renseigner"
+  },
+  "generique": {
+    "fait": "Constaté par Cadre",
+    "manque": "À fournir"
+  },
+  "etat": {
+    "fait": "Fourni",
+    "manque": "À fournir",
+    "alerte": "Attention"
+  },
+  "guide": {
+    "ouvrir": "Guide de la porte {porte}",
+    "fermer": "Fermer le guide",
+    "titre": "Guide de la porte {porte}",
+    "but": "À quoi elle sert :",
+    "qui": "Qui décide :",
+    "autre_porte": "Porte A : même guide (lancer l'étude, avis d'architecture simple, macro chiffrage).",
+    "b": {
+      "but": "engager le budget de réalisation de l'initiative.",
+      "qui": "la Design Authority donne son avis, le comité d'investissement tranche."
+    },
+    "a": {
+      "but": "lancer l'étude de l'initiative.",
+      "qui": "la Design Authority donne un avis d'architecture simple, le comité d'investissement tranche."
+    },
+    "etape": {
+      "1": "Compléter le recueil des éléments",
+      "2": "Faire passer la revue Design Authority, avant le comité",
+      "3": "Ouvrir le dossier de décision (scénarios, montant)",
+      "4": "Inscrire le dossier à une séance du comité, ou en créer une",
+      "5": "La décision est rendue en séance, le budget de la porte est validé"
+    },
+    "bouton": {
+      "1": "Voir le recueil",
+      "2": "Avancer la revue",
+      "3": "Ouvrir",
+      "4": "Choisir la séance"
+    }
+  },
+  "seance": {
+    "creer": "+ Créer une séance du comité",
+    "retirer": "Retirer la séance",
+    "points": "{n} point sur {minutes} min | {n} points sur {minutes} min",
+    "aucun_point": "aucun point",
+    "un_point": "1 point",
+    "du": "{instance} du"
+  },
+  "documents": {
+    "titre": "Documents de gouvernance",
+    "aide": "liens vers les documents que la Design Authority et le comité valident",
+    "cadrage": "Note de cadrage",
+    "hld": "HLD",
+    "securite": "Formulaire sécurité",
+    "conformite": "Formulaire de conformité",
+    "fait": "Lien renseigné le {date}",
+    "manque": "Aucun lien renseigné",
+    "manque_conformite": "Aucun lien (requis pour la mise en production)",
+    "modifier": "Modifier le lien",
+    "ajouter": "Ajouter le lien"
+  },
+  "confirmer_avis": {
+    "titre": "Demander une revue Design Authority",
+    "texte": "La demande est inscrite à la prochaine séance de la Design Authority. Si cette séance a lieu après le comité, la ligne du recueil passe en rouge.",
+    "initiative": "Initiative : {id}",
+    "comite": "Comité visé : {date}",
+    "choisir_seance": "Séance de la Design Authority",
+    "aucune_seance_da": "Aucune séance de la Design Authority à venir : la demande sera créée sans séance, vous pourrez l'inscrire ensuite.",
+    "comite_aucun": "Comité : aucune séance choisie pour l'instant",
+    "confirmer": "Créer la demande",
+    "annuler": "Annuler"
+  },
+  "a_preparer": {
+    "requise": "Requise : l'initiative ne peut pas avancer sans cette porte.",
+    "sautee": "Sautée : l'initiative a avancé sans passer cette porte.",
+    "a_regulariser": "À régulariser : l'initiative a avancé sans passer cette porte, la décision peut être régularisée en séance.",
+    "regulariser": "Régulariser la porte {porte}"
+  },
+  "periode": {
+    "meme_annee": "{debut} → {fin} {annee}",
+    "deux_annees": "{debut} → {fin}"
+  },
+  "rappel": "déjà validé {deja} · macro chiffrage {macro}"
+}

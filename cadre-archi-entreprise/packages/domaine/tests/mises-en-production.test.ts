@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  bloqueePar, documentsManquants, DocumentsGouvernance, erreursCoherence, erreursReleases, etatRelease, idReleaseSuivant, Initiative, Nc, ncDocumentsManquantsOuverte,
-  Release, RelIniId, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, versionDejaUtilisee,
+  bloqueePar, documentsManquants, DocumentsGouvernance, erreursCoherence, erreursReleases, etatRelease, idReleaseSuivant, Initiative, Nc,
+  DECISIONS_COMITE, Instance, Passage, Release, RelIniId, TYPES_DOCUMENT_GOUVERNANCE, releaseDecidable, releaseInscriptible, ROLES, sansMepVide, UrlHttps, verifierDecision, verifierReserves, versionDejaUtilisee,
 } from '../src/index.ts'
 import { INITIATIVE } from './fixtures/exemples.ts'
 
@@ -90,10 +90,6 @@ describe('NC du comité (RG-MEP-042, 045)', () => {
     expect(bloqueePar([nc('NC-002', { bloquante: true, statut: 'levee' })])).toBeNull()
     expect(bloqueePar([nc('NC-003', { bloquante: true, source: 'audit' })])).toBeNull()
   })
-  it('repère la NC « documents manquants » ouverte', () => {
-    expect(ncDocumentsManquantsOuverte([nc('NC-001', { motif: 'documents_manquants' })])).toBe('NC-001')
-    expect(ncDocumentsManquantsOuverte([nc('NC-001', { motif: 'documents_manquants', statut: 'levee' })])).toBeNull()
-  })
 })
 
 describe('cohérence et fichiers', () => {
@@ -101,7 +97,7 @@ describe('cohérence et fichiers', () => {
     const i = initiative()
     expect(i.releases).toEqual([])
     expect(i.compteurReleases).toBe(0)
-    expect(i.documentsGouvernance).toEqual({ hld: null, securite: null, conformite: null })
+    expect(i.documentsGouvernance).toEqual({ cadrage: null, hld: null, securite: null, conformite: null, pv_recette: null, retour_arriere: null })
     expect(erreursCoherence(i, { adrs: [] })).toEqual([])
   })
   it('signale compteur en retard, version en double, lot inconnu et passages mal ordonnés', () => {
@@ -125,5 +121,54 @@ describe('cohérence et fichiers', () => {
     const omise = sansMepVide(nc as unknown as Record<string, unknown>)
     expect(omise).not.toHaveProperty('bloquante')
     expect(sansMepVide({ ...nc, bloquante: true, release: 'INI-009-R1' } as unknown as Record<string, unknown>)).toMatchObject({ bloquante: true, release: 'INI-009-R1' })
+  })
+})
+
+describe('UX-E37 : documents, verdict, passage et release étendus', () => {
+  it('les deux documents de la checklist s\'ajoutent sans élargir ceux du comité', () => {
+    expect(TYPES_DOCUMENT_GOUVERNANCE).toEqual(['cadrage', 'hld', 'securite', 'conformite', 'pv_recette', 'retour_arriere'])
+    const docs = DocumentsGouvernance.parse({})
+    expect(docs).toMatchObject({ pv_recette: null, retour_arriere: null })
+    expect(documentsManquants(docs)).toEqual(['hld', 'securite', 'conformite'])
+  })
+  it('le verdict gagne « acceptée sous réserve »', () => {
+    expect(DECISIONS_COMITE).toEqual(['validee', 'validee_sous_reserve', 'reportee', 'rejetee'])
+    expect(etatRelease({ passages: [{ seance: 'INS-01' as never, decision: 'validee_sous_reserve' }] })).toBe('validee_sous_reserve')
+  })
+  it('un passage et une release d\'avant se relisent avec les défauts', () => {
+    const p = Passage.parse(passage())
+    expect(p).toMatchObject({ reponses: [], ajouts: [], figee: null })
+    expect(Release.parse(release(1))).toMatchObject({ heureBascule: null })
+  })
+  it('l\'heure de bascule suit la règle de l\'heure d\'une séance', () => {
+    expect(Release.safeParse(release(1, { heureBascule: '21:00' })).success).toBe(true)
+    expect(Release.safeParse(release(1, { heureBascule: '24:00' })).success).toBe(false)
+    expect(Release.safeParse(release(1, { heureBascule: '9h' })).success).toBe(false)
+  })
+  it('une action de séance porte une release facultative, nulle par défaut', () => {
+    const base = { libelle: 'l', responsable: 'a', echeance: '2027-02-01', statut: 'a_faire' }
+    const actions = Instance.shape.actions
+    expect(actions.parse([base])[0]).toMatchObject({ release: null })
+    expect(actions.parse([{ ...base, release: 'INI-001-R1' }])[0]).toMatchObject({ release: 'INI-001-R1' })
+    expect(actions.safeParse([{ ...base, release: 'INI-001' }]).success).toBe(false)
+  })
+})
+
+describe('verdict sous réserve et verdict refait (UX-E37)', () => {
+  const reserve = { libelle: 'Fournir le formulaire', responsable: 'p.morel', echeance: '2027-01-23' }
+  it('acceptée sous réserve exige au moins une réserve valide ; les autres verdicts n\'en acceptent aucune', () => {
+    expect(verifierReserves('validee_sous_reserve', undefined)).toMatchObject({ ok: false, erreur: { detail: 'reserve_obligatoire' } })
+    expect(verifierReserves('validee_sous_reserve', [])).toMatchObject({ ok: false, erreur: { detail: 'reserve_obligatoire' } })
+    expect(verifierReserves('validee_sous_reserve', [reserve])).toMatchObject({ ok: true, valeur: [reserve] })
+    expect(verifierReserves('validee_sous_reserve', [{ ...reserve, libelle: 'x'.repeat(301) }]).ok).toBe(false)
+    expect(verifierReserves('validee_sous_reserve', [{ ...reserve, responsable: { annuaire: 'u-ines' } }]).ok).toBe(true)
+    expect(verifierReserves('validee', [reserve])).toMatchObject({ ok: false, erreur: { detail: 'inattendues' } })
+    expect(verifierReserves('reportee', undefined)).toEqual({ ok: true, valeur: [] })
+  })
+  it('un passage déjà jugé de la séance se rejuge ; celui d\'une autre séance non', () => {
+    const jugee = Release.parse({ id: 'INI-009-R1', version: 'v1', passages: [{ seance: 'INS-01', inscritPar: 'a', inscritLe: '2027-01-01', decision: 'validee', decidePar: 'a', decideLe: '2027-01-02' }] })
+    expect(verifierDecision(jugee, 'reportee', undefined).ok).toBe(false)
+    expect(verifierDecision(jugee, 'reportee', undefined, 'INS-01' as never).ok).toBe(true)
+    expect(verifierDecision(jugee, 'reportee', undefined, 'INS-02' as never).ok).toBe(false)
   })
 })

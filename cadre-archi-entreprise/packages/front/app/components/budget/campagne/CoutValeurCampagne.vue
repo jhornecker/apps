@@ -78,12 +78,16 @@ const rond = traceCv('rond', 9, 9, 6)
       >
         {{ t('valeur.cout_valeur.aucune') }}
       </p>
-      <CoutValeurSvg
+      <GrapheEnGrand
         v-else
-        :donnees="donnees"
-        :libelle="libelle"
-        @ouvrir="(id) => emit('ouvrir', id)"
-      />
+        :titre="t('socle.graphe.titres.cout_valeur')"
+      >
+        <CoutValeurSvg
+          :donnees="donnees"
+          :libelle="libelle"
+          @ouvrir="(id) => emit('ouvrir', id)"
+        />
+      </GrapheEnGrand>
       <div class="legende">
         <span
           v-for="l in legende"
@@ -159,6 +163,7 @@ const rond = traceCv('rond', 9, 9, 6)
 .aide { color: var(--texte-secondaire); font-size: 0.84rem; }
 .filtre { margin-left: auto; }
 .corps { display: grid; gap: 0.7rem; padding: 1rem 1.1rem; }
+@media (max-width: 56.25rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 .legende { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.2rem; color: var(--texte-secondaire); font-size: 0.82rem; }
 .legende > span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .marque { width: 18px; height: 18px; }

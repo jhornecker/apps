@@ -32,7 +32,7 @@
     "lire_fiche": "fiche",
     "lister_objets": "liste",
     "flash": "flash",
-    "matrice_gaps": "matrice des gaps",
+    "matrice_gaps": "matrice des écarts",
     "carte_capacites": "carte des capacités",
     "matrice_time": "matrice TIME",
     "adr_en_attente": "Décision d'architecture en attente",
@@ -343,6 +343,11 @@
     "texte_long": "{extrait}… ({longueur} caractères)",
     "sous_enveloppe": "{nature} · {source} · {montant}",
     "run": "{montant} par an · {nature} · {debut}",
+    "pourcentage": "{fonction} : {pourcentage}",
+    "retire": "retiré (valeur de l'exercice)",
+    "trimestre_montant": "{trimestre} : {montant}",
+    "prevu_origine": "prévu d'origine",
+    "total": "Total {montant}",
     "signal": {
       "plafond_p1_depasse": "Le plafond de P1 du portefeuille {portefeuille} ({plafond}) serait dépassé : {nombre} P1 actives après cette modification.",
       "plafond_p1_respecte": "Plafond de P1 du portefeuille {portefeuille} : {nombre} sur {plafond}, respecté.",
@@ -415,6 +420,8 @@
     "natureValeur": "Nature de la valeur",
     "reductionRisque": "Réduction du risque",
     "run": "Run annuel",
+    "transversesPct": "Pourcentages transverses",
+    "modulation": "Répartition par trimestre",
     "sousEnveloppes": "Sous-enveloppes",
     "statutBudget": "Statut budget",
     "tags": "Étiquettes",
@@ -621,7 +628,7 @@
       "valeur": "{champ} → {valeur}",
       "pourcentage": "{champ} : {pct}",
       "pourcentage_nature": "{champ} ({nature}) : {pct}",
-      "decalage": "{champ} : décalé de {n} trimestre | {champ} : décalé de {n} trimestres"
+      "decalage": "{champ} : décalé de {n} trimestre, pour les lignes qui en ont un (les autres restent inchangées) | {champ} : décalé de {n} trimestres, pour les lignes qui en ont un (les autres restent inchangées)"
     },
     "issue": {
       "modifiee": "Modifiée",

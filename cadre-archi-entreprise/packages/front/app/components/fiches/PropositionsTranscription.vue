@@ -143,6 +143,7 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
       </p>
       <table
         v-else
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -215,6 +216,8 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
                     <input
                       v-model="brouillonIssue[p.adr]!.echeance"
                       type="date"
+                      min="1900-01-01"
+                      max="9999-12-31"
                     >
                   </label>
                 </template>
@@ -254,6 +257,7 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
       </p>
       <table
         v-else
+        v-cartes
         class="tableau"
       >
         <thead>
@@ -302,6 +306,8 @@ const commenter = (p: PropIssue): Promise<void> => executer(async () => {
                 v-if="modifiable && a.statut !== 'appliquee' && brouillonAction[n]"
                 v-model="brouillonAction[n]!.echeance"
                 type="date"
+                min="1900-01-01"
+                max="9999-12-31"
                 :aria-label="t('transcription.propositions.col_echeance')"
               >
               <template v-else>
@@ -373,7 +379,9 @@ h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .motif { margin: 0.25rem 0 0; color: var(--texte-secondaire); font-size: 0.8125rem; }
 .passage { font-style: italic; }
 .gestes { display: grid; gap: 0.4rem; min-width: 14rem; }
+@media (max-width: 56.25rem) { .gestes { grid-template-columns: minmax(0, 1fr); } }
 .gestes label { display: grid; gap: 0.15rem; font-size: 0.8125rem; }
+@media (max-width: 56.25rem) { .gestes label { grid-template-columns: minmax(0, 1fr); } }
 .boutons { display: flex; gap: 0.5rem; }
 .appliquer { margin-top: 1rem; }
 .erreur { margin: 0.75rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }

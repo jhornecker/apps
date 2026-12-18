@@ -35,7 +35,9 @@ const monter = (convs: Record<string, ConversationVueApi>, depart: ContextePageA
     contexte: () => page.value,
     ...(cheminDepart === undefined ? {} : { chemin: () => chemin.value ?? '/' }),
   }
-  if (memo !== undefined) ecrireEtatPanneau(outils.stockage, memo)
+  const premiere = Object.keys(convs)[0]
+  const memoOnglet = memo ?? (premiere === undefined ? undefined : { ouvert: false, conversation: premiere }) // onglet qui garde déjà sa conversation
+  if (memoOnglet !== undefined) ecrireEtatPanneau(outils.stockage, memoOnglet)
   return { session: creerSessionChat(enOutils(outils)), page, outils, chemin }
 }
 const FICHE_1: ContextePageApi = { page: 'fiche', objet: 'APP-001', onglet: 'synthese' }
@@ -62,6 +64,12 @@ describe('sujetDeContexte', () => {
 })
 
 describe('session : nouvelle page, nouvelle conversation', () => {
+  it('un nouvel onglet (stockage vide) ouvre un panneau vide : il ne reprend pas la conversation d\'un autre onglet', async () => {
+    const { session, outils } = monter({ [A]: conv(A, [msg]) }, FICHE_1)
+    ;(outils.stockage as unknown as { getItem: () => null }).getItem = () => null
+    await session.ouvrir()
+    expect(session.courante.value).toBeNull()
+  })
   it('un autre objet met la conversation de côté (courante nulle, precedente gardée)', async () => {
     const { session, page } = monter({ [A]: conv(A, [msg]) }, FICHE_1)
     await session.ouvrir()

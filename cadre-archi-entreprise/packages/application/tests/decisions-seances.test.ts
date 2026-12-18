@@ -11,6 +11,16 @@ const INI = 'INI-001' as IniId
 const ADR = 'ADR-001' as DecisionId
 const REV = 'REV-2026-12' as InstanceId
 
+describe('PlanifierRevue : heure', () => {
+  it('garde l\'heure de début quand elle est donnée, sinon nulle', async () => {
+    const m = monde()
+    const a = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2026-12-03', dureeMin: 90, heure: '14:30' })
+    const b = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2026-12-10', dureeMin: 90 })
+    expect(a.ok && a.valeur.heure).toBe('14:30')
+    expect(b.ok && b.valeur.heure).toBeNull()
+  })
+})
+
 describe('RedigerBrouillonDecision', () => {
   it('crée un brouillon lié à l\'initiative (bloquant, requis avant) et aux règles', async () => {
     const m = monde()
@@ -41,7 +51,7 @@ describe('RedigerBrouillonDecision', () => {
 describe('SoumettreDecision', () => {
   it('passe brouillon → proposé si le texte existe', async () => {
     const m = monde()
-    await m.poser(objets.adr({ corps: '## Contexte' }))
+    await m.poser(objets.adr({ options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, corps: '## Contexte' }))
     const r = await soumettreDecision(m.deps)({ id: ADR })
     expect(r.ok && r.valeur.statut).toBe('soumise')
     expect(await soumettreDecision(m.deps)({ id: ADR })).toMatchObject({ ok: true }) // déjà proposé : transition identique tolérée
@@ -262,7 +272,7 @@ describe('ValiderOrdreDuJour', () => {
 })
 
 describe('CloreRevue', () => {
-  const action = { libelle: 'Chiffrer le build', responsable: 'p.martin', echeance: '2026-12-20', statut: 'a_faire' } as const
+  const action = { libelle: 'Chiffrer le build', responsable: 'p.martin', echeance: '2026-12-20', statut: 'a_faire', release: null } as const
 
   it('clôt après décision de chaque ADR : actions, compte rendu, statut close', async () => {
     const m = monde(['architecte', 'decideur'])
@@ -298,6 +308,7 @@ describe('parcours complet', () => {
     const adr = await redigerBrouillonDecision(m.deps)({ titre: 'SaaS', decideur: 'DSI', corps: 'Contexte', initiative: { id: INI, bloquant: true, requisAvant: 'fin_instruction' } })
     expect(adr.ok).toBe(true)
     const ADR = adr.ok ? adr.valeur.id : ('' as DecisionId)
+    await (await import('../src/commandes/revues-options.ts')).definirOptionsDecision(m.deps as never)({ decision: ADR, options: [{ titre: 'Option 1' }, { titre: 'Option 2' }] })
     await soumettreDecision(m.deps)({ id: ADR })
     const revue = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2026-12-03', dureeMin: 60 })
     const rev = revue.ok ? revue.valeur.id : ('' as InstanceId)
@@ -359,7 +370,7 @@ describe('Revues : audit', () => {
   it('l\'ancienneté d\'un ADR proposé ne repart pas à zéro après un commentaire ; les ADR reportés deux fois passent devant', async () => {
     const m = monde(['architecte'])
     await m.poser(objets.revue(), objets.revue({ id: 'REV-2026-10', statut: 'close' }), objets.revue({ id: 'REV-2026-11', statut: 'close' }))
-    await m.poser(objets.adr({ id: 'ADR-001', statut: 'brouillon', corps: 'x' }))
+    await m.poser(objets.adr({ id: 'ADR-001', statut: 'brouillon', options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, corps: 'x' }))
     await soumettreDecision(m.deps)({ id: ADR })
     m.horloge.avancer(10 * 86_400)
     await ajouterCommentaire(m.deps)({ id: ADR, texte: 'remarque' })
@@ -431,5 +442,15 @@ describe('Revues : audit', () => {
     await m.poser(objets.adr({ statut: 'remplacee' }), objets.adr({ id: 'ADR-002', statut: 'acceptee' }), objets.adr({ id: 'ADR-003', statut: 'soumise' }))
     expect(await remplacerAdr(m.deps)({ id: ADR, remplacePar: 'ADR-002' as DecisionId })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     expect(await inscrireAdrARevue(m.deps)({ id: 'ADR-003' as DecisionId, revue: 'REV-2026-99' as InstanceId })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+  })
+})
+
+describe('titre d’une séance créée sans titre', () => {
+  it('reprend le libellé du type d’instance, jamais son code', async () => {
+    const m = monde()
+    const r = await planifierRevue(m.deps)({ typeInstance: 'comite_investissement', date: '2027-01-14', dureeMin: 60 })
+    expect(r.ok && r.valeur.titre).toBe("Comité d'investissement du 14/01/2027")
+    const da = await planifierRevue(m.deps)({ organe: 'design_authority', date: '2027-01-14', dureeMin: 60 })
+    expect(da.ok && da.valeur.titre).toBe('Design Authority du 14/01/2027')
   })
 })

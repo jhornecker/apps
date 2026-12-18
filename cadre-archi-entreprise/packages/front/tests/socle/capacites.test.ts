@@ -17,7 +17,7 @@ import ListeGeree from '~/components/socle/ListeGeree.vue'
 import Tableau from '~/components/socle/Tableau.vue'
 import { actionAjoutEnfant, niveauCapacite, niveauEnfant } from '~/utils/capacites-ajout'
 import { CREATIONS, champVisible, construireCorps } from '~/utils/actions'
-import { couleurCellule, LEGENDES, MODES, NIVEAUX, NIVEAU_PARENT, niveauGaps, type CarteApi, type CelluleCarte } from '~/utils/capacites'
+import { celluleATraiter, couleurCellule, LEGENDES, MODES, NIVEAUX, NIVEAU_PARENT, niveauGaps, type CarteApi, type CelluleCarte } from '~/utils/capacites'
 
 const C = (id: string, titre: string, nbApplications: number, couverture: CelluleCarte['couverture'], time: CelluleCarte['time'], gapsOuverts: number): CelluleCarte =>
   ({ id, titre, criticite: null, nbApplications, couverture, time, gapsOuverts })
@@ -74,7 +74,7 @@ const global = () => ({ plugins: [creerI18n()], components: { Carte, Pill, IdLin
 describe('couleurs de la carte', () => {
   it('par couverture : une couleur de statut par état', () => {
     const base = { time: null, gapsOuverts: 0 } as const
-    expect(couleurCellule('couverture', { ...base, couverture: 'couverte' })).toBe('conforme')
+    expect(couleurCellule('couverture', { ...base, couverture: 'couverte' })).toBe('brouillon')
     expect(couleurCellule('couverture', { ...base, couverture: 'partielle' })).toBe('attente')
     expect(couleurCellule('couverture', { ...base, couverture: 'sans_application' })).toBe('ecart')
     expect(couleurCellule('couverture', { ...base, couverture: 'redondante' })).toBe('nuance')
@@ -150,8 +150,8 @@ describe('CarteCapacites', () => {
     expect(t.findAll('a.cellule--ilot')[1]?.text()).toContain('sans classement')
     const g = monter('gaps')
     expect(couleurs(g, 'a.cellule--ilot')).toEqual(['cellule--conforme', 'cellule--ecart', 'cellule--attente', 'cellule--conforme'])
-    expect(g.findAll('a.cellule--ilot')[1]?.text()).toContain('2 gaps ouverts')
-    expect(g.findAll('a.cellule--ilot')[2]?.text()).toContain('1 gap ouvert')
+    expect(g.findAll('a.cellule--ilot')[1]?.text()).toContain('2 écarts ouverts')
+    expect(g.findAll('a.cellule--ilot')[2]?.text()).toContain('1 écart ouvert')
   })
   it('chaque cellule a un nom accessible qui dit son état (la couleur n\'est pas seule)', () => {
     const w = monter()
@@ -378,5 +378,17 @@ describe('carte des capacités : « + » par bloc', () => {
     const w = monter(true)
     await w.find('section.quartier button.plus').trigger('click')
     expect(w.emitted('ajouter')?.[0]).toEqual([{ id: 'CAP-04', titre: 'Relation client', niveau: 'quartier' }])
+  })
+})
+
+describe('celluleATraiter : ce qui demande une action ressort, le « couvert » reste gris (scan du 17 déc.)', () => {
+  const base = { couverture: 'couverte' as const, time: null, gapsOuverts: 0 }
+  it('couverture : sans application et redondante ressortent, couverte et partielle non', () => {
+    expect((['couverte', 'partielle', 'sans_application', 'redondante'] as const).map((couverture) => celluleATraiter('couverture', { ...base, couverture }))).toEqual([false, false, true, true])
+  })
+  it('gaps : plusieurs gaps ouverts ressortent ; TIME : éliminer ressort', () => {
+    expect([0, 1, 2].map((n) => celluleATraiter('gaps', { ...base, gapsOuverts: n }))).toEqual([false, false, true])
+    expect(celluleATraiter('time', { ...base, time: 'eliminate' })).toBe(true)
+    expect(celluleATraiter('time', { ...base, time: 'invest' })).toBe(false)
   })
 })

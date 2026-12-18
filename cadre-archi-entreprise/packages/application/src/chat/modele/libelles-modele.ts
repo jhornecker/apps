@@ -31,7 +31,7 @@ const CHAMPS: Readonly<Record<string, string>> = {
   time: 'Position TIME', timeJustification: 'Justification de la position TIME', criticite: 'Criticité', decideur: 'Décideur', typeInstance: "Type d'instance", gravite: 'Gravité',
   source: 'Source', responsable: 'Responsable', maturiteActuelle: 'Maturité actuelle', maturiteCible: 'Maturité cible', niveau: 'Niveau', force: 'Force', verification: 'Vérification',
   critere: 'Critère', applicabilite: 'Applicabilité (liste)', indicateur: 'Indicateur', horizon: 'Horizon', etatActuel: 'État actuel', etatCible: 'État cible', organe: 'Organe',
-  date: 'Date', dureeMin: 'Durée (en minutes)', membres: 'Membres (liste)',
+  date: 'Date', dureeMin: 'Durée (en minutes)', heure: 'Heure', membres: 'Membres (liste)',
 }
 
 export const libelleChamp = (champ: string): string => CHAMPS[champ] ?? champ
@@ -45,7 +45,7 @@ const VALEURS: Readonly<Record<string, string>> = {
   gain_financier: 'gain financier', cout_evite: 'coût évité', risque_reduit: 'risque réduit', reglementaire: 'réglementaire', productivite: 'productivité', croissance: 'croissance', qualitatif: 'qualitatif',
   a_planifier: 'à planifier', planifie: 'planifié', en_cours: 'en cours', livre: 'livré', abandonne: 'abandonné',
   brouillon: 'brouillon', en_qualification: 'en qualification', en_instruction: 'en instruction', en_arbitrage: 'en arbitrage', decidee: 'décidée', en_realisation: 'en réalisation', cloturee: 'clôturée', abandonnee: 'abandonnée',
-  on_premise: 'sur site', cloud: 'cloud', saas: 'SaaS', developpement: 'développement', progiciel: 'progiciel',
+  on_premise: 'sur site', cloud: 'cloud', saas: 'SaaS', hds: 'hébergeur de santé (HDS)', developpement: 'développement', progiciel: 'progiciel',
   comite_portefeuille: 'comité de portefeuille', comite_dsi: 'comité DSI', revue_architecture: "revue d'architecture", comite_mep: 'comité de mise en production', comite_investissement: "comité d'investissement",
   principe: 'principe', urbanisme: 'urbanisme', standard_technique: 'standard technique', obligatoire: 'obligatoire', recommandee: 'recommandée',
   design_authority: 'design authority', comite_architecture: "comité d'architecture", revue_technique: 'revue technique',
@@ -72,13 +72,17 @@ const SYNONYMES: Readonly<Record<string, Readonly<Record<string, readonly string
     non_retenue: ['non retenu', 'non retenue', 'ecartee', 'ecarte'],
   },
   nature: { saas: ['saas', 'logiciel en ligne'], progiciel: ['progiciel', 'package'], developpement: ['developpement', 'specifique', 'sur mesure'] },
-  hebergement: { on_premise: ['on premise', 'sur site', 'interne'], cloud: ['cloud'], saas: ['saas'] },
+  hebergement: { on_premise: ['on premise', 'sur site', 'interne'], cloud: ['cloud'], saas: ['saas'], hds: ['hds', 'hébergeur de santé', 'hebergeur de sante'] },
   natureValeur: {
     gain_financier: ['gain', 'gain financier', 'financier'], cout_evite: ['cout evite', 'economie'], risque_reduit: ['risque', 'risque reduit'],
     reglementaire: ['reglementaire', 'conformite', 'obligation'], productivite: ['productivite'], croissance: ['croissance'], qualitatif: ['qualitatif'],
   },
   natureSousEnveloppe: { capex: ['capex', 'investissement'], opex: ['opex', 'fonctionnement', 'exploitation'] },
   sourceSousEnveloppe: { interne: ['interne', 'regie', 'regie interne', 'en regie'], externe: ['externe', 'forfait', 'centre de services', 'sous traitance', 'prestataire'] },
+  fonctionTransverse: {
+    architecture: ['architecture', 'archi', 'architectes'], securite: ['securite', 'secu', 'cybersecurite', 'ssi'], devops: ['devops', 'integration', 'ci cd'],
+    production: ['production', 'prod', 'exploitation', 'run'], data: ['data', 'donnees', 'donnee'], pmo: ['pmo', 'pilotage', 'gestion de projet'],
+  },
   natureRun: { licences: ['licences', 'licence'], tma: ['tma', 'maintenance'], hebergement: ['hebergement', 'hosting'], autre: ['autre'] },
   debutRun: { livraison: ['livraison', 'a la livraison', 'apres livraison'], demarrage: ['demarrage', 'au demarrage'] },
   statut: {
@@ -92,7 +96,7 @@ export const synonymesDe = (champ: string, code: string): readonly string[] => S
 
 /** Unité d'un champ, pour que le modèle sache dire « 500 k€ » ou « T3 2027 ». */
 export const UNITES: Readonly<Record<string, 'euros' | 'euros_par_an' | 'trimestre' | 'trimestres' | 'note_1_5' | 'note_fibonacci'>> = {
-  sousEnveloppes: 'euros', run: 'euros_par_an', demarrage: 'trimestre', dateSouhaitee: 'trimestre', dureeTrimestres: 'trimestres',
+  sousEnveloppes: 'euros', run: 'euros_par_an', modulation: 'euros', demarrage: 'trimestre', dateSouhaitee: 'trimestre', dureeTrimestres: 'trimestres',
   valeurMetier: 'note_1_5', urgence: 'note_1_5', reductionRisque: 'note_1_5', effetLevier: 'note_1_5', taille: 'note_fibonacci',
 }
 

@@ -197,6 +197,7 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 .reste { display: grid; gap: 0.8rem; min-width: 0; }
+@media (max-width: 56.25rem) { .reste { grid-template-columns: minmax(0, 1fr); } }
 .discret { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 .calc, .champs { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; font-variant-numeric: tabular-nums; }
 .calc { padding: 0.7rem 0.9rem; background: var(--surface-douce); border-radius: var(--rayon); }

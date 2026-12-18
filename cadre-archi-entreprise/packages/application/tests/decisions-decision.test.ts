@@ -61,7 +61,7 @@ describe('DeciderAdr : motif, trace, validation', () => {
 
 describe('transitions d\'ADR tracées', () => {
   it('proposer trace la transition (motif facultatif)', async () => {
-    const m = monde(); await m.poser(objets.adr({ corps: 'x' }))
+    const m = monde(); await m.poser(objets.adr({ options: [{ id: 'O1', titre: 'Option 1', recommandee: false, effet: null }, { id: 'O2', titre: 'Option 2', recommandee: false, effet: null }], compteurOptions: 2, corps: 'x' }))
     expect((await soumettreDecision(m.deps)({ id: ADR })).ok).toBe(true)
     expect((await relu(m)).trace).toMatchObject([{ nature: 'transition', de: 'brouillon', vers: 'soumise', revue: null, motif: '', auteur: 'a.durand' }])
   })

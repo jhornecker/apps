@@ -70,4 +70,8 @@ button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset:
 .interrupteur.pastilles button { padding: 0.25rem 0.8rem; font-size: 0.85rem; border: 1px solid var(--bordure-controle); border-radius: 999px; background: var(--surface); }
 .interrupteur.pastilles button.actif { background: var(--surface); color: var(--couleur-accent); border-color: var(--couleur-accent); font-weight: 600; }
 .interrupteur.pastilles button:focus-visible { outline-offset: 2px; }
+@media (max-width: 56.25rem) {
+  .interrupteur { max-width: 100%; min-width: 0; overflow-x: auto; }
+  button { flex: none; white-space: nowrap; }
+}
 </style>

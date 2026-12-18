@@ -42,11 +42,12 @@ describe('registre des décisions et instances (API)', () => {
     const decision = await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', portefeuille: 'digital', titre: 'Arbitrer', decideur: 'DSI', corps: 'Contexte' })
     expect(decision.statusCode).toBe(200)
     expect(decision.json()).toMatchObject({ id: 'DEC-001', typeDecision: 'arbitrage', statut: 'brouillon' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     const soumise = await post('soumettreDecision', { id: 'DEC-001' })
     expect(soumise.json()).toMatchObject({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: 'INS-01' }] })
     const agenda = await get('/agenda?typeInstance=comite_portefeuille', 'lecteur')
     expect(agenda.statusCode).toBe(200)
-    expect(agenda.json()).toEqual([{ typeInstance: 'comite_portefeuille', portefeuille: 'digital', prochaine: 'INS-01', seances: [{ id: 'INS-01', titre: 'comite_portefeuille 2026-12-10', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 1 }] }])
+    expect(agenda.json()).toEqual([{ typeInstance: 'comite_portefeuille', portefeuille: 'digital', prochaine: 'INS-01', seances: [{ id: 'INS-01', titre: 'Comité de portefeuille du 10/12/2026', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 1, pleine: false }] }])
     expect((await get('/decisions/DEC-001/alertes', 'lecteur')).json()).toEqual({ alertes: [] })
   })
 
@@ -55,12 +56,13 @@ describe('registre des décisions et instances (API)', () => {
     await post('planifierRevue', { typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-12-10', dureeMin: 60 })
     await post('planifierRevue', { typeInstance: 'comite_dsi', date: '2027-02-10', dureeMin: 60 })
     await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', portefeuille: 'digital', titre: 'Arbitrer', decideur: 'DSI', corps: 'Contexte' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     await post('soumettreDecision', { id: 'DEC-001' })
     const r = await get('/agenda/echeances', 'lecteur')
     expect(r.statusCode).toBe(200)
     expect(r.json()).toEqual({
       aujourdhui: '2026-11-30', jusquau: '2026-12-30', horizonJours: 30,
-      seances: [{ id: 'INS-01', titre: 'comite_portefeuille 2026-12-10', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, typeInstance: 'comite_portefeuille', portefeuille: 'digital', decisions: [{ id: 'DEC-001', titre: 'Arbitrer', statut: 'soumise' }] }],
+      seances: [{ id: 'INS-01', titre: 'Comité de portefeuille du 10/12/2026', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, pleine: false, typeInstance: 'comite_portefeuille', portefeuille: 'digital', decisions: [{ id: 'DEC-001', titre: 'Arbitrer', statut: 'soumise' }] }],
     })
     expect((await get('/agenda/echeances', 'inconnu' as never)).statusCode).toBe(401)
   })
@@ -68,6 +70,7 @@ describe('registre des décisions et instances (API)', () => {
   it('une décision soumise sans séance prévue : succès et alerte, jamais de refus', async () => {
     const { post, get } = await demarrer()
     await post('redigerBrouillonDecision', { typeDecision: 'arbitrage', titre: 'Classer', decideur: 'DSI', corps: 'x' })
+    await post('definirOptionsDecision', { decision: 'DEC-001', options: [{ titre: 'Retenir' }, { titre: 'Écarter' }] })
     expect((await post('soumettreDecision', { id: 'DEC-001' })).statusCode).toBe(200)
     expect((await get('/decisions/DEC-001/alertes')).json()).toEqual({ alertes: ['aucune_seance_prevue'] })
   })

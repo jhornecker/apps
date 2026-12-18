@@ -2,12 +2,13 @@
 import type { NomsApi, PersonneApi } from '~/utils/personnes'
 
 /** Une séance de l'agenda d'une instance, telle que la rend `GET /agenda` (calculée par le serveur). */
-export type SeanceApi = { id: string; titre: string; date: string; statut: string; dureeMin: number; decisions: number }
+export type SeanceApi = { id: string; titre: string; date: string; statut: string; dureeMin: number; decisions: number; pleine: boolean }
 export type AgendaApi = { typeInstance: string; portefeuille: string | null; seances: readonly SeanceApi[]; prochaine: string | null }
 /** Les échéances des 30 prochains jours, telles que les rend `GET /agenda/echeances` (fenêtre bornée par le serveur). */
 export type EcheanceApi = {
   id: string; titre: string; date: string; statut: string; dureeMin: number; typeInstance: string; portefeuille: string | null
   decisions: readonly { id: string; titre: string; statut: string }[]
+  pleine: boolean
 }
 export type EcheancesApi = { aujourdhui: string; jusquau: string; horizonJours: number; seances: readonly EcheanceApi[] }
 
@@ -99,7 +100,7 @@ export type ValeursCelluleApi = Readonly<Record<string, string | number | null>>
 export type CelluleEffetApi = { code: string; ton: 'neutre' | 'bien' | 'mal'; valeurs: ValeursCelluleApi; precision?: { code: string; valeurs: ValeursCelluleApi } }
 export type BarreCalendrierApi = { initiative: string; debut: string | null; fin: string | null; abandonnee: boolean }
 export type DossierDecisionApi = { complet: boolean; presents: number; attendus: number; manquants: string[] }
-export type EffetOptionApi = { code: string; initiative: string | null; jours: number | null; trimestres: number | null }
+export type EffetOptionApi = { code: string; initiative: string | null; jours: number | null; trimestres: number | null; montant?: number | null; capex?: number | null }
 export type OptionGesteApi = {
   id: string; titre: string; resume: string; recommandee: boolean; accepte: string; origine: 'personne' | 'assistant' | 'calcul'; effet: EffetOptionApi | null
   lignes: Record<string, CelluleEffetApi>; automatiques: string[]; calendrier: BarreCalendrierApi[]; signaux: string[]; ignore: string | null
@@ -117,6 +118,12 @@ export type GesteDecisionApi = {
     comparable: { decision: string; titre: string; optionRetenue: string | null; titreOption: string | null; raisons: string[] } | null
   }
   peutRendre: { permis: boolean; raison: 'role' | 'etat' | 'porte' | null; auNomDuDecideur: boolean }
+  /** Gestes de la décision unique (UX-E36), servis par le serveur : critères libres, réouverture, rattachement d'une porte à une revue. */
+  gestes: {
+    definirCriteres: { permis: boolean; raison: 'role' | 'etat' | 'type' | null; max: number }
+    rouvrir: { permis: boolean; raison: 'role' | 'etat' | 'type' | null }
+    rattacher: { permis: boolean; raison: 'role' | 'etat' | 'type' | 'deja' | 'aucune_revue' | null; revues: { revue: string; type: string; initiative: string }[] }
+  }
   empreintes: Record<string, string>
   application: { le: string; lignes: { cle: string; objet: string; avant: string | null; apres: string | null }[]; retirees: string[] } | null
 }
@@ -130,11 +137,13 @@ export type PointSeanceApi = {
 }
 export type SeanceGesteApi = {
   revue: string; titre: string; statut: string; date: string; demarreeLe: string | null; dureeMin: number; animateur: unknown; points: PointSeanceApi[]
-  avancement: { rendus: number; total: number }; dureePoints: number; depassement: number | null; peutDemarrer: boolean; peutRendre: boolean
+  avancement: { rendus: number; total: number }; dureePoints: number; depassement: number | null; peutDemarrer: boolean; peutRendre: boolean; aVenir: boolean
 }
 export type EntreeRendreDecisionApi = {
   id: string; revue?: string; optionRetenue: string; motif?: string; retirees?: string[]
   taches?: { libelle: string; responsable?: unknown; echeance?: string | null }[]; empreintes: Record<string, string>
+  /** Demande budgétaire accordée partiellement (UX-E39) : parts CAPEX et OPEX accordées, en euros. */
+  accorde?: { capex: number; opex: number }
 }
 export type OptionComprise = { titre: string; effet: EffetOptionApi | null; accepte: string; origine: 'assistant' | 'personne'; degrade: boolean }
 export type OptionProposeeApi = { titre: string; resume: string; accepte: string; effet: EffetOptionApi; origine: 'assistant' | 'calcul' }
@@ -142,5 +151,6 @@ export type SuiteProposeeApi = { libelle: string; responsable: string | null; de
 
 /** Un scénario proposé par l'assistant (rien n'est écrit) : `refus` non nul = contrôle du code échoué (code neutre), le scénario est montré avec sa raison. */
 export type ScenarioProposeApi = { titre: string; resume: string; montant: number | null; dureeTrimestres: number | null; lots: string[]; refus: string | null }
-export type ResultatScenariosApi = { source: 'pptx' | 'echange'; degrade: boolean; scenarios: ScenarioProposeApi[] }
+export type CriterePoseApi = { libelle: string; valeurs: { scenario: string; texte: string }[]; refus: string | null; origine: 'document' | 'assistant' }
+export type ResultatScenariosApi = { source: 'pptx' | 'echange'; degrade: boolean; scenarios: ScenarioProposeApi[]; criteres?: CriterePoseApi[] }
 export type EntreeProposerScenariosApi = { decision: string; source: 'pptx' | 'echange'; message?: string; piece?: string }

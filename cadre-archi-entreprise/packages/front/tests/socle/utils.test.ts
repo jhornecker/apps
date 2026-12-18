@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { messages } from '~/i18n/messages'
-import { calculerBadges } from '~/utils/badges'
 import { decouperIds, estId, lienFiche, typeDeId } from '~/utils/ids'
 import { RUBRIQUES, rubriqueDeRoute, rubriquesVisibles } from '~/utils/menu'
 import { codesStatut, couleurStatut } from '~/utils/statuts'
@@ -140,24 +139,6 @@ describe('menu', () => {
     expect(rubriqueDeRoute('/initiatives')?.cle).toBe('initiatives')
     expect(rubriqueDeRoute('/initiatives/INI-009')?.cle).toBe('initiatives')
     expect(rubriqueDeRoute('/initiativesX')).toBeUndefined()
-  })
-})
-
-describe('badges', () => {
-  const flash = { indicateurs: { initiativesEnInstruction: 14, decisionsAArbitrer: { total: 6, plusDe30Jours: 2 }, ncOuvertes: { total: 0 } } }
-  it('calcule les badges depuis les requêtes existantes ; zéro = pas de badge ; ADR > 30 j en alerte', () => {
-    expect(calculerBadges({ flash, matrice: { alertes: { gapsSansInitiative: ['G-01', 'G-02'] } }, reglesActives: new Array(64).fill(0) })).toEqual({
-      initiativesEnInstruction: { valeur: 14, alerte: false },
-      decisionsEnAttente: { valeur: 6, alerte: true },
-      gapsSansInitiative: { valeur: 2, alerte: false },
-      reglesActives: { valeur: 64, alerte: false },
-    })
-  })
-  it('ADR en attente tous récents : pas d’alerte ; source absente : pas de badge', () => {
-    const b = calculerBadges({ flash: { indicateurs: { ...flash.indicateurs, decisionsAArbitrer: { total: 3, plusDe30Jours: 0 } } } })
-    expect(b.decisionsEnAttente).toEqual({ valeur: 3, alerte: false })
-    expect(b.gapsSansInitiative).toBeUndefined()
-    expect(b.reglesActives).toBeUndefined()
   })
 })
 

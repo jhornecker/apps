@@ -85,7 +85,7 @@ export const grilleT1 = (opts: { affichage?: 'classique' | 'portefeuille'; tri?:
   return {
     campagne: 'EXE-2027-T1', exercice: 'EXE-2027', periode: 't1', nature: 'periode', etat: 'en_cours', trimestres: ['2027-T1'],
     criteres: { affichage: opts.affichage ?? 'classique', tri: opts.tri ?? null },
-    blocs, sansBudget: [{ id: 'INI-011', titre: 'Initiative sans chiffrage' }],
+    blocs, sansBudget: [{ id: 'INI-011', titre: 'Initiative sans chiffrage' }], horsCampagne: [],
     atterrissage: { disponible: 2_205 * K, total: 2_330 * K, ecart: 125 * K }, options: { demarrages: [...TRIMESTRES, '2028-T1'] },
   }
 }

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiRevues } from '~/api/revues'
 import type { DecisionRevueApi, EntreeOptionApi, LotRevueApi, OptionRevueApi, PerimetreSaisieApi } from '~/api/revues.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import type { PieceJointeApi } from '~/utils/fiches/types'
+import ConfirmerRetraitOption from '~/components/decision/ConfirmerRetraitOption.vue'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import { codeLot, codesLots, entreesDesOptions, eurosDepuisK, listeDe } from '~/utils/revues-engagement'
 
@@ -19,7 +20,7 @@ const emit = defineEmits<{ change: [] }>()
 const { t, locale } = useI18n()
 const api = useApiRevues()
 const { formaterMontantK } = useFormatBudget()
-const { erreur, executer, envoi } = useEnvoi({ generique: 'validation.erreur' })
+const { erreur, executer, envoi } = useEnvoi()
 
 const peutOptions = computed(() => props.vue.gestes.modifierOptions.permis)
 const peutDocument = computed(() => props.vue.gestes.definirDocument.permis)
@@ -34,6 +35,8 @@ const detail = (o: OptionRevueApi): string => {
   return [chiffres, reste].filter((x) => x !== '').join(', ')
 }
 const numero = (o: OptionRevueApi): string => o.id.slice(1)
+/** Titre sans le préfixe « Option 1 : » que certaines propositions portent déjà (évite « Option 2 · Option 1 : … »). */
+const titreNet = (o: OptionRevueApi): string => o.titre.replace(/^\s*option\s*\d+\s*[:·\-–]\s*/i, '')
 
 const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => executer(async () => {
   await api.definirOptionsDecision({ decision: props.vue.decision.id, options })
@@ -41,6 +44,22 @@ const sauvegarder = (options: readonly EntreeOptionApi[]): Promise<boolean> => e
 })
 /** Liste actuelle, renvoyée telle quelle (identifiants gardés) ; `O1`, la demande du projet, n'a pas de demande propre. */
 const liste = (): EntreeOptionApi[] => entreesDesOptions(props.vue.options)
+/** ✕ : retire le scénario (jamais « Demande du projet », `O1`) ; sur une porte on peut les retirer tous (porte sans scénario = Go ou No-go). Annulable. */
+const retiree = ref<{ titre: string; avant: EntreeOptionApi[] } | null>(null)
+const aConfirmer = ref<OptionRevueApi | null>(null)
+const confirmerRetrait = async (): Promise<void> => {
+  const o = aConfirmer.value
+  aConfirmer.value = null
+  if (o !== null) await retirer(o)
+}
+const retirer = async (o: OptionRevueApi): Promise<void> => {
+  const avant = liste()
+  if (await sauvegarder(avant.filter((x) => x.id !== o.id))) retiree.value = { titre: titreNet(o), avant }
+}
+const annulerRetrait = async (): Promise<void> => {
+  const r = retiree.value
+  if (r !== null && await sauvegarder(r.avant)) retiree.value = null
+}
 const recommander = (o: OptionRevueApi): Promise<boolean> => sauvegarder(liste().map((x) => ({ ...x, recommandee: x.id === o.id })))
 
 // --- Nouvelle option ---
@@ -61,9 +80,13 @@ const modifier = (o: OptionRevueApi): void => {
   ajout.value = true
 }
 const fermer = (): void => { ajout.value = false; editee.value = null; titre.value = ''; resume.value = ''; montantK.value = ''; duree.value = ''; choisis.value = [] }
+const erreurDuree = ref('')
+watch(duree, () => { erreurDuree.value = '' })
 const ajouter = async (): Promise<void> => {
   if (titre.value.trim() === '') return
   const n = Number(duree.value)
+  // Porte B : une option porte toujours sa durée ; on le dit à côté du champ, sans aller-retour au serveur.
+  if (editee.value !== 'O1' && props.vue.revue.type === 'b' && !(Number.isInteger(n) && n > 0)) { erreurDuree.value = t('revue.decision.duree_requise'); return }
   const demande = {
     perimetre: (choisis.value.length === 0 ? { portee: 'initiative' } : { portee: 'lots', lots: choisis.value }) as PerimetreSaisieApi,
     ecart: { montant: eurosDepuisK(montantK.value), dureeTrimestres: Number.isInteger(n) && n > 0 ? n : null },
@@ -135,19 +158,22 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             />
           </button>
           <button
-            v-if="peutOptions && !o.recommandee"
+            v-if="peutOptions && o.id !== 'O1'"
             type="button"
-            class="petit"
+            class="petit croix"
             :disabled="envoi"
-            @click="recommander(o)"
+            :aria-label="t('revue.decision.retirer_option', { option: titreNet(o) })"
+            :title="t('revue.decision.retirer_option', { option: titreNet(o) })"
+            :data-testid="`retirer-${o.id}`"
+            @click="aConfirmer = o"
           >
-            {{ t('revue.decision.recommander') }}
+            {{ t('geste_decision.symbole.croix') }}
           </button>
         </span>
-        <strong>{{ t('revue.decision.option', { n: numero(o), titre: o.titre }) }}</strong>
+        <strong>{{ t('revue.decision.option', { n: numero(o), titre: titreNet(o) }) }}</strong>
         <span
           v-if="o.etat === 'proposee' && o.recommandee"
-          class="pastille-bleue"
+          class="pastille-verte"
         >{{ t('revue.decision.recommandee') }}</span>
         <span
           v-if="o.etat === 'retenue'"
@@ -159,8 +185,39 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
         >{{ t('revue.decision.ecartee') }}</span>
         <br>
         <span class="detail">{{ detail(o) }}<template v-if="o.resume && detail(o)"> · </template>{{ o.resume }}</span>
+        <br>
+        <button
+          v-if="peutOptions && !o.recommandee && o.etat === 'proposee'"
+          type="button"
+          class="petit"
+          :disabled="envoi"
+          @click="recommander(o)"
+        >
+          {{ t('revue.decision.recommander') }}
+        </button>
       </li>
     </ul>
+    <ConfirmerRetraitOption
+      v-if="aConfirmer"
+      :option="titreNet(aConfirmer)"
+      @confirme="confirmerRetrait"
+      @annule="aConfirmer = null"
+    />
+    <p
+      v-if="retiree"
+      class="detail"
+      role="status"
+      data-testid="option-retiree"
+    >
+      {{ t('revue.decision.option_retiree', { option: retiree.titre }) }}
+      <button
+        type="button"
+        class="petit"
+        @click="annulerRetrait"
+      >
+        {{ t('action.annuler') }}
+      </button>
+    </p>
     <template v-if="peutOptions">
       <p class="ajout">
         <button
@@ -194,7 +251,14 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             maxlength="1000"
           />
         </label>
-        <label>{{ t('revue.budget.montant') }}
+        <p
+          v-if="editee === 'O1'"
+          class="detail"
+          data-testid="demande-du-projet"
+        >
+          {{ t('revue.decision.option_demande_projet') }}
+        </p>
+        <label v-if="editee !== 'O1'">{{ t('revue.budget.montant') }}
           <input
             v-model="montantK"
             type="text"
@@ -202,15 +266,22 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             class="court"
           >
         </label>
-        <label>{{ t('revue.decision.duree_trimestres') }}
+        <label v-if="editee !== 'O1'">{{ t('revue.decision.duree_trimestres') }}
           <input
             v-model="duree"
             type="text"
             inputmode="numeric"
             class="court"
+            :aria-invalid="erreurDuree !== ''"
           >
+          <span
+            v-if="erreurDuree !== ''"
+            class="erreur-champ"
+            role="alert"
+            data-testid="erreur-duree"
+          >{{ erreurDuree }}</span>
         </label>
-        <fieldset v-if="lots.length > 0">
+        <fieldset v-if="lots.length > 0 && editee !== 'O1'">
           <legend>{{ t('revue.budget.perimetre') }}</legend>
           <label
             v-for="l in lots"
@@ -335,9 +406,11 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
 .bloc p { margin: 0; }
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
-.options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
+.erreur-champ { display: block; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.85em; }
+.options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.6rem; }
 .option { min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
-.option--reco, .option--retenue { border-color: var(--couleur-accent); }
+.option--reco { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
+.option--retenue { border-color: var(--couleur-accent); }
 .actions-option { float: right; display: flex; gap: 0.35rem; margin-left: 0.5rem; }
 .crayon::before { content: "\270E"; }
 .detail { white-space: pre-line; }
@@ -345,6 +418,7 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .formulaire input[type='text'] { width: 100%; box-sizing: border-box; }
 .formulaire input.court { width: 8rem; }
 .formulaire fieldset { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .formulaire fieldset { grid-template-columns: minmax(0, 1fr); } }
 .formulaire legend { padding: 0 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .formulaire textarea:focus, .formulaire input:focus { outline: 2px solid var(--couleur-accent); outline-offset: 0; }
 .option--ecartee { opacity: 0.7; }
@@ -356,11 +430,14 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .document { margin-top: 0.5rem !important; }
 .doc-lien { text-decoration: none; }
 .formulaire { display: grid; gap: 0.5rem; margin-top: 0.5rem; padding: 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
 .formulaire label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .formulaire label { grid-template-columns: minmax(0, 1fr); } }
 .formulaire .ligne { display: flex; gap: 0.4rem; align-items: center; color: var(--texte); }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 button.petit { padding: 0.1rem 0.5rem; font-size: 0.8125rem; }
+button.croix { color: var(--texte-secondaire); }
 button.principal { background: var(--couleur-accent); border-color: var(--couleur-accent); color: var(--couleur-sur-accent); }
 input[type='text'], input[type='url'], select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.court { width: 8rem; }

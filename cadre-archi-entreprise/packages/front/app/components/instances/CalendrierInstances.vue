@@ -30,6 +30,8 @@ const titre = computed(() =>
 const aller = (sens: -1 | 1): void => emit('update:date', decalerPeriode(props.vue, props.date, sens))
 const libelleType = (code: string): string => (te(`code.type_instance.${code}`) ? t(`code.type_instance.${code}`) : code)
 const enTete = (s: SeanceCalendrier): string => (s.portefeuille === null ? libelleType(s.typeInstance) : `${libelleType(s.typeInstance)} · ${libellePortefeuille(s.portefeuille)}`)
+/** Infobulle d'une séance : tout le détail (titre, type et portefeuille, statut, durée, décisions) ; la case ne montre que le type et la durée (E12). */
+const detail = (s: SeanceCalendrier): string => `${s.id} · ${s.titre} · ${enTete(s)} · ${libelleStatut('instance', s.statut)} · ${t('instances.calendrier.duree', { n: nombre(s.dureeMin) })} · ${t('instances.decisions_inscrites', s.decisions)}`
 const nombreSeances = (iso: string): number => parDate.value.get(iso)?.length ?? 0
 /** Mois affiché sans aucune séance : le message se dit une fois pour la période (étroit, les jours vides sont masqués). */
 const moisSansSeance = computed(() => props.vue === 'mois' && !mois.value.some((sem) => sem.some((c) => c.dansMois && nombreSeances(c.iso) > 0)))
@@ -111,13 +113,15 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
               :key="s.id"
               class="seance"
               :class="`type-${s.typeInstance}`"
+              :title="detail(s)"
             >
               <IdLink
                 :id="s.id"
                 :titre="s.titre"
               />
-              <span class="meta">{{ enTete(s) }}</span>
-              <span class="meta">{{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
+              <span class="meta">{{ libelleType(s.typeInstance) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }}</span>
+              <span class="meta remplissage"><span>{{ t('instances.sujets', s.decisions) }}</span> · <span :class="{ pleine: s.pleine }">{{ t(s.pleine ? 'instances.pleine' : 'instances.non_pleine') }}</span></span>
+              <span class="meta detail">{{ enTete(s) }} · {{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
             </li>
           </ul>
           <p
@@ -180,13 +184,15 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
                 :key="s.id"
                 class="seance"
                 :class="`type-${s.typeInstance}`"
+                :title="detail(s)"
               >
                 <IdLink
                   :id="s.id"
                   :titre="s.titre"
                 />
-                <span class="meta">{{ enTete(s) }}</span>
-                <span class="meta">{{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
+                <span class="meta">{{ libelleType(s.typeInstance) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }}</span>
+                <span class="meta remplissage"><span>{{ t('instances.sujets', s.decisions) }}</span> · <span :class="{ pleine: s.pleine }">{{ t(s.pleine ? 'instances.pleine' : 'instances.non_pleine') }}</span></span>
+                <span class="meta detail">{{ enTete(s) }} · {{ libelleStatut('instance', s.statut) }} · {{ t('instances.calendrier.duree', { n: nombre(s.dureeMin) }) }} · {{ t('instances.decisions_inscrites', s.decisions) }}</span>
               </li>
             </ul>
             <p
@@ -203,6 +209,10 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 </template>
 
 <style scoped>
+.remplissage .pleine { font-weight: 700; color: var(--texte-ecart, var(--texte)); }
+.seance .detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Pas de survol au doigt : sous 40 rem les jours sont empilés, il y a la place, le détail reste visible. */
+@media (max-width: 40rem) { .seance .detail { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-bottom: 0.9rem; }
 .navigation { display: inline-flex; gap: 0.3rem; }
 .fleche.precedent::before { content: '\2039'; }
@@ -211,6 +221,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .periode::first-letter, .jour-date::first-letter { text-transform: uppercase; }
 .action { margin-left: auto; }
 .jours { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .jours { grid-template-columns: minmax(0, 1fr); } }
 .jour { min-width: 0; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); }
 .jour.aujourdhui { background: var(--calendrier-aujourdhui); border-color: var(--couleur-accent); }
 .jour.hors-mois { background: var(--calendrier-hors-mois); color: var(--texte-secondaire); }
@@ -218,7 +229,10 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .aujourdhui .jour-date { color: var(--texte); }
 .jour-numero { display: none; }
 .seances { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-.seance { display: grid; gap: 0.15rem; justify-items: start; min-width: 0; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
+@media (max-width: 56.25rem) { .seances { grid-template-columns: minmax(0, 1fr); } }
+.seance { position: relative; display: grid; gap: 0.15rem; justify-items: start; min-width: 0; padding: 0.35rem 0.5rem; border-radius: var(--rayon-petit); border-left: 4px solid var(--trait-type, var(--bordure-forte)); background: var(--calendrier-seance-fond); overflow-wrap: anywhere; }
+/* Toute la carte ouvre la séance : le lien s'étend sur la carte (D4). */
+.seance :deep(a)::after { content: ''; position: absolute; inset: 0; }
 .seance.type-comite_portefeuille { --trait-type: var(--calendrier-comite-portefeuille); }
 .seance.type-comite_dsi { --trait-type: var(--calendrier-comite-dsi); }
 .seance.type-comite_investissement { --trait-type: var(--calendrier-comite-investissement); }
@@ -234,7 +248,7 @@ const entetesSemaine = computed(() => (mois.value[0] ?? []).map((c) => formaterD
 .mois .jour.aujourdhui { display: block; }
 .mois .jour-long { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
-@media (min-width: 56rem) {
+@media (min-width: 76rem) {
   .vide-periode { display: none; }
   .semaine .jours { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
   .mois .entetes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.35rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); text-align: center; }

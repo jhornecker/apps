@@ -7,7 +7,7 @@ import IdLink from '~/components/socle/IdLink.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import type { ObjetCreeApi, PropositionVueApi } from '~/utils/chat'
 import { estId } from '~/utils/ids'
-import { libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
+import { avecAlerteReelle, libelleChampSaisie, texteSignal, type FormateurSaisie } from '~/utils/saisie'
 
 /**
  * Carte de création alignée sur la modification (UX-E13-L2, F05, maquette scénarios 10 et 11) : pour chaque objet, un tableau Champ / Valeur (pas
@@ -36,7 +36,7 @@ const lignes = (o: ObjetCreeApi) => o.lignes.map((l) => ({
   vous: l.derive && l.champ === 'porteur',
 }))
 const libelleLien = (type: string): string => (te(`chat.synthese.lien.${type}`) ? t(`chat.synthese.lien.${type}`) : type)
-const libelleOui = computed(() => t(alertes.value.length > 0 ? 'chat.creation.oui_quand_meme' : 'chat.creation.oui'))
+const libelleOui = computed(() => t(avecAlerteReelle(alertes.value) ? 'chat.creation.oui_quand_meme' : 'chat.creation.oui'))
 onMounted(() => {
   if (objets.value.some((o) => o.lignes.some((l) => l.champ === 'portefeuille'))) void charger()
 })
@@ -69,6 +69,7 @@ onMounted(() => {
         :lignes="lignes(o)"
         cle-ligne="cle"
         dense
+        :cartes="false"
       >
         <template #cell-champ="{ ligne }">
           {{ ligne['champ'] }}
@@ -130,6 +131,7 @@ onMounted(() => {
 
 <style scoped>
 .creation { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.55rem; min-width: 0; }
+@media (max-width: 56.25rem) { .creation { grid-template-columns: minmax(0, 1fr); } }
 .creation.ok { border-color: color-mix(in srgb, var(--statut-conforme) 55%, var(--bordure)); }
 .creation.echec { border-color: color-mix(in srgb, var(--statut-ecart) 50%, var(--bordure)); }
 .creation.annulee, .creation.remplacee, .creation.expiree { opacity: 0.7; }
@@ -139,6 +141,7 @@ h4 { margin: 0; font-size: 0.92rem; }
 .ok .etat { border-color: var(--statut-conforme); }
 .echec .etat { border-color: var(--statut-ecart); }
 .objet { display: grid; gap: 0.45rem; min-width: 0; }
+@media (max-width: 56.25rem) { .objet { grid-template-columns: minmax(0, 1fr); } }
 .nom { margin: 0; font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; }
 .type { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .nouveau { font-size: 0.7rem; padding: 0 0.5rem; border-radius: 999px; border: 1px solid var(--statut-conforme); }
@@ -148,5 +151,6 @@ h4 { margin: 0; font-size: 0.92rem; }
 .valeur { font-weight: 600; }
 .pose { display: block; color: var(--texte-secondaire); font-style: italic; font-size: 0.74rem; }
 .liens { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.8125rem; }
+@media (max-width: 56.25rem) { .liens { grid-template-columns: minmax(0, 1fr); } }
 .lien-type { color: var(--texte-secondaire); margin-right: 0.4rem; }
 </style>

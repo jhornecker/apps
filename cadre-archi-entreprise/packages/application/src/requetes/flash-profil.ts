@@ -36,6 +36,7 @@ const lireSources = async (deps: DepsFlashProfil) => {
   const [initiatives, applications, decisions, ncs, gaps, enjeux] = await Promise.all([
     tousVisibles(deps, 'initiative'), tousVisibles(deps, 'application'), tousVisibles(deps, 'decision'), tousVisibles(deps, 'nc'), tousVisibles(deps, 'gap'), tousVisibles(deps, 'enjeu'),
   ])
+  const instances = await tousVisibles(deps, 'instance')
   const [vueFlash, agenda, arbre, portefeuilles, exercices] = await Promise.all([
     flash(deps)(), lireEcheancesInstances(deps)(), lireArbreEnjeux(deps)(), lirePortefeuilles(deps)(), listerExercices(deps)(),
   ])
@@ -45,7 +46,7 @@ const lireSources = async (deps: DepsFlashProfil) => {
   const trimestre = campagne?.trimestres[0]
   const ecarts = trimestre === undefined ? undefined : valeurDe(await lireEcartEquipes(deps)({ trimestre }))
   const montants = exercice === undefined ? undefined : valeurDe(await listerMontantsExercice(deps)({ exercice }))
-  return { initiatives, applications, decisions, ncs, gaps, enjeux, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants, budget: syntheses?.budget }
+  return { initiatives, applications, decisions, ncs, gaps, enjeux, instances, vue: valeurDe(vueFlash), agenda: valeurDe(agenda), arbre: valeurDe(arbre), portefeuilles: valeurDe(portefeuilles), campagne, ecarts, montants, budget: syntheses?.budget }
 }
 
 type Sources = Awaited<ReturnType<typeof lireSources>>
@@ -104,6 +105,19 @@ const indicateursDe = (vue: Sources['vue']): Pick<LecturesFlashProfil, 'decision
   dette: vue?.dette ?? { assumee: 0, subie: 0, enResorption: 0 },
 })
 
+const ISSUES_FRANCHIES = new Set(['go', 'go_reserves', 'go_partiel', 'confirme'])
+/**
+ * « Depuis votre dernière visite » (E31) : ce que portent déjà les objets (date de création d'une initiative ou d'une non-conformité, date d'une séance tenue, date
+ * de tranche d'une porte franchie). Aucune date n'est ajoutée au modèle. Écart connu : une non-conformité levée n'a pas de date de levée, elle n'y figure pas.
+ */
+const nouveautesDuPerimetre = (s: Sources, duPerimetre: Sources['initiatives'], aujourdhui: DateIso, depuis: DateIso): NonNullable<LecturesFlashProfil['nouveautes']> => [
+  ...duPerimetre.filter((i) => i.creeLe >= depuis).map((i) => ({ id: i.id as string, titre: i.titre, nature: 'initiative_creee' as const, date: i.creeLe })),
+  ...s.ncs.filter((n) => n.creeLe >= depuis).map((n) => ({ id: n.id as string, titre: n.titre, nature: 'nc_ouverte' as const, date: n.creeLe })),
+  ...s.instances.filter((x) => x.statut === 'tenue' && x.date >= depuis && x.date <= aujourdhui).map((x) => ({ id: x.id as string, titre: x.typeInstance === undefined ? (x.id as string) : `${x.typeInstance} ${x.date}`, nature: 'seance_tenue' as const, date: x.date })),
+  ...duPerimetre.flatMap((i) => i.revues.filter((r) => r.issue !== null && r.trancheeLe !== null && r.trancheeLe >= depuis && ISSUES_FRANCHIES.has(r.issue))
+    .map((r) => ({ id: i.id as string, titre: i.titre, nature: 'porte_franchie' as const, date: r.trancheeLe as DateIso, chemin: `/fiches/${i.id}?onglet=gouvernance` }))),
+]
+
 /** Lectures du Flash, filtrées par le périmètre (RG-FLP-02) : un manager voit ses portefeuilles, un directeur ses directions. */
 const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDeclare, utilisateur: string, idAnnuaire: string | undefined, aujourdhui: DateIso, derniereVisiteLue: DateIso): { lectures: LecturesFlashProfil; perimetre: PerimetreFlash } => {
   const manager = profil === 'manager_portfolio'
@@ -139,6 +153,7 @@ const composerLectures = (s: Sources, profil: ProfilFlash, declare: PerimetreDec
     budgetExercice: s.budget === undefined ? undefined : { disponible: s.budget.disponible, arbitre: s.budget.arbitre, depassement: s.budget.ecart.depassement },
     trimestreEcarts: s.ecarts?.trimestre,
     ecarts: (s.ecarts?.portefeuilles ?? []).filter(dansBorne).map((p) => ({ libelle: p.libelle, ecart: p.ecart })),
+    nouveautes: nouveautesDuPerimetre(s, duPerimetre, aujourdhui, derniereVisiteLue),
     decisionsRecentes: s.decisions.map((d) => ({ id: d.id, titre: d.titre, statut: d.statut, dateDecision: d.dateDecision })),
     enjeuxServis: operationnels.filter((o) => servis.has(o.id)).map((o) => ({ id: o.id, code: o.code, titre: o.titre, progression: progressionMinimale(o.resultatsCles) })),
     nombreEnjeuxOperationnels: operationnels.length,

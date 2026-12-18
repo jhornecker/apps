@@ -4,7 +4,7 @@ import ParcoursValidation from '~/components/validation/ParcoursValidation.vue'
 import PastillesDepliables from '~/components/fiches/PastillesDepliables.vue'
 import { creerI18n } from '~/i18n/options'
 import { ONGLETS_ANCIENS_INITIATIVE, ONGLETS_URL } from '~/utils/fiches/onglets'
-import { revues } from './revues-fixtures'
+import { revueB, revues } from './revues-fixtures'
 
 const global = { plugins: [creerI18n()] }
 
@@ -41,6 +41,28 @@ describe('fiche initiative refondue (UX-E20)', () => {
     expect(grises).toHaveLength(2)
     for (const g of grises) expect(g.find('.sous').exists()).toBe(false)
     expect(w.find('.confiance').exists()).toBe(false)
+  })
+})
+
+describe('frise compacte de l\'en-tête (17 déc.)', () => {
+  const parcours = [
+    { code: 'idee', etat: 'fait' }, { code: 'porte_a', etat: 'fait' }, { code: 'avant_projet', etat: 'courant' },
+    { code: 'porte_b', etat: 'a_venir' }, { code: 'construction', etat: 'a_venir' }, { code: 'livree', etat: 'a_venir' },
+  ] as const
+  const monter = (seance: unknown) => {
+    const b = revueB({ seance: seance as never })
+    return mount(ParcoursValidation, { props: { parcours, revues: revues([b], { prochaineAction: { revue: b.id } as never }), maturite: 'indicative', sansConfiance: true, compact: true }, global })
+  }
+  it('l\'étape en cours porte sa complétude et la date de la prochaine porte ; sans séance, un bouton « Inscrire »', async () => {
+    const w = monter({ id: 'S-1', typeInstance: 'comite_dsi', date: '2027-01-21', statut: 'planifiee', jours: 53 })
+    expect(w.get('.etape--courant .libelle').text()).toBe('Avant-projet (67 %)')
+    expect(w.get('.etape--courant .sous-titre').text()).toContain('Porte B')
+    expect(w.get('.etape--courant .sous-titre').text()).toContain('dans 53 j')
+    expect(w.find('[data-testid="frise-action"]').exists()).toBe(false)
+    const s = monter(null)
+    await s.get('[data-testid="frise-action"]').trigger('click')
+    expect(s.get('[data-testid="frise-action"]').text()).toBe('Inscrire')
+    expect(s.emitted('action')?.[0]).toEqual(['inscrire'])
   })
 })
 

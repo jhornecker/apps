@@ -17,7 +17,7 @@ const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { Etat
 describe('Pill', () => {
   it('traduit le code neutre et pose la couleur de statut', () => {
     const w = mount(Pill, { props: { type: 'decision', code: 'soumise' }, global })
-    expect(w.text()).toBe('Soumise')
+    expect(w.text()).toBe('À trancher')
     expect(w.classes()).toContain('pill--attente')
   })
   it('même couleur quel que soit le thème : aucune classe de thème, pas de couleur en ligne', () => {
@@ -96,8 +96,8 @@ describe('Tableau', () => {
     expect(ids(w)).toEqual(['ADR-002', 'ADR-001'])
     expect(w.find('th').attributes('aria-sort')).toBe('descending')
   })
-  it('variantes de présentation : lisible, compact, deborde posent leur classe ; aucune par défaut', () => {
-    expect(mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id' }, global }).find('.tableau').classes()).toEqual(['tableau'])
+  it('variantes de présentation : lisible, compact, deborde posent leur classe ; seules les cartes (sous 40 rem) par défaut', () => {
+    expect(mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id' }, global }).find('.tableau').classes()).toEqual(['tableau', 'en-cartes', 'lecture'])
     const w = mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id', lisible: true, deborde: true }, global })
     expect(w.find('.tableau').classes()).toEqual(expect.arrayContaining(['lisible', 'deborde']))
     expect(mount(Tableau, { props: { colonnes, lignes, cleLigne: 'id', compact: true }, global }).find('.tableau').classes()).toContain('compact')

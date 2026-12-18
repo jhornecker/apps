@@ -183,6 +183,7 @@ label { font-weight: 700; margin-top: 0.5rem; }
 .genre { flex: none; display: inline-grid; place-items: center; min-width: 2.4rem; height: 2.4rem; border-radius: var(--rayon-petit); font-size: 0.6875rem; font-weight: 800; color: var(--couleur-sur-accent); background: var(--statut-ecart); }
 .genre--png, .genre--jpeg { background: var(--couleur-accent); }
 .nom { display: grid; gap: 0.1rem; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+@media (max-width: 56.25rem) { .nom { grid-template-columns: minmax(0, 1fr); } }
 .retirer { font: inherit; border: 0; background: none; cursor: pointer; color: var(--texte-secondaire); font-size: 1.1rem; }
 .court { width: 5rem; }
 select, input[type='number'], textarea { font: inherit; padding: 0.4rem 0.55rem; border: 1px solid var(--bordure-controle, var(--bordure)); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }

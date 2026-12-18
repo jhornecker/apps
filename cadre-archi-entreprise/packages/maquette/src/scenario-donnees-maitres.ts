@@ -40,6 +40,24 @@ const DONNEES: readonly Donnee[] = [
   { titre: 'Document', domaine: 'Support', resume: 'Pièces et courriers', description: 'Les pièces jointes et courriers rattachés aux clients et aux contrats.', flux: [f('ged', 'cree', true), f('contrats', 'modifie'), f('crm', 'lit')] },
 ]
 
+// Structure de chaque donnée (UX-E38) : ce qui était simulé côté front (CATALOGUE du 17 déc.) est maintenant écrit par la vraie commande
+// `enregistrerStructure`. Les références se donnent par titre ici et sont converties en ID une fois les données créées.
+type Cardinalite = 'un' | 'un_n' | 'zero_n'
+const vo = (nom: string, cardinalite: Cardinalite, attributs: string[]) => ({ cle: nom.toLowerCase().normalize('NFD').replaceAll(/[̀-ͯ]/g, '').replaceAll(/\W+/g, '_'), nom, cardinalite, attributs })
+const adresse = vo('Adresse', 'un_n', ['Rue, complément', 'Code postal, ville', 'Pays', 'Usage : postale, facturation'])
+const contact = vo('Contact', 'zero_n', ['Email', 'Téléphone', 'Canal préféré'])
+type StructureTitres = { attributs: string[]; valueObjects: ReturnType<typeof vo>[]; references: string[] }
+const STRUCTURES: Record<string, StructureTitres> = {
+  Client: { attributs: ['Identifiant client (clé)', 'Type : entreprise ou particulier', 'Statut : actif, inactif', 'Date de création'], valueObjects: [vo('Identité', 'un', ['Raison sociale', 'SIRET', 'Secteur']), adresse, contact, vo('Consentement', 'zero_n', ['Finalité', 'Date', 'Statut : accordé, retiré'])], references: ['Commande', 'Contrat'] },
+  Commande: { attributs: ['Numéro de commande (clé)', 'Date de commande', 'Statut : en cours, livrée'], valueObjects: [vo('Ligne de commande', 'un_n', ['Produit', 'Quantité', 'Prix unitaire']), vo('Livraison', 'un', ['Adresse de livraison', 'Date prévue', 'Transporteur']), vo('Conditions de paiement', 'un', ['Échéance', 'Mode de règlement'])], references: ['Client', 'Produit'] },
+  Produit: { attributs: ['Référence (clé)', 'Libellé', 'Statut : actif, retiré'], valueObjects: [vo('Gamme', 'un', ['Famille', 'Sous-famille']), vo('Tarif', 'un_n', ['Prix', 'Devise', 'Début de validité']), vo('Disponibilité', 'un', ['Stock', 'Délai de réappro.'])], references: [] },
+  Distributeur: { attributs: ['Identifiant distributeur (clé)', 'Statut : actif, suspendu'], valueObjects: [vo('Identité', 'un', ['Raison sociale', 'SIRET']), vo('Zone', 'un_n', ['Région', 'Pays']), vo('Conditions commerciales', 'un', ['Remise', 'Franco de port'])], references: ['Contrat'] },
+  Facture: { attributs: ['Numéro de facture (clé)', 'Date d\u2019émission', 'Statut : émise, payée, relancée'], valueObjects: [vo('Montant', 'un', ['Hors taxe', 'TVA', 'Devise']), vo('Relance', 'zero_n', ['Date', 'Niveau'])], references: ['Client', 'Commande'] },
+  Contrat: { attributs: ['Numéro de contrat (clé)', 'Statut : en cours, échu'], valueObjects: [vo('Durée', 'un', ['Début', 'Fin', 'Reconduction']), vo('Clause', 'un_n', ['Type', 'Texte résumé']), vo('Échéance', 'zero_n', ['Date', 'Objet'])], references: ['Distributeur'] },
+  Utilisateur: { attributs: ['Identifiant (clé)', 'Statut : actif, bloqué'], valueObjects: [vo('Identité', 'un', ['Nom, prénom', 'Email professionnel']), vo('Droit d\u2019accès', 'un_n', ['Application', 'Profil'])], references: [] },
+  Document: { attributs: ['Identifiant du document (clé)', 'Type', 'Date de dépôt'], valueObjects: [vo('Fichier', 'un', ['Nom', 'Format', 'Taille']), vo('Classement', 'un_n', ['Dossier', 'Mots-clés'])], references: ['Client', 'Contrat'] },
+}
+
 const LIBELLES: Record<Role, string> = { cree: 'Crée', modifie: 'Modifie', lit: 'Lit' }
 const X_GAUCHE = 20
 const X_CENTRE = 320
@@ -75,9 +93,18 @@ export const jouerScenarioDonneesMaitres = async (routeur: Routeur, horloge: Hor
     return r.corps
   }
   horloge.regler('2026-12-02T09:00:00.000Z')
+  const ids = new Map<string, string>()
   for (const d of DONNEES) {
     const { id } = (await appeler('POST', '/commandes/creerDonneeMaitre', { titre: d.titre, domaine: d.domaine, resume: d.resume, description: d.description })) as { id: string }
+    ids.set(d.titre, id)
     const { elements, relations, maitres } = grapheDe(d)
     await appeler('POST', '/commandes/enregistrerCirculation', { id, face: 'actuel', revision: 0, contenu: { elements, relations }, maitres })
+  }
+  // Les structures, une fois toutes les données créées (les références visent des ID).
+  for (const d of DONNEES) {
+    const st = STRUCTURES[d.titre]
+    const id = ids.get(d.titre)
+    if (st === undefined || id === undefined) continue
+    await appeler('POST', '/commandes/enregistrerStructure', { id, revision: 0, attributs: st.attributs, valueObjects: st.valueObjects, references: st.references.map((r) => ids.get(r)).filter((x): x is string => x !== undefined) })
   }
 }

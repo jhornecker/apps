@@ -58,6 +58,26 @@ export const instanceParDefaut = (type: TypeDecision): TypeInstance => {
   }
 }
 
+/** Ce qu'un comité accepte à son ordre du jour (UX-E39, LLD § 2.6) : un sujet est une demande budgétaire, une porte, un avis ou ADR d'architecture, ou un autre point. */
+export type SujetSeance = 'demande_budgetaire' | 'porte' | 'avis_ou_adr' | 'autre'
+
+/** Sujet que représente une décision au regard des comités. */
+export const sujetDeDecision = (d: Pick<Decision, 'typeDecision'> & { readonly demandeBudgetaire?: unknown }): SujetSeance =>
+  d.demandeBudgetaire !== undefined && d.demandeBudgetaire !== null ? 'demande_budgetaire' : d.typeDecision === 'porte' ? 'porte' : d.typeDecision === 'avis_architecture' || d.typeDecision === 'adr' ? 'avis_ou_adr' : 'autre'
+
+/**
+ * Règle `sujetsAdmis` : le comité d'investissement prend les demandes budgétaires et les portes A et B ; la revue d'architecture, les avis et ADR ; le comité MEP, aucune
+ * décision (ses versions passent par UX-E16 et UX-E37) ; le comité DSI et le comité de portefeuille gardent leur comportement d'avant (tout sauf une demande budgétaire).
+ */
+export const sujetAdmis = (typeInstance: TypeInstance, sujet: SujetSeance): boolean => {
+  switch (typeInstance) {
+    case 'comite_investissement': return sujet === 'demande_budgetaire' || sujet === 'porte'
+    case 'revue_architecture': return sujet === 'avis_ou_adr'
+    case 'comite_mep': return false
+    default: return sujet !== 'demande_budgetaire'
+  }
+}
+
 /** Instance effective d'une décision : celle qu'elle porte, sinon le défaut de son type. */
 export const instanceDeDecision = (decision: Pick<Decision, 'typeDecision' | 'typeInstance'>): TypeInstance => decision.typeInstance ?? instanceParDefaut(decision.typeDecision)
 

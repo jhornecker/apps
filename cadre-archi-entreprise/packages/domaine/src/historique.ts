@@ -23,6 +23,8 @@ export const ACTIONS_BUDGET: readonly string[] = [
   'ouvrirCampagne', 'ajouterPortefeuilleACampagne', 'modifierCampagne', 'annulerOuvertureCampagne', 'rouvrirCampagne', 'retenirDansCampagne', 'retirerDeCampagne', 'reprendreEngagees',
   // Reste à faire (UX-E04-F14).
   'reviserResteAFaire',
+  // Consommé réel et modulation (UX-E36).
+  'releverConsomme', 'modulerTrimestres', 'retirerRallonge', 'retirerDemande', 'reporterPoint',
   // Clôture de campagne et de l'exercice (UX-E04-F15).
   'cloturerCampagne', 'cloturerExercice',
   // Libère un exercice figé par la conversion des TJM (UX-E34).
@@ -96,7 +98,7 @@ export type LigneHistorique = z.infer<typeof LigneHistorique>
 
 /** Champs suivis par l'historique de la campagne (V3-6). */
 export const CHAMPS_SUIVIS = {
-  initiative: ['priorite', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire'],
+  initiative: ['priorite', 'statutBudget', 'sousEnveloppes', 'coutTotalAlloue', 'run', 'demarrage', 'dureeTrimestres', 'etalement', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire', 'consomme', 'modulation'],
   exercice: [
     'statut', 'enveloppe', 'enveloppeLignes', 'ventilation', 'fraisStructure', 'runExistant', 'tjmFige', 'joursProductifsEtpAn', 'accompagnementExternePct',
     'plafondMonteeChargePct', 'coutIntegrationEtpJours', 'debutMois', 'portefeuilles', 'transverses', 'reprise', 'campagnes',

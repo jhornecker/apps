@@ -38,7 +38,7 @@ const nom = `niveau-${useId()}`
 </template>
 
 <style scoped>
-.choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.45rem; }
+.choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr)); gap: 0.45rem; }
 .choix.echelle { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 label { position: relative; display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.6rem; border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit); background: var(--surface); font-size: 0.84rem; cursor: pointer; }
 .echelle label { align-items: center; text-align: center; padding: 0.5rem 0.3rem; }

@@ -25,7 +25,8 @@
     "orange": "Alerte orange",
     "rouge": "Alerte rouge",
     "lot_en_cours_avant_porte_b": "En cours avant la porte B",
-    "lot_avant_demarrage": "Avant le démarrage de l'initiative"
+    "lot_avant_demarrage": "Avant le démarrage de l'initiative",
+    "lot_en_cours_futur": "En cours alors que sa période n'a pas commencé"
   },
   "statut": {
     "a_planifier": "À planifier",
@@ -79,6 +80,7 @@
     "application_retirer": "Retirer le lien vers {cible}",
     "croix": "×",
     "duree": "Taille en trimestres (vide : celle de l'initiative)",
+    "erreur_duree": "La taille d'un lot est un nombre entier de trimestres, d'au moins 1 (laissez vide pour reprendre celle de l'initiative).",
     "croissance": "L'initiative passera de {de} à {vers} trimestres.",
     "prendre_reste": "Prendre le reste ({n})",
     "jours": "Jours estimés",
@@ -160,6 +162,7 @@
     "confirmer_croissance": "La taille de l'initiative passera de {de} à {vers} trimestres. Continuer ?",
     "trimestre_valeur": "T{trimestre} {annee}",
     "equipe_initiative": "Équipe de l'initiative ({equipe})",
+    "equipe_et_portefeuille": "{equipe} · {portefeuille}",
     "equipe_aucune": "Équipe de l'initiative (aucune pour l'instant)",
     "equipe_heritee": "(équipe de l'initiative)",
     "equipe_desactivee": "{equipe} (désactivée)",

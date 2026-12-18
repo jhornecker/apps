@@ -97,6 +97,13 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   acterAjustement: P('/budget/initiatives/:id/record-adjustment'),
   definirAnnotationArbitrage: M('/budget/initiatives/:id/arbitration-note'),
   reviserResteAFaire: P('/budget/initiatives/:id/revise-remaining-work'),
+  releverConsomme: P('/budget/initiatives/:id/record-actuals'),
+  modulerTrimestres: P('/budget/initiatives/:id/modulate-quarters'),
+  demanderRallonge: P('/budget/initiatives/:id/request-extension'),
+  retirerDemande: P('/decisions/:decision/withdraw-request'),
+  demanderBudget: P('/budget/initiatives/:id/request-budget'),
+  desinscrireDecision: P('/reviews/:revue/unregister-decision'),
+  reporterPoint: P('/reviews/:revue/postpone-point'),
   definirStatutBudget: M('/budget/initiatives/:id/status'),
   definirTransversesInitiative: M('/budget/initiatives/:id/cross-cutting'),
 
@@ -148,6 +155,11 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   ouvrirNcComite: P('/non-conformities/open-committee'),
   requalifierNc: P('/non-conformities/:nc/requalify'),
   leverNcComite: P('/non-conformities/:nc/lift-committee'),
+  modifierChecklistMep: M('/settings/production-checklist'),
+  reinitialiserChecklistMep: P('/settings/production-checklist/reset'),
+  marquerPointPassage: P('/releases/:release/checklist/mark'),
+  ajouterEntreePassage: P('/releases/:release/checklist/entries'),
+  retirerEntreePassage: P('/releases/:release/checklist/entries/remove'),
 
   // Notation des applications
   noterApplication: P('/applications/:id/rate'),
@@ -286,6 +298,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   creerDonneeMaitre: P('/master-data'),
   modifierDonneeMaitre: M('/master-data/:id'),
   enregistrerCirculation: M('/master-data/:id/circulation'),
+  enregistrerStructure: M('/master-data/:id/structure'),
   retirerCibleCirculation: D('/master-data/:id/circulation/target'),
   proposerMiseEnPageCirculation: P('/master-data/:id/circulation/propose-layout'),
   reconstruireCirculationDepuisFichier: P('/master-data/:id/circulation/import'),
@@ -302,9 +315,12 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   proposerDecisionRevue: P('/initiatives/:id/reviews/:revue/propose-decision'),
   preparerDossierRevue: P('/initiatives/:id/reviews/:revue/prepare-file'),
   definirOptionsDecision: M('/decisions/committee/:decision/options'),
+  definirCriteresDecision: M('/decisions/committee/:decision/criteria'),
+  rattacherDecisionRevue: M('/decisions/committee/:decision/attach-review'),
   definirDocumentDecision: M('/decisions/committee/:decision/document'),
   rendreDecisionRevue: P('/decisions/committee/:decision/render'),
   rouvrirPorte: P('/decisions/committee/:decision/reopen'),
+  rouvrirDecision: P('/decisions/committee/:decision/reopen-decision'),
 }
 
 /** Ancien chemin d'une commande. */

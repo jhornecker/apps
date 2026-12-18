@@ -47,5 +47,6 @@ const { t } = useI18n()
 .proposer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; justify-content: flex-end; }
 .proposer.premier, .proposer.propose { justify-content: space-between; padding: 0.8rem 1.1rem; background: var(--provenance-assistant-fond); border: 1px solid color-mix(in srgb, var(--provenance-assistant-texte) 25%, var(--surface)); border-radius: var(--rayon); }
 .texte { display: grid; gap: 0.15rem; flex: 1; min-width: 14rem; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 .texte small { color: var(--texte-secondaire); font-size: 0.85rem; }
 </style>

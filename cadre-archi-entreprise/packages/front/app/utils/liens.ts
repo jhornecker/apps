@@ -40,7 +40,7 @@ const ATTRIBUTS_PAR_CIBLE: Readonly<Record<string, readonly ChampForm[]>> = {
 const CONSTANTES_LIEN: Readonly<Record<string, Readonly<Record<string, unknown>>>> = { traite: { 'lien.sujet': 'information' } }
 
 /** Statuts de cible proposés : une ADR ne s'inscrit qu'à une revue planifiée. */
-const STATUTS_CIBLE: Readonly<Record<string, readonly string[]>> = { inscrit_a: ['planifiee'] }
+const STATUTS_CIBLE: Readonly<Record<string, readonly string[]>> = { inscrit_a: ['planifiee', 'ordre_du_jour_valide'] }
 
 export const actionAjoutLien = (lien: string, cibles: readonly TypeObjet[]): ActionConfig => ({
   cle: `lier_${lien}`,
@@ -60,7 +60,7 @@ export const corpsRetraitLien = (idObjet: string, lien: string, cible: string): 
  * Listes dont le lien est porté **par l'autre objet** : on ne demande pas à l'utilisateur de le savoir. Sur une séance, « Décisions inscrites »
  * s'ajoute et se retire comme les autres listes ; c'est l'ADR qui reçoit ou perd son lien d'inscription (commandes dédiées).
  */
-export type ListeInverse = { ajout: ActionConfig; commandeRetrait: string; corpsRetrait: (idObjet: string, cible: string) => Record<string, unknown> }
+export type ListeInverse = { /** Le lien est posé depuis l'autre objet et l'objet de la fiche n'en gère aucun de son côté : la liste est gérable dès que la fiche est modifiable. */ sansLienPropre?: true; ajout: ActionConfig; commandeRetrait: string; corpsRetrait: (idObjet: string, cible: string) => Record<string, unknown> }
 export const LISTES_INVERSES: Readonly<Record<string, ListeInverse>> = {
   entrant_inscrit_a_decision: {
     ajout: {
@@ -72,6 +72,34 @@ export const LISTES_INVERSES: Readonly<Record<string, ListeInverse>> = {
     },
     commandeRetrait: 'desinscrireAdr',
     corpsRetrait: (revue, adr) => ({ revue, id: adr }),
+  },
+  // Capacité : « Applications qui la servent ». Le lien `sert` est écrit sur l'application ; on le pose et le retire depuis la capacité.
+  entrant_sert_application: {
+    sansLienPropre: true,
+    ajout: {
+      cle: 'lier_sert_application',
+      commande: 'gererLien',
+      roles: ['architecte', 'porteur'],
+      champId: 'lien.cible',
+      constantes: { action: 'ajouter', 'lien.type': 'sert' },
+      champs: [{ cle: 'id', kind: 'reference', requis: true, types: ['application'] }, choix('lien.couverture', 'lien_couverture', ['totale', 'partielle'])],
+    },
+    commandeRetrait: 'gererLien',
+    corpsRetrait: (capacite, application) => ({ id: application, action: 'retirer', lien: { type: 'sert', cible: capacite } }),
+  },
+  // Enjeu : « Initiatives qui le servent » (le lien `sert` est écrit sur l'initiative).
+  entrant_sert_initiative: {
+    sansLienPropre: true,
+    ajout: {
+      cle: 'lier_sert_initiative',
+      commande: 'gererLien',
+      roles: ['architecte', 'porteur'],
+      champId: 'lien.cible',
+      constantes: { action: 'ajouter', 'lien.type': 'sert' },
+      champs: [{ cle: 'id', kind: 'reference', requis: true, types: ['initiative'] }],
+    },
+    commandeRetrait: 'gererLien',
+    corpsRetrait: (enjeu, initiative) => ({ id: initiative, action: 'retirer', lien: { type: 'sert', cible: enjeu } }),
   },
 }
 

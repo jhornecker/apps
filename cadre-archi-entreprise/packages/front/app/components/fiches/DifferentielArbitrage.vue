@@ -77,7 +77,7 @@ const synthese = computed(() => props.arbitrage.comparaison.synthese)
 <style scoped>
 .aide { color: var(--texte-secondaire); }
 .snapshot, .depuis { margin: 0 0 0.5rem; }
-.synthese { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: var(--rayon); background: var(--surface-douce); }
+.synthese { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: var(--rayon); background: var(--surface-douce); }
 .synthese dt { color: var(--texte-secondaire); font-size: 0.84rem; }
 .synthese dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 </style>

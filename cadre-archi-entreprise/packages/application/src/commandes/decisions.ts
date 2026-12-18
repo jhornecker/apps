@@ -1,5 +1,6 @@
 import {
   compareDatesIso,
+  optionsInsuffisantes,
   err,
   ok,
   verifierTransition,
@@ -59,6 +60,8 @@ export const redigerBrouillonDecision =
     if (!permis.ok) return permis
     // Le type `arbitrage_budgetaire` n'est créé que par `acterSnapshot` (V4-11).
     if (typeDecision === 'arbitrage_budgetaire') return err(validation('typeDecision', 'type_reserve'))
+    // UX-E36 Q4 : plus de porte sans revue ; la porte se propose depuis sa revue (`proposerDecisionRevue`), une porte existante se rattache (`rattacherDecisionRevue`).
+    if (typeDecision === 'porte') return err(validation('typeDecision', 'porte_sans_revue'))
     const liens: Lien[] = []
     if (entree.initiative !== undefined) {
       // Un ADR bloquant non tranché ne peut viser une initiative déjà décidée (même règle que `gererLien`).
@@ -113,6 +116,7 @@ export const soumettreDecision =
       const passage = verifierTransition('decision', decision.statut, 'soumise')
       if (!passage.ok) return passage
       if (decision.corps.trim() === '') return err(validation('corps', 'decision_sans_texte'))
+      if (optionsInsuffisantes(decision)) return err(validation('options', 'options_insuffisantes'))
       const aujourdhui = deps.horloge.aujourdhui()
       const inscription = await inscriptionProchaineSeance(deps, decision)
       const ecrit = await enregistrer(
@@ -157,10 +161,15 @@ export type EntreeDesinscrireAdr = { revue: InstanceId; id: DecisionId }
  * Retire un ADR de l'ordre du jour d'une revue (le lien est porté par l'ADR : l'utilisateur n'a pas à le savoir). Possible tant que
  * la séance n'est ni tenue ni close, et tant qu'aucune issue n'a été posée.
  */
-export const desinscrireAdr =
-  (deps: DepsEcriture) =>
+export const desinscrireAdr = (deps: DepsEcriture) => retirerDeLaSeance(deps, 'desinscrireAdr')
+
+/** Retire une décision de l'ordre du jour d'une séance (UX-E39) : généralisation de `desinscrireAdr`, même règle (séance ni tenue ni close, point sans issue). */
+export const desinscrireDecision = (deps: DepsEcriture) => retirerDeLaSeance(deps, 'desinscrireDecision')
+
+const retirerDeLaSeance =
+  (deps: DepsEcriture, usecase: 'desinscrireAdr' | 'desinscrireDecision') =>
   async (entree: EntreeDesinscrireAdr): Promise<Result<Decision, ErreurCommande>> => {
-    const acces = autoriser(deps, 'desinscrireAdr', entree.id)
+    const acces = autoriser(deps, usecase, entree.id)
     if (!acces.ok) return acces
     return enEcriture(async () => {
       const revue = await charger(deps.depot, entree.revue, 'instance')

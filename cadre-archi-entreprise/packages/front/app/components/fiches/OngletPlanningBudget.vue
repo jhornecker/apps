@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiBudget } from '~/api/budget'
 import { useApiObjets } from '~/api/objets'
@@ -12,6 +12,7 @@ import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { creerFileSerie } from '~/utils/file-serie'
 import { creerPlanning, fournirPlanning } from '~/composables/planning/contexte'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormatBudget } from '~/composables/useFormatBudget'
@@ -22,6 +23,8 @@ import type { SaisieCalendrierApi } from '~/api/objets.types'
 import type { CalendrierApi } from '~/utils/fiches/types'
 import { lireTrimestre } from '~/utils/trimestres'
 import BarreCalendrier from './planning-budget/BarreCalendrier.vue'
+import ConsommeAtterrissage from './planning-budget/ConsommeAtterrissage.vue'
+import DemandesBudget from './planning-budget/DemandesBudget.vue'
 import TableauCout from './planning-budget/TableauCout.vue'
 import PlanningGrille from './planning/PlanningGrille.vue'
 
@@ -43,7 +46,7 @@ const { erreur: message, dire } = useEnvoi()
 const plan = creerPlanning(() => props.id, () => emit('change'), { get titre(): string { return String(objet.value['titre'] ?? '') } })
 // Les lots se créent et se règlent dans Réalisation : le graphique est en lecture ; seule « + Dépendance » reste (le mode « lier » ne dépend pas de `modifiable`).
 fournirPlanning({ ...plan, modifiable: computed(() => false) } as typeof plan)
-const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, annulerLien, apresFormulaire, identifiant, nbNonTenues } = plan
+const { etat: etatPlan, lots, deps, erreur: erreurPlan, lienDepuis, cibleLien, placement, choisi, modifiable: planModifiable, demarrerLien, rechercherCible, annulerLien, apresFormulaire, identifiant, nbNonTenues, charger: chargerPlan } = plan
 
 const etat = ref<'chargement' | 'erreur' | 'pret' | 'vide'>('chargement')
 const exercice = ref<ResumeExerciceApi | undefined>(undefined)
@@ -53,6 +56,8 @@ const calendrier = ref<CalendrierApi | null>(null)
 const empreinteFiche = ref<string | undefined>(undefined)
 const montantsOuverts = ref(false)
 const transverseOuverte = ref(false)
+/** « Modifier les montants » ouvre aussi la charge transverse : ses pourcentages se règlent là (5e passe Haiku, C3 : introuvable fermée). */
+watch(montantsOuverts, (o) => { if (o) transverseOuverte.value = true })
 const occupe = ref(false)
 const { libelle, charger: chargerParametrage } = useParametrage()
 
@@ -82,12 +87,22 @@ const charger = async (): Promise<void> => {
     etat.value = 'erreur'
   }
 }
+/** Modulation, relevé, rallonge : la carte « Répartition » lit la même lecture d'atterrissage, elle est relue aussi (sinon elle garde l'ancienne répartition). */
+const apresAtterrissage = (): void => { void lire().catch(() => undefined); emit('change') }
 onMounted(() => { if (props.budget) void charger(); else etat.value = 'vide' })
 watch(() => props.id, () => { etat.value = 'chargement'; void charger() })
 
-const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
+/** « Enregistré » après une sauvegarde automatique (calendrier, montants) : sans bouton, rien ne dit sinon que c'est pris en compte. */
+const enregistre = ref(false)
+let minuteurEnregistre: ReturnType<typeof setTimeout> | undefined
+const annoncerEnregistre = (): void => {
+  enregistre.value = true
+  clearTimeout(minuteurEnregistre)
+  minuteurEnregistre = setTimeout(() => { enregistre.value = false }, 3000)
+}
+const ecrireMaintenant = async (...saisie: SaisieInitiative): Promise<void> => {
   const l = lecture.value
-  if (l === undefined || occupe.value) return
+  if (l === undefined) return
   const cible = { id: props.id, empreinte: l.empreinte }
   const chiffrage = exercice.value === undefined ? {} : { exercice: exercice.value.id }
   occupe.value = true
@@ -99,7 +114,9 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
       case 'definirTransversesInitiative': await api.definirTransversesInitiative({ ...cible, ...chiffrage, ...saisie[1] }); break
       default: break
     }
+    annoncerEnregistre()
   } catch (e) {
+    refus.value++
     dire(e)
   } finally {
     occupe.value = false
@@ -108,25 +125,58 @@ const ecrire = async (...saisie: SaisieInitiative): Promise<void> => {
   emit('change')
 }
 /** Une seule commande pour le calendrier (`definirCalendrier`) : le serveur calcule la fin ou le début et refuse ce qui est incomplet. */
-const ecrireCalendrier = async (saisie: SaisieCalendrierApi): Promise<void> => {
-  if (occupe.value) return
+const ecrireCalendrierMaintenant = async (saisie: SaisieCalendrierApi): Promise<void> => {
   occupe.value = true
   message.value = ''
   try {
     await apiObjets.definirCalendrier({ id: props.id, saisie, ...(empreinteFiche.value === undefined ? {} : { empreinte: empreinteFiche.value }) })
+    annoncerEnregistre()
   } catch (e) {
     dire(e)
   } finally {
     occupe.value = false
   }
-  try { await lire() } catch { etat.value = 'erreur' }
+  // Le planning (barres, dépendances non tenues) se relit tout de suite : changer la durée ou le début le déplace sans autre clic.
+  try { await Promise.all([lire(), chargerPlan()]) } catch { etat.value = 'erreur' }
   emit('change')
 }
+/** « Poser ce démarrage » : le trimestre souhaité devient le démarrage de l'initiative, qui entre alors dans la frise de la Roadmap (`definirDemarrage`). */
+const poserDemarrageMaintenant = async (debut: string, duree: number): Promise<void> => {
+  occupe.value = true
+  message.value = ''
+  try {
+    await api.definirDemarrage({ id: props.id, demarrage: debut, dureeTrimestres: duree, ...(lecture.value === undefined ? {} : { empreinte: lecture.value.empreinte }) })
+    annoncerEnregistre()
+  } catch (e) {
+    dire(e)
+  } finally {
+    occupe.value = false
+  }
+  try { await Promise.all([lire(), chargerPlan()]) } catch { etat.value = 'erreur' }
+  emit('change')
+}
+/** Change à chaque refus : les listes en cours de saisie repartent de ce que le serveur a gardé. */
+const refus = ref(0)
+const enFile = creerFileSerie()
+/** Les saisies partent l'une après l'autre : aucune n'est ignorée, chacune reprend l'empreinte de la lecture qui suit la précédente. */
+const ecrire = (...saisie: SaisieInitiative): Promise<void> => enFile(() => ecrireMaintenant(...saisie))
+const ecrireCalendrier = (saisie: SaisieCalendrierApi): Promise<void> => enFile(() => ecrireCalendrierMaintenant(saisie))
+const poserDemarrage = (debut: string, duree: number): Promise<void> => enFile(() => poserDemarrageMaintenant(debut, duree))
 const surcharger = (code: string, pourcentage: number | null): Promise<void> => {
   const autres = Object.fromEntries(Object.entries(surcharges.value).filter(([c]) => c !== code))
   return ecrire('definirTransversesInitiative', { transversesPct: pourcentage === null ? autres : { ...autres, [code]: pourcentage } })
 }
 const ouvrirMontants = (): void => { mode.value = 'edition'; montantsOuverts.value = !montantsOuverts.value }
+const racine = ref<HTMLElement | null>(null)
+/** « Chiffrer » du bandeau « Sans budget » : ouvre toujours la saisie (jamais la ferme) et place le curseur sur le premier montant, ou sur le « + » quand il n'y a encore aucune ligne. */
+const chiffrer = async (): Promise<void> => {
+  mode.value = 'edition'
+  montantsOuverts.value = true
+  await nextTick()
+  const cible = racine.value?.querySelector<HTMLElement>('[data-testid="sous-enveloppes"] [data-champ-montant] input, [data-testid="sous-enveloppes"] button')
+  cible?.scrollIntoView?.({ block: 'center' })
+  cible?.focus()
+}
 
 const trimestre = (q: string): string => {
   const l = lireTrimestre(q)
@@ -138,13 +188,30 @@ const repartition = computed(() => {
   if (l === undefined || !l.montants.chiffree || l.montants.debutEffectif === null) return null
   const cases = l.complements.phasage.trimestres.filter((c) => c.build > 0)
   const dans = cases.filter((c) => c.dansExercice).length
-  return { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
+  const base = { debut: trimestre(l.montants.debutEffectif), parTrimestre: formaterMontantK(l.complements.phasage.parTrimestre), dans, apres: cases.length - dans, annee: exercice.value?.annee ?? 0, part: formaterMontantK(l.montants.buildExercice), report: formaterMontantK(l.montants.report) }
+  // Modulée : la phrase suit la lecture d'atterrissage du serveur (part projetée, fin projetée), comme l'en-tête ; le phasage du budget reste cité « prévu au budget ».
+  const a = l.complements.atterrissage
+  const modulee = a !== undefined && a.trimestres.some((x) => x.module !== null)
+  if (!modulee || a === undefined) return { ...base, modulee: null }
+  const finCalendrier = l.complements.phasage.bornes.report?.fin ?? l.complements.phasage.bornes.exercice?.fin ?? null
+  const auDela = a.finProjetee !== null && finCalendrier !== null && a.finProjetee > finCalendrier
+  return { ...base, modulee: { fin: a.finProjetee === null ? null : trimestre(a.finProjetee), projete: formaterMontantK(a.projeteExercice ?? l.montants.buildExercice), total: formaterMontantK(a.atterrissage), auDela: auDela && finCalendrier !== null ? trimestre(finCalendrier) : null } }
 })
+/** N3 : « + Dépendance » ouvre tout de suite le formulaire (source : le lot choisi, sinon le premier), au lieu d'attendre un clic dans le graphique. */
+const ouvrirDependance = (): void => {
+  demarrerLien(choisi.value ?? placement.value[0]?.id ?? unref(identifiant))
+  rechercherCible()
+}
 const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
+/** Bloc « Consommé et atterrissage » : sa fenêtre de modulation sert aussi au lien de la carte Répartition. */
+const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
 </script>
 
 <template>
-  <div class="planning-budget">
+  <div
+    ref="racine"
+    class="planning-budget"
+  >
     <Chargement v-if="etat === 'chargement' || etatPlan === 'chargement'" />
     <Erreur
       v-else-if="etat === 'erreur'"
@@ -155,6 +222,17 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         :message="message"
         classe="alerte"
       />
+      <!-- Réservé en permanence : l'apparition de « Enregistré » ne décale plus la page (le clic suivant tombait à côté). -->
+      <p
+        class="enregistre"
+        :class="{ 'enregistre--cache': !enregistre }"
+        role="status"
+        data-testid="enregistre"
+      >
+        <template v-if="enregistre">
+          {{ t('fiche.planning_budget.enregistre') }}
+        </template>
+      </p>
       <BarreCalendrier
         v-if="lecture && exercice"
         :id="id"
@@ -162,6 +240,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         :annee="exercice.annee"
         :modifiable="droitChiffrer"
         @changer="ecrireCalendrier"
+        @poser="poserDemarrage"
       />
 
       <Carte
@@ -172,13 +251,15 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
           :message="erreurPlan"
           classe="alerte"
         />
-        <PlanningGrille />
+        <GrapheEnGrand :titre="t('socle.graphe.titres.planning')">
+          <PlanningGrille />
+        </GrapheEnGrand>
         <div class="pied">
           <button
             v-if="planModifiable"
             type="button"
             class="bouton"
-            @click="demarrerLien(choisi ?? placement[0]?.id ?? identifiant)"
+            @click="ouvrirDependance"
           >
             {{ t('fiche.planning_budget.dependance_plus') }}
           </button>
@@ -204,7 +285,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
         <SansBudgetInitiative
           v-if="sansBudget"
           :peut-chiffrer="droitChiffrer"
-          @chiffrer="ouvrirMontants"
+          @chiffrer="chiffrer"
         />
         <div class="deux">
           <div class="colonne">
@@ -224,7 +305,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                 class="phrases"
               >
                 <i18n-t
-                  keypath="fiche.planning_budget.repartition_lineaire"
+                  :keypath="consomme?.modulee ? 'fiche.planning_budget.repartition_modulee' : 'fiche.planning_budget.repartition_lineaire'"
                   tag="span"
                 >
                   <template #montant>
@@ -235,13 +316,33 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                   </template>
                 </i18n-t>
                 <br>
-                <span class="aide">{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: repartition.dans, annee: repartition.annee, part: repartition.part, m: repartition.apres, report: repartition.report }) }}</span>
+                <span
+                  v-if="repartition.modulee"
+                  class="aide"
+                >{{ t('fiche.planning_budget.repartition_modulee_detail', { fin: repartition.modulee.fin ?? '', annee: repartition.annee, projete: repartition.modulee.projete, part: repartition.part, total: repartition.modulee.total }) }}<template v-if="repartition.modulee.auDela"><br><span class="au-dela">{{ t('fiche.planning_budget.repartition_au_dela', { fin: repartition.modulee.auDela }) }}</span></template></span>
+                <span
+                  v-else
+                  class="aide"
+                >{{ t(repartition.apres > 0 ? 'fiche.planning_budget.repartition_detail' : 'fiche.planning_budget.repartition_tout', { n: t('fiche.planning_budget.n_trimestres', { n: repartition.dans }, repartition.dans), annee: repartition.annee, part: repartition.part, m: t('fiche.planning_budget.n_trimestres', { n: repartition.apres }, repartition.apres), report: repartition.report }) }}</span>
               </p>
               <p
                 v-else
                 class="aide"
               >
                 {{ t('fiche.planning_budget.repartition_vide') }}
+              </p>
+              <p
+                v-if="repartition && consomme?.modulable"
+                class="aide"
+              >
+                <button
+                  type="button"
+                  class="lien"
+                  data-testid="moduler-repartition"
+                  @click="consomme?.ouvrirModulation()"
+                >
+                  {{ t('fiche.planning_budget.moduler_repartition') }}
+                </button>
               </p>
             </Carte>
             <Carte :titre="t('fiche.planning_budget.charge_titre')">
@@ -259,7 +360,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
                     :aria-label="t('fiche.planning_budget.detail_transverse')"
                     @click="transverseOuverte = !transverseOuverte"
                   >
-                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} {{ transverseOuverte ? '▾' : '▸' }}
+                    {{ t('fiche.planning_budget.charge_transverse_valeur', { jh: formaterNombre(lecture.complements.totalTransverses.jh, 0) }) }} · {{ transverseOuverte ? t('fiche.planning_budget.transverse_masquer') : t('fiche.planning_budget.transverse_voir') }} {{ transverseOuverte ? '▾' : '▸' }}
                   </button>
                 </dd>
               </dl>
@@ -272,7 +373,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
           :complements="lecture.complements"
           :annee="exercice.annee"
           :libelle="portefeuille"
-          :modifiable="montantsOuverts && droitChiffrer"
+          :modifiable="droitChiffrer"
           @surcharger="surcharger"
         />
         <Carte
@@ -280,6 +381,7 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
           :titre="t('fiche.planning_budget.modifier_montants')"
         >
           <SousEnveloppesInitiative
+            :key="refus"
             :sous-enveloppes="sousEnveloppes"
             :montants="lecture.montants"
             :complements="lecture.complements"
@@ -301,16 +403,33 @@ const etp = computed(() => lecture.value?.complements.chargeExercice.pic.etp)
           </button>
         </Carte>
       </template>
+      <ConsommeAtterrissage
+        v-if="budget"
+        :id="id"
+        ref="consomme"
+        :titre="String(objet['titre'] ?? '')"
+        @change="apresAtterrissage"
+      />
+      <DemandesBudget
+        v-if="budget"
+        :id="id"
+        :titre="String(objet['titre'] ?? '')"
+        @change="emit('change')"
+      />
     </template>
   </div>
 </template>
 
 <style scoped>
 .planning-budget { display: grid; gap: 1.1rem; }
+@media (max-width: 56.25rem) { .planning-budget { grid-template-columns: minmax(0, 1fr); } }
 .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.1rem; align-items: start; }
 .colonne { display: grid; gap: 1.1rem; align-content: start; }
+@media (max-width: 56.25rem) { .colonne { grid-template-columns: minmax(0, 1fr); } }
 .pied { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.6rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.9rem; }
+.au-dela { color: var(--texte-ecart); font-weight: 600; }
+.enregistre { min-height: 1.3rem; margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }
 .phrases { margin: 0; line-height: 1.6; }
 .charge { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; }
 .charge dt { color: var(--texte-secondaire); }

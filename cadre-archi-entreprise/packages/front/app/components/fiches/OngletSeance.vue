@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useApiInstances } from '~/api/instances'
+import { useApiObjets } from '~/api/objets'
 import { useI18n } from 'vue-i18n'
 import { lireErreurApi, type ActionConfig } from '~/utils/actions'
 import { estId } from '~/utils/ids'
@@ -15,6 +16,9 @@ import CarteTranscription from '~/components/fiches/CarteTranscription.vue'
 import ZoneMarkdown from '~/components/socle/ZoneMarkdown.vue'
 import RechercheObjet from '~/components/socle/RechercheObjet.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import SeanceMep from '~/components/seance/SeanceMep.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
+import SeanceInvestissement from '~/components/seance/SeanceInvestissement.vue'
 
 /**
  * Fiche séance : ordre du jour (proposé automatiquement, l'architecte retient et valide), ADR inscrits avec leur issue,
@@ -30,6 +34,11 @@ const message = ref('')
 const occupe = ref(false)
 const inscrits = computed(() => props.fiche.sections.find((s) => s.cle === 'entrant_inscrit_a_decision')?.lignes ?? [])
 const cloturee = computed(() => props.fiche.statut === 'close')
+/** E22 : une séance encore à tenir dont la date est passée est « non tenue » : on le dit, avec les deux issues (valider l'ordre du jour puis la clore, ou la replanifier). */
+const nonTenue = computed(() => {
+  const jour = String(props.fiche.brut['date'] ?? '').slice(0, 10)
+  return (props.fiche.statut === 'planifiee' || props.fiche.statut === 'ordre_du_jour_valide') && jour !== '' && jour < new Date().toISOString().slice(0, 10)
+})
 /** Statuts de la séance : l'ordre du jour se valide avant la séance ; on décide et on clôt une fois l'ordre du jour validé. */
 const odjValide = computed(() => props.fiche.statut === 'ordre_du_jour_valide' || props.fiche.statut === 'tenue')
 const lignesInscrits = computed(() =>
@@ -55,10 +64,62 @@ const retirerInscrit = async (adr: string): Promise<void> => {
   }
 }
 const peutGerer = computed(() => aRole('architecte'))
+/**
+ * Trois formats de séance (PNG instances-formats) selon le type de l'instance : comité d'architecture (décisions d'architecture seules), comité d'investissement
+ * (demandes budgétaires et portes, servies par le serveur), comité MEP (initiatives et versions). Les autres instances gardent les blocs par type de décision.
+ */
+const typeInstance = computed(() => String(props.fiche.brut['typeInstance'] ?? ''))
+const formatArchitecture = computed(() => typeInstance.value === 'revue_architecture')
+const formatInvestissement = computed(() => typeInstance.value === 'comite_investissement')
+const formatMep = computed(() => typeInstance.value === 'comite_mep')
+/**
+ * SIMULÉ (maquette) : la recherche d'inscription du comité d'architecture ne propose que des décisions d'architecture (ADR, avis). Le serveur ne sait pas encore filtrer
+ * par type de décision à la recherche : l'écran lit les décisions d'architecture et écarte le reste.
+ */
+const idsArchitecture = ref<ReadonlySet<string> | null>(null)
+onMounted(async () => {
+  if (!formatArchitecture.value && !formatInvestissement.value) return
+  const api = useApiObjets()
+  try {
+    const types = formatArchitecture.value ? ['adr', 'avis_architecture'] : ['porte']
+    const lots = await Promise.all(types.map((typeDecision) => api.listerObjets<{ id: string }>({ type: 'decision', filtres: { typeDecision } })))
+    idsArchitecture.value = new Set(lots.flat().map((d) => d.id))
+  } catch {
+    idsArchitecture.value = null
+  }
+})
+const filtreArchitecture = computed(() => ((formatArchitecture.value || formatInvestissement.value) && idsArchitecture.value !== null ? (r: Reference): boolean => idsArchitecture.value?.has(r.id) === true : undefined))
+/** Comité d'investissement : un seul bouton « Inscrire un sujet », puis le choix entre une demande budgétaire et une porte A ou B. */
+const choixSujet = ref(false)
+const demandes = ref<InstanceType<typeof SeanceInvestissement> | null>(null)
+const choisirSujet = (quoi: 'demande' | 'porte'): void => {
+  choixSujet.value = false
+  if (quoi === 'demande') demandes.value?.ouvrir()
+  else rechercheOuverte.value = true
+}
+const clePoints = computed(() => inscrits.value.map((l) => l.id).join(',') + props.fiche.statut)
 const rechercheOuverte = ref(false)
 /** Inscrire une décision : un clic, elle rejoint les décisions déjà inscrites en dernier point (`inscrireDecision` : les autres points et le statut de la séance ne bougent pas ; le serveur range le point dans son bloc). */
+/** Décision déjà inscrite ailleurs (D2) : le refus propose de la déplacer vers cette séance (`replanifierPoint`), au lieu de renvoyer l'utilisateur chercher le geste ailleurs. */
+const aDeplacer = ref<{ decision: string; de: string } | null>(null)
+const deplacerVersCetteSeance = async (): Promise<void> => {
+  const x = aDeplacer.value
+  if (x === null) return
+  occupe.value = true
+  message.value = ''
+  try {
+    await apiInstances.replanifierPoint({ decision: x.decision, de: x.de, vers: props.fiche.id })
+    aDeplacer.value = null
+    emit('change')
+  } catch (e) {
+    erreur(e)
+  } finally {
+    occupe.value = false
+  }
+}
 const inscrire = async (r: Reference): Promise<void> => {
   rechercheOuverte.value = false
+  aDeplacer.value = null
   occupe.value = true
   message.value = ''
   try {
@@ -66,6 +127,12 @@ const inscrire = async (r: Reference): Promise<void> => {
     emit('change')
   } catch (e) {
     erreur(e)
+    if (lireErreurApi(e).detail === 'deja_inscrite') {
+      try {
+        const actuelle = (await apiInstances.lireGesteDecision({ id: r.id })).seance
+        if (actuelle !== null && actuelle.id !== props.fiche.id) aDeplacer.value = { decision: r.id, de: actuelle.id }
+      } catch { /* le message du refus suffit */ }
+    }
   } finally {
     occupe.value = false
   }
@@ -130,14 +197,19 @@ const erreur = (e: unknown): void => {
   message.value = err.id === undefined ? texte : `${err.id} : ${texte}`
 }
 
+/** Le refus de clore s'affiche près du bouton (B3), pas seulement en haut de page. */
+const messageCloture = ref('')
 const clore = async (): Promise<void> => {
   occupe.value = true
   message.value = ''
+  messageCloture.value = ''
   try {
     await apiInstances.cloreRevue({ revue: props.fiche.id, actions: [] })
     emit('change')
   } catch (e) {
     erreur(e)
+    messageCloture.value = message.value
+    message.value = ''
   } finally {
     occupe.value = false
   }
@@ -149,27 +221,132 @@ const clore = async (): Promise<void> => {
     <MessageErreur
       :message="message"
     />
+    <p
+      v-if="aDeplacer !== null"
+      class="deplacer"
+    >
+      <button
+        type="button"
+        class="bouton plein"
+        :disabled="occupe"
+        data-testid="deplacer-vers-cette-seance"
+        @click="deplacerVersCetteSeance"
+      >
+        {{ t('seance.deplacer_ici', { id: aDeplacer.decision }) }}
+      </button>
+    </p>
     <RechercheObjet
       v-if="rechercheOuverte"
-      :titre="t('seance.inscrire_decision')"
-      :aide="t('seance.inscrire_aide')"
+      :titre="formatArchitecture ? t('comites.architecture.inscrire') : formatInvestissement ? t('comites.investissement.sujet_porte') : t('seance.inscrire_decision')"
+      :aide="formatArchitecture ? t('comites.architecture.inscrire_aide') : t('seance.inscrire_aide')"
       :types="['decision']"
       pour="ordre_du_jour"
       :deja-pris="inscrits.map((l) => l.id)"
+      :filtre="filtreArchitecture"
       @choisi="inscrire"
       @ferme="rechercheOuverte = false"
+    >
+      <p
+        v-if="formatArchitecture"
+        class="info"
+      >
+        {{ t('comites.architecture.creer_aide') }}
+        <a
+          href="#/decisions"
+          target="_blank"
+          rel="noopener"
+        >{{ t('comites.architecture.lien_externe', { libelle: t('comites.architecture.creer') }) }}</a>
+      </p>
+    </RechercheObjet>
+    <p
+      v-if="nonTenue"
+      class="erreur"
+      role="status"
+      data-testid="seance-non-tenue"
+    >
+      <strong>{{ t('seance.non_tenue') }}</strong> {{ t('seance.non_tenue_aide') }}
+    </p>
+    <SeanceMep
+      v-if="formatMep"
+      :revue="fiche.id"
+      :cle="clePoints"
+      :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
+    />
+    <p
+      v-if="formatInvestissement && peutGerer && fiche.statut !== 'tenue'"
+      class="haut-invest"
+    >
+      <button
+        type="button"
+        :disabled="occupe"
+        data-testid="inscrire-sujet"
+        @click="choixSujet = true"
+      >
+        {{ t('comites.investissement.inscrire_sujet') }}
+      </button>
+    </p>
+    <Dialogue
+      v-if="choixSujet"
+      :titre="t('comites.investissement.inscrire_sujet')"
+      variante="simple"
+      @ferme="choixSujet = false"
+    >
+      <p class="info">
+        {{ t('comites.investissement.choix_aide') }}
+      </p>
+      <div class="choix-sujet">
+        <button
+          type="button"
+          class="discret"
+          data-testid="sujet-demande"
+          @click="choisirSujet('demande')"
+        >
+          {{ t('comites.investissement.sujet_demande') }}
+        </button>
+        <button
+          type="button"
+          class="discret"
+          data-testid="sujet-porte"
+          @click="choisirSujet('porte')"
+        >
+          {{ t('comites.investissement.sujet_porte') }}
+        </button>
+      </div>
+      <template #pied>
+        <button
+          type="button"
+          class="discret"
+          @click="choixSujet = false"
+        >
+          {{ t('action.annuler') }}
+        </button>
+      </template>
+    </Dialogue>
+    <SeanceInvestissement
+      v-if="formatInvestissement"
+      ref="demandes"
+      sans-bouton
+      :seance="fiche.id"
+      :cle="clePoints"
+      :peut-gerer="peutGerer && fiche.statut !== 'tenue'"
+      :peut-reporter="peutGerer && fiche.statut === 'tenue'"
+      @change="emit('change')"
     />
     <BlocsDecisionsSeance
-      v-if="!cloturee"
+      v-if="!formatMep && !cloturee"
       :revue="fiche.id"
-      :cle="inscrits.map((l) => l.id).join(',') + fiche.statut"
+      :cle="clePoints"
+      :categories="formatArchitecture ? ['design_authority'] : formatInvestissement ? ['porte_a', 'porte_b'] : undefined"
+      :aide="formatArchitecture ? t('comites.architecture.pied') : undefined"
       :retrait="peutGerer && fiche.statut !== 'tenue'"
       :occupe="occupe"
+      :membres="Array.isArray(fiche.brut['membres']) ? fiche.brut['membres'] : []"
+      :noms="fiche.noms"
       @retirer="retirerInscrit"
       @change="emit('change')"
     >
       <template
-        v-if="peutGerer && fiche.statut !== 'tenue'"
+        v-if="peutGerer && fiche.statut !== 'tenue' && !formatInvestissement"
         #haut
       >
         <button
@@ -177,7 +354,7 @@ const clore = async (): Promise<void> => {
           :disabled="occupe"
           @click="rechercheOuverte = true"
         >
-          {{ t('seance.inscrire_decision') }}
+          {{ formatArchitecture ? t('comites.architecture.inscrire') : t('seance.inscrire_decision') }}
         </button>
       </template>
     </BlocsDecisionsSeance>
@@ -309,6 +486,10 @@ const clore = async (): Promise<void> => {
         >
           {{ t('seance.clore') }}
         </button>
+        <MessageErreur
+          :message="messageCloture"
+          data-testid="erreur-cloture"
+        />
       </div>
     </Carte>
     <FormulaireCommande
@@ -324,16 +505,19 @@ const clore = async (): Promise<void> => {
 
 <style scoped>
 .seance { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .seance { grid-template-columns: minmax(0, 1fr); } }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .info { margin: 0 0 0.75rem; color: var(--texte-secondaire); }
 .tableau-odj { margin-bottom: 0.75rem; }
 .sujets, ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .sujets, ul { grid-template-columns: minmax(0, 1fr); } }
 .sujets li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .issue { font-weight: 600; }
 h3 { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
 .propositions ul { list-style: none; padding: 0; }
-.cloture { display: flex; margin-top: 1rem; }
+.cloture { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
 .cr-edition { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .cr-edition { grid-template-columns: minmax(0, 1fr); } }
 .gestes-cr { display: flex; gap: 0.6rem; }
 .actions-suivi { width: 100%; border-collapse: collapse; }
 .actions-suivi th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); padding: 0.35rem 0.5rem; }
@@ -347,4 +531,6 @@ button.discret { background: var(--surface); color: var(--couleur-accent); paddi
 button.danger { border-color: color-mix(in srgb, var(--statut-ecart) 60%, var(--bordure)); color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.haut-invest { margin: 0; }
+.choix-sujet { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
 </style>

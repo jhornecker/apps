@@ -14,5 +14,6 @@ export const declencherTelechargement = (nom: string, type: string, octets: Uint
   document.body.appendChild(lien)
   lien.click()
   lien.remove()
-  URL.revokeObjectURL(url)
+  // Libération différée : révoquer aussitôt annule le téléchargement dans certains navigateurs.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

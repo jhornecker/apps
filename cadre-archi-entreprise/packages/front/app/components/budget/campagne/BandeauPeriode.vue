@@ -10,7 +10,7 @@ import type { SyntheseCampagnePeriodeApi } from '~/utils/grille-campagne'
  * précédentes. Tout vient du serveur (`bandeau.ventilationPeriode`, `synthese`, `atterrissage`) : montants arrondis, état `dedans` / `depasse`, valeurs absolues ;
  * le front n'additionne rien. Sans ventilation (option désactivée, période clôturée, serveur d'avant) : les totaux seuls, sans lignes CAPEX / OPEX.
  */
-const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee?: string }>()
+const props = defineProps<{ synthese: SyntheseCampagnePeriodeApi; portee?: string; compact?: boolean }>()
 const { t } = useI18n()
 const { formaterK } = useFormatBudget()
 const k = (v: number | null): string => (v === null ? t('socle.cellule.vide') : formaterK(v))
@@ -52,7 +52,10 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 </script>
 
 <template>
-  <div class="cartouche">
+  <div
+    class="cartouche"
+    :class="{ compact }"
+  >
     <div
       v-for="c in cases"
       :key="c.cle"
@@ -67,6 +70,13 @@ const cases = computed<readonly CaseBandeau[]>(() => {
         data-testid="total"
       >
         {{ c.total }} <small>{{ t('budget.arbitrer.unite') }}</small>
+      </p>
+      <p
+        v-if="compact && (c.lignes.length > 0 || c.note)"
+        class="sous"
+        data-testid="sous"
+      >
+        {{ c.lignes.length > 0 ? c.lignes.map((l) => `${l.libelle} ${l.montant}`).join(' · ') : c.note }}
       </p>
       <p
         v-for="l in c.lignes"
@@ -100,5 +110,9 @@ const cases = computed<readonly CaseBandeau[]>(() => {
 .nature { display: flex; justify-content: space-between; gap: 1rem; margin: 0.3rem 0; font-size: 0.95rem; color: var(--texte-secondaire); }
 .montant { font-variant-numeric: tabular-nums; }
 .rouge { color: var(--graphe-alerte); }
+.compact .case { padding: 0.55rem 1rem 0.6rem; }
+.compact .grand { margin: 0.1rem 0 0.15rem; font-size: 1.5rem; }
+.compact .nature, .compact .note { display: none; }
+.compact .sous { margin: 0; font-size: 0.78rem; line-height: 1.3; color: var(--texte-secondaire); }
 .note { margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--texte-secondaire); }
 </style>

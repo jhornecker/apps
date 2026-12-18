@@ -28,6 +28,8 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   }
   const soumettre = async (corps: Record<string, unknown>): Promise<void> => {
     const decision = (await appeler('redigerBrouillonDecision', { decideur: designeeMaquette('c.bernard'), ...corps })) as { id: string }
+    // Une décision se soumet avec au moins deux options (UX-E36) : celles-ci sont le jeu par défaut du scénario.
+    await appeler('definirOptionsDecision', { decision: decision.id, options: [{ titre: 'Retenir', resume: 'Retenir la proposition telle quelle.', recommandee: true }, { titre: 'Écarter', resume: 'Ne pas donner suite.' }] })
     await appeler('soumettreDecision', { id: decision.id })
   }
 
@@ -36,7 +38,7 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   const dsi = await planifier({ typeInstance: 'comite_dsi', date: '2026-11-10', dureeMin: 90, titre: 'Comité DSI de novembre' })
   const technique = await planifier({ typeInstance: 'revue_architecture', organe: 'revue_technique', date: '2026-11-12', dureeMin: 60, titre: 'Instance technique du 2026-11-12' })
   const digital = await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'digital', date: '2026-11-19', dureeMin: 60, titre: 'Comité du portefeuille Digital de novembre' })
-  const architecture = await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-11-24', dureeMin: 60, titre: 'Comité d\'architecture du 2026-11-24' })
+  const architecture = await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-11-24', dureeMin: 60, titre: 'Design Authority du 2026-11-24' })
   jour('2026-11-10')
   await clore(dsi, 'Budget 2027 présenté, trajectoire de la facturation électronique validée.')
   jour('2026-11-12')
@@ -52,8 +54,12 @@ export const jouerScenarioInstances = async (routeur: Routeur, horloge: HorlogeM
   await planifier({ typeInstance: 'revue_architecture', organe: 'revue_technique', date: '2026-12-02', dureeMin: 60, titre: 'Instance technique du 2026-12-02' })
   await planifier({ typeInstance: 'comite_dsi', date: '2026-12-04', dureeMin: 90, titre: 'Comité DSI de décembre' })
   await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'data', date: '2026-12-08', dureeMin: 60, titre: 'Comité du portefeuille Data de décembre' })
-  await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-12-17', dureeMin: 60, titre: 'Comité d\'architecture du 2026-12-17' })
+  const designAuthority = await planifier({ typeInstance: 'revue_architecture', organe: 'comite_architecture', date: '2026-12-17', dureeMin: 60, titre: 'Design Authority du 2026-12-17' })
   await planifier({ typeInstance: 'comite_portefeuille', portefeuille: 'data', date: '2026-12-22', dureeMin: 60, titre: 'Comité du portefeuille Data de fin d\'année' })
+
+  // Le Design Authority du 17 décembre examine deux ADR à trancher, déplacés ici depuis les séances du jeu de base
+  await appeler('replanifierPoint', { decision: 'ADR-002', de: 'REV-2026-09', vers: designAuthority })
+  await appeler('replanifierPoint', { decision: 'ADR-006', de: 'REV-2027-01', vers: designAuthority })
 
   // Décisions soumises : chacune s'inscrit d'elle-même à la prochaine séance de son instance
   jour('2026-11-26')

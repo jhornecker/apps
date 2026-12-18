@@ -182,7 +182,7 @@ describe('création par conversation (routes)', () => {
     const r = await a.post('/commandes/confirmerProposition', c)
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({ statut: 'executee', jeton: null, resultat: [{ cle: 'o1', id: 'INI-001' }] })
-    expect((await a.depot.lister('initiative'))[0]).toMatchObject({ creePar: 'a.durand', tags: ['chat-ia'] })
+    expect((await a.depot.lister('initiative'))[0]).toMatchObject({ creePar: 'a.durand' })
     expect((await a.post('/commandes/confirmerProposition', c)).statusCode).toBe(409)
   })
   it('refuse : lecteur (403), autre utilisateur (404), mauvais jeton (400), corps invalide (400)', async () => {

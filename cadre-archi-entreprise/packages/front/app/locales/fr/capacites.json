@@ -9,7 +9,7 @@
   "mode": {
     "couverture": "Couverture applicative",
     "time": "Classement TIME",
-    "gaps": "Gaps ouverts"
+    "gaps": "Écarts ouverts"
   },
   "legende_titre": "Légende",
   "legende": {
@@ -27,14 +27,14 @@
       "aucun": "sans classement"
     },
     "gaps": {
-      "aucun": "aucun gap ouvert",
-      "un": "un gap ouvert",
-      "plusieurs": "plusieurs gaps ouverts"
+      "aucun": "aucun écart ouvert",
+      "un": "un écart ouvert",
+      "plusieurs": "plusieurs écarts ouverts"
     }
   },
   "mention_etat": "{etat} · {detail}",
   "applis": "{n} application | {n} applications",
-  "gaps_ouverts": "{n} gap ouvert | {n} gaps ouverts",
+  "gaps_ouverts": "{n} écart ouvert | {n} écarts ouverts",
   "sans_classement": "sans classement",
   "zone_vide": "Aucun quartier dans cette zone.",
   "quartier_vide": "Aucun îlot dans ce quartier.",
@@ -51,7 +51,7 @@
     "risque": "Criticité à risque",
     "aucune": "Aucune alerte.",
     "n_applications": ": {n} applications",
-    "gap_sans_initiative": "{capacite} est aussi concernée par le gap sans initiative :",
+    "gap_sans_initiative": "{capacite} est aussi concernée par l'écart sans initiative :",
     "critique_servie_par": ", critique, servie uniquement par",
     "classee": "classée",
     "niveau": {

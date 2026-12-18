@@ -432,6 +432,7 @@ onMounted(() => { ajuster(); void lireParc().catch(() => undefined); void imp.ch
 
 <style scoped>
 .editeur { display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .editeur { grid-template-columns: minmax(0, 1fr); } }
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .entete h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
 .entete small { margin-inline-start: 0.6rem; font-size: 0.9rem; font-weight: 400; color: var(--texte-secondaire); }

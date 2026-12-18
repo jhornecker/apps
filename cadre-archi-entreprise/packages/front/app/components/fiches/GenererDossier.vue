@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useApiSchemas } from '~/api/schemas'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
+import { useGenerationFichier } from '~/composables/useGenerationFichier'
 
 /** Dossier d'architecture complet d'une initiative : une photographie datée et versionnée, jointe aux documents. */
 const props = defineProps<{ id: string }>()
@@ -15,6 +16,7 @@ const FORMATS = ['pptx', 'docx'] as const
 type Format = (typeof FORMATS)[number]
 const occupe = ref<Format | ''>('')
 const { erreur, dire } = useEnvoi()
+const fichier = useGenerationFichier()
 const resultat = ref<{ degrade: boolean; version: number; nom: string; format: Format } | undefined>(undefined)
 
 const generer = async (format: Format): Promise<void> => {
@@ -22,9 +24,11 @@ const generer = async (format: Format): Promise<void> => {
   occupe.value = format
   erreur.value = ''
   resultat.value = undefined
+  fichier.info.value = ''
   try {
     const r = await api.genererDossier({ initiative: props.id, format })
     resultat.value = { degrade: r.degrade, version: r.version, nom: r.piece.nom, format }
+    await fichier.recevoir(props.id, r)
     emit('change')
   } catch (e) {
     dire(e)
@@ -61,6 +65,12 @@ const generer = async (format: Format): Promise<void> => {
       class="resultat"
     >
       <p>{{ t('schemas.dossier.genere', { version: resultat.version, nom: resultat.nom }) }}</p>
+      <p
+        v-if="fichier.info.value"
+        data-testid="fichier-joint"
+      >
+        {{ fichier.info.value }}
+      </p>
       <p v-if="resultat.degrade">
         {{ t('schemas.dossier.degrade') }}
       </p>

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { InstanceId } from '../id.ts'
+import { InstanceId, RelIniId } from '../id.ts'
 import { CodeParametre, TypeInstance } from '../codes.ts'
 import { DateIso } from '../temps.ts'
 import { champsCommuns, personneDesignee } from './commun.ts'
@@ -21,6 +21,8 @@ export const ActionRevue = z.strictObject({
   responsable: personneDesignee(200),
   echeance: DateIso,
   statut: StatutAction,
+  /** Version (release) que l'action concerne : une réserve d'« acceptée sous réserve » (UX-E37). Omis du fichier tant que nul. */
+  release: RelIniId.nullable().default(null),
 })
 export type ActionRevue = z.infer<typeof ActionRevue>
 
@@ -34,6 +36,8 @@ export const Instance = z.strictObject({
   portefeuille: CodeParametre.nullable().default(null),
   date: DateIso,
   dureeMin: z.number().int().min(1),
+  /** Heure de début de la séance (HH:MM), facultative. */
+  heure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
   /** Chaque membre est une personne désignée : texte libre ou référence d'annuaire (TECH-E02-F09). */
   membres: z.array(personneDesignee()).default([]),
   ordreDuJourValideLe: DateIso.nullable().default(null),
@@ -42,6 +46,9 @@ export const Instance = z.strictObject({
   demarreeLe: DateIso.nullable().default(null),
   /** Qui anime la séance : peut y rendre une décision au nom du décideur (UX-E29, Q2). Nul : celui qui l'a planifiée. */
   animateur: personneDesignee(200).nullable().default(null),
+  /** Présents et excusés, saisis au démarrage de la séance (parmi les membres ou en plus) ; vides avant. */
+  presents: z.array(personneDesignee()).default([]),
+  excuses: z.array(personneDesignee()).default([]),
   actions: z.array(ActionRevue).default([]),
   ...champsCommuns,
 })

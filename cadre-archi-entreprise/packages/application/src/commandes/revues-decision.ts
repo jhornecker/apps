@@ -177,6 +177,13 @@ export const rendreDecisionRevue =
       const decision = lue.valeur
       const franchit = decision.liens.find((l): l is Extract<Lien, { type: 'franchit' }> => l.type === 'franchit' && l.revue !== undefined)
       if (decision.typeDecision !== 'porte' || franchit?.revue === undefined) return err(validation('decision', 'decision_sans_revue'))
+      // Le décideur rend ; l'animateur de la séance rend au nom du décideur, dans cette séance seulement (comme `rendreDecision`).
+      let pour: Decision['decideur'] = null
+      if (!acces.valeur.roles.includes('decideur')) {
+        // Droits à revoir feature par feature : tout architecte peut rendre au nom du décideur.
+        if (!acces.valeur.roles.includes('architecte')) return err({ code: 'non_autorise', usecase: 'rendreDecisionRevue' })
+        pour = decision.decideur
+      }
       if (decision.statut !== 'soumise') return err({ code: 'etat_incompatible', id: decision.id, statut: decision.statut })
       const ini = await charger(deps.depot, franchit.cible, 'initiative')
       if (!ini.ok) return ini
@@ -256,8 +263,8 @@ export const rendreDecisionRevue =
         return seance.valeur.inscription !== undefined && l === seance.valeur.inscription ? { ...seance.valeur.inscription, issue: 'accepte' as const } : l
       })
       const decide = await preparer(deps, {
-        ...decision, statut: 'acceptee', liens, optionRetenue: e.optionRetenue, dateDecision: aujourdhui, validePar: decideur,
-        trace: [...decision.trace, evenementDecision(decision, { date: aujourdhui, auteur: decideur }, { nature: 'issue', vers: 'acceptee', issue: 'accepte', revue: e.seance ?? null, motif: note })],
+        ...decision, statut: 'acceptee', liens, optionRetenue: e.optionRetenue, dateDecision: aujourdhui, validePar: pour === null ? decideur : (typeof decision.decideur === 'string' ? decision.decideur : (decision.decideur?.annuaire ?? decideur)),
+        trace: [...decision.trace, evenementDecision(decision, { date: aujourdhui, auteur: decideur }, { nature: 'issue', vers: 'acceptee', issue: 'accepte', revue: e.seance ?? null, motif: note, pour })],
       }, decideur)
       if (!decide.ok) return decide
       // LLD § 8.5 : l'initiative d'abord (le budget et la revue), puis la décision, puis la décision remplacée.

@@ -198,3 +198,22 @@ describe('client budget : campagnes, grille, roadmap, fiche d’arbitrage, chiff
     ])
   })
 })
+
+describe('client budget : consommé et atterrissage (UX-E36)', () => {
+  it('lit l’atterrissage (avec « étaler ») et le suivi, et envoie les commandes par leur nom', async () => {
+    const t = transportMemoire()
+    const api = creerApiBudget(t)
+    await api.lireAtterrissage({ id: 'INI-1' })
+    await api.lireAtterrissage({ id: 'INI-1', etalerJusqua: '2028-T2' })
+    await api.lireSuiviConsomme({ exercice: 'EX-2027' })
+    await api.releverConsomme({ id: 'INI-1', empreinte: 'e', trimestre: '2027-T1', euros: 40_000 })
+    await api.retirerDemande({ decision: 'DEC-1' })
+    expect(resume(t)).toEqual([
+      'GET budget/initiatives/INI-1/landing',
+      'GET budget/initiatives/INI-1/landing?etalerJusqua=2028-T2',
+      'GET budget/consumption-follow-up?exercice=EX-2027',
+      'POST commandes/releverConsomme',
+      'POST commandes/retirerDemande',
+    ])
+  })
+})

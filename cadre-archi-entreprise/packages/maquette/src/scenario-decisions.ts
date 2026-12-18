@@ -21,7 +21,11 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   }
   const jour = (iso: string): void => horloge.regler(`${iso}T09:00:00.000Z`)
   const brouillon = async (corps: Record<string, unknown>): Promise<string> => ((await appeler(architecte, 'redigerBrouillonDecision', { decideur: designeeMaquette('c.bernard'), ...corps })) as { id: string }).id
-  const soumettre = async (id: string): Promise<void> => void (await appeler(architecte, 'soumettreDecision', { id }))
+  /** Au moins deux options pour soumettre (UX-E36) : jeu par défaut du scénario. */
+  const soumettre = async (id: string): Promise<void> => {
+    await appeler(architecte, 'definirOptionsDecision', { decision: id, options: [{ titre: 'Retenir', resume: 'Retenir la proposition telle quelle.', recommandee: true }, { titre: 'Écarter', resume: 'Ne pas donner suite.' }] })
+    await appeler(architecte, 'soumettreDecision', { id })
+  }
   const decider = async (id: string, issue: string, motif: string, plus: Record<string, unknown> = {}): Promise<void> => void (await appeler(decideur, 'deciderAdr', { id, issue, motif, ...plus }))
 
   // Décisions prises hors séance, à des dates passées : acceptée, rejetée, remplacée, dépréciée
@@ -46,7 +50,7 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   jour('2026-10-26')
   await decider(reportRefuse, 'refuse', 'La mise en conformité ne peut pas attendre.')
   jour('2026-10-27')
-  const porteRefusee = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'data', titre: 'Porte B · Lancement · plateforme de pilotage', corps: 'Dossier de lancement présenté sans chiffrage du run.' })
+  const porteRefusee = await brouillon({ typeDecision: 'arbitrage', typeInstance: 'comite_dsi', portefeuille: 'data', titre: 'Arbitrer le lancement de la plateforme de pilotage', corps: 'Dossier de lancement présenté sans chiffrage du run.' })
   await soumettre(porteRefusee)
   jour('2026-11-03')
   await decider(porteRefusee, 'refuse', 'Chiffrage du run manquant : dossier à représenter.')
@@ -63,9 +67,9 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   jour('2026-11-20')
   await appeler(architecte, 'changerStatut', { id: adrDepreciee, vers: 'depreciee', motif: 'Le format ouvert adopté depuis rend celui-ci inutile.' })
 
-  // Brouillons : une porte et un avis qui attendent leur rédaction
+  // Brouillons : un arbitrage (une porte ne se crée plus sans revue, UX-E36) et un avis qui attendent leur rédaction
   jour('2026-11-24')
-  await brouillon({ typeDecision: 'porte', portefeuille: 'socle', titre: 'Porte A · Opportunité · refonte du socle', corps: '' })
+  await brouillon({ typeDecision: 'arbitrage', portefeuille: 'socle', titre: 'Arbitrer l\'opportunité de la refonte du socle', corps: '' })
   await brouillon({ typeDecision: 'avis_architecture', portefeuille: 'finance', titre: 'Avis d\'architecture · consolidation comptable', corps: 'Avis à rédiger avec l\'équipe Comptabilité.' })
 
   // Deux décisions soumises du comité du portefeuille Socle : la première s'inscrit d'elle-même à sa séance (INS-03), puis à un rang et une durée choisis ;
@@ -82,7 +86,7 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   // Une séance dont l'ordre du jour est validé : une décision y est reportée, avec ses tâches
   jour('2026-11-27')
   const seance = ((await appeler(architecte, 'planifierRevue', { typeInstance: 'comite_dsi', date: '2026-12-10', dureeMin: 90, titre: 'Comité DSI du 10 décembre', membres: ['a.durand', 'c.bernard', 'k.leroy', 'm.martin'].map(designeeMaquette) })) as { id: string }).id
-  const reportee = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'finance', titre: 'Porte B · Lancement · consolidation comptable', corps: 'Dossier de lancement de la consolidation comptable.' })
+  const reportee = await brouillon({ typeDecision: 'arbitrage', typeInstance: 'comite_dsi', portefeuille: 'finance', titre: 'Arbitrer le lancement de la consolidation comptable', corps: 'Dossier de lancement de la consolidation comptable.' })
   await soumettre(reportee)
   await appeler(architecte, 'validerOrdreDuJour', { revue: seance, sujets: [{ id: reportee, ordre: 1, dureeMin: 30 }] })
   jour('2026-11-28')
@@ -96,9 +100,16 @@ export const jouerScenarioDecisions = async (routeur: Routeur, horloge: HorlogeM
   await soumettre(adrRecente)
   jour('2026-12-08')
   await decider(adrRecente, 'accepte', 'Le principe est retenu, la durée de conservation est confirmée.')
-  const porteRecente = await brouillon({ typeDecision: 'porte', typeInstance: 'comite_dsi', portefeuille: 'digital', titre: 'Porte A · Opportunité · portail distributeur', corps: 'Dossier d\'opportunité du portail distributeur.' })
+  const porteRecente = await brouillon({ typeDecision: 'arbitrage', typeInstance: 'comite_dsi', portefeuille: 'digital', titre: 'Arbitrer l\'opportunité du portail distributeur', corps: 'Dossier d\'opportunité du portail distributeur.' })
   await soumettre(porteRecente)
   jour('2026-12-11')
   await decider(porteRecente, 'accepte', 'Opportunité confirmée, passage à l\'instruction.')
+  // Les options d'un ADR soumis (fiche décision unique) : trois partis pris à comparer, saisis comme le ferait l'architecte (les lignes calculées restent vides, un ADR n'a pas d'effet sur une initiative).
+  jour('2026-11-20')
+  await appeler(architecte, 'definirOptionsDecision', { decision: 'ADR-002', options: [
+    { titre: 'Progiciel SaaS du marché', resume: 'On remplace l\'ERP par un progiciel SaaS standard.', recommandee: true, accepte: 'Un éditeur de plus à piloter, un run facturé à l\'usage.', origine: 'personne' },
+    { titre: 'Évolution de l\'ERP existant', resume: 'On garde l\'ERP et on le modernise par étapes.', accepte: 'Une dette technique à reprendre en 2028.', origine: 'personne' },
+    { titre: 'Développement maison', resume: 'On construit une application sur mesure par l\'équipe Socle.', accepte: 'Une équipe à constituer et un délai long.', origine: 'personne' },
+  ] })
   horloge.regler('2026-11-29T10:05:00.000Z')
 }

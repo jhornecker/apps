@@ -15,8 +15,10 @@ const api = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
+/** Horizon (année) : celui de l'enjeu stratégique par défaut, modifiable ; vide = aucun. */
+const horizon = ref<number | ''>(props.strategique.horizon ?? '')
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.creerEnjeu({ niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), ...(props.strategique.horizon === null ? {} : { horizon: props.strategique.horizon }) }))
+  const ok = await executer(() => api.creerEnjeu({ niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), ...(horizon.value === '' ? {} : { horizon: horizon.value }) }))
   if (ok) emit('cree')
 }
 </script>
@@ -37,6 +39,14 @@ const creer = async (): Promise<void> => {
           v-model="titre"
           maxlength="200"
           required
+        >
+      </label>
+      <label>{{ t('enjeux.strategique_dialogue.horizon') }}
+        <input
+          v-model.number="horizon"
+          type="number"
+          min="2000"
+          max="2100"
         >
       </label>
       <div class="porteur">
@@ -70,7 +80,10 @@ const creer = async (): Promise<void> => {
 <style scoped>
 .sous { margin: 0 0 0.75rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .champs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 .porteur { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .porteur { grid-template-columns: minmax(0, 1fr); } }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input { font: inherit; font-weight: 400; padding: 0.35rem 0.5rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 </style>

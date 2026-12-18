@@ -1,7 +1,6 @@
 import {
   apresChangementDeDemarrage, apresChangementDeDuree, decalerDemarrage, tailleApresChangementDeLots, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
   type Exercice as ExerciceObjet, type Initiative, type Result,
-  estPersonneDesignee,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif, exigerBudget } from '../extensions.ts'
@@ -11,6 +10,7 @@ import { charger, ecrireObjet, enEcriture, noteAction, preparer, refuserSiFinal,
 import { empreinteObjet } from './empreinte.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import type { Utilisateur } from '../ports/identite.ts'
+import { roleArchitecteOuPorteurDeLaSienne } from '../securite/role-initiative.ts'
 import { lireExerciceIndex } from '../requetes/budget-initiative.ts'
 import { exerciceCalcul } from '../requetes/tjm-exercice.ts'
 import { tousVisibles } from '../requetes/commun.ts'
@@ -48,9 +48,7 @@ export type Garde = {
 
 /** Rôle sur l'initiative pour une garde : `roleSurObjet`, ou, avec `porteurTousStatuts`, architecte ou porteur de la sienne (porteur ou créateur) sans condition de statut. */
 const rolePourGarde = (i: Initiative, utilisateur: Utilisateur, garde: Garde): boolean =>
-  garde.porteurTousStatuts === true
-    ? utilisateur.roles.includes('architecte') || (utilisateur.roles.includes('porteur') && (estPersonneDesignee(i.porteur, utilisateur.id, utilisateur.idAnnuaire) || i.creePar === utilisateur.id))
-    : roleSurObjet(i, utilisateur)
+  garde.porteurTousStatuts === true ? roleArchitecteOuPorteurDeLaSienne(i, utilisateur) : roleSurObjet(i, utilisateur)
 
 /**
  * Garde commune : rôle de la matrice, extension active, initiative chargée, rôle sur l'objet (architecte, ou porteur de la sienne),

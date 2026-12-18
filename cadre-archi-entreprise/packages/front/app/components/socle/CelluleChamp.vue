@@ -120,6 +120,8 @@ const clavier = (e: KeyboardEvent): void => {
       ref="champ"
       v-model="saisie"
       :type="genre === 'nombre' ? 'number' : genre === 'date' ? 'date' : 'text'"
+      :min="genre === 'date' ? '1900-01-01' : undefined"
+      :max="genre === 'date' ? '9999-12-31' : undefined"
       :aria-label="t(`fiche.champ.${cle}`)"
       :aria-invalid="erreur !== ''"
       @keydown="clavier"

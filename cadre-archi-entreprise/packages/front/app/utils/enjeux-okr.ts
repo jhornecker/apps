@@ -7,7 +7,7 @@ import type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, EnjeuOperati
 
 export type { ModeMesure, UniteResultat, CalculApi, ResultatCleApi, AlerteEnjeu, EnjeuOperationnelApi, EnjeuStrategiqueApi, ArbreEnjeuxApi } from '../api/enjeux.types'
 export const MODES_MESURE: readonly ModeMesure[] = ['calcule', 'saisi', 'jalon']
-export const UNITES_RESULTAT: readonly UniteResultat[] = ['pourcentage', 'nombre', 'euros', 'heures', 'minutes']
+export const UNITES_RESULTAT: readonly UniteResultat[] = ['pourcentage', 'nombre', 'euros', 'heures', 'jours', 'minutes']
 export const CODES_CALCUL: readonly CalculApi['code'][] = ['part_applications_etiquette', 'part_applications_hors_support', 'part_applications_conformes']
 
 /** Résultat clé à créer (`resultat` absent) ou à modifier, sur un enjeu opérationnel. */
@@ -29,6 +29,7 @@ export const formaterValeur = (valeur: number, unite: UniteResultat): string => 
     case 'pourcentage': return `${nombre.format(valeur)}${NBSP}%`
     case 'euros': return euros.format(valeur)
     case 'heures': return `${nombre.format(valeur)}${NBSP}h`
+    case 'jours': return `${nombre.format(valeur)}${NBSP}j`
     case 'minutes': return `${nombre.format(valeur)}${NBSP}min`
     default: return nombre.format(valeur)
   }

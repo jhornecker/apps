@@ -27,11 +27,11 @@ const AGENDA: AgendaApi[] = [
   {
     typeInstance: 'comite_portefeuille', portefeuille: 'digital', prochaine: 'INS-02',
     seances: [
-      { id: 'INS-01', titre: 'Comité de novembre', date: '2026-11-10', statut: 'close', dureeMin: 60, decisions: 0 },
-      { id: 'INS-02', titre: 'Comité de décembre', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 2 },
+      { id: 'INS-01', titre: 'Comité de novembre', date: '2026-11-10', statut: 'close', dureeMin: 60, decisions: 0, pleine: false },
+      { id: 'INS-02', titre: 'Comité de décembre', date: '2026-12-10', statut: 'planifiee', dureeMin: 60, decisions: 2, pleine: false },
     ],
   },
-  { typeInstance: 'comite_dsi', portefeuille: null, prochaine: null, seances: [{ id: 'INS-03', titre: 'Comité DSI', date: '2026-10-01', statut: 'close', dureeMin: 90, decisions: 1 }] },
+  { typeInstance: 'comite_dsi', portefeuille: null, prochaine: null, seances: [{ id: 'INS-03', titre: 'Comité DSI', date: '2026-10-01', statut: 'close', dureeMin: 90, decisions: 1, pleine: false }] },
 ]
 
 const stubsGlobaux = (lire: (chemin: string) => Promise<unknown>, parametrage: unknown = { portefeuilles: [{ code: 'digital', libelle: 'Digital', instanceLien: { id: 'INS-01', titre: 'Comité de référence' } }], origines: [], erreur: null, source: 'fichier' }) => {
@@ -53,7 +53,9 @@ describe('extension Architecture : actions, créations, filtres', () => {
   it('inactive : ni ADR ni revue d\'architecture à la création ; les autres types restent', () => {
     const decision = creationVisible('decision', ['architecte'], [])
     expect(decision?.champs.find((c) => c.cle === 'typeDecision')?.options).toEqual(['arbitrage', 'porte', 'avis_architecture'])
-    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_portefeuille', 'comite_dsi', 'comite_mep', 'comite_investissement'])
+    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'typeInstance')?.options).toEqual(['comite_dsi', 'comite_mep', 'comite_investissement'])
+    // L'organe (Design Authority) n'a de sens que pour la Design Authority : sinon le champ n'est pas affiché.
+    expect(creationVisible('instance', ['architecte'], [])?.champs.find((c) => c.cle === 'organe')?.visibleSi).toEqual({ cle: 'typeInstance', valeurs: ['revue_architecture'] })
     // La configuration d'origine n'est pas modifiée.
     expect(CREATIONS['decision']?.champs.find((c) => c.cle === 'typeDecision')?.options).toContain('adr')
   })
@@ -174,7 +176,6 @@ describe('AppMenu : l\'extension Architecture', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('useRoute', () => ({ path: '/flash' }))
-    vi.stubGlobal('useBadges', () => ({ badges: ref({}) }))
     vi.stubGlobal('useExtensions', () => ({ actives: computed(() => actives), chargees: computed(() => true), charger: async () => undefined }))
     return mount(AppMenu, { global })
   }

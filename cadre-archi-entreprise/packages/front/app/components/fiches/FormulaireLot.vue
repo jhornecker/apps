@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import ChampsDatesLot from './ChampsDatesLot.vue'
 import DependancesFormulaireLot from './DependancesFormulaireLot.vue'
 import { TEXTE_NON_RECONNU, valeurDeChamp, type ChoixEquipeApi, type EquipeLueApi } from '~/utils/equipes'
-import type { LienLotApi, LotInitApi } from '~/utils/lots'
+import { compteDuLot, croissanceTaille, type LienLotApi, type LotInitApi } from '~/utils/lots'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -15,7 +15,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
  * touchées. Les cibles se choisissent par recherche (jamais un ID tapé de mémoire). Le serveur valide et fait foi ; un refus
  * s'affiche dans le formulaire, rien n'est perdu.
  */
-const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; choix?: readonly ChoixEquipeApi[] | undefined; equipeInitiative?: EquipeLueApi | null | undefined; estimationJours?: boolean | undefined; demarrageInitiative?: string | null | undefined }>()
+const props = defineProps<{ initiative: string; lot?: LotInitApi | undefined; reste?: number | undefined; dureeInitiative?: number | null | undefined; choix?: readonly ChoixEquipeApi[] | undefined; equipeInitiative?: EquipeLueApi | null | undefined; estimationJours?: boolean | undefined; sansLotActif?: boolean | undefined; demarrageInitiative?: string | null | undefined }>()
 const emit = defineEmits<{ fait: []; annule: [] }>()
 const { t } = useI18n()
 const api = useApiRoadmap()
@@ -33,27 +33,27 @@ const trimestres = computed(() => {
   return trimestresProposes(d ? { annee: Number(d.slice(0, 4)), trimestre: Number(d.slice(6)) } : trimestreCourant(), 12, [...(d ? [d] : []), ...(demarrage.value === '' ? [] : [demarrage.value])])
 })
 const liens = ref<LienLotApi[]>(props.lot === undefined ? [] : [...props.lot.liens])
-const propre = computed(() => props.lot?.dureeTrimestres ?? 0)
 const saisie = computed(() => (/^\d{1,2}$/.test(duree.value.trim()) ? Number(duree.value.trim()) : null))
-/** Taille de l'initiative après enregistrement, si elle doit grandir pour contenir ce lot. */
+/** Taille de l'initiative après enregistrement, seulement si elle change (un lot sans taille compte un trimestre, un lot abandonné rien). */
 const croissance = computed(() => {
-  if (saisie.value === null || props.reste === undefined || props.dureeInitiative === null || props.dureeInitiative === undefined) return null
-  const manque = saisie.value - propre.value - props.reste
-  return manque > 0 ? props.dureeInitiative + manque : null
+  if (saisie.value === null || props.lot?.statut === 'abandonne') return null
+  return croissanceTaille(compteDuLot(props.lot), saisie.value, props.reste, props.dureeInitiative, props.sansLotActif === true)
 })
-const prendreLeReste = (): void => { duree.value = String(propre.value + (props.reste ?? 0)) }
+const prendreLeReste = (): void => { duree.value = String(compteDuLot(props.lot) + (props.reste ?? 0)) }
 const { envoi, erreur, executer } = useEnvoi()
 
+const dependances = ref<{ retenirEnAttente: () => void } | null>(null)
 const enregistrer = async (): Promise<void> => {
   if (envoi.value) return
   erreur.value = ''
+  dependances.value?.retenirEnAttente()
   if (titre.value.trim() === '') {
     erreur.value = t('edition.erreur.requis')
     return
   }
   const borne = duree.value.trim()
-  if (borne !== '' && !/^\d{1,2}$/.test(borne)) {
-    erreur.value = t('erreur.validation', { champ: 'dureeTrimestres' })
+  if (borne !== '' && (!/^\d{1,2}$/.test(borne) || Number(borne) < 1)) {
+    erreur.value = t('lots.formulaire.erreur_duree')
     return
   }
   const joursSaisis = jours.value.trim()
@@ -146,6 +146,7 @@ const enregistrer = async (): Promise<void> => {
     </div>
 
     <DependancesFormulaireLot
+      ref="dependances"
       v-model="liens"
       :lot="lot?.id"
     />
@@ -173,10 +174,13 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 .formulaire { display: grid; gap: 0.5rem; padding: 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
 h3 { margin: 0; }
 input, textarea, select { font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
 fieldset { display: grid; gap: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.75rem; }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
 .liens { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .liens { grid-template-columns: minmax(0, 1fr); } }
 .liens li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
@@ -185,6 +189,7 @@ button:disabled { opacity: 0.6; cursor: default; }
 .avertissement { margin: 0; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .reste { justify-self: start; }
 .jours { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .jours { grid-template-columns: minmax(0, 1fr); } }
 .jours label, .aide-champ { color: var(--texte-secondaire); font-size: 0.8125rem; }
 .erreur { margin: 0; }
 </style>

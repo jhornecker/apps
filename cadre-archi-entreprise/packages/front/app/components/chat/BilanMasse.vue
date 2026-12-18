@@ -96,6 +96,7 @@ const progression = computed(() => t('chat.masse.progression', { traitees: n(m.v
 
 <style scoped>
 .bilan-masse { display: grid; gap: 0.4rem; }
+@media (max-width: 56.25rem) { .bilan-masse { grid-template-columns: minmax(0, 1fr); } }
 p { margin: 0; }
 progress { width: 100%; height: 0.55rem; accent-color: var(--couleur-accent); }
 .progression, .bilan, .arret-demande { font-weight: 600; font-size: 0.9rem; }

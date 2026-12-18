@@ -1,0 +1,1614 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useApiBudget } from '~/api/budget'
+import { useApiEnjeux } from '~/api/enjeux'
+import { useApiMep } from '~/api/mep'
+import { useApiObjets } from '~/api/objets'
+import { useApiParametrage } from '~/api/parametrage'
+import { useApiRevues } from '~/api/revues'
+import { useApiRoadmap } from '~/api/roadmap'
+import { useApiTjm } from '~/api/tjm'
+import type { RevueApi, RevuesApi } from '~/api/revues.types'
+import type { LotInitApi } from '~/api/roadmap.types'
+import MessageErreur from '~/components/socle/MessageErreur.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
+import { useModeEdition } from '~/composables/useModeEdition'
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
+import { prochaineRevue } from '~/utils/a-completer'
+import { corpsLienEnjeu } from '~/utils/enjeux-servis'
+import { libelleTrimestre } from '~/utils/edition-rubriques'
+import { lireMontantK } from '~/utils/fiches/atterrissage'
+import type { FicheVue } from '~/utils/fiches/types'
+import { DOCUMENT_DE_ATTENDU, DOCUMENTS_GOUVERNANCE, GROUPE_DE, etapesDe, etapesPorteB, porteSuivante, rangDe, rangPorteB, revueAPreparer, type Etape } from '~/utils/preparation-porte'
+import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type InitiativeValeur } from '~/utils/valeur'
+
+/**
+ * Parcours « Préparer la porte » (UX-E40), repris des maquettes `wizards-porteur/maquettes/porte-a.html` et `porte-b.html` : un seul moteur, qui ne montre que les attendus manquants
+ * servis par la revue, écrit au fil de l'eau par les commandes existantes, se reprend là où on l'a quitté et se termine par l'inscription au comité. Il s'ouvre sur place, dans la Synthèse.
+ * Rien n'est calculé ici : états, séances, gestes et montants viennent du serveur. Simulé dans la maquette : « Remplir avec l'assistant » (cadrage) ; les trois réponses de complexité ne
+ * sont pas gardées, c'est la proposition du serveur (`proposerComplexite`) qui est validée.
+ */
+const props = defineProps<{ fiche: FicheVue; porte: 'a' | 'b' | null; etape: string | null; avecBudget?: boolean }>()
+const emit = defineEmits<{ change: []; ouvrirFiche: [onglet: string] }>()
+const { t, te } = useI18n()
+const { date } = useFormat()
+const objets = useApiObjets()
+const revuesApi = useApiRevues()
+const budget = useApiBudget()
+/** Les commandes du budget reprennent l'empreinte courante de l'initiative (conflit refusé, jamais écrasé) : relue avant chaque commande, car la précédente la change. */
+const empreinteBudget = async (id: string): Promise<string> => (await budget.lireAtterrissage({ id })).empreinte
+const mep = useApiMep()
+const roadmap = useApiRoadmap()
+const parametrageApi = useApiParametrage()
+const preparation = usePreparationPorte()
+const { erreur, executer, envoi } = useEnvoi({ generique: 'preparation.erreur.ecriture' })
+
+// Le parcours écrit : le masque « Édition » des composants budget est levé le temps du parcours, puis remis (le serveur reste juge des droits).
+const modeEdition = useModeEdition()
+const modeAvant = modeEdition.mode.value
+if (props.avecBudget === true) modeEdition.mode.value = 'edition'
+onBeforeUnmount(() => { modeEdition.mode.value = modeAvant })
+
+const vue = ref<RevuesApi | null>(null)
+const chargee = ref(false)
+const rang = ref(0)
+const inscritLe = ref<string | null>(null)
+const etapes = ref<readonly Etape[]>([])
+const charger = async (): Promise<void> => {
+  try { vue.value = await revuesApi.lireRevues({ id: props.fiche.id }) } catch { vue.value = null }
+  chargee.value = true
+}
+const revue = computed<RevueApi | undefined>(() => revueAPreparer(vue.value?.revues ?? [], props.porte, prochaineRevue(vue.value ?? undefined)))
+const figer = (): void => {
+  if (revue.value === undefined) return
+  const b = revue.value.type === 'b'
+  etapes.value = b ? etapesPorteB(revue.value) : etapesDe(revue.value)
+  rang.value = b ? rangPorteB(etapes.value, props.etape) : rangDe(etapes.value, props.etape)
+}
+/** Sur téléphone, le parcours s'ouvre sous l'en-tête de la fiche : on l'amène en haut de l'écran à l'ouverture et à chaque étape. */
+const racine = ref<HTMLElement | null>(null)
+const montrer = (): void => {
+  const haut = racine.value?.getBoundingClientRect().top
+  if (haut !== undefined && (haut < 0 || haut > window.innerHeight * 0.4)) racine.value?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+}
+watch(rang, () => void nextTick(montrer))
+onMounted(async () => {
+  await charger()
+  void nextTick(montrer)
+  // « Préparer la porte X » ouvre la préparation : sans revue ouverte, on la crée tout de suite (commande habituelle), si le serveur le permet.
+  if (revue.value === undefined && vue.value?.preparer.permis === true) { await creerPorte(); return }
+  figer(); preparerEtape()
+})
+
+const porteB = computed(() => revue.value?.type === 'b')
+const nomPorte = computed(() => (porteB.value ? 'B' : 'A'))
+const libelleAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
+const total = computed(() => etapes.value.length)
+const enInscription = computed(() => rang.value >= total.value)
+const etapeCourante = computed<Etape | undefined>(() => etapes.value[rang.value])
+const dejaFournis = computed(() => (revue.value?.attendus ?? []).filter((a) => a.statut === 'fourni' && !etapes.value.some((e) => e.codes.includes(a.code))).map((a) => libelleAttendu(a.code)))
+const titreEtape = (e: Etape): string => porteB.value && te(`preparation.etape_b.${e.code}`) ? t(`preparation.etape_b.${e.code}`) : (e.genre === 'document' || e.genre === 'fiche' ? libelleAttendu(e.code) : te(`preparation.etape.${e.genre}`) ? t(`preparation.etape.${e.genre}`) : e.code)
+const groupe = computed(() => {
+  const e = etapeCourante.value
+  return porteB.value ? t(`preparation.groupe.${e === undefined ? 'inscription' : (GROUPE_DE[e.genre] ?? 'rappel')}`) : ''
+})
+const manquants = computed(() => (revue.value?.attendus ?? []).filter((a) => a.statut !== 'fourni'))
+/** Sous-ligne d'une séance (maquettes) : date limite = 7 jours avant la séance (simulé, le serveur ne la sert pas) et sujets déjà inscrits (charge servie). */
+const sousLigneSeance = (sc: { date: string; charge?: { points: number } }, cle: 'inscriptions' | 'demandes'): string => {
+  const d = new Date(`${sc.date.slice(0, 10)}T12:00:00`)
+  d.setDate(d.getDate() - 7)
+  const limite = t(`preparation.seance.${cle}`, { date: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
+  const n = sc.charge?.points
+  return [limite, typeof n === 'number' ? t('preparation.seance.sujets', { n }, n) : ''].filter((x) => x !== '').join(' · ') + ` ${t('preparation.seance.simule')}`
+}
+const dateLongue = (d: string): string => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+/** Inscription porte B (maquette porte-b.html) : les huit étapes rangées par temps, puis le rappel de ce qui vient de la porte A (valeur déclarée, complexité). */
+const groupesB = computed(() => {
+  const r = revue.value
+  if (r === undefined) return []
+  const statutDe = (codes: readonly string[]): string => { const l = r.attendus.filter((a) => codes.includes(a.code)); return l.length === 0 ? 'non_demarre' : l.every((a) => a.statut === 'fourni') ? 'fourni' : l.some((a) => a.statut !== 'non_demarre') ? 'partiel' : 'non_demarre' }
+  const groupes = ['decouper', 'chiffrer', 'documenter', 'architecture'].map((g) => ({ groupe: g, lignes: etapes.value.filter((e) => GROUPE_DE[e.genre] === g).map((e) => ({ code: e.code, libelle: titreEtape(e), statut: statutDe(e.codes) })) }))
+  const valeur = AXES_VALEUR.some((x) => notesDeDepart.value[x] !== null) ? 'fourni' : 'non_demarre'
+  const complexite = r.attendus.some((a) => a.code === 'complexite') ? statutDe(['complexite']) : 'fourni'
+  return [...groupes, { groupe: 'rappel', lignes: [{ code: 'valeur', libelle: t('preparation.inscription.rappel_valeur'), statut: valeur }, { code: 'complexite', libelle: t('preparation.inscription.rappel_complexite'), statut: complexite }] }]
+})
+/** Charge transverse : 15 % est la valeur proposée (simulé) ; la conversion en j/h suit le pourcentage saisi : build × % ÷ TJM du portefeuille. */
+const anneeExercice = computed(() => (demarrage.value.slice(0, 4) || String(new Date().getFullYear())))
+const jhConverti = computed(() => { const p = Number(pct.value.replace(',', '.')); return tjm.value === null || buildK.value <= 0 || !(p > 0) ? null : Math.round(buildK.value * 1000 * p / 100 / tjm.value) })
+const avisDemande = computed(() => revue.value !== undefined && revue.value.avisPrealable.etat !== 'a_demander')
+const statutLib = (s: string, code: string): string => (code === 'avis_da' && s !== 'fourni' && avisDemande.value ? t('preparation.inscription.attente') : t(s === 'fourni' ? 'preparation.inscription.fourni' : s === 'partiel' ? 'preparation.inscription.partiel' : 'preparation.inscription.a_faire'))
+
+// ── Données de l'étape ──
+const brut = computed(() => props.fiche.brut as InitiativeValeur & Readonly<Record<string, unknown>>)
+const notes = ref<Record<AxeValeur, number | null>>({ valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null })
+const notesDeDepart = ref<Record<AxeValeur, number | null>>({ valeurMetier: null, urgence: null, reductionRisque: null, effetLevier: null })
+const valeurAttendue = ref('')
+const taille = computed(() => brut.value.wsjf?.taille ?? null)
+const build = ref('')
+const run = ref('')
+const demarrage = ref('')
+const duree = ref(2)
+const origine = ref('')
+const origines = ref<readonly string[]>([])
+const nomPortefeuille = ref('')
+const proposee = ref<string | null>(null)
+const reponsesComplexite = ref<{ applis: string; sante: string; nouvelle: string }>({ applis: 'deux_trois', sante: 'oui', nouvelle: 'non' })
+const texteArchi = ref('')
+const nouveau = ref('marche')
+const aideArchitecte = ref(false)
+const pct = ref('')
+const jours = ref('')
+/** Lots du dispositif : ceux déjà créés (avec `id`, modifiés en place) et ceux à créer. Un début vide = à la suite du lot précédent (le premier : au démarrage). */
+type LigneLot = { id?: string; titre: string; demarrage: string; duree: number; equipe: string; supprimable?: boolean; depart?: string }
+const lotsALister = ref<LigneLot[]>([])
+const lotsRetires = ref<string[]>([])
+const signatureLot = (l: LigneLot): string => JSON.stringify([l.titre.trim(), l.demarrage, l.duree, l.equipe])
+const debutLot = (i: number): string => {
+  const l = lotsALister.value[i]
+  if (l === undefined) return ''
+  if (l.demarrage !== '') return l.demarrage
+  if (i === 0) return demarrage.value
+  const prec = debutLot(i - 1)
+  if (prec === '') return ''
+  let q = prec
+  for (let k = 0; k < (lotsALister.value[i - 1]?.duree ?? 1); k++) q = trimestreSuivant(q)
+  return q
+}
+const rangTrimestre = (q: string): number => { const [a, n] = q.split('-T').map(Number) as [number, number]; return a * 4 + n - 1 }
+/** Lots qui finissent après la fin de l'initiative (démarrage + durée) : signal, rien n'est allongé tout seul. */
+const depassementLots = computed<number>(() => {
+  if (demarrage.value === '') return 0
+  const fin = rangTrimestre(demarrage.value) + duree.value - 1
+  let max = fin
+  lotsALister.value.forEach((l, i) => { const d = debutLot(i); if (d !== '') max = Math.max(max, rangTrimestre(d) + l.duree - 1) })
+  return max - fin
+})
+const chargerEquipes = async (): Promise<void> => {
+  if (equipes.value.length > 0) return
+  try {
+    const x = await parametrageApi.lireEquipes()
+    const pf = props.fiche.brut['portefeuille']
+    const toutes = x.groupes.flatMap((g) => g.equipes.filter((q) => q.active).map((q) => ({ id: q.code, libelle: q.libelle, portefeuille: q.portefeuille, personnes: q.personnes })))
+    equipes.value = [...toutes.filter((q) => q.portefeuille === pf), ...toutes.filter((q) => q.portefeuille !== pf)]
+    nomPortefeuille.value = x.groupes.find((g) => g.portefeuille === pf)?.libelle ?? nomPortefeuille.value
+  } catch { /* sans équipes, la charge n'est pas calculée */ }
+}
+const chargerLots = async (proposer: boolean): Promise<void> => {
+  lotsRetires.value = []
+  let lus: LigneLot[] = []
+  await chargerEquipes()
+  // Équipe d'un lot : le code déclaré, sinon l'équipe du Paramétrage qui porte le même nom (ancien texte libre), sinon aucune.
+  const codeEquipe = (l: LotInitApi): string => {
+    const e = l.equipePropre
+    if (e?.genre === 'declaree') return e.code
+    const texte = (e?.genre === 'non_reconnue' ? e.texte : l.equipe ?? '').trim().toLowerCase()
+    return texte === '' ? '' : equipes.value.find((q) => aLibelleEquipe(q).trim().toLowerCase() === texte || q.id.toLowerCase() === texte)?.id ?? ''
+  }
+  try {
+    const x = await roadmap.lireLotsInitiative({ id: props.fiche.id })
+    lus = x.lots.map((l) => ({ id: l.id, titre: l.titre, demarrage: l.demarrage ?? '', duree: l.dureeTrimestres ?? 1, equipe: codeEquipe(l), supprimable: l.supprimable }))
+    for (const l of lus) l.depart = signatureLot(l)
+  } catch { lus = [] }
+  // Sans lot créé, Cadre propose deux lots à la suite sur la durée de l'initiative (maquette porte-b.html).
+  lotsALister.value = lus.length > 0 || !proposer ? lus : [{ titre: t('preparation.lots.pilote'), demarrage: '', duree: 1, equipe: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: Math.max(1, duree.value - 1), equipe: '' }]
+  const q = equipes.value.find((x) => x.portefeuille === props.fiche.brut['portefeuille'])
+  if (q !== undefined) for (const l of lotsALister.value) if (l.id === undefined && l.equipe === '') l.equipe = q.id
+}
+const retirerLot = (i: number): void => {
+  const l = lotsALister.value[i]
+  if (l?.id !== undefined) lotsRetires.value = [...lotsRetires.value, l.id]
+  lotsALister.value = lotsALister.value.filter((_, j) => j !== i)
+}
+/** TJM interne résolu par le serveur pour le portefeuille de l'initiative (`GET /daily-rates`), sinon le global. */
+const tjm = ref<number | null>(null)
+const chargerTjm = async (): Promise<void> => {
+  if (tjm.value !== null) return
+  try {
+    const l = await useApiTjm().lireTjm()
+    tjm.value = l.portefeuilles.find((p) => p.code === props.fiche.brut['portefeuille'])?.resolu.interne.valeur ?? l.globalResolu.interne.valeur
+  } catch { tjm.value = null }
+}
+/** Jours ouvrés d'une personne sur un trimestre : simulé (le serveur calcule la charge des équipes dans la Roadmap). */
+const JOURS_TRIMESTRE = 60
+/** Charge des lots (maquette porte-b.html) : le build réparti sur les lots au prorata de leur durée, converti en jours au TJM, rapporté aux personnes de l'équipe, trimestre par trimestre. Simulé et signalé. */
+const sousEnvInterneK = computed(() => (etapeCourante.value?.genre === 'chiffrage' && sousEnv.value.length > 0
+  ? sousEnv.value.filter((x) => x.source === 'interne').reduce((a, x) => a + kNombre(x.k), 0)
+  : (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000)))
+/** Des équipes portent des lots alors que le budget n'a pas de part interne : incohérence signalée. */
+const sansBudgetInterne = computed(() => lotsALister.value.some((l) => l.equipe !== '') && sousEnvInterneK.value <= 0 && buildK.value <= 0)
+const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => {
+  // Les équipes portent la part interne du build (sous-enveloppes « interne ») ; à défaut, tout le build.
+  const interneK = sousEnvInterneK.value > 0 ? sousEnvInterneK.value : buildK.value
+  if (tjm.value === null || interneK <= 0) return null
+  const totalDuree = lotsALister.value.reduce((a, l) => a + l.duree, 0)
+  if (totalDuree === 0) return null
+  const taux = new Map<string, Map<string, number>>()
+  lotsALister.value.forEach((l, i) => {
+    let q = debutLot(i)
+    if (l.equipe === '' || q === '') return
+    const jhTrimestre = interneK * 1000 * l.duree / totalDuree / (tjm.value as number) / l.duree
+    const m = taux.get(l.equipe) ?? new Map<string, number>()
+    for (let k = 0; k < l.duree; k++) { m.set(q, (m.get(q) ?? 0) + jhTrimestre); q = trimestreSuivant(q) }
+    taux.set(l.equipe, m)
+  })
+  let surcharge = false
+  const parties = [...taux.entries()].map(([code, m]) => {
+    const q = equipes.value.find((x) => x.id === code)
+    const n = q?.personnes ?? 0
+    const nom = q === undefined ? code : aLibelleEquipe(q)
+    if (n <= 0) return null
+    const tr = [...m.entries()].map(([tri, jh]) => { const p = Math.round(jh / (n * JOURS_TRIMESTRE) * 100); if (p > 100) surcharge = true; return t('preparation.lots.taux', { pct: p, trimestre: libelleTrimestre(tri) }) })
+    return `${t('preparation.lots.equipe_a', { nom })} ${tr.join(', ')} (${t('preparation.lots.personnes', { n }, n)})`
+  })
+  const calculees = parties.filter((x): x is string => x !== null)
+  if (calculees.length === 0) return null
+  return { surcharge, texte: `${t('preparation.lots.charge', { detail: calculees.join(' ; ') })} ${t(surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')} ${t('preparation.lots.simule', { jours: JOURS_TRIMESTRE, tjm: tjm.value })}` }
+})
+const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
+const url = ref('')
+/** Documents de gouvernance (HLD, sécurité, conformité) : un lien par document, écrit par `definirDocumentGouvernance`. */
+const urlsDocs = ref<Record<string, string>>({})
+// ── Porte B, Chiffrage (maquette porte-b.html) : build, run, écart à la porte A, répartition par trimestre case par case, sous-enveloppes ──
+type LigneSE = { libelle: string; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; k: string }
+const refA = ref<{ build: number; run: number; demarrage: string; duree: number }>({ build: 0, run: 0, demarrage: '', duree: 2 })
+const sousEnv = ref<LigneSE[]>([])
+const grille = ref<{ trimestre: string; k: string }[]>([])
+const trimestreSuivant = (q: string): string => { const [a, n] = q.split('-T').map(Number) as [number, number]; return n >= 4 ? `${a + 1}-T1` : `${a}-T${n + 1}` }
+const kNombre = (v: string): number => { const m = lireMontantK(v); return typeof m === 'number' ? Math.round(m / 1000) : 0 }
+const buildK = computed(() => kNombre(build.value))
+const totalGrille = computed(() => grille.value.reduce((x, c) => x + kNombre(c.k), 0))
+const ecartA = computed(() => buildK.value - refA.value.build)
+/** Grille du build : exactement la durée de l'initiative à partir de son démarrage ; elle ne change de taille que si l'on change le démarrage ou la durée. */
+const casesGrille = (garder: ReadonlyMap<string, string>): { trimestre: string; k: string }[] => {
+  const cases: { trimestre: string; k: string }[] = []
+  let q = demarrage.value
+  for (let i = 0; i < duree.value && q !== ''; i++) { cases.push({ trimestre: q, k: garder.get(q) ?? '0' }); q = trimestreSuivant(q) }
+  return cases
+}
+const repartirGrille = (): void => {
+  const n = grille.value.length
+  if (n === 0) return
+  const base = Math.floor(buildK.value / n)
+  grille.value = grille.value.map((c, i) => ({ ...c, k: String(i === n - 1 ? buildK.value - base * (n - 1) : base) }))
+}
+const changerCalendrier = (): void => { grille.value = casesGrille(new Map(grille.value.map((c) => [c.trimestre, c.k]))) }
+const preparerChiffrageB = (): void => {
+  const b = props.fiche.brut
+  const lignes = (b['sousEnveloppes'] ?? []) as readonly { libelle: string | null; montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe' }[]
+  sousEnv.value = lignes.map((l) => ({ libelle: l.libelle ?? '', nature: l.nature, source: l.source, k: String(Math.round(l.montant / 1000)) }))
+  const d = String(b['demarrage'] ?? trimestres.value[1] ?? '')
+  const n = Number(b['dureeTrimestres'] ?? 0) || 2
+  refA.value = { build: Math.round(sommeBuild.value / 1000), run: kNombre(run.value), demarrage: d, duree: n }
+  const mod = (b['modulation'] ?? []) as readonly { trimestre: string; montant: number | null }[]
+  const lues = new Map(mod.filter((m) => m.montant != null).map((m) => [m.trimestre, String(Math.round((m.montant as number) / 1000))]))
+  grille.value = casesGrille(lues)
+  if (lues.size === 0) repartirGrille()
+  void chargerLots(false)
+  void chargerTjm()
+}
+const retirerSousEnveloppe = (i: number): void => { sousEnv.value = sousEnv.value.filter((_, j) => j !== i) }
+const ajouterSousEnveloppe = (): void => { sousEnv.value = [...sousEnv.value, { libelle: '', nature: 'capex', source: 'interne', k: '' }] }
+const libelleDoc = ref('')
+const perimetre = ref('')
+const hors = ref('')
+/** Enjeux visés (note de cadrage) : enjeux opérationnels de l'arbre, cochés d'après les liens directs `sert` de l'initiative ; écrits par `gererLien`. */
+/** Note de cadrage : le dernier document déposé sur la fiche (pièce jointe), que l'assistant pourrait lire. */
+const documentDepose = computed(() => (((props.fiche.brut['piecesJointes'] ?? []) as readonly { nom?: string }[]).map((x) => x.nom ?? '').filter((x) => x !== '').at(-1) ?? ''))
+const enjeuxArbre = ref<readonly { id: string; code: string; titre: string }[]>([])
+const enjeuxVises = ref<string[]>([])
+const enjeuxDeDepart = computed(() => (((props.fiche.brut['liens'] ?? []) as readonly { type?: string; cible?: string }[]).filter((l) => l.type === 'sert' && typeof l.cible === 'string' && l.cible.startsWith('ENJ-')).map((l) => l.cible as string)))
+const basculerEnjeu = (id: string): void => { enjeuxVises.value = enjeuxVises.value.includes(id) ? enjeuxVises.value.filter((x) => x !== id) : [...enjeuxVises.value, id] }
+const chargerEnjeux = async (): Promise<void> => {
+  try {
+    const a = await useApiEnjeux().lireArbreEnjeux()
+    enjeuxArbre.value = a.strategiques.flatMap((st) => st.operationnels.filter((o) => o.statut !== 'abandonne').map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
+  } catch { enjeuxArbre.value = [] }
+}
+/** Architecture simple : applications touchées (liens `touche` de la fiche) et ajout d'une application par la même commande que la fiche (`gererLien`). */
+const applications = ref<readonly { id: string; titre: string }[]>([])
+const applisDeDepart = computed(() => (((props.fiche.brut['liens'] ?? []) as readonly { type?: string; cible?: string }[]).filter((l) => l.type === 'touche' && typeof l.cible === 'string' && l.cible.startsWith('APP-')).map((l) => l.cible as string)))
+const applisAjoutees = ref<string[]>([])
+const ajoutAppli = ref(false)
+const applisTouchees = computed(() => [...applisDeDepart.value, ...applisAjoutees.value])
+const titreAppli = (id: string): string => applications.value.find((x) => x.id === id)?.titre ?? id
+const ajouterAppli = (ev: Event): void => { const v = (ev.target as HTMLSelectElement).value; if (v !== '' && !applisTouchees.value.includes(v)) applisAjoutees.value = [...applisAjoutees.value, v]; ajoutAppli.value = false }
+const chargerApplications = async (): Promise<void> => {
+  try { applications.value = (await objets.listerObjets<{ id: string; titre?: string }>({ type: 'application' })).map((x) => ({ id: x.id, titre: x.titre ?? x.id })) } catch { applications.value = [] }
+}
+const seanceAvis = ref('')
+const seance = ref('')
+
+const sommeBuild = computed(() => (((brut.value['sousEnveloppes'] ?? []) as readonly { montant?: number }[]).reduce((s, x) => s + (x.montant ?? 0), 0)))
+const trimestres = computed(() => {
+  const d = new Date()
+  const base = d.getFullYear() * 4 + Math.floor(d.getMonth() / 3)
+  return Array.from({ length: 10 }, (_, i) => `${Math.floor((base + i) / 4)}-T${((base + i) % 4) + 1}`)
+})
+/** Trimestres proposés pour un démarrage : les dix prochains, plus le démarrage actuel s'il est ailleurs. */
+const trimestresChoix = computed(() => (demarrage.value === '' || trimestres.value.includes(demarrage.value) ? trimestres.value : [demarrage.value, ...trimestres.value].sort((a, b) => rangTrimestre(a) - rangTrimestre(b))))
+const DUREES_INITIATIVE: readonly number[] = Array.from({ length: 24 }, (_, i) => i + 1)
+const axesManquants = computed(() => AXES_VALEUR.filter((a) => notesDeDepart.value[a] === null))
+const axesNotes = computed(() => AXES_VALEUR.filter((a) => notesDeDepart.value[a] !== null))
+const parDefautParDuree = computed(() => (duree.value > 0 && lireMontantK(build.value) !== null && typeof lireMontantK(build.value) === 'number' ? Math.round((lireMontantK(build.value) as number) / 1000 / duree.value * 10) / 10 : null))
+
+const preparerEtape = (): void => {
+  erreur.value = ''
+  const e = etapeCourante.value
+  const b = brouillonValeurDe(brut.value)
+  notes.value = { ...b.notes }
+  notesDeDepart.value = { ...b.notes }
+  valeurAttendue.value = b.valeurAttendue
+  // Note de cadrage : préremplie avec ce qui est déjà saisi (Qualification, valeur attendue) ; la personne corrige.
+  const qualif = (props.fiche.brut['qualification'] ?? {}) as Readonly<Record<string, { reponse?: string | null } | undefined>>
+  const rep = (q: string): string => (qualif[q]?.reponse ?? '').trim()
+  if (perimetre.value === '') perimetre.value = rep('perimetre')
+  if (e?.genre === 'charge' && pct.value === '') pct.value = '15'
+  if (e?.genre === 'complexite') void nextTick(() => void calculer())
+  if (e?.genre === 'archi') { applisAjoutees.value = []; ajoutAppli.value = false; if (applications.value.length === 0) void chargerApplications() }
+  if (e?.genre === 'cadrage') { enjeuxVises.value = [...enjeuxDeDepart.value]; if (enjeuxArbre.value.length === 0) void chargerEnjeux() }
+  origine.value = String(props.fiche.brut['origine'] ?? '')
+  proposee.value = null
+  build.value = sommeBuild.value > 0 ? String(Math.round(sommeBuild.value / 1000)) : ''
+  const r = props.fiche.brut['run'] as { annuel?: number } | null | undefined
+  run.value = r?.annuel ? String(Math.round(r.annuel / 1000)) : ''
+  demarrage.value = String(props.fiche.brut['demarrage'] ?? trimestres.value[1] ?? '')
+  duree.value = Number(props.fiche.brut['dureeTrimestres'] ?? 2) || 2
+  if (e?.genre === 'chiffrage' && porteB.value) preparerChiffrageB()
+  url.value = ''; libelleDoc.value = ''; texteArchi.value = ''; aideArchitecte.value = false
+  seanceAvis.value = revue.value?.avisPrealable.seancesPossibles?.[0]?.id ?? ''
+  seance.value = revue.value?.seancesPossibles[0]?.id ?? revue.value?.seance?.id ?? ''
+  if (e?.genre === 'origine' && origines.value.length === 0) {
+    void parametrageApi.lirePortefeuilles().then((p) => {
+      origines.value = p.origines
+      const pf = p.portefeuilles.find((x) => x.code === props.fiche.brut['portefeuille'])
+      nomPortefeuille.value = (pf as { libelle?: string; nom?: string } | undefined)?.libelle ?? (pf as { nom?: string } | undefined)?.nom ?? String(props.fiche.brut['portefeuille'] ?? '')
+    }).catch(() => undefined)
+  }
+  if (e?.genre === 'lots' || e?.genre === 'charge') void chargerTjm()
+  if (e?.genre === 'lots') void chargerLots(true)
+  if (e?.genre === 'documents') urlsDocs.value = {}
+
+}
+watch(rang, preparerEtape)
+
+const avance = async (): Promise<void> => { await charger(); emit('change'); rang.value += 1 }
+const enregistrer = async (quitter = false): Promise<void> => {
+  const e = etapeCourante.value
+  const r = revue.value
+  if (e === undefined || r === undefined) return
+  const id = props.fiche.id
+  const ok = await executer(async () => {
+    switch (e.genre) {
+      case 'valeur': {
+        const b = brouillonValeurDe(brut.value)
+        await objets.noterValeur(corpsNoterValeur(id, { ...b, notes: notes.value, valeurAttendue: valeurAttendue.value }))
+        return
+      }
+      case 'origine':
+        if (origine.value !== '') await objets.modifierObjet({ id, champs: { origine: origine.value }, ...(props.fiche.empreinte ? { empreinte: props.fiche.empreinte } : {}) })
+        return
+      case 'complexite':
+        await objets.validerComplexite({ id, complexite: niveauComplexite.value })
+        return
+      case 'archi':
+        for (const app of applisAjoutees.value) await objets.gererLien({ id, action: 'ajouter', lien: { type: 'touche', cible: app, nature: 'modifie' } })
+        if (aideArchitecte.value && r.avisPrealable.etat === 'a_demander') await revuesApi.demanderAvisArchitecture({ id, revue: r.id })
+        if (texteArchi.value.trim() !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.archi')} : ${texteArchi.value.trim()}` })
+        return
+      case 'chiffrage': {
+        if (porteB.value) {
+          const lignes = sousEnv.value.filter((l) => kNombre(l.k) > 0).map((l) => ({ libelle: l.libelle.trim() === '' ? null : l.libelle.trim(), montant: kNombre(l.k) * 1000, nature: l.nature, source: l.source }))
+          const somme = lignes.reduce((x, l) => x + l.montant, 0)
+          if (lignes.length === 1 && buildK.value > 0 && somme !== buildK.value * 1000) (lignes[0] as { montant: number }).montant = buildK.value * 1000
+          const avaitDesLignes = ((props.fiche.brut['sousEnveloppes'] ?? []) as readonly unknown[]).length > 0
+          if (lignes.length > 0 || avaitDesLignes) await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: lignes })
+          const ru = lireMontantK(run.value)
+          if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, empreinte: await empreinteBudget(id), run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
+          // La durée et le démarrage sont ceux choisis explicitement ; la grille ne fait que répartir le build dessus.
+          if (demarrage.value !== '') {
+            await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+            if (grille.value.length > 0) await budget.modulerTrimestres({ id, empreinte: await empreinteBudget(id), trimestres: grille.value.map((c) => ({ trimestre: c.trimestre, montant: kNombre(c.k) * 1000 })) })
+          }
+          return
+        }
+        const m = lireMontantK(build.value)
+        if (typeof m === 'number' && m > 0) {
+          const lignes = (props.fiche.brut['sousEnveloppes'] ?? []) as readonly { libelle: string | null; montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe' }[]
+          const reste = lignes.length === 1 ? [] : lignes
+          await budget.definirSousEnveloppes({ id, empreinte: await empreinteBudget(id), sousEnveloppes: [...reste.map((l) => ({ libelle: l.libelle, montant: l.montant, nature: l.nature, source: l.source })), { libelle: lignes.length === 1 ? lignes[0]?.libelle ?? null : null, montant: m, nature: lignes.length === 1 ? lignes[0]?.nature ?? 'capex' : 'capex', source: lignes.length === 1 ? lignes[0]?.source ?? 'interne' : 'interne' }] })
+        }
+        const ru = lireMontantK(run.value)
+        if (typeof ru === 'number' && ru > 0) await budget.definirRunInitiative({ id, empreinte: await empreinteBudget(id), run: { annuel: ru, debut: 'livraison', nature: 'autre' } })
+        if (demarrage.value !== '') await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+        return
+      }
+      case 'charge': {
+        // Simulé dans la maquette : la charge transverse se règle par fonction transverse (definirTransversesInitiative) ; ici on la note sur la fiche.
+        const txt = [pct.value.trim() && `${pct.value.trim()} ${t('preparation.charge.unite_pct')}`, jours.value.trim() && `${jours.value.trim()} ${t('preparation.charge.unite_jh')}`].filter(Boolean).join(' · ')
+        if (txt !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.charge')} : ${txt}` })
+        return
+      }
+      case 'lots': {
+        // Lots déjà créés : modifiés en place (jamais recréés) ; nouveaux : créés avec un début calculé. Puis le calendrier choisi, en dernier,
+        // pour que la durée de l'initiative soit celle saisie et pas celle que l'ajout des lots aurait étirée.
+        for (const lot of lotsRetires.value) await roadmap.supprimerLot({ lot })
+        for (const [i, l] of lotsALister.value.entries()) {
+          if (l.titre.trim() === '') continue
+          if (l.id !== undefined) {
+            if (signatureLot(l) !== l.depart) await roadmap.modifierLot({ lot: l.id, titre: l.titre.trim(), dureeTrimestres: l.duree, demarrage: l.demarrage === '' ? null : l.demarrage, equipe: l.equipe === '' ? null : l.equipe })
+            continue
+          }
+          const debut = debutLot(i)
+          await roadmap.ajouterLot({ initiative: id, titre: l.titre.trim(), dureeTrimestres: l.duree, ...(debut === '' ? {} : { demarrage: debut }), ...(l.equipe === '' ? {} : { equipe: l.equipe }) })
+        }
+        if (demarrage.value !== '') await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+        return
+      }
+      case 'documents':
+        for (const code of DOCUMENTS_GOUVERNANCE) {
+          const type = DOCUMENT_DE_ATTENDU[code]
+          const lien = (urlsDocs.value[code] ?? '').trim()
+          if (type !== undefined && lien !== '') await mep.definirDocumentGouvernance({ initiative: id, type, url: lien, libelle: t(`preparation.document_b.${code}`) })
+        }
+        return
+      case 'cadrage':
+      case 'document': {
+        const type = DOCUMENT_DE_ATTENDU[e.code]
+        if (type !== undefined && url.value.trim() !== '') await mep.definirDocumentGouvernance({ initiative: id, type, url: url.value.trim(), libelle: libelleDoc.value })
+        if (e.genre === 'cadrage') {
+          for (const enj of enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'ajouter'))
+          for (const enj of enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'retirer'))
+          const codes = enjeuxArbre.value.filter((o) => enjeuxVises.value.includes(o.id)).map((o) => `${o.code} · ${o.titre}`).join(' ; ')
+          const corps = [perimetre.value && `${t('preparation.cadrage.perimetre')} : ${perimetre.value}`, codes && `${t('preparation.cadrage.enjeux')} : ${codes}`, hors.value && `${t('preparation.cadrage.hors')} : ${hors.value}`].filter(Boolean).join('\n')
+          if (corps !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.cadrage')}\n${corps}` })
+        }
+        return
+      }
+      case 'avis':
+        if (r.avisPrealable.etat === 'a_demander') await revuesApi.demanderAvisArchitecture({ id, revue: r.id, ...(seanceAvis.value === '' ? {} : { seance: seanceAvis.value }) })
+        return
+      default:
+    }
+  })
+  if (ok && quitter) { await charger(); emit('change'); preparation.fermer(); return }
+  if (ok) await avance()
+}
+/** Complexité déduite des trois réponses (maquette porte-a.html). Le serveur n'a pas cette règle (sa proposition passe par l'assistant) : simulée et signalée. */
+const complexiteDeduite = computed(() => {
+  const r = reponsesComplexite.value
+  const score = (r.applis === 'plus' ? 2 : r.applis === 'deux_trois' ? 1 : 0) + (r.sante === 'oui' ? 2 : r.sante === 'nsp' ? 1 : 0) + (r.nouvelle === 'oui' ? 2 : r.nouvelle === 'nsp' ? 1 : 0)
+  return score <= 1 ? 'simple' : score <= 3 ? 'moyenne' : 'complexe'
+})
+const niveauComplexite = computed(() => proposee.value ?? complexiteDeduite.value)
+const calculer = async (): Promise<void> => {
+  await executer(async () => { proposee.value = (await objets.proposerComplexite({ id: props.fiche.id })).propose })
+}
+const passer = (): void => { rang.value += 1 }
+/** Frise cliquable : on va directement à une étape sans refaire tout le parcours (rien n'est enregistré en route). */
+const allerA = (i: number): void => { if (inscritLe.value === null) rang.value = i }
+const precedent = (): void => { rang.value = Math.max(0, rang.value - 1) }
+/** Porte visée quand aucune revue n'est ouverte : celle demandée dans l'adresse, sinon la suivante (A, puis B après une porte A franchie). */
+const porteACreer = computed<'a' | 'b'>(() => props.porte ?? porteSuivante(vue.value?.situation.code, prochaineRevue(vue.value ?? undefined)) ?? 'a')
+const creerPorte = async (): Promise<void> => {
+  if (await executer(() => revuesApi.preparerRevue({ id: props.fiche.id, type: porteACreer.value }))) { await charger(); figer(); preparerEtape(); emit('change') }
+}
+const inscrire = async (): Promise<void> => {
+  const r = revue.value
+  if (r === undefined || seance.value === '') return
+  if (await executer(() => revuesApi.modifierRevue({ id: props.fiche.id, revue: r.id, seance: seance.value }))) {
+    await charger()
+    inscritLe.value = vue.value?.revues.find((x) => x.id === r.id)?.seance?.date ?? ''
+    emit('change')
+  }
+}
+const nbManquants = computed(() => manquants.value.length)
+const peutInscrire = computed(() => revue.value?.gestes.changerSeance.permis === true)
+const seancesOuvertes = computed(() => revue.value?.seancesPossibles ?? [])
+const libelleSuivant = computed(() => {
+  const e = etapeCourante.value
+  if (e === undefined) return porteB.value && revue.value?.avisPrealable.etat !== 'favorable' ? t('preparation.inscription.demander') : t('preparation.inscription.inscrire')
+  return e.genre === 'avis' && revue.value?.avisPrealable.etat === 'a_demander' ? t('preparation.demander_avis') : t('preparation.enregistrer')
+})
+const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): string => q.libelle ?? q.nom ?? q.id
+</script>
+
+<template>
+  <div
+    ref="racine"
+    class="wz"
+  >
+    <section
+      class="carte preparation"
+      data-testid="preparation-porte"
+      :aria-label="porteB ? t('preparation.porte_b') : t('preparation.porte_a')"
+    >
+      <header>
+        <h2>{{ revue === undefined ? t('preparation.rien.titre') : (porteB ? t('preparation.porte_b') : t('preparation.porte_a')) }}</h2>
+        <ol
+          v-if="revue !== undefined && chargee"
+          class="etapes"
+          style="margin-left: auto"
+          :aria-label="t('preparation.etapes')"
+        >
+          <li
+            v-for="(e, i) in etapes"
+            :key="e.cle"
+            :aria-current="i === rang ? 'step' : undefined"
+            :class="{ fait: i < rang || (e.fourni === true && i !== rang) }"
+          >
+            <button
+              type="button"
+              @click="allerA(i)"
+            >
+              <b>{{ i < rang || (e.fourni === true && i !== rang) ? '✓' : i + 1 }}</b>{{ titreEtape(e) }}
+            </button>
+          </li>
+          <li
+            :aria-current="enInscription ? 'step' : undefined"
+            :class="{ fait: inscritLe !== null }"
+          >
+            <button
+              type="button"
+              @click="allerA(total)"
+            >
+              <b>{{ inscritLe !== null ? '✓' : total + 1 }}</b>{{ t('preparation.etape.inscription') }}
+            </button>
+          </li>
+        </ol>
+      </header>
+      <div
+        class="corps"
+        aria-live="polite"
+      >
+        <p
+          v-if="!chargee"
+          class="m petit"
+        >
+          {{ t('preparation.chargement') }}
+        </p>
+        <template v-else-if="revue === undefined">
+          <p class="m">
+            {{ t('preparation.rien.texte') }}
+          </p>
+          <MessageErreur :message="erreur" />
+          <div>
+            <button
+              v-if="vue?.preparer.permis"
+              type="button"
+              class="btn p"
+              :disabled="envoi"
+              @click="creerPorte"
+            >
+              {{ t('preparation.rien.creer') }}
+            </button>
+            <button
+              v-else
+              type="button"
+              class="btn"
+              @click="emit('ouvrirFiche', 'gouvernance')"
+            >
+              {{ t('preparation.rien.voir') }}
+            </button>
+          </div>
+        </template>
+        <template v-else>
+          <div
+            v-if="porteB && groupe !== ''"
+            class="groupe"
+          >
+            {{ groupe }}
+          </div>
+          <p
+            v-if="!porteB && rang === 0 && dejaFournis.length > 0 && !enInscription"
+            class="petit m"
+            style="margin: 0"
+          >
+            {{ t('preparation.deja', { liste: dejaFournis.join(', ') }) }}
+          </p>
+          <MessageErreur :message="erreur" />
+
+          <template v-if="etapeCourante !== undefined">
+            <!-- Valeur et ROI -->
+            <template v-if="etapeCourante.genre === 'valeur'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ axesNotes.length === 0 ? t('preparation.valeur.toutes') : axesManquants.length === 0 ? t('preparation.valeur.complet', { notes: axesNotes.map((a) => `${t(`preparation.valeur.axe.${a}`).toLowerCase()} ${notesDeDepart[a]}`).join(', ') }) : t('preparation.valeur.deja', { notes: axesNotes.map((a) => `${t(`preparation.valeur.axe.${a}`).toLowerCase()} ${notesDeDepart[a]}`).join(', '), n: axesManquants.length }) }}
+              </p>
+              <div
+                v-for="a in axesManquants"
+                :key="a"
+                class="axe"
+              >
+                <b>{{ t(`preparation.valeur.axe.${a}`) }}</b>
+                <span
+                  class="notes"
+                  role="group"
+                  :aria-label="t(`preparation.valeur.axe.${a}`)"
+                >
+                  <button
+                    v-for="n in [1, 2, 3, 4, 5]"
+                    :key="n"
+                    type="button"
+                    :aria-pressed="notes[a] === n"
+                    @click="notes[a] = n"
+                  >{{ n }}</button>
+                </span>
+                <small>{{ t(`preparation.valeur.axe.aide_${a}`) }}</small>
+              </div>
+              <div>
+                <label
+                  class="k"
+                  for="wz-va"
+                >{{ t('preparation.valeur.attendue') }}</label>
+                <textarea
+                  id="wz-va"
+                  v-model="valeurAttendue"
+                />
+              </div>
+            </template>
+
+            <!-- Macro-chiffrage -->
+            <template v-else-if="etapeCourante.genre === 'chiffrage' && !porteB">
+              <div class="encart">
+                <span class="petit">{{ taille !== null ? t('preparation.chiffrage.taille', { taille: t(`preparation.chiffrage.tailles.${taille}`), fourchette: t(`preparation.chiffrage.fourchettes.${taille}`) }) : t('preparation.chiffrage.sans_taille') }}</span>
+              </div>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-build"
+                  >{{ t('preparation.chiffrage.build') }}</label>
+                  <div class="nombre">
+                    <input
+                      id="wz-build"
+                      v-model="build"
+                      type="text"
+                      inputmode="decimal"
+                    > {{ t('preparation.chiffrage.k') }}
+                  </div>
+                  <span class="calc-cadre">{{ t('preparation.chiffrage.build_defaut') }}</span>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-run"
+                  >{{ t('preparation.chiffrage.run') }}</label>
+                  <div class="nombre">
+                    <input
+                      id="wz-run"
+                      v-model="run"
+                      type="text"
+                      inputmode="decimal"
+                    > {{ t('preparation.chiffrage.k_an') }}
+                  </div>
+                  <span class="aide">{{ t('preparation.chiffrage.run_aide') }}</span>
+                </div>
+              </div>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-dem"
+                  >{{ t('preparation.chiffrage.demarrage') }}</label>
+                  <select
+                    id="wz-dem"
+                    v-model="demarrage"
+                  >
+                    <option
+                      v-for="q in trimestres"
+                      :key="q"
+                      :value="q"
+                    >
+                      {{ libelleTrimestre(q) }}
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-dur"
+                  >{{ t('preparation.chiffrage.duree') }}</label>
+                  <select
+                    id="wz-dur"
+                    v-model.number="duree"
+                  >
+                    <option
+                      v-for="n in [1, 2, 3, 4, 6, 8]"
+                      :key="n"
+                      :value="n"
+                    >
+                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <p
+                v-if="parDefautParDuree !== null"
+                class="calc-cadre"
+                style="margin: 0"
+              >
+                {{ t('preparation.chiffrage.calc', { k: parDefautParDuree.toLocaleString('fr-FR'), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) }}
+              </p>
+            </template>
+
+            <!-- Porte B : Chiffrage (maquette porte-b.html) -->
+            <template v-else-if="etapeCourante.genre === 'chiffrage'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ refA.build > 0 ? t('preparation.chiffrage_b.porte_a', { build: refA.build.toLocaleString('fr-FR'), run: refA.run.toLocaleString('fr-FR'), debut: libelleTrimestre(refA.demarrage), duree: t('preparation.chiffrage.trimestres', { n: refA.duree }, refA.duree) }) : t('preparation.chiffrage.porte_a_vide') }}
+              </p>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-b"
+                  >{{ t('preparation.chiffrage_b.build') }}</label>
+                  <div class="nombre">
+                    <input
+                      id="wz-b"
+                      v-model="build"
+                      type="text"
+                      inputmode="decimal"
+                    > {{ t('preparation.chiffrage.k') }}
+                  </div>
+                  <span
+                    v-if="refA.build > 0 && ecartA !== 0"
+                    class="ecart"
+                  >{{ t('preparation.chiffrage_b.ecart', { ecart: `${ecartA > 0 ? '+' : '−'}${Math.abs(ecartA).toLocaleString('fr-FR')}`, pct: `${ecartA > 0 ? '+' : '−'}${Math.round(Math.abs(ecartA) / refA.build * 100)}` }) }}</span>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-r"
+                  >{{ t('preparation.chiffrage_b.run') }}</label>
+                  <div class="nombre">
+                    <input
+                      id="wz-r"
+                      v-model="run"
+                      type="text"
+                      inputmode="decimal"
+                    > {{ t('preparation.chiffrage.k_an') }}
+                  </div>
+                </div>
+              </div>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-cal-d"
+                  >{{ t('preparation.chiffrage.demarrage') }}</label>
+                  <select
+                    id="wz-cal-d"
+                    v-model="demarrage"
+                    @change="changerCalendrier"
+                  >
+                    <option
+                      v-for="q in trimestresChoix"
+                      :key="q"
+                      :value="q"
+                    >
+                      {{ libelleTrimestre(q) }}
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-cal-n"
+                  >{{ t('preparation.chiffrage.duree') }}</label>
+                  <select
+                    id="wz-cal-n"
+                    v-model.number="duree"
+                    data-testid="duree-initiative"
+                    @change="changerCalendrier"
+                  >
+                    <option
+                      v-for="n in DUREES_INITIATIVE"
+                      :key="n"
+                      :value="n"
+                    >
+                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <span class="k">{{ t('preparation.chiffrage_b.repartition') }}</span>
+                <div class="grille-etal">
+                  <label
+                    v-for="c in grille"
+                    :key="c.trimestre"
+                  >{{ libelleTrimestre(c.trimestre) }}<input
+                    v-model="c.k"
+                    type="text"
+                    inputmode="decimal"
+                  ></label>
+                </div>
+                <span :class="totalGrille === buildK ? 'calc-cadre' : 'ecart'">{{ totalGrille === buildK ? t('preparation.chiffrage_b.total_ok', { total: totalGrille.toLocaleString('fr-FR'), debut: demarrage === '' ? '—' : libelleTrimestre(demarrage), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) : t('preparation.chiffrage_b.total_ko', { total: totalGrille.toLocaleString('fr-FR'), build: buildK.toLocaleString('fr-FR') }) }}</span>
+                <button
+                  type="button"
+                  class="btn l petit"
+                  data-testid="repartir-build"
+                  @click="repartirGrille"
+                >
+                  {{ t('preparation.chiffrage_b.repartir') }}
+                </button>
+                <span
+                  v-if="depassementLots > 0"
+                  class="ecart"
+                >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
+                <span
+                  v-if="chargeLots !== null"
+                  :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
+                >{{ chargeLots.texte }}</span>
+                <span
+                  v-else-if="sansBudgetInterne"
+                  class="ecart"
+                >{{ t('preparation.lots.sans_budget') }}</span>
+                <span
+                  v-else-if="lotsALister.length > 0"
+                  class="ecart"
+                >{{ t('preparation.lots.sans_equipe') }}</span>
+              </div>
+              <div>
+                <span class="k">{{ t('preparation.chiffrage_b.sous_enveloppes') }}</span>
+                <table>
+                  <template
+                    v-for="(l, i) in sousEnv"
+                    :key="i"
+                  >
+                    <tr>
+                      <td>
+                        <input
+                          v-model="l.libelle"
+                          type="text"
+                          :aria-label="t('preparation.chiffrage_b.libelle')"
+                          :placeholder="t('preparation.chiffrage_b.libelle')"
+                        >
+                      </td>
+                      <td>
+                        <select
+                          v-model="l.nature"
+                          :aria-label="t('preparation.chiffrage_b.nature')"
+                        >
+                          <option value="capex">
+                            {{ t('preparation.chiffrage_b.capex') }}
+                          </option>
+                          <option value="opex">
+                            {{ t('preparation.chiffrage_b.opex') }}
+                          </option>
+                        </select>
+                        <select
+                          v-model="l.source"
+                          :aria-label="t('preparation.chiffrage_b.source')"
+                        >
+                          <option value="interne">
+                            {{ t('preparation.chiffrage_b.interne') }}
+                          </option>
+                          <option value="externe">
+                            {{ t('preparation.chiffrage_b.externe') }}
+                          </option>
+                        </select>
+                      </td>
+                      <td class="montant">
+                        <div class="nombre">
+                          <input
+                            v-model="l.k"
+                            type="text"
+                            inputmode="decimal"
+                            :aria-label="t('preparation.chiffrage_b.montant')"
+                          > {{ t('preparation.chiffrage.k') }}
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="btn l petit"
+                          :aria-label="t('preparation.chiffrage_b.retirer_ligne', { n: i + 1 })"
+                          @click="retirerSousEnveloppe(i)"
+                        >
+                          {{ t('preparation.lots.retirer') }}
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                </table>
+                <button
+                  type="button"
+                  class="btn l petit"
+                  @click="ajouterSousEnveloppe"
+                >
+                  {{ t('preparation.chiffrage_b.ajouter') }}
+                </button>
+              </div>
+            </template>
+            <template v-else-if="etapeCourante.genre === 'charge'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ t('preparation.charge.aide') }}
+              </p>
+              <div class="deux">
+                <div>
+                  <span class="k">{{ t('preparation.charge.pct') }}</span><div class="nombre">
+                    <input
+                      v-model="pct"
+                      type="text"
+                    > {{ t('preparation.charge.unite_pct') }}
+                  </div><span class="aide">{{ porteB ? t('preparation.charge.aide_pct_b', { annee: anneeExercice, pct: 15 }) : t('preparation.charge.pct_aide') }}</span>
+                </div>
+                <div>
+                  <span class="k">{{ t('preparation.charge.jours') }}</span><div class="nombre">
+                    <input
+                      v-model="jours"
+                      type="text"
+                    > {{ t('preparation.charge.unite_jh') }}
+                  </div><span class="aide">{{ porteB && jhConverti !== null ? t('preparation.charge.aide_jours_b', { pct: pct || '0', jh: jhConverti }) : t('preparation.charge.jours_aide') }}</span>
+                </div>
+              </div>
+              <span class="aide">{{ t('preparation.charge.simule') }}</span>
+            </template>
+
+            <!-- Complexité -->
+            <template v-else-if="etapeCourante.genre === 'complexite'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ t('preparation.complexite.aide') }}
+              </p>
+              <div class="trois">
+                <div>
+                  <span class="k">{{ t('preparation.complexite.applis') }}</span>
+                  <div class="radios">
+                    <button
+                      v-for="o in ['une', 'deux_trois', 'plus']"
+                      :key="o"
+                      type="button"
+                      class="puce"
+                      :aria-pressed="reponsesComplexite.applis === o"
+                      @click="reponsesComplexite.applis = o"
+                    >
+                      {{ t(`preparation.complexite.${o}`) }}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <span class="k">{{ t('preparation.complexite.sante') }}</span>
+                  <div class="radios">
+                    <button
+                      v-for="o in ['oui', 'non', 'nsp']"
+                      :key="o"
+                      type="button"
+                      class="puce"
+                      :aria-pressed="reponsesComplexite.sante === o"
+                      @click="reponsesComplexite.sante = o"
+                    >
+                      {{ t(`preparation.complexite.${o}`) }}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <span class="k">{{ t('preparation.complexite.nouvelle') }}</span>
+                  <div class="radios">
+                    <button
+                      v-for="o in ['oui', 'non', 'nsp']"
+                      :key="o"
+                      type="button"
+                      class="puce"
+                      :aria-pressed="reponsesComplexite.nouvelle === o"
+                      @click="reponsesComplexite.nouvelle = o"
+                    >
+                      {{ t(`preparation.complexite.${o}`) }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="encart">
+                <span
+                  class="k"
+                  style="margin: 0"
+                >{{ t('preparation.complexite.calculee') }}</span>
+                <span class="gros">{{ te(`validation.complexite.niveau.${niveauComplexite}`) ? t(`validation.complexite.niveau.${niveauComplexite}`) : niveauComplexite }}</span>
+                <span class="petit m">{{ reponsesComplexite.sante === 'oui' && reponsesComplexite.applis !== 'une' ? t('preparation.complexite.avis_requis') : '' }} {{ proposee === null ? t('preparation.complexite.simule') : '' }}</span>
+              </div>
+            </template>
+
+            <!-- Architecture simple -->
+            <template v-else-if="etapeCourante.genre === 'archi'">
+              <div>
+                <span class="k">{{ t('preparation.archi.applis') }}</span>
+                <div class="puces">
+                  <span
+                    v-for="a in applisTouchees"
+                    :key="a"
+                    class="pill"
+                  >{{ titreAppli(a) }}</span>
+                  <select
+                    v-if="ajoutAppli"
+                    :aria-label="t('preparation.archi.ajouter')"
+                    @change="ajouterAppli"
+                  >
+                    <option value="">
+                      {{ t('preparation.archi.choisir') }}
+                    </option>
+                    <option
+                      v-for="x in applications.filter((y) => !applisTouchees.includes(y.id))"
+                      :key="x.id"
+                      :value="x.id"
+                    >
+                      {{ x.titre }}
+                    </option>
+                  </select>
+                  <button
+                    v-else
+                    type="button"
+                    class="puce"
+                    @click="ajoutAppli = true"
+                  >
+                    {{ t('preparation.archi.ajouter') }}
+                  </button>
+                </div>
+                <span class="aide">{{ t('preparation.archi.applis_aide') }}</span>
+              </div>
+              <div>
+                <span class="k">{{ t('preparation.archi.nouveau') }}</span>
+                <div class="puces">
+                  <button
+                    v-for="o in ['marche', 'dev', 'materiel']"
+                    :key="o"
+                    type="button"
+                    class="puce"
+                    :aria-pressed="nouveau === o"
+                    @click="nouveau = o"
+                  >
+                    {{ t(`preparation.archi.${o}`) }}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label
+                  class="k"
+                  for="wz-archi"
+                >{{ t('preparation.archi.trois_lignes') }}</label>
+                <textarea
+                  id="wz-archi"
+                  v-model="texteArchi"
+                />
+              </div>
+              <div class="deux">
+                <div class="depot">
+                  {{ t('preparation.archi.schema') }}
+                </div>
+                <div class="encart">
+                  <b>{{ t('preparation.archi.aide_titre') }}</b>
+                  <span class="petit m">{{ t('preparation.archi.aide_texte') }}</span>
+                  <button
+                    type="button"
+                    class="btn"
+                    style="justify-self: start"
+                    :aria-pressed="aideArchitecte"
+                    @click="aideArchitecte = !aideArchitecte"
+                  >
+                    {{ aideArchitecte ? t('preparation.archi.aide_demandee') : t('preparation.archi.aide_bouton') }}
+                  </button>
+                </div>
+              </div>
+            </template>
+
+            <!-- Portefeuille et origine -->
+            <template v-else-if="etapeCourante.genre === 'origine'">
+              <div class="deux">
+                <div>
+                  <span class="k">{{ t('preparation.origine.portefeuille') }}</span>
+                  <span
+                    class="pill ok"
+                    style="font-size: 0.85rem"
+                  >{{ t('preparation.origine.choisi', { nom: nomPortefeuille || '—' }) }}</span>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-ori"
+                  >{{ t('preparation.origine.origine') }}</label>
+                  <select
+                    id="wz-ori"
+                    v-model="origine"
+                  >
+                    <option value="">
+                      {{ t('preparation.origine.choisir') }}
+                    </option>
+                    <option
+                      v-for="o in origines"
+                      :key="o"
+                      :value="o"
+                    >
+                      {{ o }}
+                    </option>
+                  </select>
+                  <span class="aide">{{ t('preparation.origine.aide') }}</span>
+                </div>
+              </div>
+            </template>
+
+            <!-- Lots -->
+            <template v-else-if="etapeCourante.genre === 'lots'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ t('preparation.lots.aide_planning') }}
+              </p>
+              <div class="deux">
+                <div>
+                  <label
+                    class="k"
+                    for="wz-pl-d"
+                  >{{ t('preparation.chiffrage.demarrage') }}</label>
+                  <select
+                    id="wz-pl-d"
+                    v-model="demarrage"
+                  >
+                    <option
+                      v-for="q in trimestresChoix"
+                      :key="q"
+                      :value="q"
+                    >
+                      {{ libelleTrimestre(q) }}
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-pl-n"
+                  >{{ t('preparation.chiffrage.duree') }}</label>
+                  <select
+                    id="wz-pl-n"
+                    v-model.number="duree"
+                    data-testid="duree-initiative"
+                  >
+                    <option
+                      v-for="n in DUREES_INITIATIVE"
+                      :key="n"
+                      :value="n"
+                    >
+                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ nomPortefeuille === '' ? t('preparation.lots.aide') : t('preparation.lots.aide_pf', { portefeuille: nomPortefeuille }) }}
+              </p>
+              <div
+                v-for="(l, i) in lotsALister"
+                :key="i"
+                class="lot"
+              >
+                <label><span class="k">{{ t('preparation.lots.lot') }}</span><input
+                  v-model="l.titre"
+                  type="text"
+                ></label>
+                <label><span class="k">{{ t('preparation.lots.debut') }}</span>
+                  <select v-model="l.demarrage">
+                    <option value="">{{ i === 0 ? t('preparation.lots.au_demarrage') : t('preparation.lots.a_la_suite') }}</option>
+                    <option
+                      v-for="q in trimestresChoix"
+                      :key="q"
+                      :value="q"
+                    >{{ libelleTrimestre(q) }}</option>
+                  </select></label>
+                <label><span class="k">{{ t('preparation.lots.duree') }}</span>
+                  <select v-model.number="l.duree">
+                    <option
+                      v-for="n in [1, 2, 3, 4, 5, 6, 7, 8]"
+                      :key="n"
+                      :value="n"
+                    >{{ t('preparation.chiffrage.trimestres', { n }, n) }}</option>
+                  </select></label>
+                <label><span class="k">{{ t('preparation.lots.equipe') }}</span>
+                  <select v-model="l.equipe">
+                    <option value="">{{ t('preparation.lots.aucune_equipe') }}</option>
+                    <option
+                      v-for="q in equipes"
+                      :key="q.id"
+                      :value="q.id"
+                    >{{ aLibelleEquipe(q) }}</option>
+                  </select></label>
+                <button
+                  type="button"
+                  class="btn l petit"
+                  :aria-label="t('preparation.lots.retirer')"
+                  :disabled="l.supprimable === false"
+                  @click="retirerLot(i)"
+                >
+                  {{ t('preparation.lots.retirer') }}
+                </button>
+              </div>
+              <button
+                type="button"
+                class="btn l petit"
+                style="justify-self: start"
+                @click="lotsALister.push({ titre: '', demarrage: '', duree: 1, equipe: '' })"
+              >
+                {{ t('preparation.lots.ajouter') }}
+              </button>
+              <span
+                v-if="depassementLots > 0"
+                class="ecart"
+              >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
+              <span
+                v-if="chargeLots !== null"
+                :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
+              >{{ chargeLots.texte }}</span>
+              <span
+                v-else-if="lotsALister.length > 0"
+                class="ecart"
+              >{{ t('preparation.lots.sans_equipe') }}</span>
+            </template>
+
+            <!-- Note de cadrage -->
+            <template v-else-if="etapeCourante.genre === 'cadrage'">
+              <div
+                class="encart"
+                style="grid-template-columns: 1fr auto; align-items: center"
+              >
+                <span class="petit">{{ documentDepose === '' ? t('preparation.cadrage.assistant_simule') : t('preparation.cadrage.depose', { nom: documentDepose }) }}</span>
+                <button
+                  type="button"
+                  class="btn"
+                  disabled
+                >
+                  {{ t('preparation.cadrage.assistant') }}
+                </button>
+              </div>
+              <div>
+                <label
+                  class="k"
+                  for="wz-per"
+                >{{ t('preparation.cadrage.perimetre') }}</label>
+                <textarea
+                  id="wz-per"
+                  v-model="perimetre"
+                />
+              </div>
+              <div>
+                <span class="k">{{ t('preparation.cadrage.enjeux') }}</span>
+                <div class="puces">
+                  <button
+                    v-for="o in enjeuxArbre"
+                    :key="o.id"
+                    type="button"
+                    class="puce"
+                    :aria-pressed="enjeuxVises.includes(o.id)"
+                    @click="basculerEnjeu(o.id)"
+                  >
+                    {{ o.code }} · {{ o.titre }}
+                  </button>
+                  <span
+                    v-if="enjeuxArbre.length === 0"
+                    class="aide"
+                  >{{ t('preparation.creation.objectifs_aucun') }}</span>
+                </div>
+              </div>
+              <div>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-hors"
+                  >{{ t('preparation.cadrage.hors') }}</label><input
+                    id="wz-hors"
+                    v-model="hors"
+                    type="text"
+                  >
+                </div>
+              </div>
+              <div class="doc">
+                <div>
+                  <span class="k">{{ t('preparation.cadrage.lien') }}</span><input
+                    v-model="url"
+                    type="text"
+                    :placeholder="t('preparation.document.exemple')"
+                  >
+                </div>
+                <span class="m petit">{{ t('preparation.cadrage.ou') }}</span>
+                <div
+                  class="depot"
+                  style="grid-column: 1 / -1"
+                >
+                  {{ t('preparation.cadrage.depot') }}
+                </div>
+              </div>
+              <span class="aide">{{ t('preparation.cadrage.texte_note') }}</span>
+            </template>
+
+            <!-- Documents -->
+            <template v-else-if="etapeCourante.genre === 'documents'">
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ t('preparation.documents_b.aide') }}
+              </p>
+              <div
+                v-for="code in DOCUMENTS_GOUVERNANCE"
+                :key="code"
+                class="doc"
+              >
+                <div>
+                  <label
+                    class="k"
+                    :for="`wz-doc-${code}`"
+                  >{{ t(`preparation.document_b.${code}`) }}</label><input
+                    :id="`wz-doc-${code}`"
+                    v-model="urlsDocs[code]"
+                    type="text"
+                    :placeholder="t('preparation.document.lien')"
+                  >
+                  <span
+                    v-if="revue?.attendus.some((a) => a.code === code && a.statut === 'fourni')"
+                    class="calc-cadre"
+                  >{{ t('preparation.documents_b.fourni') }}</span>
+                </div>
+              </div>
+              <div class="depot">
+                {{ t('preparation.document.depot') }}
+              </div>
+            </template>
+            <template v-else-if="etapeCourante.genre === 'document'">
+              <div class="doc">
+                <div>
+                  <span class="k">{{ porteB && te(`preparation.document_b.${etapeCourante.code}`) ? t(`preparation.document_b.${etapeCourante.code}`) : libelleAttendu(etapeCourante.code) }}</span><input
+                    v-model="url"
+                    type="text"
+                    :placeholder="t('preparation.document.lien')"
+                  >
+                </div>
+                <span class="m petit">{{ t('preparation.document.ou') }}</span>
+                <div
+                  class="depot"
+                  style="grid-column: 1 / -1"
+                >
+                  {{ t('preparation.document.depot') }}
+                </div>
+              </div>
+              <div v-if="!porteB">
+                <label
+                  class="k"
+                  for="wz-lib"
+                >{{ t('preparation.document.libelle') }}</label><input
+                  id="wz-lib"
+                  v-model="libelleDoc"
+                  type="text"
+                >
+              </div>
+            </template>
+
+            <!-- Avis d'architecture -->
+            <template v-else-if="etapeCourante.genre === 'avis'">
+              <div
+                v-if="revue.avisPrealable.etat !== 'a_demander'"
+                class="encart"
+              >
+                <b>{{ revue.avisPrealable.seance ? t('preparation.avis.demande_seance', { date: date(revue.avisPrealable.seance.date) }) : t('preparation.avis.demande') }}</b>
+                <span class="petit m">{{ t('preparation.avis.demande') }}</span>
+              </div>
+              <template v-else>
+                <p
+                  class="m petit"
+                  style="margin: 0"
+                >
+                  {{ t('preparation.avis.aide') }}
+                </p>
+                <div
+                  v-if="(revue.avisPrealable.seancesPossibles ?? []).length > 0"
+                  class="choix-seance"
+                >
+                  <label
+                    v-for="s in revue.avisPrealable.seancesPossibles"
+                    :key="s.id"
+                    class="seance"
+                  ><input
+                    v-model="seanceAvis"
+                    type="radio"
+                    name="da"
+                    :value="s.id"
+                  ><span class="d"><b>{{ t('preparation.avis.seance', { date: dateLongue(s.date) }) }}</b><br><span class="petit m">{{ sousLigneSeance(s, 'demandes') }}</span></span></label>
+                </div>
+                <span
+                  v-else
+                  class="aide"
+                >{{ t('preparation.avis.aucune') }}</span>
+                <span class="aide">{{ t('preparation.avis.joint') }}</span>
+              </template>
+            </template>
+
+            <!-- Attendu sans genre connu -->
+            <template v-else>
+              <p
+                class="m petit"
+                style="margin: 0"
+              >
+                {{ t('preparation.fiche.texte') }}
+              </p>
+              <button
+                type="button"
+                class="btn"
+                style="justify-self: start"
+                @click="emit('ouvrirFiche', etapeCourante.onglet)"
+              >
+                {{ t('preparation.fiche.ouvrir') }}
+              </button>
+            </template>
+          </template>
+
+          <!-- Inscription -->
+          <template v-else>
+            <div
+              v-if="inscritLe === null"
+              class="deux"
+              style="align-items: start"
+            >
+              <div style="display: grid; gap: 0.5rem">
+                <h3>{{ t('preparation.inscription.titre', { porte: nomPorte }) }}</h3>
+                <template v-if="porteB">
+                  <template
+                    v-for="g in groupesB"
+                    :key="g.groupe"
+                  >
+                    <div class="groupe">
+                      {{ t(`preparation.groupe.${g.groupe}`) }}
+                    </div>
+                    <ul class="attendus">
+                      <li
+                        v-for="x in g.lignes"
+                        :key="x.code"
+                      >
+                        <span :class="['pill', x.statut === 'fourni' ? 'ok' : x.statut === 'partiel' || (x.code === 'avis_da' && avisDemande) ? 'att' : '']">{{ statutLib(x.statut, x.code) }}</span><span :class="{ fourni: x.statut === 'fourni' }">{{ x.libelle }}</span>
+                      </li>
+                    </ul>
+                  </template>
+                </template>
+                <ul
+                  v-else
+                  class="attendus"
+                >
+                  <li
+                    v-for="a in revue.attendus"
+                    :key="a.code"
+                  >
+                    <span :class="['pill', a.statut === 'fourni' ? 'ok' : a.statut === 'partiel' || (a.code === 'avis_da' && avisDemande) ? 'att' : '']">{{ statutLib(a.statut, a.code) }}</span><span :class="{ fourni: a.statut === 'fourni' }">{{ libelleAttendu(a.code) }}</span>
+                  </li>
+                </ul>
+                <p
+                  class="petit"
+                  style="margin: 0"
+                  :style="{ color: nbManquants === 0 ? 'var(--statut-conforme)' : 'var(--texte-attente)' }"
+                >
+                  {{ nbManquants === 0 ? t('preparation.inscription.complet') : t(porteB ? 'preparation.inscription.manque_b' : 'preparation.inscription.manque', { n: nbManquants }, nbManquants) }}
+                  <template v-if="porteB && revue.avisPrealable.etat !== 'favorable' && nbManquants > 0">
+                    {{ t('preparation.inscription.manque_avis') }}
+                  </template>
+                </p>
+              </div>
+              <div style="display: grid; gap: 0.5rem">
+                <h3>{{ t('preparation.inscription.seance') }}</h3>
+                <p
+                  v-if="!peutInscrire"
+                  class="petit m"
+                  style="margin: 0"
+                >
+                  {{ t('preparation.inscription.interdit') }}
+                </p>
+                <p
+                  v-else-if="seancesOuvertes.length === 0"
+                  class="petit m"
+                  style="margin: 0"
+                >
+                  {{ t('preparation.inscription.aucune') }}
+                </p>
+                <div
+                  v-else
+                  class="choix-seance"
+                >
+                  <label
+                    v-for="s in seancesOuvertes"
+                    :key="s.id"
+                    class="seance"
+                  ><input
+                    v-model="seance"
+                    type="radio"
+                    name="s"
+                    :value="s.id"
+                  ><span class="d"><b>{{ t('preparation.inscription.comite', { date: dateLongue(s.date) }) }}</b><br><span class="petit m">{{ sousLigneSeance(s, 'inscriptions') }}</span></span></label>
+                </div>
+                <p
+                  class="petit m"
+                  style="margin: 0"
+                >
+                  {{ t('preparation.inscription.dossier', { porte: nomPorte }) }}
+                </p>
+              </div>
+            </div>
+            <div v-else>
+              <h2>{{ t('preparation.inscription.fait', { date: inscritLe === '' ? '—' : date(inscritLe) }) }}</h2>
+            </div>
+          </template>
+        </template>
+      </div>
+      <div
+        v-if="chargee && revue !== undefined"
+        class="pied"
+      >
+        <button
+          type="button"
+          class="btn"
+          :disabled="rang === 0 || inscritLe !== null"
+          @click="precedent"
+        >
+          {{ t('preparation.precedent') }}
+        </button>
+        <span
+          class="m petit"
+          style="margin-right: auto"
+        >{{ enInscription ? t('preparation.derniere') : t(porteB ? 'preparation.position_b' : 'preparation.position', { n: rang + 1, total }) }}</span>
+        <button
+          v-if="etapeCourante !== undefined && etapeCourante.genre !== 'fiche'"
+          type="button"
+          class="btn l"
+          :disabled="envoi"
+          data-testid="preparation-quitter"
+          @click="enregistrer(true)"
+        >
+          {{ t('preparation.enregistrer_quitter') }}
+        </button>
+        <button
+          v-else
+          type="button"
+          class="btn l"
+          @click="preparation.fermer()"
+        >
+          {{ inscritLe === null ? t('preparation.quitter') : t('preparation.fermer') }}
+        </button>
+        <button
+          v-if="etapeCourante !== undefined && etapeCourante.genre !== 'fiche'"
+          type="button"
+          class="btn p"
+          :disabled="envoi"
+          data-testid="preparation-suivant"
+          @click="enregistrer()"
+        >
+          {{ libelleSuivant }}
+        </button>
+        <button
+          v-else-if="etapeCourante !== undefined"
+          type="button"
+          class="btn p"
+          @click="passer"
+        >
+          {{ t('preparation.passer') }}
+        </button>
+        <button
+          v-else-if="inscritLe === null && peutInscrire && seancesOuvertes.length > 0"
+          type="button"
+          class="btn p"
+          :disabled="envoi || seance === ''"
+          data-testid="preparation-inscrire"
+          @click="inscrire"
+        >
+          {{ libelleSuivant }}
+        </button>
+      </div>
+    </section>
+  </div>
+</template>

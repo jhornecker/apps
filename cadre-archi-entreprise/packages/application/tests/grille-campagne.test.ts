@@ -39,6 +39,7 @@ const monter = async (roles: Parameters<typeof monde>[0] = ['architecte'], campa
     projetee('INI-020', 'dat', 'p3', 450, '2027-T2', 3),
     projetee('INI-021', 'dat', 'p3', 300, '2027-T1', 2),
     projetee('INI-022', 'fin', 'p3', 300, '2027-T3', 2),
+    objets.initiative({ id: 'INI-004', portefeuille: 'dig', statut: 'en_qualification', titre: 'Chiffrée, pas instruite', sousEnveloppes: sous(180) }),
     objets.initiative({ id: 'INI-031', portefeuille: 'dig', statut: 'en_instruction', titre: 'Espace documentaire partenaires' }),
   )
   return m
@@ -47,6 +48,17 @@ const ids = (g: GrilleCampagne, bloc = 0) => g.blocs[bloc]?.groupes.map((x) => [
 const ligne = (g: GrilleCampagne, id: string) => g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).find((l) => l.initiative === id)
 
 describe('lireGrilleCampagne', () => {
+  it('C1 : une initiative chiffrée sans statut budget entre d\'office dans la grille, non retenue, à classer ; elle n\'est ni « sans budget » ni hors campagne', async () => {
+    const m = await monter(['lecteur'])
+    for (const campagne of ['EXE-2027-A', 'EXE-2027-T1'] as const) {
+      const g = ok(await lireGrilleCampagne(deps(m))({ campagne }))
+      expect(g.horsCampagne).toEqual([])
+      expect(g.sansBudget.map((x) => x.id)).not.toContain('INI-004')
+      expect(g.sansBudget.map((x) => x.id)).toContain('INI-031')
+      expect(g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).map((l) => l.initiative)).toContain('INI-004')
+    }
+  })
+
   it('T1 : ordre par défaut, poids de période, cumul 600, 1 300, 1 750 ; la ligne de base (1 600) se place avant INI-012, qui passe au-delà', async () => {
     const m = await monter(['lecteur'])
     const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
@@ -55,7 +67,7 @@ describe('lireGrilleCampagne', () => {
       ['engagees_avant', []],
       ['retenues', ['INI-001', 'INI-006', 'INI-012', 'INI-015', 'INI-018']],
       ['a_arbitrer_dabord', ['INI-021']],
-      ['autres', ['INI-020']],
+      ['autres', ['INI-004', 'INI-020']],
     ])
     const b = g.blocs[0]
     expect(b?.groupes[1]?.lignes.map((l) => [l.cumul, l.partPeriode, l.auDela])).toEqual([
@@ -155,7 +167,7 @@ describe('lireGrilleCampagne', () => {
 describe('bandeau de période (lireSyntheseCampagne, F17)', () => {
   it('T1 : 3 mois, sans formule, 3 initiatives qui consomment, écart +9,38 % ; annuelle : 12 mois', async () => {
     const m = await monter()
-    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null,
+    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null, enveloppesPortefeuilles: null,
       // V5 : mêmes totaux que la synthèse (1 600 de base, 1 750 retenus, +150) ; option de ventilation désactivée, donc ni CAPEX ni OPEX
       ventilationPeriode: { base: { total: 1_600_000, capex: null, opex: null }, retenu: { total: 1_750_000, capex: null, opex: null }, ecart: { etat: 'depasse', total: 150_000, capex: null, opex: null } },
     })
@@ -197,5 +209,15 @@ describe('fiche latérale (F20)', () => {
       expect((de('interne')?.[c] ?? 0) + (de('externe')?.[c] ?? 0)).toBe(de('total_realisation')?.[c])
     }
     expect(ok(await lireMontantsInitiative(deps(m))({ id: 'INI-031' as IniId, exercice: EXE })).complements.tableau).toEqual([])
+  })
+})
+
+describe('E5 : ce que les enveloppes de portefeuille totalisent face au budget de l\'exercice', () => {
+  it('somme des enveloppes saisies et écart du budget à cette somme (positif : non réparti, négatif : au-delà)', async () => {
+    const { enveloppesDesPortefeuilles } = await import('../src/requetes/synthese-campagnes.ts')
+    expect(enveloppesDesPortefeuilles([1_900_000, 1_530_000, null], 3_498_000)).toEqual({ somme: 3_430_000, ecart: 68_000 })
+    expect(enveloppesDesPortefeuilles([3_600_000], 3_498_000)).toEqual({ somme: 3_600_000, ecart: -102_000 })
+    expect(enveloppesDesPortefeuilles([null], 3_498_000)).toBeNull()
+    expect(enveloppesDesPortefeuilles([1_000], null)).toBeNull()
   })
 })

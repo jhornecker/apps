@@ -240,6 +240,9 @@ export const noterAdequationTechnique =
   async (entree: EntreeNoterAdequationTechnique): Promise<Result<Application, ErreurCommande>> => {
     // L'avis ne peut manquer que si seule la conformité à l'architecture est écrite : critères et retenue exigent l'avis de l'onglet.
     if (entree.avis === undefined && (entree.criteres !== undefined || entree.retenue !== undefined)) return err(validation('avis', 'avis_requis'))
+    // Un niveau de famille ou une note globale forcés exigent leur raison à l'écriture (décision du 18 déc.) ; « on suit le calcul » (null) n'en a pas. L'aperçu, lui, ne l'exige pas.
+    for (const [i, f] of (entree.familles ?? []).entries()) if (f.niveau !== null && texte(f.motif) === null) return err(validation(`familles.${i}.motif`, 'motif_requis'))
+    if (entree.globale?.note != null && texte(entree.globale.motif) === null) return err(validation('globale.motif', 'motif_requis'))
     const t = transformationTechnique(entree)
     return t.ok ? noterOnglet(deps, 'technique', entree.id, entree.avis, entree.retenue, t.valeur) : t
   }

@@ -79,7 +79,7 @@ type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, u
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
 const LECTURE = /^(lire|valoriser|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$|ideesProchesDuTexte$|rapprochementIdee$|doublonsInitiatives$)/
-const ECRITURE = /^(heriter|forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire|demarrer|regler|replanifier|comprendre)/
+const ECRITURE = /^(relever|moduler|heriter|forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire|demarrer|regler|replanifier|reporter|comprendre|reinitialiser)/
 
 /**
  * Entrées plausibles des use cases de lecture. Un use case de lecture de la composition absent de cette table fait échouer le test.
@@ -95,6 +95,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   flash: (c) => c.flash(),
   flashProfil: (c) => c.flashProfil(),
   lirePerimetres: (c) => c.lirePerimetres(),
+  lireChecklistMep: 'modèle de checklist du comité de mise en production : aucun champ d’extension, et le port de paramétrage n’est pas composé ici',
   lireParametrageIdees: 'réglage de la durée de vie des idées : aucun champ d’extension, et le port de paramétrage n’est pas composé ici',
   matriceGaps: (c) => c.matriceGaps({ colonnes: 'toutes' }),
   lireArbreEnjeux: (c) => c.lireArbreEnjeux(),
@@ -189,6 +190,12 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireExercice: (c) => c.lireExercice({ id: EXE }),
   lireMontantsInitiative: (c) => c.lireMontantsInitiative({ id: INI, exercice: EXE }),
   lireTotauxInitiative: (c) => c.lireTotauxInitiative({ id: INI, exercice: EXE }),
+  lireAtterrissageInitiative: (c) => c.lireAtterrissageInitiative({ id: INI }),
+  lireDemandesSeance: (c) => c.lireDemandesSeance({ id: REV }),
+  lireDemandesAInscrire: (c) => c.lireDemandesAInscrire({ id: REV }),
+  lireDemandesInitiative: (c) => c.lireDemandesInitiative({ id: INI }),
+  apercuDemande: (c) => c.apercuDemande({ id: INI }),
+  lireSuiviConsomme: (c) => c.lireSuiviConsomme({}),
   lireSynthesePortefeuilles: (c) => c.lireSynthesePortefeuilles({}),
   listerMontantsExercice: (c) => c.listerMontantsExercice({ exercice: EXE }),
   lireRoadmapCampagne: (c) => c.lireRoadmapCampagne({ exercice: EXE }),

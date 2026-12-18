@@ -171,8 +171,8 @@ describe('F12 : projetée, retenue', () => {
     expect(estProjetee({ dansLaCampagne: true, statutBudget: 'non_retenue' })).toBe(false)
     expect(estProjetee({ dansLaCampagne: false, statutBudget: 'engagee' })).toBe(false)
   })
-  it('campagneRetenue : clé budget (neuf clés depuis UX-E12-F01) ; retenue dans, retenue sur l\'exercice (un autre exercice ne compte pas)', () => {
-    expect(CLES_BUDGET_INITIATIVE).toHaveLength(9)
+  it('campagneRetenue : clé budget (onze clés depuis UX-E36) ; retenue dans, retenue sur l\'exercice (un autre exercice ne compte pas)', () => {
+    expect(CLES_BUDGET_INITIATIVE).toHaveLength(11)
     expect(CLES_BUDGET_INITIATIVE).toContain('campagneRetenue')
     const i = ini('INI-006', { campagneRetenue: 'EXE-2027-T1' })
     expect(estRetenueDans(i, 'EXE-2027-T1' as CampagneId)).toBe(true)
@@ -244,7 +244,7 @@ describe('F12 : périmètres, sans budget, reprise des engagées', () => {
     expect(ids(p.engageesAvant)).toEqual(['INI-006', 'INI-015'])
     expect(ids(p.retenues)).toEqual([])
     expect(ids(p.aArbitrerDabord)).toEqual(['INI-020'])
-    expect(ids(p.autres)).toEqual(['INI-024', 'INI-025'])
+    expect(ids(p.autres)).toEqual(['INI-024', 'INI-025', 'INI-034'])
   })
   it('RG-RET-08 : T1 — INI-006 et INI-015 retenues ici ; finance hors périmètre', () => {
     const p = perimetreCampagnePeriode(e, 't1', tri('t1'), lignes)
@@ -255,7 +255,7 @@ describe('F12 : périmètres, sans budget, reprise des engagées', () => {
   it('RG-RET-09 : annuelle — retenues (toute campagne de l\'exercice) ou projetées ; ni l\'un ni l\'autre', () => {
     const p = perimetreAnnuelle(e, lignes)
     expect(ids(p.retenuesOuProjetees)).toEqual(['INI-006', 'INI-015', 'INI-020', 'INI-024', 'INI-009'])
-    expect(ids(p.autres)).toEqual(['INI-025'])
+    expect(ids(p.autres)).toEqual(['INI-025', 'INI-034'])
   })
   it('Q4 : sans budget = vivante sans coût chiffré ; chiffrée sans statut budget comptée chiffrée ; par portefeuilles', () => {
     expect(sansBudget(lignes, null)).toEqual([{ id: 'INI-031', titre: 'INI-031' }, { id: 'INI-033', titre: 'INI-033' }])

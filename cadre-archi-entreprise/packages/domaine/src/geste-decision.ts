@@ -9,7 +9,7 @@ import { ajouterJours, indexDe, trimestreDe, type DateIso, type Trimestre } from
 
 /** Un trimestre vaut 91 jours (arrondi supérieur de `jours / 91`, LLD § 2.1). */
 /** Clés des lignes que Cadre applique tout seul et que le décideur peut décocher (LLD § 2.7). */
-export const CLES_AUTOMATIQUES = ['deplace_demarrage', 'avance_demarrage', 'reporte_budget', 'dependance_tenue', 'abandonne_initiative', 'libere_budget', 'dependance_assumee'] as const
+export const CLES_AUTOMATIQUES = ['deplace_demarrage', 'avance_demarrage', 'reporte_budget', 'dependance_tenue', 'abandonne_initiative', 'libere_budget', 'dependance_assumee', 'releve_budget'] as const
 
 export const JOURS_PAR_TRIMESTRE_GESTE = 91
 export const TRIMESTRES_EFFET_MAX = 8
@@ -166,6 +166,8 @@ export const automatiquesDe = (e: EffetOption | null, ctx: { readonly budget: bo
     case 'avancer': return ['avance_demarrage', ...(ctx.dependanceTenue ? ['dependance_tenue'] : [])]
     case 'abandonner': return ['abandonne_initiative', ...(ctx.budget ? ['libere_budget'] : [])]
     case 'assumer': return ['dependance_assumee']
+    case 'accorder':
+    case 'accorder_partiel': return ['releve_budget']
     default: return []
   }
 }
@@ -228,6 +230,8 @@ export type EcritureInitiative = {
   readonly abandon?: true
   /** Marquer assumées les dépendances entre les initiatives liées. */
   readonly assumer?: true
+  /** Demande budgétaire accordée (UX-E36, UX-E39) : relève (hausse) ou baisse (baisse) le budget de l'initiative du montant accordé, jamais le phasage des trimestres. */
+  readonly demande?: { readonly sens: 'hausse' | 'baisse'; readonly montant: number; readonly capex: number; readonly opex: number }
 }
 export type LigneApplication = { readonly cle: string; readonly objet: string; readonly avant: string | null; readonly apres: string | null }
 export type TacheAutomatique = { readonly cle: string; readonly libelle: string }
@@ -242,11 +246,14 @@ const LIBELLES_TACHE: Readonly<Record<string, (ini: string) => string>> = {
   abandonne_initiative: (i) => `Abandonner à la main ${i}`,
   dependance_assumee: () => 'Suivre l\'écart de dépendance assumé',
   dependance_tenue: () => 'Contrôler que la dépendance est tenue',
+  releve_budget: (i) => `Modifier à la main le budget de ${i}`,
 }
 
 /** Application d'une option : les écritures et la trace que `rendreDecision` écrit, et ce qui devient une tâche parce que décoché. Fonction pure. */
 export const appliquerOption = (
   option: Pick<OptionDecision, 'effet'>, initiatives: ReadonlyMap<IniId, InitiativeDuGeste>, automatiques: readonly string[], retirees: ReadonlySet<string>, decision: DecisionId,
+  /** Demande budgétaire de la décision : son sens et le montant accordé (celui de l'option pour `accorder`, celui de la séance pour `accorder_partiel`). */
+  demande: { readonly sens: 'hausse' | 'baisse'; readonly montant: number; readonly capex: number; readonly opex: number } | null = null,
 ): { readonly ecritures: readonly EcritureInitiative[]; readonly lignes: readonly LigneApplication[]; readonly taches: readonly TacheAutomatique[]; readonly signaux: readonly string[] } => {
   const e = option.effet
   const ecritures: EcritureInitiative[] = []
@@ -274,6 +281,10 @@ export const appliquerOption = (
   if (e.code === 'abandonner' && ini !== undefined && gardee('abandonne_initiative')) {
     ecritures.push({ initiative: ini.id, abandon: true })
     lignes.push({ cle: 'abandonne_initiative', objet: ini.id, avant: ini.statut, apres: 'abandonnee' })
+  }
+  if ((e.code === 'accorder' || e.code === 'accorder_partiel') && ini !== undefined && demande !== null && demande.montant > 0 && gardee('releve_budget')) {
+    ecritures.push({ initiative: ini.id, demande })
+    lignes.push({ cle: 'releve_budget', objet: ini.id, avant: null, apres: `${demande.sens === 'hausse' ? '+' : '-'}${String(demande.montant)}` })
   }
   if (e.code === 'assumer' && gardee('dependance_assumee')) {
     for (const i of initiatives.keys()) ecritures.push({ initiative: i, assumer: true })
@@ -340,11 +351,13 @@ const ATTENDUS_ARCHI_PORTE_B = ['hld', 'analyse_secu'] as const
 
 export const dossierDePorte = (e: EntreeDossierPorte): { readonly presents: number; readonly attendus: number; readonly manquants: readonly string[] } => {
   const extras = e.type === 'b' ? ATTENDUS_ARCHI_PORTE_B.filter((c) => !e.recueil.includes(c)) : []
+  // Porte B explicite : la ligne « Revue Design Authority » (`avis_da`) du recueil est déjà la Design Authority passée : elle compte une seule fois, sous le nom `design_authority`.
+  const avisDansRecueil = e.recueil.includes('avis_da')
   const verifs: (readonly [string, boolean])[] = [
-    ...[...e.recueil, ...extras].map((code): readonly [string, boolean] => [code, e.fournis.has(code)]),
+    ...[...e.recueil, ...extras].map((code): readonly [string, boolean] => [code === 'avis_da' ? 'design_authority' : code, e.fournis.has(code)]),
     ['seance', e.seancePlanifiee],
     ['scenario', e.scenarios >= 1],
-    ...(e.designAuthorityExigee ? [['design_authority', e.designAuthorityPassee] as const] : []),
+    ...(e.designAuthorityExigee && !avisDansRecueil ? [['design_authority', e.designAuthorityPassee] as const] : []),
   ]
   const manquants = verifs.filter(([, ok]) => !ok).map(([code]) => code)
   return { presents: verifs.length - manquants.length, attendus: verifs.length, manquants }
@@ -352,11 +365,12 @@ export const dossierDePorte = (e: EntreeDossierPorte): { readonly presents: numb
 
 // --- Catégorie d'un point de séance (UX-E35, LLD parcours-portes-serveur § 2.1) : calculée, rien n'est stocké, le titre n'est jamais lu ---
 
-export const CATEGORIES_POINT = ['design_authority', 'porte_a', 'porte_b', 'autres'] as const
+export const CATEGORIES_POINT = ['design_authority', 'porte_a', 'porte_b', 'demande_budgetaire', 'autres'] as const
 export type CategoriePoint = (typeof CATEGORIES_POINT)[number]
 
-/** Bloc de la séance d'une décision : avis d'architecture et ADR (Design Authority), porte A, porte B (selon le type de sa revue), sinon les autres points. */
-export const categoriePoint = (decision: Pick<Decision, 'typeDecision'>, revue?: { readonly type: TypeRevue } | null): CategoriePoint => {
+/** Bloc de la séance d'une décision : avis d'architecture et ADR (Design Authority), porte A, porte B (selon le type de sa revue), demande budgétaire (UX-E39), sinon les autres points. */
+export const categoriePoint = (decision: Pick<Decision, 'typeDecision'> & { readonly demandeBudgetaire?: unknown }, revue?: { readonly type: TypeRevue } | null): CategoriePoint => {
+  if (decision.demandeBudgetaire !== undefined && decision.demandeBudgetaire !== null) return 'demande_budgetaire'
   if (decision.typeDecision === 'avis_architecture' || decision.typeDecision === 'adr') return 'design_authority'
   if (decision.typeDecision !== 'porte' || revue === undefined || revue === null) return 'autres'
   return revue.type === 'a' ? 'porte_a' : revue.type === 'b' ? 'porte_b' : 'autres'

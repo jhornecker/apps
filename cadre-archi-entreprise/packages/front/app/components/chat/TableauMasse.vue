@@ -164,6 +164,7 @@ const aller = async (cible: number): Promise<void> => {
 
 <style scoped>
 .lignes-masse { display: grid; gap: 0.5rem; min-width: 0; }
+@media (max-width: 56.25rem) { .lignes-masse { grid-template-columns: minmax(0, 1fr); } }
 .nombre { margin: 0; font-size: 0.82rem; color: var(--texte-secondaire); }
 .erreur { margin: 0; font-size: 0.82rem; color: var(--texte-ecart); }
 .defile { max-height: 22rem; overflow: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }

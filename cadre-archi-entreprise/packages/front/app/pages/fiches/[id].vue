@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { useI18n } from 'vue-i18n'
+import InterrupteurChoix from '~/components/socle/InterrupteurChoix.vue'
 import { useApiObjets } from '~/api/objets'
 import { construireFiche } from '~/utils/fiches/construire'
 import type { FicheVue } from '~/utils/fiches/types'
 import BoutonExportSlide from '~/components/socle/BoutonExportSlide.vue'
-import EnteteBudgetInitiative from '~/components/budget/EnteteBudgetInitiative.vue'
+import EnteteInitiative from '~/components/fiches/EnteteInitiative.vue'
 import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import { niveauCapacite, niveauEnfant, type ParentCapacite } from '~/utils/capacites-ajout'
 import { estId, lienFiche, typeDeId } from '~/utils/ids'
 import { rubriqueDeType } from '~/utils/menu'
+import { datesIsoEnTexte } from '~/utils/dates'
 import OngletsInitiative from '~/components/fiches/OngletsInitiative.vue'
 import OngletsApplication from '~/components/fiches/OngletsApplication.vue'
 import SyntheseFiche from '~/components/fiches/SyntheseFiche.vue'
@@ -32,6 +35,11 @@ const fiche = ref<FicheVue | undefined>(undefined)
 const edition = ref(false)
 /** Décision de porte (UX-E21) : le bouton « Rendre la décision » de l'en-tête incrémente ce compteur, la synthèse ouvre son panneau. */
 const rendre = ref(0)
+/** Arbitrage : une option est choisie dans le tableau (le bouton « Rendre la décision » de l'en-tête reste grisé sinon). */
+const optionChoisie = ref(true)
+const nbOptions = ref<number | undefined>(undefined)
+/** Attendus de la prochaine porte, annoncés par l'en-tête de l'initiative et rangés à droite des onglets. */
+const prochainePorte = ref<{ libelle: string; fournis: number; total: number } | null>(null)
 const decisionPorte = computed(() => fiche.value?.type === 'decision' && fiche.value.brut['typeDecision'] === 'porte')
 /** Lecture de la décision de revue (serveur) : tuiles, synthèse et bouton « Rendre la décision » la partagent. */
 const decisionRevue = useDecisionRevue(() => (decisionPorte.value && fiche.value ? fiche.value.id : null), () => fiche.value?.empreinte)
@@ -61,11 +69,15 @@ const charger = async (): Promise<void> => {
     // Application : le nom en titre (l'identifiant est dans le bandeau), le fil se limite à la rubrique ; le titre ne se coupe plus à « A. ».
     const parNom = fiche.value.type === 'application'
     definirEcran({
-      titre: parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`,
-      fil: [
-        ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
-        ...(parNom ? [] : [{ libelle: fiche.value.type === 'initiative' ? fiche.value.titre : fiche.value.id }]),
-      ],
+      titre: datesIsoEnTexte(parNom ? fiche.value.titre : `${fiche.value.id} · ${fiche.value.titre}`),
+      fil: fiche.value.type === 'initiative' && r
+        ? []
+        : [
+            ...(r ? [{ libelle: t(`navigation.${r.cle}`), to: r.route }] : []),
+            ...(parNom ? [] : [{ libelle: fiche.value.id }]),
+          ],
+      // L'en-tête de la fiche initiative porte déjà identifiant et titre : la barre haute n'affiche que la rubrique.
+      ...(fiche.value.type === 'initiative' && r ? { titreBarre: t(`navigation.${r.cle}`) } : {}),
     })
   } catch (e) {
     if (demande !== id.value) return
@@ -93,6 +105,16 @@ const filVisible = computed(() => fiche.value?.type === 'capacite' && (orpheline
 const enfantsVisibles = computed(() => parentCapacite.value !== undefined && niveauEnfant(parentCapacite.value.niveau) !== null)
 
 const type = computed(() => typeDeId(id.value))
+/** Une séance de comité (architecture, investissement, MEP) garde, au-dessus de son titre, la barre de l'écran Instances : Calendrier, Liste et son comité (PNG instances-formats). */
+const barreComite = computed(() => {
+  const f = fiche.value
+  const cle = f?.type === 'instance' ? ({ revue_architecture: 'architecture', comite_investissement: 'investissement', comite_mep: 'comite' } as Record<string, string>)[String(f.brut['typeInstance'] ?? '')] : undefined
+  if (cle === undefined) return null
+  return { courant: cle, options: [{ cle: 'calendrier', libelle: t('instances.affichage.calendrier') }, { cle: 'liste', libelle: t('instances.affichage.liste') }, { cle, libelle: t(`instances.affichage.${cle}`) }] }
+})
+const preparation = usePreparationPorte()
+// Le parcours s'ouvre sur place, dans la Synthèse : un lien venu d'un autre onglet (Gouvernance, frise) y ramène.
+watch(() => preparation.ouverte.value, (o) => { if (o && onglet.value !== 'synthese') onglet.value = 'synthese' })
 const onglets = computed(() => ongletsFiche(fiche.value, t, extensionActive('budget')))
 const onglet = useOngletUrl(id, computed(() => onglets.value.map((o) => o.cle)), computed(() => type.value === 'initiative'))
 
@@ -128,6 +150,14 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :orpheline="orpheline"
       :titre="fiche.titre"
     />
+    <InterrupteurChoix
+      v-if="barreComite !== null"
+      :model-value="barreComite.courant"
+      :options="barreComite.options"
+      :etiquette="t('instances.affichage.etiquette')"
+      data-testid="barre-instances"
+      @update:model-value="(v) => v === 'calendrier' || v === 'liste' ? navigateTo({ path: '/instances', query: { affichage: v === 'liste' ? 'liste' : undefined } }) : undefined"
+    />
     <div class="entete-ini">
       <FicheBandeau
         :fiche="fiche"
@@ -140,6 +170,9 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :modifiable="fiche.modifiable"
         :en-edition="edition"
         :rendre-geste="decisionRevue.vue.value?.gestes.rendre"
+        :rouvrir-geste="decisionRevue.vue.value?.revue.gestes.rouvrir"
+        :option-choisie="optionChoisie"
+        :nb-options="nbOptions"
         @change="charger"
         @modifier="edition = true; onglet = 'synthese'"
         @ouvrir="onglet = $event"
@@ -171,12 +204,15 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       v-if="fichePorte && decisionRevue.vue.value && !edition"
       :vue="decisionRevue.vue.value"
     />
-    <EnteteBudgetInitiative
-      v-if="!edition && fiche.type === 'initiative' && extensionActive('budget')"
+    <EnteteInitiative
+      v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
       :objet="fiche.brut"
       :version="fiche.empreinte"
       :exercice-id="exerciceDemande"
+      :budget="extensionActive('budget')"
+      @ouvrir="onglet = $event"
+      @prochaine="prochainePorte = $event"
     />
     <IssueDeIdee
       v-if="fiche.type === 'initiative' && typeof fiche.brut['ideeOrigine'] === 'string'"
@@ -188,6 +224,12 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
       :onglets="onglets"
       :etiquette="t('fiche.onglets')"
     >
+      <template
+        v-if="!edition && fiche.type === 'initiative' && prochainePorte"
+        #droite
+      >
+        <span data-testid="attendus-porte">{{ t('fiche.entete.attendus_porte', { porte: prochainePorte.libelle, fournis: prochainePorte.fournis, total: prochainePorte.total }) }}</span>
+      </template>
       <!-- Instance : un seul onglet Synthèse sur 2 colonnes : la séance à gauche (bouton « Démarrer » en tête, blocs par type de décision), ses caractéristiques à droite. -->
       <div
         v-if="onglet === 'synthese' && fiche.type === 'instance' && !edition"
@@ -206,6 +248,8 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
           :rendre="rendre"
           :decision-revue="decisionRevue.vue.value"
           @change="charger"
+          @option-choisie="optionChoisie = $event"
+          @nb-options="nbOptions = $event"
           @ouvrir="onglet = $event"
           @annule="edition = false"
           @enregistre="edition = false; charger()"
@@ -221,6 +265,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :rendre="rendre"
         :decision-revue="decisionRevue.vue.value"
         @change="charger"
+        @option-choisie="optionChoisie = $event"
         @ouvrir="onglet = $event"
         @annule="edition = false"
         @enregistre="edition = false; charger()"
@@ -279,7 +324,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
 .retour::before { content: '← '; }
 .retour { font: inherit; background: none; border: 0; color: var(--couleur-accent); cursor: pointer; padding: 0; }
 .entete-ini > :first-child { flex: 1 1 24rem; min-width: 0; }
-.entete-ini > :last-child { flex: none; }
+.entete-ini > :last-child { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .entete-ini { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
 .fiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 </style>

@@ -179,7 +179,10 @@ const rangs = computed<readonly Rang[]>(() => {
         v-else
         class="defilement"
       >
-        <table class="histo">
+        <table
+          v-cartes
+          class="histo"
+        >
           <thead>
             <tr>
               <th

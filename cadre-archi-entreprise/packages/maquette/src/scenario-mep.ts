@@ -46,7 +46,7 @@ export const jouerScenarioMep = async (routeur: Routeur, horloge: HorlogeMaquett
   await release('INI-001', 'v1.0', '2027-01-26', 'INI-001-L1', '2027-01-26')
   await release('INI-001', 'v1.1', '2027-03-16', 'INI-001-L1')
   await release('INI-001', 'v2.0', '2027-06-15', null)
-  await release('INI-004', 'v3.2', '2027-03-18', 'INI-004-L1')
+  await release('INI-004', 'v3.2', '2027-03-30', 'INI-004-L1')
   await release('INI-004', 'v3.3', '2027-03-30', 'INI-004-L1')
   await release('INI-006', 'v1.0', '2027-03-25', null)
   await appeler(architecte, 'inscrireRelease', { release: 'INI-001-R1', seance: janvier })

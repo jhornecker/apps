@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useApiInstances } from '~/api/instances'
 import { useApiMep } from '~/api/mep'
 import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Pill from '~/components/socle/Pill.vue'
-import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
-import DialogueDecision from '~/components/mep/DialogueDecision.vue'
+import EnteteSeance from '~/components/mep/EnteteSeance.vue'
+import EnteteVersion from '~/components/mep/EnteteVersion.vue'
+import FichePassage from '~/components/mep/FichePassage.vue'
+import VerdictPassage from '~/components/mep/VerdictPassage.vue'
+import DialogueNcComite from '~/components/mep/DialogueNcComite.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { couleurEtatRelease, TYPES_DOCUMENT, type ReleaseApi, type VueSeanceApi } from '~/utils/mep'
+import type { ReleaseApi, VueSeanceApi } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
- * Comité de mise en production (onglet de l'écran Instances) : une séance du comité à laquelle on inscrit les mises en production à valider ; chaque ligne
- * montre les documents de gouvernance fournis ou manquants (sans bloquer) et la décision du comité. Séances, ordre du jour, gestes permis et ce qui est
- * décidable sont servis par le serveur : le responsable de la production décide, l'architecte et lui inscrivent.
+ * Comité de mise en production (onglet de l'écran Instances) : la liste des versions inscrites à la séance ; chacune se déplie en fiche de passage (une version à la fois,
+ * UX-E37). Séances, ordre du jour, fiches, gestes permis et ce qui est décidable sont servis par le serveur : l'écran n'affiche que cela.
  */
 const { t, te } = useI18n()
 const { date } = useFormat()
@@ -24,7 +26,7 @@ const seances = ref<{ id: string; date: string }[]>([])
 const choisie = ref('')
 const vue = ref<VueSeanceApi | undefined>(undefined)
 const aInscrire = ref('')
-const decidant = ref<ReleaseApi | null>(null)
+const ouvrantNc = ref<ReleaseApi | null>(null)
 const erreur = ref('')
 
 const erreurLecture = ref('')
@@ -52,15 +54,12 @@ onMounted(async () => {
 })
 watch(choisie, () => void chargerSeance())
 
-const colonnes = computed<Colonne[]>(() => [
-  { cle: 'version', libelle: t('mep.comite.colonne.release'), entete: true },
-  { cle: 'initiative', libelle: t('mep.comite.colonne.initiative') },
-  { cle: 'prevue', libelle: t('mep.comite.colonne.prevue') },
-  { cle: 'documents', libelle: t('mep.comite.colonne.documents') },
-  { cle: 'decision', libelle: t('mep.comite.colonne.decision') },
-])
-const lignes = computed(() => (vue.value?.releases ?? []).map((r) => ({ ...r })))
-const rel = (ligne: unknown): ReleaseApi => ligne as ReleaseApi
+const ouverte = ref('')
+const basculer = (id: string): void => {
+  ouverte.value = ouverte.value === id ? '' : id
+}
+const idCorps = (id: string): string => `fiche-corps-${id}`
+const ncsAffichees = (r: ReleaseApi) => r.ncs
 const inscrire = async (): Promise<void> => {
   erreur.value = ''
   try {
@@ -71,8 +70,8 @@ const inscrire = async (): Promise<void> => {
     erreur.value = texteErreurMep(e, t, te)
   }
 }
-const apresDecision = async (): Promise<void> => {
-  decidant.value = null
+const apresNc = async (): Promise<void> => {
+  ouvrantNc.value = null
   await chargerSeance()
 }
 </script>
@@ -99,104 +98,112 @@ const apresDecision = async (): Promise<void> => {
       </select>
     </label>
     <MessageErreur :message="erreurLecture" />
+    <EnteteSeance
+      v-if="vue"
+      :vue="vue"
+      @change="chargerSeance"
+    />
     <Carte
       v-if="vue"
-      :titre="t('mep.comite.a_valider')"
+      :titre="t('mep.fiche.versions')"
     >
-      <template
-        v-if="vue.gestes.inscrire"
-        #action
-      >
-        <select
-          v-model="aInscrire"
-          :aria-label="t('mep.comite.choisir')"
-        >
-          <option value="">
-            {{ t(vue.inscriptibles.length === 0 ? 'mep.comite.aucune_inscriptible' : 'mep.comite.choisir') }}
-          </option>
-          <option
-            v-for="r in vue.inscriptibles"
-            :key="r.id"
-            :value="r.id"
+      <template #action>
+        <Pill
+          :couleur="'brouillon'"
+          :libelle="t('mep.fiche.compteurs_seance', { inscrites: t('mep.fiche.inscrites', { n: vue.compteurs.inscrites }, vue.compteurs.inscrites), jugees: t('mep.fiche.jugees', { n: vue.compteurs.jugees }, vue.compteurs.jugees) })"
+        />
+        <template v-if="vue.gestes.inscrire">
+          <select
+            v-model="aInscrire"
+            :aria-label="t('mep.comite.choisir')"
           >
-            {{ t('mep.comite.option_release', { version: r.version, initiative: r.initiative }) }}
-          </option>
-        </select>
-        <button
-          type="button"
-          class="bouton principal"
-          :disabled="aInscrire === ''"
-          data-testid="inscrire-mep"
-          @click="inscrire"
-        >
-          {{ t('mep.comite.inscrire') }}
-        </button>
+            <option value="">
+              {{ t(vue.inscriptibles.length === 0 ? 'mep.comite.aucune_inscriptible' : 'mep.comite.choisir') }}
+            </option>
+            <option
+              v-for="r in vue.inscriptibles"
+              :key="r.id"
+              :value="r.id"
+            >
+              {{ t('mep.comite.option_release', { version: r.version, initiative: r.initiative }) }}
+            </option>
+          </select>
+          <button
+            type="button"
+            class="bouton principal"
+            :disabled="aInscrire === ''"
+            data-testid="inscrire-mep"
+            @click="inscrire"
+          >
+            {{ t('mep.comite.inscrire') }}
+          </button>
+        </template>
       </template>
       <MessageErreur :message="erreur" />
       <p
-        v-if="lignes.length === 0"
+        v-if="vue.releases.length === 0"
         class="aide"
       >
         {{ t('mep.comite.vide') }}
       </p>
-      <Tableau
+      <ul
         v-else
-        :colonnes="colonnes"
-        :lignes="lignes"
-        cle-ligne="id"
-        lisible
+        class="versions"
       >
-        <template #cell-version="{ ligne }">
-          <b>{{ rel(ligne).version }}</b>
-        </template>
-        <template #cell-initiative="{ ligne }">
-          <IdLink
-            :id="rel(ligne).initiative"
-            :titre="rel(ligne).titreInitiative"
+        <li
+          v-for="r in vue.releases"
+          :key="r.id"
+          class="version"
+          :data-testid="`version-${r.id}`"
+        >
+          <EnteteVersion
+            :release="r"
+            :ouverte="ouverte === r.id"
+            :controle="idCorps(r.id)"
+            @bascule="basculer(r.id)"
           />
-          <span
-            v-if="rel(ligne).titreLot"
-            class="aide bloc"
-          >{{ rel(ligne).titreLot }}</span>
-        </template>
-        <template #cell-prevue="{ ligne }">
-          {{ rel(ligne).prevue === null ? t('mep.onglet.aucune_date') : date(rel(ligne).prevue ?? '') }}
-        </template>
-        <template #cell-documents="{ ligne }">
-          <Pill
-            v-for="type in TYPES_DOCUMENT"
-            :key="type"
-            :couleur="rel(ligne).documents.find((d) => d.type === type)?.fourni ? 'conforme' : 'ecart'"
-            :libelle="t(rel(ligne).documents.find((d) => d.type === type)?.fourni ? 'mep.comite.doc_ok' : 'mep.comite.doc_manquant', { type: t(`mep.documents.type.${type}`) })"
-          />
-        </template>
-        <template #cell-decision="{ ligne }">
-          <Pill
-            :couleur="couleurEtatRelease(rel(ligne).etat)"
-            :libelle="t(`mep.etat.${rel(ligne).etat}`)"
-          />
-          <span
-            v-if="rel(ligne).nc"
-            class="aide"
-          > <IdLink :id="rel(ligne).nc ?? ''" /></span>
-          <button
-            v-if="vue.gestes.decider && rel(ligne).decidable"
-            type="button"
-            class="bouton"
-            :aria-label="t('mep.comite.decider_release', { version: rel(ligne).version, initiative: rel(ligne).initiative })"
-            @click="decidant = rel(ligne)"
+          <div
+            v-if="ouverte === r.id"
+            :id="idCorps(r.id)"
+            class="corps"
           >
-            {{ t('mep.comite.decider') }}
-          </button>
-        </template>
-      </Tableau>
+            <FichePassage
+              v-if="r.fiche"
+              :fiche="r.fiche"
+              :release="r.id"
+              :seance="choisie"
+              @change="chargerSeance"
+            />
+            <ul
+              v-if="ncsAffichees(r).length > 0"
+              class="ncs"
+            >
+              <li
+                v-for="n in ncsAffichees(r)"
+                :key="n.id"
+              >
+                <IdLink :id="n.id" /> {{ n.intitule }}
+                <span class="aide">{{ t(n.levee ? 'mep.onglet.nc_levee' : n.bloquante ? 'mep.onglet.nc_bloquante' : 'mep.onglet.nc_non_bloquante') }} · {{ t('mep.onglet.nc_version', { version: r.version, release: r.id }) }}</span>
+              </li>
+            </ul>
+            <VerdictPassage
+              :key="`${r.id}-${r.decision ?? ''}-${r.fiche?.reserves.length ?? 0}`"
+              :release="r"
+              :seance="choisie"
+              :peut-decider="vue.gestes.decider"
+              :noms="vue.noms"
+              @change="chargerSeance"
+              @ouvrir-nc="ouvrantNc = r"
+            />
+          </div>
+        </li>
+      </ul>
     </Carte>
-    <DialogueDecision
-      v-if="decidant"
-      :seance="choisie"
-      :release="decidant"
-      @ferme="decidant = null"
-      @decide="apresDecision"
+    <DialogueNcComite
+      v-if="ouvrantNc"
+      :release="ouvrantNc"
+      @ferme="ouvrantNc = null"
+      @ouverte="apresNc"
     />
   </div>
 </template>
@@ -204,7 +211,12 @@ const apresDecision = async (): Promise<void> => {
 <style scoped>
 select { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .comite { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .comite { grid-template-columns: minmax(0, 1fr); } }
 .choix { display: grid; gap: 0.25rem; max-inline-size: 24rem; font-size: 0.85rem; }
+@media (max-width: 56.25rem) { .choix { grid-template-columns: minmax(0, 1fr); } }
 .aide { color: var(--texte-secondaire); font-size: 0.85rem; }
-.bloc { display: block; }
+.versions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.version { display: grid; gap: 0.75rem; padding: 0.75rem 0; border-block-start: 1px solid var(--bordure); }
+.corps { display: grid; gap: 0.75rem; }
+.ncs { margin: 0; padding-inline-start: 1.1rem; }
 </style>

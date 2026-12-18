@@ -5,7 +5,7 @@ import type { PrioriteApi } from '../utils/priorisation'
 /** Priorité d'un gap (codes du domaine) ; distincte de la priorité P1 à P3 des initiatives. */
 export type PrioriteGapApi = 'haute' | 'moyenne' | 'basse'
 export type ModeMesure = 'calcule' | 'saisi' | 'jalon'
-export type UniteResultat = 'pourcentage' | 'nombre' | 'euros' | 'heures' | 'minutes'
+export type UniteResultat = 'pourcentage' | 'nombre' | 'euros' | 'heures' | 'jours' | 'minutes'
 export type CalculApi =
   | { code: 'part_applications_etiquette'; etiquette: string }
   | { code: 'part_applications_hors_support'; critiques: boolean }

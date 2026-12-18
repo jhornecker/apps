@@ -124,17 +124,8 @@ export const revueB = {
   "seancesPossibles": [],
   "attendus": [
     {
-      "code": "cadrage",
-      "statut": "non_demarre",
-      "auto": false,
-      "force": false,
-      "note": null,
-      "indication": null,
-      "forcer": null
-    },
-    {
-      "code": "chiffrage_ferme",
-      "statut": "non_demarre",
+      "code": "macro_chiffrage",
+      "statut": "fourni",
       "auto": true,
       "force": false,
       "note": null,
@@ -143,47 +134,6 @@ export const revueB = {
         "maturite": "macro"
       },
       "forcer": null
-    },
-    {
-      "code": "valeur_declaree",
-      "statut": "fourni",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": null,
-      "forcer": null
-    },
-    {
-      "code": "hld",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": {
-        "code": "avis",
-        "avis": null,
-        "seance": null
-      },
-      "forcer": {
-        "permis": false,
-        "raison": "forcage_sans_cause"
-      }
-    },
-    {
-      "code": "analyse_secu",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": {
-        "code": "avis",
-        "avis": null,
-        "seance": null
-      },
-      "forcer": {
-        "permis": false,
-        "raison": "forcage_sans_cause"
-      }
     },
     {
       "code": "lots",
@@ -202,12 +152,74 @@ export const revueB = {
       "note": null,
       "indication": null,
       "forcer": null
+    },
+    {
+      "code": "hld",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": null
+    },
+    {
+      "code": "analyse_secu",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": null
+    },
+    {
+      "code": "conformite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "avis_da",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "complexite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "cadrage",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
     }
   ],
   "score": {
     "fournis": 2,
-    "total": 7,
-    "pourcent": 29
+    "total": 9,
+    "pourcent": 22
   },
   "budgetPropose": null,
   "demandeProposee": {
@@ -251,7 +263,8 @@ export const revueB = {
     "seance": null,
     "etat": "a_demander",
     "position": null,
-    "decision": null
+    "decision": null,
+    "seancesPossibles": []
   },
   "alertes": [
     "revue_b_avant_a"
@@ -349,17 +362,8 @@ export const revueBSansValeur = {
   "seancesPossibles": [],
   "attendus": [
     {
-      "code": "cadrage",
-      "statut": "non_demarre",
-      "auto": false,
-      "force": false,
-      "note": null,
-      "indication": null,
-      "forcer": null
-    },
-    {
-      "code": "chiffrage_ferme",
-      "statut": "non_demarre",
+      "code": "macro_chiffrage",
+      "statut": "fourni",
       "auto": true,
       "force": false,
       "note": null,
@@ -368,47 +372,6 @@ export const revueBSansValeur = {
         "maturite": "macro"
       },
       "forcer": null
-    },
-    {
-      "code": "valeur_declaree",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": null,
-      "forcer": null
-    },
-    {
-      "code": "hld",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": {
-        "code": "avis",
-        "avis": null,
-        "seance": null
-      },
-      "forcer": {
-        "permis": false,
-        "raison": "forcage_sans_cause"
-      }
-    },
-    {
-      "code": "analyse_secu",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": {
-        "code": "avis",
-        "avis": null,
-        "seance": null
-      },
-      "forcer": {
-        "permis": false,
-        "raison": "forcage_sans_cause"
-      }
     },
     {
       "code": "lots",
@@ -427,12 +390,74 @@ export const revueBSansValeur = {
       "note": null,
       "indication": null,
       "forcer": null
+    },
+    {
+      "code": "hld",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": null
+    },
+    {
+      "code": "analyse_secu",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": {
+        "code": "avis",
+        "avis": null,
+        "seance": null
+      },
+      "forcer": null
+    },
+    {
+      "code": "conformite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "avis_da",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "complexite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "cadrage",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
     }
   ],
   "score": {
-    "fournis": 1,
-    "total": 7,
-    "pourcent": 14
+    "fournis": 2,
+    "total": 9,
+    "pourcent": 22
   },
   "budgetPropose": null,
   "demandeProposee": {
@@ -476,7 +501,8 @@ export const revueBSansValeur = {
     "seance": null,
     "etat": "a_demander",
     "position": null,
-    "decision": null
+    "decision": null,
+    "seancesPossibles": []
   },
   "alertes": [
     "revue_b_avant_a"

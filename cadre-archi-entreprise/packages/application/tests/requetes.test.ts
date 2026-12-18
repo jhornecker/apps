@@ -209,6 +209,8 @@ describe('DecisionsEnAttente', () => {
   it('l\'ancienneté part du passage à « proposé », pas du dernier commentaire', async () => {
     const m = monde(['architecte'])
     await m.poser(objets.adr({ corps: 'x' }))
+    const { definirOptionsDecision } = await import('../src/commandes/revues-options.ts')
+    await definirOptionsDecision(m.deps as never)({ decision: 'ADR-001' as DecisionId, options: [{ titre: 'Option 1' }, { titre: 'Option 2' }] })
     await soumettreDecision(m.deps)({ id: 'ADR-001' as DecisionId })
     m.horloge.avancer(5 * 86_400)
     const { ajouterCommentaire } = await import('../src/index.ts')

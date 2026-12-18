@@ -40,4 +40,5 @@ const ecart = computed(() => (props.arbitrage.ecartJours === null ? t('arbitrage
 <style scoped>
 .nature { margin: 0 0 0.6rem; color: var(--texte-secondaire); }
 .options { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .options { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -74,7 +74,7 @@
       "verifie": "dans la liste",
       "non_verifie": "non vérifié",
       "retenir": "Retenir",
-      "champ": "Fin de support",
+      "champ": "Produit endoflife.date (source des dates de fin de support)",
       "resultats": "Produits de la liste",
       "connu": "{produit} : les dates arriveront à la prochaine synchronisation.",
       "connu_libre": "{produit} : format accepté, non vérifié auprès d'endoflife.date.",
@@ -145,13 +145,14 @@
       "dates": "Dates de fin de la version",
       "produit": "produit « {produit} », synchronisé le {le}.",
       "produit_jamais": "produit « {produit} », pas encore synchronisé.",
-      "produit_absent": "pas de produit endoflife.date : dates saisies à la main.",
+      "produit_absent": "Pas de produit endoflife.date : dates saisies à la main.",
       "produit_propose": "Produit proposé : « {produit} ».",
       "voir_source": "Voir la source ↗",
       "resume": "{cycle} : {etat}",
       "fermer": "Fermer le détail",
       "fiche": "Ouvrir la fiche",
       "aucune_version": "Aucune version au catalogue.",
+      "ajouter_version": "+ Ajouter une version",
       "correction": "corrigée à la main : {motif}",
       "corriger_version": "Corriger la date de la version {cycle} à la main"
     },
@@ -165,6 +166,10 @@
     "version": {
       "titre": "Corriger les dates de {titre} {cycle}",
       "titre_saisie": "Saisir les dates de {titre} {cycle}",
+      "titre_ajout": "Ajouter une version de {titre}",
+      "cycle": "Numéro de version",
+      "cycle_exemple": "Par exemple 7.2",
+      "cycle_requis": "Indiquez le numéro de la version.",
       "source": "Valeur de la source : {valeur}",
       "motif": "Motif",
       "motif_requis": "obligatoire pour corriger une date de la source",
@@ -190,7 +195,9 @@
       "nom": "Nom",
       "categorie": "Catégorie",
       "valider": "Créer",
-      "annuler": "Annuler"
+      "annuler": "Annuler",
+      "raison_nom": "Saisissez le nom de la technologie pour pouvoir la créer.",
+      "raison_produit": "Choisissez un produit endoflife.date, ou cochez « Pas suivi par endoflife.date », pour pouvoir créer la technologie."
     },
     "effet": {
       "titre": "Effet sur les applications",

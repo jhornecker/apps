@@ -1,6 +1,6 @@
 import {
   AppId, CleElement, Disposition, DmId, ElementSchema, ecartSchemas, err, comptesRoles, applicationsDe, dispositionDe, etatMaitre, maitresDe, MAX_DONNEES_MAITRES, ModeEchange, nomNormalise, ok, objetVisible,
-  plafondAtteint, RelationSchema, rolesDesFlux, StatutDonneeMaitre, DateIso, type Circulation, type DonneeMaitre, type Result,
+  plafondAtteint, Cardinalite, comptesStructure, RelationSchema, rolesDesFlux, StatutDonneeMaitre, DateIso, type Circulation, type DonneeMaitre, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { exigerArchitecture } from '../commandes/donnees-maitres-commun.ts'
@@ -26,6 +26,8 @@ export type MaitreDonnee = z.infer<typeof MaitreDonnee>
 
 export const LigneDonneeMaitre = z.strictObject({
   id: DmId, titre: z.string(), resume: z.string(), domaine: z.string(), statut: StatutDonneeMaitre, etat: EtatMaitreSortie, maitres: z.array(MaitreDonnee), applications: z.number().int().min(0),
+  /** Nombre de Value objects de la structure (UX-E38). */
+  valueObjects: z.number().int().min(0),
 })
 export type LigneDonneeMaitre = z.infer<typeof LigneDonneeMaitre>
 
@@ -54,14 +56,28 @@ export const EcartCirculation = z.strictObject({
   fluxAjoutes: z.array(Flux).readonly(), fluxRetires: z.array(Flux).readonly(), fluxModifies: z.array(z.strictObject({ avant: Flux, apres: Flux })).readonly(),
 })
 
+/** Donnée citée par une structure : titre et statut `null` si la donnée a disparu (jamais une erreur). */
+export const RefDonnee = z.strictObject({ id: DmId, titre: z.string().nullable(), statut: StatutDonneeMaitre.nullable() })
+export type RefDonnee = z.infer<typeof RefDonnee>
+
+/** Structure d'une donnée (UX-E38, LLD § 3.3) : `references` résolues, `referenceePar` calculé (lecture seule). */
+export const VueStructure = z.strictObject({
+  revision: z.number().int().min(0), attributs: z.array(z.string()),
+  valueObjects: z.array(z.strictObject({ cle: z.string(), nom: z.string(), cardinalite: Cardinalite, attributs: z.array(z.string()) })),
+  references: z.array(RefDonnee),
+  referenceePar: z.array(z.strictObject({ id: DmId, titre: z.string(), statut: StatutDonneeMaitre })),
+})
+export type VueStructure = z.infer<typeof VueStructure>
+
 export const FicheDonneeMaitre = z.strictObject({
   id: DmId, titre: z.string(), description: z.string(), resume: z.string(), domaine: z.string(), statut: StatutDonneeMaitre,
   etat: EtatMaitreSortie, maitres: z.array(MaitreDonnee), comptes: z.strictObject({ cree: z.number().int(), modifie: z.number().int(), lit: z.number().int() }), applications: z.number().int().min(0),
   circulation: VueCirculation,
+  structure: VueStructure,
   cible: VueCirculation.nullable(),
   ecart: EcartCirculation.nullable(),
   derniereVersion: z.strictObject({ le: DateIso, par: z.string() }),
-  gestes: z.strictObject({ modifier: GesteDonneeMaitre, enregistrer: GesteDonneeMaitre, proposerMiseEnPage: GesteDonneeMaitre, retirer: GesteDonneeMaitre, restaurer: GesteDonneeMaitre }),
+  gestes: z.strictObject({ modifier: GesteDonneeMaitre, enregistrer: GesteDonneeMaitre, enregistrerStructure: GesteDonneeMaitre, proposerMiseEnPage: GesteDonneeMaitre, retirer: GesteDonneeMaitre, restaurer: GesteDonneeMaitre }),
 })
 export type FicheDonneeMaitre = z.infer<typeof FicheDonneeMaitre>
 
@@ -87,6 +103,7 @@ const maitresAffiches = async (deps: DepsRequete, donnee: DonneeMaitre): Promise
 
 const ligneDe = async (deps: DepsRequete, d: DonneeMaitre): Promise<LigneDonneeMaitre> => ({
   id: d.id, titre: d.titre, resume: d.resume, domaine: d.domaine, statut: d.statut, etat: etatMaitre(d), maitres: await maitresAffiches(deps, d), applications: applicationsDe(d.circulation),
+  valueObjects: comptesStructure(d.structure).valueObjects,
 })
 
 export const FILTRES_STATUT_DONNEES = ['active', 'retiree', 'toutes'] as const
@@ -120,6 +137,19 @@ export const listerDonneesMaitres =
     })
   }
 
+/** Références résolues (ordre de la structure) et données qui citent celle-ci (actives d'abord, puis retirées, par ID). */
+const structureVue = (d: DonneeMaitre, toutes: readonly DonneeMaitre[]): VueStructure => {
+  const parId = new Map(toutes.map((x) => [x.id, x]))
+  const citent = toutes.filter((x) => x.id !== d.id && x.structure.references.includes(d.id))
+    .sort((a, b) => (a.statut === b.statut ? a.id.localeCompare(b.id) : a.statut === 'active' ? -1 : 1))
+  return {
+    revision: d.structure.revision, attributs: [...d.structure.attributs],
+    valueObjects: d.structure.valueObjects.map((v) => ({ ...v, attributs: [...v.attributs] })),
+    references: d.structure.references.map((id) => ({ id, titre: parId.get(id)?.titre ?? null, statut: parId.get(id)?.statut ?? null })),
+    referenceePar: citent.map((x) => ({ id: x.id, titre: x.titre, statut: x.statut })),
+  }
+}
+
 const vueDe = (c: Circulation): VueCirculation => ({
   elements: c.elements, relations: c.relations, revision: c.revision, genese: c.genese, maitres: c.maitres,
   disposition: dispositionDe({ niveau: 'c1', elements: c.elements, relations: c.relations }), roles: [...rolesDesFlux(c.relations)],
@@ -143,17 +173,19 @@ export const lireDonneeMaitre =
     const u = acces.valeur
     const active = d.statut === 'active'
     const ecriture = (action: Action): GesteDonneeMaitre => (!permis(u, action) ? refus('role') : !active ? refus('retiree') : GESTE_OK)
-    const nbActives = (await tous(deps.index, 'donnee_maitre', 'active')).length
+    const toutes = await tous(deps.index, 'donnee_maitre')
+    const nbActives = toutes.filter((x) => x.statut === 'active').length
     const restaurer: GesteDonneeMaitre = !permis(u, 'restaurerDonneeMaitre') ? refus('role') : active ? refus('active') : plafondAtteint(nbActives) ? refus('plafond') : GESTE_OK
     return ok({
       id: d.id, titre: d.titre, description: d.description, resume: d.resume, domaine: d.domaine, statut: d.statut,
       etat: etatMaitre(d), maitres: await maitresAffiches(deps, d), comptes: comptesRoles(d.circulation), applications: applicationsDe(d.circulation),
       circulation: vueDe(d.circulation),
+      structure: structureVue(d, toutes),
       cible: d.circulationCible === null ? null : vueDe(d.circulationCible),
       ecart: d.circulationCible === null ? null : ecartSchemas(d.circulation, d.circulationCible),
       derniereVersion: { le: d.modifieLe, par: d.modifiePar },
       gestes: {
-        modifier: ecriture('modifierDonneeMaitre'), enregistrer: ecriture('enregistrerCirculation'), proposerMiseEnPage: ecriture('proposerMiseEnPageCirculation'),
+        modifier: ecriture('modifierDonneeMaitre'), enregistrer: ecriture('enregistrerCirculation'), enregistrerStructure: ecriture('enregistrerStructure'), proposerMiseEnPage: ecriture('proposerMiseEnPageCirculation'),
         retirer: ecriture('retirerDonneeMaitre'), restaurer,
       },
     })

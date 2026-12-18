@@ -6,14 +6,15 @@ import {
   cibleUneDesInitiatives,
   effetsOptions,
   err,
-  estPersonneDesignee,
   initiativesDeLaDecision,
   objetVisible,
+  optionsInsuffisantes,
   ok,
   verifierTransition,
   DecisionId,
   InstanceId,
   OptionId,
+  type AccordDemande,
   type Decision,
   DateIso,
   type IniId,
@@ -28,6 +29,7 @@ import { z } from 'zod'
 import { empreinteObjet } from './empreinte.ts'
 import { evenementDecision, motifValide, MOTIF_MAX, tachesDeDecision, type NouvelleTache } from './trace-decision.ts'
 import { calendrierApres } from './budget-initiative.ts'
+import { appliquerDemande } from './rallonge.ts'
 import { charger, ecrireObjet, noteAction, enEcriture, estDecidable, preparer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { extensionsActives } from '../extensions.ts'
@@ -44,6 +46,8 @@ export const EntreeRendreDecision = z.strictObject({
   retirees: z.array(z.enum(CLES_AUTOMATIQUES)).max(20).optional(),
   /** Suites gardées ou ajoutées : écrites avec la décision (responsable : le décideur et échéance : + 30 jours si absents). */
   taches: z.array(z.strictObject({ libelle: z.string().trim().min(1).max(200), responsable: PersonneDesignee.nullable().optional(), echeance: DateIso.nullable().optional() })).max(10).optional(),
+  /** Demande budgétaire accordée partiellement (UX-E39) : parts CAPEX et OPEX accordées, **exigées** pour l'effet `accorder_partiel` et refusées sinon. */
+  accorde: z.strictObject({ capex: z.number().int().min(0).max(1_000_000_000_000), opex: z.number().int().min(0).max(1_000_000_000_000) }).optional(),
   /** Empreintes lues avec le geste (la décision et chaque initiative écrite) : si l'une a changé, `conflit_modification` (409) et rien n'est écrit. */
   empreintes: z.record(z.string(), z.string().max(64)),
 })
@@ -93,6 +97,7 @@ export const rendreDecision =
       if (decision.typeDecision === 'porte') return err(validation('id', 'utiliser_rendre_decision_revue'))
       if (decision.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return err(validation('id', 'utiliser_rendre_decision_revue'))
       if (decision.statut !== 'soumise' || !estDecidable(decision)) return err({ code: 'etat_incompatible', id: decision.id, statut: decision.statut })
+      if (decision.demandeBudgetaire === null && optionsInsuffisantes(decision)) return err(validation('options', 'options_insuffisantes'))
 
       if (e.empreintes[decision.id] !== empreinteObjet(decision)) return err({ code: 'conflit_modification', id: decision.id })
 
@@ -109,17 +114,38 @@ export const rendreDecision =
         if (inscription === undefined) return err({ code: 'objet_introuvable', id: e.revue })
         if (inscription.issue !== null) return err({ code: 'etat_incompatible', id: decision.id, statut: inscription.issue })
         if (!roles.includes('decideur')) {
-          const animateur = revue.valeur.animateur ?? revue.valeur.creePar
-          if (!estPersonneDesignee(animateur, utilisateur.id, utilisateur.idAnnuaire)) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
+          // Droits à revoir feature par feature : tout architecte peut rendre au nom du décideur (tracé « rendue par X pour Y »).
+          if (!roles.includes('architecte')) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
           pour = decision.decideur
         }
-      } else if (!roles.includes('decideur')) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
+      } else if (!roles.includes('decideur')) {
+        if (!roles.includes('architecte')) return err({ code: 'non_autorise', usecase: 'rendreDecision' })
+        pour = decision.decideur
+      }
 
       const vers = e.optionRetenue === 'aucune' ? 'rejetee' : 'acceptee'
       const passage = verifierTransition('decision', decision.statut, vers)
       if (!passage.ok) return passage
       const option = e.optionRetenue === 'aucune' ? null : decision.options.find((o) => o.id === e.optionRetenue)
       if (option === undefined) return err(validation('optionRetenue', 'option_inconnue'))
+      // Demande budgétaire (UX-E39) : le montant accordé est posé et revalidé ici, jamais lu du front sans contrôle.
+      const dem = decision.demandeBudgetaire
+      const effetCode = option?.effet?.code
+      const partiel = effetCode === 'accorder_partiel'
+      if (e.accorde !== undefined && !partiel) return err(validation('accorde', 'accorde_non_attendu'))
+      let accord: AccordDemande | null = null
+      if (dem !== null && effetCode === 'accorder') accord = { montant: dem.montant, capex: dem.capex, opex: dem.opex }
+      if (partiel) {
+        if (dem === null) return err(validation('optionRetenue', 'effet_sans_demande'))
+        if (e.accorde === undefined) return err(validation('accorde', 'accorde_requis'))
+        const montant = e.accorde.capex + e.accorde.opex
+        if (montant <= 0 || montant >= dem.montant || e.accorde.capex > dem.capex || e.accorde.opex > dem.opex) return err(validation('accorde', 'accorde_hors_demande'))
+        accord = { montant, capex: e.accorde.capex, opex: e.accorde.opex }
+      }
+      if (accord !== null && dem !== null && dem.sens === 'baisse') {
+        const cible = await charger(deps.depot, dem.initiative, 'initiative')
+        if (cible.ok && (cible.valeur.coutTotalAlloue === null || accord.montant > cible.valeur.coutTotalAlloue)) return err(validation('montant', 'baisse_hors_budget'))
+      }
       const motif = (e.motif ?? '').trim()
       const demande = e.optionRetenue === 'aucune' || option?.effet?.code === 'assumer' || option?.effet?.code === 'abandonner'
       if (demande) {
@@ -149,7 +175,7 @@ export const rendreDecision =
       for (const cle of retirees) if (!automatiques.includes(cle) && !LIGNES_BUDGET.includes(cle)) return err(validation('retirees', 'ligne_inconnue'))
       const application = option === null || option === undefined
         ? { ecritures: [], lignes: [], taches: [], signaux: [] }
-        : appliquerOption(option, geste, automatiques, retirees, decision.id)
+        : appliquerOption(option, geste, automatiques, retirees, decision.id, accord === null || dem === null ? null : { sens: dem.sens, ...accord })
 
       const aujourdhui = deps.horloge.aujourdhui()
 
@@ -186,6 +212,12 @@ export const rendreDecision =
           suivante = assumerDependances(ini, autres, decision.id, aujourdhui)
           if (!aDependanceVers(ini, autres)) continue
         }
+        // Le budget ne bouge que pour une vraie demande budgétaire, du montant accordé calculé ci-dessus (jamais celui lu sur l'option) : hausse ou baisse, rien d'autre.
+        if (ecriture.demande !== undefined && dem !== null) {
+          const changee = await appliquerDemande(deps, suivante, ecriture.demande, decision.id)
+          if (!changee.ok) return changee
+          suivante = changee.valeur
+        }
         const prete = await preparer(deps, suivante, auteur)
         if (!prete.ok) return prete
         aEcrire.push(prete.valeur)
@@ -204,6 +236,7 @@ export const rendreDecision =
         statut: vers,
         liens,
         optionRetenue: e.optionRetenue,
+        ...(dem === null ? {} : { demandeBudgetaire: { ...dem, accorde: accord } }),
         application: { le: aujourdhui, lignes: lignes.map((l) => ({ cle: l.cle, objet: l.objet, avant: l.avant, apres: l.apres })), retirees: [...retirees] },
         trace: [...decision.trace, evenementDecision(decision, contexte, {
           nature: 'issue', vers, issue: vers === 'acceptee' ? 'accepte' : 'refuse', revue: e.revue ?? null, motif: motif === '' ? `Option ${e.optionRetenue}` : motif, pour,
@@ -213,6 +246,19 @@ export const rendreDecision =
         validePar: pour === null ? auteur : (typeof decision.decideur === 'string' ? decision.decideur : (decision.decideur?.annuaire ?? auteur)),
       }, auteur)
       if (!rendue.ok) return rendue
+      // Réouverture (UX-E36 § 4.11) : la décision remplacée, en vigueur jusqu'ici, passe `remplacee` quand la nouvelle est rendue acceptée ; écrite en dernier.
+      const lienRemplace = decision.liens.find((l): l is Extract<Lien, { type: 'remplace' }> => l.type === 'remplace')
+      if (vers === 'acceptee' && lienRemplace !== undefined) {
+        const ancienne = await charger(deps.depot, lienRemplace.cible, 'decision')
+        if (ancienne.ok && ancienne.valeur.statut === 'acceptee') {
+          const preparee = await preparer(deps, {
+            ...ancienne.valeur, statut: 'remplacee',
+            trace: [...ancienne.valeur.trace, evenementDecision(ancienne.valeur, { date: aujourdhui, auteur }, { nature: 'transition', vers: 'remplacee', motif: `Remplacée par ${decision.id}` })],
+          }, auteur)
+          if (!preparee.ok) return preparee
+          aEcrire.push(preparee.valeur)
+        }
+      }
       // Écriture : la décision (avec ses tâches) puis les initiatives. Un échec (ou une exception) en cours de route remet les objets touchés dans leur
       // état d'avant, du dernier au premier : pas d'état partiel. Chaque version écrite reste dans `_historique/` (le retour arrière s'y ajoute).
       const touches: Objet[] = []

@@ -15,7 +15,7 @@ import BoutonGeste from '~/components/notation/BoutonGeste.vue'
  * Formulaire d'une commande décrite par configuration, dans un `Dialogue` (focus piégé, Échap). Il fabrique le
  * corps, appelle la commande par le BFF et rend le résultat à l'appelant ; la validation qui fait foi est côté serveur.
  */
-const props = defineProps<{ action: ActionConfig; idObjet?: string; /** Noms d'annuaire déjà servis (fiche) : une personne désignée s'affiche par son nom. */ noms?: NomsApi | undefined }>()
+const props = defineProps<{ action: ActionConfig; idObjet?: string; /** Noms d'annuaire déjà servis (fiche) : une personne désignée s'affiche par son nom. */ noms?: NomsApi | undefined; /** Ce que le formulaire concerne (« CAP-04 · Échanger… ») : rappelé en tête, pour ne pas oublier l'objet choisi avant. */ sujet?: string | undefined }>()
 const emit = defineEmits<{ fait: [resultat: unknown]; ferme: [] }>()
 const { t, te } = useI18n()
 const api = useApiObjets()
@@ -75,6 +75,17 @@ const refuse = computed(() => {
   return geste?.permis === false ? geste : undefined
 })
 
+/** Titre déjà porté par un objet du même type (comparaison sans casse ni espaces autour) : on le dit avant l'envoi, le serveur ne l'interdit pas. */
+const titrePris = async (titre: unknown): Promise<{ id: string } | undefined> => {
+  const types = props.action.titreUniqueParmi
+  if (types === undefined || typeof titre !== 'string' || titre.trim() === '') return undefined
+  try {
+    const trouves = await api.listerReferences({ texte: titre.trim(), types, limite: 20 })
+    return trouves.find((r) => r.titre.trim().toLowerCase() === titre.trim().toLowerCase())
+  } catch {
+    return undefined
+  }
+}
 const valider = async (): Promise<void> => {
   if (envoi.value || refuse.value !== undefined) return
   const { corps, erreurs } = construireCorps(props.action, saisie.value as Saisie, props.idObjet)
@@ -83,7 +94,15 @@ const valider = async (): Promise<void> => {
   envoi.value = true
   message.value = ''
   try {
-    emit('fait', await api.executerCommande(props.action.commande, corps))
+    const pris = await titrePris(corps['titre'])
+    if (pris !== undefined) {
+      erreursChamp.value = { titre: t('action.titre_deja_pris', { id: pris.id }) }
+      return
+    }
+    const resultat = await api.executerCommande(props.action.commande, corps)
+    const suite = props.action.puis?.(resultat, props.idObjet)
+    if (suite !== undefined) await api.executerCommande(suite.commande, suite.corps)
+    emit('fait', resultat)
   } catch (e) {
     const err = lireErreurApi(e)
     // Un détail connu (ex. sortie de l'assistant invalide) a son propre message ; sinon le message du code.
@@ -108,6 +127,13 @@ const valider = async (): Promise<void> => {
     @ferme="emit('ferme')"
     @soumet="valider"
   >
+    <p
+      v-if="sujet !== undefined && sujet !== ''"
+      class="sujet"
+      data-testid="sujet-formulaire"
+    >
+      {{ sujet }}
+    </p>
     <div
       v-for="c in action.champs.filter((x) => champVisible(x, saisie as Saisie))"
       :key="c.cle"
@@ -116,6 +142,12 @@ const valider = async (): Promise<void> => {
       <label :for="`f-${nom(c.cle)}`">
         {{ libelleChamp(c.cle) }}<span v-if="c.requis"> *</span>
       </label>
+      <p
+        v-if="te(`action.aide.${action.cle}.${nom(c.cle)}`)"
+        class="aide"
+      >
+        {{ t(`action.aide.${action.cle}.${nom(c.cle)}`) }}
+      </p>
       <input
         v-if="c.verrouille"
         :id="`f-${nom(c.cle)}`"
@@ -186,9 +218,12 @@ const valider = async (): Promise<void> => {
         v-else
         :id="`f-${nom(c.cle)}`"
         v-model="saisie[c.cle] as string"
-        :type="c.kind === 'date' ? 'date' : 'text'"
+        :type="c.kind === 'date' ? 'date' : c.kind === 'heure' ? 'time' : 'text'"
+        :min="c.kind === 'date' ? '1900-01-01' : undefined"
+        :max="c.kind === 'date' ? '9999-12-31' : undefined"
         :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
         :placeholder="c.exemple"
+        :maxlength="c.kind === 'texte' ? 200 : undefined"
         :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
         :aria-describedby="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
       >
@@ -229,8 +264,11 @@ const valider = async (): Promise<void> => {
 
 <style scoped>
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 label { font-weight: 600; font-size: 0.9rem; }
-input[type='text'], input[type='date'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
+.sujet { margin: 0 0 0.8rem; font-weight: 600; }
+.aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
+input[type='text'], input[type='date'], input[type='time'], select, textarea { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input.verrouille { background: var(--surface-douce); color: var(--texte); cursor: default; }
 input[type='checkbox'] { justify-self: start; }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }

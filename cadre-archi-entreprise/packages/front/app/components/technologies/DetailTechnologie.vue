@@ -20,6 +20,8 @@ const api = useApiTechnologies()
 const lu = ref<LectureTechnologieApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const correction = ref<VersionApi | null>(null)
+const ajout = ref(false)
+const versionVide = (): VersionApi => ({ cycle: '', source: 'manuelle', motif: null, position: null, valeurSource: null, synchroniseeLe: null, finModifieeLe: null, sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false })
 let numero = 0
 const charger = async (): Promise<void> => {
   numero += 1
@@ -141,6 +143,14 @@ const apres = async (): Promise<void> => {
           </div>
         </li>
       </ul>
+      <button
+        v-if="modifier.permis"
+        type="button"
+        class="bouton petit ajout"
+        @click="ajout = true"
+      >
+        {{ t('technologie.ecran.detail.ajouter_version') }}
+      </button>
       <NuxtLink
         :to="`/fiches/${encodeURIComponent(id)}`"
         class="petit"
@@ -148,6 +158,18 @@ const apres = async (): Promise<void> => {
         {{ t('technologie.ecran.detail.fiche') }}
       </NuxtLink>
     </template>
+    <DialogueVersion
+      v-if="ajout && tec"
+      nouvelle
+      :technologie="id"
+      :titre="tec.titre"
+      :version="versionVide()"
+      :produit-endoflife="tec.produitEndoflife"
+      :produit-propose="lu?.produitPropose ?? null"
+      :synchronisee-le="lu?.synchroniseeLe ?? null"
+      @ferme="ajout = false"
+      @enregistre="ajout = false; apres()"
+    />
     <DialogueVersion
       v-if="correction && tec"
       :technologie="id"
@@ -166,6 +188,7 @@ const apres = async (): Promise<void> => {
 h3 { margin: 0.6rem 0 0.2rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); }
 p { margin: 0 0 0.5rem; font-size: 0.86rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
+.ajout { margin: 0.25rem 1rem 0.5rem 0; }
 .versions { list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.86rem; }
 .versions li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--bordure); }
 .versions li:first-child { border-top: 0; }

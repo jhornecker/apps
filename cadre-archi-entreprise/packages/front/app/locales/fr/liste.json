@@ -1,5 +1,6 @@
 {
   "tous_statuts": "Tous les statuts",
+  "total": "{n} élément au total, tous groupes confondus | {n} éléments au total, tous groupes confondus",
   "aucune": "Aucun objet pour l'instant.",
   "attente": "Attente",
   "tous": {

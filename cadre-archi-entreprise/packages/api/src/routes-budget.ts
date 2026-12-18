@@ -1,5 +1,5 @@
 import {
-  AnneeExercice, CampagneId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Trimestre,
+  AnneeExercice, CampagneId, DecisionId, ClicheId, NatureCampagne, InstanceId, Instant, ObjetId, Personne, CodeParametre, DebutExercice, DureeTrimestres, Etp, ExerciceId, IniId, LigneEnveloppe, MAX_LIGNES_ENVELOPPE, MontantEuros, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, Trimestre,
   Objet, TriCampagne, AffichageGrille, Priorite,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
@@ -7,10 +7,12 @@ import { z } from 'zod'
 import { commande, lecture, type DepsRoutes } from './routes-aide.ts'
 import { limiteStricte } from './limite.ts'
 import { Decalage } from '@cadre/domaine'
+import { LectureAtterrissage, SuiviConsomme } from '@cadre/application'
 import {
   SortieApercuArbitrage, SortieArbitrage, SortieOuvertureSuivant, SortiePassageExercice, SortieProposerLissage, SortieRoadmapBudget, SortieRoadmapCampagne, SortieRoadmapCapacitaire, SortieArbitragesBudgetaires, SortieComparaisonSnapshot, SortieExercices, SortieFicheArbitrage, SortieHistoriqueExercice, SortieLectureExercice, SortieListeSnapshots, SortieMontantsExercice, SortieMontantsInitiative, SortieTotauxInitiative,
   SortieApercuResteAFaire, SortieCoutValeurCampagne, SortieGrilleCampagne, SortieCloture, SortieApercuCloture, SortieApercuOuvertureCampagne, SortieSynthesesCampagnes, SortieSyntheseExercice, SortieSyntheseCampagnePeriode, SortiePrevisualisationActe, SortieResumeSnapshot, SortieStatutBudget, SortieListeCampagnes, SortieOuvertureCampagne, SortieModificationCampagne, SortieReprise, SortieRepriseEngagees,
 } from './sorties-budget.ts'
+import { SortieApercuDemande, SortieDemandesAInscrire, SortieDemandesInitiative, SortieDemandesSeance } from './sorties-demandes.ts'
 
 // Extension Budget (UX-E04) : une route par use case, aucune règle ici. Extension inactive : chaque use case répond `extension_inactive`
 // (422 côté HTTP), sauf `definirDemarrage`, porté par l'initiative (UX-E12-F01) et les clés budget des initiatives sont retirées des réponses par `repondre`.
@@ -67,6 +69,9 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   lecture(serveur, deps, '/budget/initiatives/:id/amounts', z.object({ id: IniId, exercice: ExerciceId }), SortieMontantsInitiative, (c, e) => c.lireMontantsInitiative(e))
   // UX-E33-F01 : les totaux calculés (exercice facultatif : celui du jour), lus par l'assistant et le MCP.
   lecture(serveur, deps, '/budget/initiatives/:id/totals', z.object({ id: IniId, exercice: optionnel(ExerciceId) }), SortieTotauxInitiative, (c, e) => c.lireTotauxInitiative(e))
+  // UX-E36 : l'atterrissage d'une initiative, avec ou sans exercice budgétaire.
+  lecture(serveur, deps, '/budget/initiatives/:id/landing', z.object({ id: IniId, etalerJusqua: optionnel(Trimestre) }), LectureAtterrissage, (c, e) => c.lireAtterrissageInitiative(e))
+  lecture(serveur, deps, '/budget/consumption-follow-up', z.object({ exercice: optionnel(ExerciceId) }), SuiviConsomme, (c, e) => c.lireSuiviConsomme(e))
   commande(serveur, deps, 'definirSousEnveloppes', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), sousEnveloppes: z.array(SousEnveloppe).max(20) }), sortieInitiative, (c, e) => c.definirSousEnveloppes(e))
   commande(serveur, deps, 'definirRunInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), run: RunInitiative.nullable() }), sortieInitiative, (c, e) => c.definirRunInitiative(e))
   commande(serveur, deps, 'definirDemarrage', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), demarrage: Trimestre.nullable(), dureeTrimestres: optionnel(DureeTrimestres) }), sortieInitiative, (c, e) => c.definirDemarrage(e))
@@ -82,6 +87,28 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
     id: IniId, empreinte, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: z.number().min(0), dureeRestante: z.number().int().min(1).max(40),
     featuresLivreesPct: nul(Pourcentage), motif: optionnel(z.string().max(500)),
   }), sortieInitiative, (c, e) => c.reviserResteAFaire(e))
+  // Consommé réel et modulation des trimestres restants (UX-E36).
+  commande(serveur, deps, 'releverConsomme', strict({ id: IniId, empreinte, trimestre: Trimestre, euros: z.number().int().min(0).nullable(), jours: optionnel(nul(z.number().min(0).max(100_000))) }), sortieInitiative, (c, e) => c.releverConsomme(e))
+  // Les descriptions sont lues par l'assistant (chercher_operation) : il peut proposer une répartition par trimestre donnée par l'utilisateur (carte puis confirmation).
+  commande(serveur, deps, 'modulerTrimestres', strict({
+    id: IniId, empreinte,
+    trimestres: z.array(z.strictObject({
+      trimestre: Trimestre.describe('Trimestre au format AAAA-Tn, par exemple 2027-T2. Un trimestre déjà relevé (consommé saisi) ou passé est refusé.'),
+      montant: z.number().int().min(0).nullable().describe('Nouveau prévu du trimestre, en euros entiers (1 365 k€ = 1365000). null remet le prévu d\'origine.'),
+    })).min(1).max(40).describe('Répartition du prévu par trimestre restant. Ne change pas le budget de l\'initiative : un total au-dessus devient un dépassement projeté ; pour augmenter le budget, demanderRallonge.'),
+  }), sortieInitiative, (c, e) => c.modulerTrimestres(e))
+  commande(serveur, deps, 'demanderRallonge', strict({
+    id: IniId, empreinte, montant: z.number().int().min(1), capex: z.number().int().min(0), justification: z.string().min(1).max(2000), decideur: nul(z.string().max(120)),
+  }), sortieDecision, (c, e) => c.demanderRallonge(e))
+  commande(serveur, deps, 'retirerDemande', strict({ decision: DecisionId, motif: optionnel(z.string().max(500)) }), sortieDecision, (c, e) => c.retirerDemande(e))
+  // Demandes budgétaires du comité d'investissement (UX-E39).
+  commande(serveur, deps, 'demanderBudget', strict({
+    id: IniId, empreinte, exercice: optionnel(ExerciceId), sens: z.enum(['hausse', 'baisse']), capex: z.number().int().min(0), opex: z.number().int().min(0), justification: z.string().min(1).max(2000), decideur: nul(z.string().max(120)),
+  }), sortieDecision, (c, e) => c.demanderBudget({ id: e.id, sens: e.sens, capex: e.capex, opex: e.opex, justification: e.justification, ...(e.empreinte === undefined ? {} : { empreinte: e.empreinte }), ...(e.exercice === undefined ? {} : { exercice: e.exercice }), ...(e.decideur === undefined ? {} : { decideur: e.decideur }) }))
+  lecture(serveur, deps, '/instances/:id/budget-requests', z.object({ id: InstanceId }), SortieDemandesSeance, (c, e) => c.lireDemandesSeance(e))
+  lecture(serveur, deps, '/instances/:id/budget-requests/to-register', z.object({ id: InstanceId }), SortieDemandesAInscrire, (c, e) => c.lireDemandesAInscrire(e))
+  lecture(serveur, deps, '/budget/initiatives/:id/budget-requests', z.object({ id: IniId }), SortieDemandesInitiative, (c, e) => c.lireDemandesInitiative(e))
+  lecture(serveur, deps, '/budget/initiatives/:id/budget-requests/preview', z.object({ id: IniId, exercice: optionnel(ExerciceId) }), SortieApercuDemande, (c, e) => c.apercuDemande({ id: e.id, ...(e.exercice === undefined ? {} : { exercice: e.exercice }) }))
   lecture(serveur, deps, '/budget/initiatives/:id/remaining-work', z.object({
     id: IniId, exercice: ExerciceId, campagne: optionnel(CampagneId), resteAFaire: optionnel(nombreRequete), duree: optionnel(z.coerce.number().int().min(1).max(40)),
   }), SortieApercuResteAFaire, (c, e) => c.previsualiserResteAFaire({ id: e.id, exercice: e.exercice, campagne: e.campagne, resteAFaire: e.resteAFaire, dureeRestante: e.duree }))

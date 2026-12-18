@@ -2,6 +2,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LienDossierPresente from '~/components/validation/LienDossierPresente.vue'
+import { useFormatBudget } from '~/composables/useFormatBudget'
 import Pill from '~/components/socle/Pill.vue'
 import type { RevueApi } from '~/api/revues.types'
 import { useDossierDecision } from '~/composables/useDossierDecision'
@@ -15,6 +16,13 @@ import { useDossierDecision } from '~/composables/useDossierDecision'
 const props = defineProps<{ revue: RevueApi; occupe: boolean }>()
 const emit = defineEmits<{ ouvrir: [] }>()
 const { t } = useI18n()
+const { formaterMontantK } = useFormatBudget()
+/** Rappel au moment de la décision : ce qui est déjà validé et ce qui avait été macro chiffré (lu sur le volet et la demande proposée du serveur). */
+const rappel = computed(() => {
+  const macro = props.revue.demandeProposee?.total.montant ?? null
+  if (macro === null) return ''
+  return t('recueil.rappel', { deja: formaterMontantK(props.revue.voletBudget?.avant.montant ?? 0), macro: formaterMontantK(macro) })
+})
 
 const decision = computed(() => props.revue.decision)
 const { avancement, charger } = useDossierDecision()
@@ -38,6 +46,13 @@ const etat = computed<'aucun' | 'en_cours' | 'finalise'>(() => (decision.value =
         :couleur="etat === 'finalise' ? 'conforme' : etat === 'en_cours' ? 'attente' : 'brouillon'"
       />
     </h3>
+    <p
+      v-if="rappel"
+      class="note"
+      data-testid="rappel-dossier"
+    >
+      {{ rappel }}
+    </p>
     <template v-if="etat === 'aucun'">
       <button
         type="button"

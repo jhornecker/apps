@@ -5,7 +5,7 @@ import type { CasSaisie } from './cas-saisie.ts'
 import type { EtapeSaisie } from './planifier.ts'
 import type { TraceSaisie } from './trace.ts'
 
-/** Appelle la commande de l'étape (typée par `CasSaisie`) : une seule fonction qui connaît les douze commandes. */
+/** Appelle la commande de l'étape (typée par `CasSaisie`) : une seule fonction qui connaît toutes les commandes de la saisie. */
 const appeler = (c: CasSaisie, e: EtapeSaisie): Promise<Result<unknown, ErreurCommande>> => {
   switch (e.commande) {
     case 'modifierObjet': return c.modifierObjet(e.entree)
@@ -20,6 +20,8 @@ const appeler = (c: CasSaisie, e: EtapeSaisie): Promise<Result<unknown, ErreurCo
     case 'changerStatut': return c.changerStatut(e.entree)
     case 'modifierLot': return c.modifierLot(e.entree)
     case 'changerStatutLot': return c.changerStatutLot(e.entree)
+    case 'definirTransversesInitiative': return c.definirTransversesInitiative(e.entree)
+    case 'modulerTrimestres': return c.modulerTrimestres(e.entree)
   }
 }
 

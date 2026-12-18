@@ -995,8 +995,8 @@ fichiers:
     taille: 80
     sha256: 66a6106da394edfcc4b59970fcd3ac2b2cdc4fac6ead62c321a8eac280b4bd65
   - chemin: parametrage/portefeuilles.yaml
-    taille: 4629
-    sha256: eb6e16bf3e0adaddc1c4d83765bfa5daf446279ca49537102fc5eac061eb9e72
+    taille: 4650
+    sha256: c7aab5bcc5ce49d7ed7017939518e5ff004ee978d367ad5dafbd6c64a77758bd
   - chemin: regles/REG-BLD-01.md
     taille: 676
     sha256: 88ebaf10e4e83c95aa57c95a627a0405f31d01060f496b0a9241b44be596cd38

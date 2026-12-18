@@ -159,13 +159,17 @@ const decide = async (_type: string, fusion?: SortieFusionIdees): Promise<void> 
 
 <style scoped>
 .proches { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .proches { grid-template-columns: minmax(0, 1fr); } }
 .bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1rem; background: var(--surface-douce); border: 1px solid var(--statut-attente); border-radius: var(--rayon); }
 .signe { font-size: 1.4rem; }
 .texte { display: grid; flex: 1; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { .texte { grid-template-columns: minmax(0, 1fr); } }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { ul { grid-template-columns: minmax(0, 1fr); } }
 li { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--bordure); }
 li:last-child { border-bottom: 0; }
 .qui { display: grid; flex: 1; }
+@media (max-width: 56.25rem) { .qui { grid-template-columns: minmax(0, 1fr); } }
 .note { color: var(--texte-secondaire); font-size: 0.82rem; }
 .encart { margin: 0; padding: 0.5rem 0.7rem; border: 1px dashed var(--bordure-controle); border-radius: var(--rayon-petit); font-size: 0.82rem; color: var(--texte-secondaire); }
 </style>

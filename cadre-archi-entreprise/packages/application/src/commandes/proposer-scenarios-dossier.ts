@@ -1,4 +1,4 @@
-import { DecisionId, OptionId, err, ok, refusBudgetRevue, refusOptionsRevue, OPTIONS_MAX, type Decision, type Initiative, type RevueEngagement, type Result } from '@cadre/domaine'
+import { DecisionId, OptionId, err, ok, refusBudgetRevue, refusOptionsRevue, OPTIONS_MAX, CRITERES_MAX, TYPES_A_CRITERES, type Decision, type Initiative, type RevueEngagement, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif } from '../extensions.ts'
 import type { LecteurDocuments, PassageDocument } from '../ports/documents.ts'
@@ -40,6 +40,11 @@ export const SortieScenarios = z.strictObject({
     dureeTrimestres: z.number().int().min(1).max(40).nullable(),
     lots: z.array(z.string().max(30)).max(20),
   })).max(SCENARIOS_MAX),
+  /** ADR et arbitrage seulement (UX-E36 § 4.9) : critères libres et leur valeur par scénario (désigné par son titre). Ignoré pour une porte. */
+  criteres: z.array(z.strictObject({
+    libelle: z.string().trim().min(1).max(80),
+    valeurs: z.array(z.strictObject({ scenario: z.string().trim().min(1).max(120), texte: z.string().trim().max(200) })).max(SCENARIOS_MAX),
+  })).max(CRITERES_MAX).optional(),
 })
 
 export type ScenarioPropose = {
@@ -51,7 +56,16 @@ export type ScenarioPropose = {
   /** Nul : le code accepte le scénario. Sinon la raison du refus (code neutre) : le scénario est montré avec sa raison, jamais corrigé. */
   readonly refus: string | null
 }
-export type ResultatScenarios = { readonly source: 'pptx' | 'echange'; readonly degrade: boolean; readonly scenarios: readonly ScenarioPropose[] }
+export type CriterePropose = {
+  readonly libelle: string
+  readonly valeurs: readonly { readonly scenario: string; readonly texte: string }[]
+  /** Nul : accepté. Sinon la raison du refus (code neutre) ; le critère est montré avec sa raison, jamais corrigé. */
+  readonly refus: string | null
+  /** `document` pour un pptx, `assistant` pour un échange : l'origine que la personne retient avec le critère. */
+  readonly origine: 'document' | 'assistant'
+}
+/** `criteres` n'est présent que pour un ADR ou un arbitrage. */
+export type ResultatScenarios = { readonly source: 'pptx' | 'echange'; readonly degrade: boolean; readonly scenarios: readonly ScenarioPropose[]; readonly criteres?: readonly CriterePropose[] }
 
 const raisonDe = (e: { readonly code: string }): string => {
   const raison = 'raison' in e && typeof e.raison === 'string' ? e.raison : null
@@ -84,6 +98,36 @@ const faitsDeLaRevue = (deps: Pick<DepsProposerScenarios, 'extensions'>, i: Init
     budgetDejaAccorde: { montant: visible ? i.coutTotalAlloue : null, dureeTrimestres: i.dureeTrimestres },
     lots: i.lots.filter((l) => l.statut !== 'abandonne').map((l) => ({ id: l.id, titre: l.titre })),
     scenariosDejaAuDossier: d.options.map((o) => o.titre),
+  })
+}
+
+/** Faits d'un ADR ou d'un arbitrage sans revue : seulement ce qui est déjà au dossier. */
+const faitsLibres = (d: Decision): string => JSON.stringify({ type: d.typeDecision, scenariosDejaAuDossier: d.options.map((o) => o.titre), criteresDejaAuDossier: d.criteres.map((c) => c.libelle) })
+
+/** Sans revue, seuls restent le titre unique et la place libre (les règles de porte n'ont pas d'objet). */
+const controlerLibre = (titre: string, deja: ReadonlySet<string>, places: number): string | null => {
+  if (deja.has(clePropre(titre))) return 'option_titre_double'
+  return places <= 0 ? 'trop_d_options' : null
+}
+
+/** Contrôle des critères proposés : libellé unique, place libre (12), valeurs sur un scénario existant ou accepté. */
+const controlerCriteres = (
+  d: Decision, proposes: readonly { readonly libelle: string; readonly valeurs: readonly { readonly scenario: string; readonly texte: string }[] }[],
+  scenarios: readonly ScenarioPropose[], origine: 'document' | 'assistant',
+): CriterePropose[] => {
+  const titres = new Set([...d.options.map((o) => clePropre(o.titre)), ...scenarios.filter((x) => x.refus === null).map((x) => clePropre(x.titre))])
+  const libelles = new Set(d.criteres.map((c) => clePropre(c.libelle)))
+  let places = CRITERES_MAX - d.criteres.length
+  return proposes.map((c) => {
+    let refus: string | null = null
+    if (libelles.has(clePropre(c.libelle))) refus = 'critere_libelle_double'
+    else if (places <= 0) refus = 'trop_de_criteres'
+    else if (c.valeurs.some((v) => !titres.has(clePropre(v.scenario)))) refus = 'scenario_inconnu'
+    if (refus === null) {
+      libelles.add(clePropre(c.libelle))
+      places -= 1
+    }
+    return { libelle: c.libelle, valeurs: c.valeurs, refus, origine }
   })
 }
 
@@ -134,13 +178,19 @@ export const proposerScenariosDossier =
     const d = decision.valeur
     const cible = await revueDeLaDecision(deps, d)
     if (!cible.ok) return cible
-    if (cible.valeur === null) return err(validation('decision', 'decision_sans_revue'))
-    const { initiative, revue } = cible.valeur
-    if (!acces.valeur.roles.includes('architecte') && !peutAgirSurRevues(initiative, acces.valeur)) {
+    const libre = cible.valeur === null && TYPES_A_CRITERES.includes(d.typeDecision)
+    if (cible.valeur === null && !libre) return err(validation('decision', 'decision_sans_revue'))
+    // ADR et arbitrage : pas de revue, donc pas de règle de porte ; seul l'architecte initialise (comme `definirOptionsDecision`).
+    if (libre && !acces.valeur.roles.includes('architecte')) {
+      deps.journal.refus({ utilisateur: acces.valeur.id, usecase: 'proposerScenariosDossier', raison: 'role_insuffisant', objet: e.decision })
+      return err({ code: 'non_autorise', usecase: 'proposerScenariosDossier' })
+    }
+    if (cible.valeur !== null && !acces.valeur.roles.includes('architecte') && !peutAgirSurRevues(cible.valeur.initiative, acces.valeur)) {
       deps.journal.refus({ utilisateur: acces.valeur.id, usecase: 'proposerScenariosDossier', raison: 'role_insuffisant', objet: e.decision })
       return err({ code: 'non_autorise', usecase: 'proposerScenariosDossier' })
     }
     if (d.statut !== 'brouillon' && d.statut !== 'soumise') return err({ code: 'decision_figee', id: d.id })
+    const vide = (): ResultatScenarios => ({ source: e.source, degrade: true, scenarios: [], ...(libre ? { criteres: [] } : {}) })
     let texte: string
     if (e.source === 'echange') {
       if ((e.message ?? '') === '') return err(validation('message', 'requis'))
@@ -149,7 +199,7 @@ export const proposerScenariosDossier =
       const nom = e.piece ?? (d.document?.nature === 'fichier' ? d.piecesJointes.find((p) => p.chemin === (d.document?.nature === 'fichier' ? d.document.chemin : ''))?.nom : undefined)
       const piece = nom === undefined ? undefined : d.piecesJointes.find((p) => p.nom === nom)
       if (piece === undefined) return err(validation('piece', 'piece_introuvable'))
-      if (!actif(deps)) return ok({ source: e.source, degrade: true, scenarios: [] })
+      if (!actif(deps)) return ok(vide())
       // Le chemin vient de la pièce jointe de la décision, jamais de l'appelant.
       const octets = await deps.documents.lire(piece.chemin)
       if (octets === undefined) return err(validation('piece', 'piece_introuvable'))
@@ -157,22 +207,23 @@ export const proposerScenariosDossier =
       if (!document.ok) return document
       texte = extraitSource(document.valeur.passages)
     }
-    if (!actif(deps)) return ok({ source: e.source, degrade: true, scenarios: [] })
+    if (!actif(deps)) return ok(vide())
     const r = await appeler(deps, acces.valeur.id, {
       usage: 'dossier_scenarios', objet: d.id,
-      donnees: [{ nom: 'faits', contenu: faitsDeLaRevue(deps, initiative, revue, d) }, { nom: 'source', contenu: texte }],
+      donnees: [{ nom: 'faits', contenu: cible.valeur === null ? faitsLibres(d) : faitsDeLaRevue(deps, cible.valeur.initiative, cible.valeur.revue, d) }, { nom: 'source', contenu: texte }],
     }, SortieScenarios)
-    if (!r.ok) return ouvreDegrade(r.erreur) ? ok({ source: e.source, degrade: true, scenarios: [] }) : err(validation('assistant', 'sortie_assistant_invalide'))
+    if (!r.ok) return ouvreDegrade(r.erreur) ? ok(vide()) : err(validation('assistant', 'sortie_assistant_invalide'))
     const deja = new Set(d.options.map((o) => clePropre(o.titre)))
     let places = OPTIONS_MAX - d.options.length
     const scenarios: ScenarioPropose[] = []
     for (const s of r.valeur.sortie.scenarios) {
-      const refus = await controler(deps, initiative, revue, s, deja, places)
+      const refus = cible.valeur === null ? controlerLibre(s.titre, deja, places) : await controler(deps, cible.valeur.initiative, cible.valeur.revue, s, deja, places)
       if (refus === null) {
         deja.add(clePropre(s.titre))
         places -= 1
       }
       scenarios.push({ titre: s.titre, resume: s.resume, montant: s.montant, dureeTrimestres: s.dureeTrimestres, lots: s.lots, refus })
     }
-    return ok({ source: e.source, degrade: false, scenarios })
+    if (!libre) return ok({ source: e.source, degrade: false, scenarios })
+    return ok({ source: e.source, degrade: false, scenarios, criteres: controlerCriteres(d, r.valeur.sortie.criteres ?? [], scenarios, e.source === 'pptx' ? 'document' : 'assistant') })
   }

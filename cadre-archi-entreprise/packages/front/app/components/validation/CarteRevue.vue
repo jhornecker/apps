@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
@@ -7,6 +8,13 @@ import VoletBudgetRevue, { type ModificationDemande } from '~/components/validat
 import ProposerDecisionRevue from '~/components/validation/ProposerDecisionRevue.vue'
 import ClotureRevuePorte from '~/components/validation/ClotureRevuePorte.vue'
 import DossierDecisionPorte from '~/components/validation/DossierDecisionPorte.vue'
+import type { ChiffragePorte } from '~/components/validation/RecueilPorte.vue'
+import RecueilPorte from '~/components/validation/RecueilPorte.vue'
+import GuidePorte from '~/components/validation/GuidePorte.vue'
+import MenuChoix from '~/components/socle/MenuChoix.vue'
+import type { DocumentApi } from '~/api/mep.types'
+import FormulaireCommande from '~/components/socle/FormulaireCommande.vue'
+import { CREATIONS, type ActionConfig } from '~/utils/actions'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import Pill from '~/components/socle/Pill.vue'
@@ -20,8 +28,10 @@ import type { ValeurDeclareeApi } from '~/utils/valeur'
  * revue ouverte est dépliée. Séance choisie parmi `seancesPossibles` (jamais saisie), avis préalable nommé, attendus (cochés tout seuls quand Cadre les constate), volet
  * budgétaire, gestes. Aucune règle ici : tout vient du serveur.
  */
+const preparation = usePreparationPorte()
 const props = defineProps<{
   revue: RevueApi; occupe: boolean; deplie?: boolean; lots: readonly LotRevueApi[]; maturite?: MaturiteApi; complexite?: string | null
+  complexiteProposee?: string | null; validePar?: string | null; chiffrage?: ChiffragePorte | null; documents?: readonly DocumentApi[]
   valeurDeclaree?: ValeurDeclareeApi | null; budgetVisible: boolean; noms?: NomsApi
   /** Demande reprise du chiffrage (SIMULÉE, UX-E32-F04), seulement tant que la demande n'est pas enregistrée. */
   proposee?: DemandeProposeeApi | null
@@ -55,6 +65,28 @@ const lotsTexte = computed(() => lotsDuPerimetre(props.revue.perimetre, locale.v
 const perimetreCourt = computed(() => (props.revue.perimetre.portee === 'initiative' ? t('revue.budget.toute') : listeDe(codesLots(props.revue.perimetre.lots), locale.value)))
 const libelleSeance = (s: { typeInstance: string; date: string }): string => t('validation.onglet.seance_option', { instance: instance(s.typeInstance), date: formaterDate(s.date) })
 const seanceChoisie = computed(() => props.revue.seance?.id ?? '')
+const choixSeances = computed(() => [{ valeur: '', libelle: t('recueil.seance.retirer') }, ...options.value.map((x) => ({ valeur: x.id, libelle: libelleChoix(x) })), { valeur: CREER, libelle: t('recueil.seance.creer') }].filter((c) => c.valeur !== '' || props.revue.seance !== null))
+const CREER = '__creer__'
+/** « 21/01/2027 — 3 points sur 120 min » : la charge vient du serveur (points inscrits, minutes occupées, durée de la séance). */
+const libelleChoix = (x: { date: string; charge?: { points: number; minutes: number; dureeMin: number } }): string => {
+  const date = formaterDate(x.date)
+  if (x.charge === undefined) return date
+  const charge = x.charge.points === 0 ? t('recueil.seance.aucun_point') : t('recueil.seance.points', { n: x.charge.points, minutes: x.charge.dureeMin }, x.charge.points)
+  return `${date} — ${charge}`
+}
+/** « + Créer une séance du comité » : le formulaire de planification s'ouvre ici (type de la porte imposé, date, heure, durée), la séance créée est aussitôt choisie. */
+const creation = ref(false)
+const actionCreation = computed<ActionConfig>(() => {
+  const base = CREATIONS['instance']
+  if (base === undefined) throw new Error('création de séance non configurée')
+  return { ...base, champs: base.champs.filter((c) => c.cle !== 'organe').map((c) => (c.cle === 'typeInstance' ? { ...c, defaut: props.revue.instance, verrouille: true } : c)) }
+})
+const seanceCreee = (r: unknown): void => {
+  creation.value = false
+  const id = (r as { id?: unknown } | undefined)?.id
+  if (typeof id === 'string') emit('planifier', id)
+}
+const choisirSeanceMenu = (id: string): void => { if (id === CREER) { creation.value = true; return } emit('planifier', id === '' ? null : id) }
 const choisirSeance = (e: Event): void => { const id = (e.target as HTMLSelectElement).value; emit('planifier', id === '' ? null : id) }
 const options = computed(() => {
   const l = [...props.revue.seancesPossibles]
@@ -170,30 +202,18 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       >{{ libelleSeance(revue.seance) }}</span>
       <div
         v-if="porteB"
-        class="date-gros"
-        :class="{ 'date-gros--choisie': revue.seance !== null }"
+        class="seance-ligne"
         data-testid="date-porte"
       >
-        <span class="note">{{ t('revue.porte_b.seance_du') }}</span>
-        <strong>{{ dateGrosse }}</strong>
-        <select
+        <span>{{ t('recueil.seance.du', { instance: instance(revue.instance) }) }}</span>
+        <MenuChoix
           v-if="peutAgir"
-          :value="seanceChoisie"
-          :disabled="occupe"
-          :aria-label="t('validation.onglet.seance')"
-          @change="choisirSeance"
-        >
-          <option value="">
-            {{ options.length === 0 ? t('validation.onglet.seance_aucune') : t('validation.onglet.seance_choisir') }}
-          </option>
-          <option
-            v-for="s in options"
-            :key="s.id"
-            :value="s.id"
-          >
-            {{ libelleSeance(s) }}
-          </option>
-        </select>
+          :libelle="revue.seance === null ? t('validation.onglet.seance_choisir') : dateGrosse"
+          :choix="choixSeances"
+          :vide="t('validation.onglet.seance_aucune')"
+          @choisir="choisirSeanceMenu"
+        />
+        <strong v-else>{{ dateGrosse }}</strong>
       </div>
     </header>
     <div
@@ -201,6 +221,10 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
       :class="{ 'corps--b': porteB }"
     >
       <div class="gauche">
+        <GuidePorte
+          v-if="porteB"
+          :revue="revue"
+        />
         <DossierDecisionPorte
           v-if="porteB"
           :revue="revue"
@@ -298,9 +322,32 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
             max="100"
             :aria-label="t('validation.onglet.attendus', { fournis: revue.score.fournis, total: revue.score.total })"
           />
+          <NuxtLink
+            v-if="revue.type !== 'intermediaire' && !estTranchee(revue)"
+            class="bouton principal preparer-porte"
+            :to="preparation.lien(revue.type === 'b' ? 'b' : 'a')"
+            data-testid="preparer-porte"
+          >
+            {{ t('preparation.bandeau.preparer', { porte: revue.type === 'b' ? 'B' : 'A' }) }}
+          </NuxtLink>
         </p>
+        <RecueilPorte
+          v-if="porteB"
+          :revue="revue"
+          :lots="lots"
+          :complexite="complexite ?? null"
+          :complexite-proposee="complexiteProposee ?? null"
+          :documents="documents ?? []"
+          :valide-par="validePar ?? null"
+          :chiffrage="chiffrage ?? null"
+          :valeur-declaree="valeurDeclaree ?? null"
+          :occupe="occupe"
+          @demander-avis="emit('demanderAvis')"
+          @attendu="(c, st) => emit('attendu', c, st)"
+          @forcer="(c, m) => emit('forcer', c, m)"
+        />
         <p
-          v-if="attendus.length === 0"
+          v-else-if="attendus.length === 0"
           class="note"
         >
           {{ t('validation.vide_porte') }}
@@ -390,45 +437,6 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
               :detail="valeurDeclaree"
             />
           </li>
-          <li
-            v-if="porteB"
-            :class="{ 'a-faire': avis.etat === 'a_demander' }"
-          >
-            <label>
-              <input
-                type="checkbox"
-                :checked="avis.etat !== 'a_demander'"
-                disabled
-              >
-              {{ t('validation.onglet.avis_prealable') }}
-              <template v-if="avis.seance">
-                · {{ t('revue.porte.avis_da', { date: formaterDate(avis.seance.date) }) }}
-              </template>
-              · {{ etatAvis }}<template v-if="avis.position">
-                · {{ t(`revue.avis.position.${avis.position}`) }}
-              </template>
-            </label>
-            <button
-              v-if="avis.etat === 'a_demander' && revue.gestes.demanderAvis.permis"
-              type="button"
-              class="completer"
-              :disabled="occupe"
-              @click="emit('demanderAvis')"
-            >
-              {{ t('validation.avis.demander') }}
-            </button>
-          </li>
-          <li v-if="porteB">
-            <label>
-              <input
-                type="checkbox"
-                :checked="!!complexite"
-                disabled
-              >
-              {{ t('validation.onglet.complexite') }} · {{ complexite ? libelleComplexite(complexite) : t('validation.complexite.non_renseignee') }}
-            </label>
-            <slot name="complexite" />
-          </li>
         </ul>
       </div>
     </div>
@@ -469,6 +477,12 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
         @proposer="(i, m, d) => emit('proposer', i, m, d)"
       />
     </div>
+    <FormulaireCommande
+      v-if="creation"
+      :action="actionCreation"
+      @fait="seanceCreee"
+      @ferme="creation = false"
+    />
   </section>
 </template>
 
@@ -496,6 +510,7 @@ const dossierLibelle = computed(() => t(props.revue.type === 'intermediaire' ? '
 .score { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.5rem; }
 progress { width: 12rem; height: 0.5rem; accent-color: var(--couleur-accent); }
 .attendus { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+@media (max-width: 56.25rem) { .attendus { grid-template-columns: minmax(0, 1fr); } }
 .attendus li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .completer { padding: 0.1rem 0.6rem; border: 1px solid var(--bordure); border-radius: 99px; font-size: 0.82rem; white-space: nowrap; }
 .badge { padding: 0.05rem 0.5rem; border-radius: 99px; font-size: 0.8125rem; background: color-mix(in srgb, var(--statut-conforme) 14%, var(--surface)); color: var(--statut-conforme); }
@@ -506,9 +521,8 @@ button { cursor: pointer; }
 .petit { margin-left: 0.5rem; }
 @media (max-width: 1100px) { .corps { grid-template-columns: 1fr; } }
 /* Parcours porte B : date en gros, recueil à gauche (cases vertes), dossier à droite. */
-.date-gros { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; padding: 0.5rem 0.9rem; border: 2px dashed var(--bordure); border-radius: var(--rayon); }
-.date-gros strong { font-size: 1.6rem; line-height: 1.1; }
-.date-gros--choisie { border: 2px solid var(--couleur-accent); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
+.seance-ligne { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--texte-secondaire); }
+.seance-ligne strong { color: var(--texte); }
 .corps--b .droite { order: -1; }
 .attendus--b { gap: 0.55rem; }
 .attendus--b input[type='checkbox'] { appearance: none; width: 1.4rem; height: 1.4rem; margin: 0 0.5rem 0 0; vertical-align: middle; border-radius: 0.3rem; border: 2px solid var(--statut-attente); background: var(--surface); }

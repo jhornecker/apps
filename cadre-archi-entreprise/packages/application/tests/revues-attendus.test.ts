@@ -1,9 +1,9 @@
-import { DecisionId, IniId } from '@cadre/domaine'
+import { DecisionId, IniId, InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { IdentiteMemoire, deciderAdr } from '../src/index.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from '../src/commandes/revues-attendus.ts'
 import { preparerRevue } from '../src/commandes/revues-gestion.ts'
-import { INI, mondeRevues, PORTEUR, revueBrute, revuesDe } from './revues-outils.ts'
+import { INI, mondeRevues, mondeRevuesManuel, PORTEUR, revueBrute, revuesDe } from './revues-outils.ts'
 import { RevueIniId } from '@cadre/domaine'
 
 const E1 = RevueIniId.parse('INI-001-E1')
@@ -13,37 +13,37 @@ const AVEC_RESERVES = { revues: [revueBrute({ type: 'a', avisArchi: AVIS, avis: 
 const AUTRE = IniId.parse('INI-002')
 
 describe('renseignerAttenduRevue', () => {
-  it('déclare l\'attendu manuel « cadrage » avec sa note, puis le retire en le remettant à non démarré', async () => {
-    const m = await mondeRevues(['architecte'], 'a.durand', { revues: [revueBrute()], compteurRevues: 1 })
-    expect((await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'cadrage', statut: 'fourni', note: 'Dossier validé' })).ok).toBe(true)
-    expect((await revuesDe(m))?.revues[0]?.attendus).toMatchObject([{ code: 'cadrage', statut: 'fourni', note: 'Dossier validé' }])
-    await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'cadrage', statut: 'non_demarre' })
+  it('déclare l\'attendu manuel « note_comite » avec sa note, puis le retire en le remettant à non démarré', async () => {
+    const m = await mondeRevuesManuel(['architecte'], 'a.durand', { revues: [revueBrute()], compteurRevues: 1 })
+    expect((await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'note_comite', statut: 'fourni', note: 'Dossier validé' })).ok).toBe(true)
+    expect((await revuesDe(m))?.revues[0]?.attendus).toMatchObject([{ code: 'note_comite', statut: 'fourni', note: 'Dossier validé' }])
+    await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'note_comite', statut: 'non_demarre' })
     expect((await revuesDe(m))?.revues[0]?.attendus).toEqual([])
   })
 
   it('refuse un attendu calculé, un code hors paramétrage et une revue tranchée', async () => {
-    const m = await mondeRevues(['architecte'], 'a.durand', { revues: [revueBrute()], compteurRevues: 1 })
+    const m = await mondeRevuesManuel(['architecte'], 'a.durand', { revues: [revueBrute()], compteurRevues: 1 })
     expect(await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'hld', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'attendu_derive' } })
     expect(await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'inconnu', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'code' } })
     const t = await mondeRevues(['architecte'], 'a.durand', { revues: [revueBrute({ issue: 'go', trancheeLe: '2026-11-25' })], compteurRevues: 1 })
-    expect(await renseignerAttenduRevue(t.deps)({ id: INI, revue: E1, code: 'cadrage', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'revue_tranchee' } })
+    expect(await renseignerAttenduRevue(t.deps)({ id: INI, revue: E1, code: 'note_comite', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'revue_tranchee' } })
     expect((await revuesDe(m))?.revues[0]?.attendus).toEqual([])
   })
 
   it('refuse une revue d\'une autre initiative que celle du chemin, une note trop longue et une entrée hors schéma', async () => {
-    const m = await mondeRevues(['architecte'], 'a.durand', { revues: [revueBrute()], compteurRevues: 1 })
-    expect(await renseignerAttenduRevue(m.deps)({ id: AUTRE, revue: E1, code: 'cadrage', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    expect(await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'cadrage', statut: 'fourni', note: 'x'.repeat(600) })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
-    expect(await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'cadrage', statut: 'bof' } as never)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    const m = await mondeRevuesManuel(['architecte'], 'a.durand', { revues: [revueBrute()], compteurRevues: 1 })
+    expect(await renseignerAttenduRevue(m.deps)({ id: AUTRE, revue: E1, code: 'note_comite', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'note_comite', statut: 'fourni', note: 'x'.repeat(600) })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await renseignerAttenduRevue(m.deps)({ id: INI, revue: E1, code: 'note_comite', statut: 'bof' } as never)).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 
   it('droits : le porteur de l\'initiative oui, un porteur étranger et un lecteur non', async () => {
-    const proprio = await mondeRevues(['porteur'], PORTEUR, { revues: [revueBrute()], compteurRevues: 1 })
-    expect((await renseignerAttenduRevue(proprio.deps)({ id: INI, revue: E1, code: 'cadrage', statut: 'partiel' })).ok).toBe(true)
+    const proprio = await mondeRevuesManuel(['porteur'], PORTEUR, { revues: [revueBrute()], compteurRevues: 1 })
+    expect((await renseignerAttenduRevue(proprio.deps)({ id: INI, revue: E1, code: 'note_comite', statut: 'partiel' })).ok).toBe(true)
     const autre = { ...proprio.deps, identite: IdentiteMemoire.avecRoles('p.autre', 'porteur') }
-    expect(await renseignerAttenduRevue(autre)({ id: INI, revue: E1, code: 'cadrage', statut: 'fourni' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'renseignerAttenduRevue' } })
+    expect(await renseignerAttenduRevue(autre)({ id: INI, revue: E1, code: 'note_comite', statut: 'fourni' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'renseignerAttenduRevue' } })
     const lecteur = { ...proprio.deps, identite: IdentiteMemoire.avecRoles('l.lecteur', 'lecteur') }
-    expect(await renseignerAttenduRevue(lecteur)({ id: INI, revue: E1, code: 'cadrage', statut: 'fourni' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'renseignerAttenduRevue' } })
+    expect(await renseignerAttenduRevue(lecteur)({ id: INI, revue: E1, code: 'note_comite', statut: 'fourni' })).toEqual({ ok: false, erreur: { code: 'non_autorise', usecase: 'renseignerAttenduRevue' } })
   })
 })
 
@@ -80,6 +80,13 @@ describe('demanderAvisArchitectureRevue', () => {
     expect(r.ok && r.valeur).toMatchObject({ typeDecision: 'avis_architecture', statut: 'soumise', decideur: null })
     expect(r.ok && r.valeur.liens.some((l) => l.type === 'avis_sur' && l.revue === E1)).toBe(true)
     expect(await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1 })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'avis' } })
+  })
+
+  it('refuse une séance choisie qui n\'existe pas, sans créer de demande', async () => {
+    const m = await mondeRevues()
+    await preparerRevue(m.deps)({ id: INI, type: 'b' })
+    expect(await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1, seance: InstanceId.parse('INS-99') })).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'seance' } })
+    expect((await demanderAvisArchitectureRevue(m.deps)({ id: INI, revue: E1 })).ok).toBe(true)
   })
 
   it('l\'avis rendu par le décideur se rattache à la revue, même tranchée, sans toucher à son instantané', async () => {

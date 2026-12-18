@@ -155,7 +155,7 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.alertes { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.alertes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; margin-top: 1.25rem; }
 .alerte-tete { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
 .alerte-titre { margin: 0; font-size: 1rem; }
 .alerte-liste { margin: 0 0 0.4rem; }

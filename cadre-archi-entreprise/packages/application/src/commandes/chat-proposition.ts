@@ -29,13 +29,13 @@ const egal = (a: string, b: string): boolean => {
 export const trouver = (c: Conversation, id: string): Proposition | undefined => c.propositions.find((p) => p.id === id)
 export const remplacer = (c: Conversation, p: Proposition): Conversation => ({ ...c, propositions: c.propositions.map((x) => (x.id === p.id ? p : x)) })
 
-/** Étiquette `chat-ia` et commentaire d'auteur `assistant` : l'objet vient d'être créé par l'utilisateur lui-même. */
+/** Commentaire d'auteur `assistant` : l'objet vient d'être créé par l'utilisateur lui-même. Aucune étiquette n'est posée d'office : l'utilisateur ne l'a pas demandée. */
 const marquer = async (deps: DepsChat, id: string, utilisateur: string, note?: NoteModification): Promise<Result<unknown, ErreurCommande>> => {
   const type = typeDepuisId(id)
   if (type === null) return err(validation('id', 'id_invalide'))
   return modifier(deps, type, id, utilisateur, (o) =>
     ok({
-      ...o, tags: o.tags.includes('chat-ia') ? o.tags : [...o.tags, 'chat-ia'],
+      ...o,
       commentaires: [...o.commentaires, { auteur: 'assistant', date: deps.horloge.aujourdhui(), source: 'manuel' as const, texte: `Créé depuis le chat, sur confirmation de ${utilisateur}.` }],
     }), note)
 }

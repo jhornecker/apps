@@ -60,6 +60,7 @@ const libelleOutils = computed(() => outils.value.map((o) => t(`chat.outils.${o}
 
 <style scoped>
 .message { display: grid; gap: 0.2rem; max-width: 100%; min-width: 0; }
+@media (max-width: 56.25rem) { .message { grid-template-columns: minmax(0, 1fr); } }
 .message.utilisateur { justify-items: end; }
 .auteur { margin: 0; font-size: 0.75rem; color: var(--texte-secondaire); }
 .bulle { max-width: min(46rem, 100%); padding: 0.55rem 0.85rem; border-radius: var(--rayon); border: 1px solid var(--bordure); min-width: 0; overflow-wrap: anywhere; }
@@ -69,6 +70,9 @@ const libelleOutils = computed(() => outils.value.map((o) => t(`chat.outils.${o}
 .bulle :deep(.markdown > :first-child) { margin-top: 0; }
 .bulle :deep(.markdown > :last-child) { margin-bottom: 0; }
 .bulle :deep(table) { display: block; overflow-x: auto; max-width: 100%; }
+/* Tableaux de l'assistant (E14) : la table défile dans la bulle, les mots ne se coupent pas (retour à la ligne aux espaces seulement), colonnes d'au moins 6 rem. */
+.bulle :deep(th), .bulle :deep(td) { overflow-wrap: normal; word-break: normal; hyphens: none; min-width: 6rem; padding: 0.25rem 0.6rem; vertical-align: top; }
+.bulle :deep(th:first-child), .bulle :deep(td:first-child) { min-width: 4rem; }
 .bulle :deep(a) { white-space: nowrap; }
 .masque { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--texte-secondaire); }
 .coupee { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--texte-secondaire); }

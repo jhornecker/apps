@@ -11,7 +11,7 @@ import InterrupteurNiveau from '~/components/socle/InterrupteurNiveau.vue'
 import ListeLots from '~/components/socle/ListeLots.vue'
 import Pill from '~/components/socle/Pill.vue'
 import { creerI18n } from '~/i18n/options'
-import { couleurEtat, couleurStatutLot, dependances, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
+import { compteDuLot, croissanceTaille, couleurEtat, couleurStatutLot, dependances, pourcentage, touches, type LotsInitiativeApi } from '~/utils/lots'
 import { couleurNiveauAlerte } from '~/utils/statuts'
 
 const i18n = creerI18n()
@@ -48,6 +48,24 @@ describe('utilitaires des lots', () => {
   })
 })
 
+describe('croissance de la taille de l\'initiative', () => {
+  it('annonce la taille finale seulement quand elle change, avec les règles du serveur', () => {
+    // taille 4, lots 2 + 2, reste 0 : un lot de 2 porté à 4 → somme 6.
+    expect(croissanceTaille(2, 4, 0, 4)).toBe(6)
+    // reste 2 absorbé : la taille ne bouge pas.
+    expect(croissanceTaille(2, 4, 2, 4)).toBeNull()
+    // premier lot d'une initiative de 4 trimestres (lot implicite) : un lot de 2 ne la fait pas grandir (faux avertissement « de 4 à 6 »).
+    expect(croissanceTaille(0, 2, 0, 4, true)).toBeNull()
+    expect(croissanceTaille(0, 6, 0, 4, true)).toBe(6)
+    // un lot sans taille compte un trimestre (comme le serveur), un lot abandonné rien.
+    expect(compteDuLot({ statut: 'a_planifier', dureeTrimestres: null })).toBe(1)
+    expect(compteDuLot({ statut: 'abandonne', dureeTrimestres: 3 })).toBe(0)
+    expect(compteDuLot(undefined)).toBe(0)
+    // taille 4, lots 1 (sans taille) + 3, reste 0 : le premier à 4 → somme 7, pas 8.
+    expect(croissanceTaille(compteDuLot({ statut: 'a_planifier', dureeTrimestres: null }), 4, 0, 4)).toBe(7)
+  })
+})
+
 describe('InterrupteurNiveau', () => {
   it('deux choix radio ; clic et flèches changent le niveau', async () => {
     const w = mount(InterrupteurNiveau, { props: { modelValue: 'initiatives' }, global: { plugins: [i18n] } })
@@ -72,6 +90,7 @@ describe('OngletLots', () => {
     ecrire.mockClear()
     lire.mockResolvedValue(donnees())
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => c }))
     for (const [n, f] of Object.entries({ computed, onMounted, watch, ref })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals() })
@@ -189,6 +208,7 @@ describe('FormulaireLot', () => {
   beforeEach(() => {
     ecrire.mockClear()
     vi.stubGlobal('useApi', () => ({ lire, ecrire }))
+    vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => c }))
     for (const [n, f] of Object.entries({ computed, ref, watch })) vi.stubGlobal(n, f)
   })
   afterEach(() => { vi.unstubAllGlobals() })
@@ -224,6 +244,16 @@ describe('FormulaireLot', () => {
       lot: 'INI-001-L2', liens: [{ type: 'depend_de', cible: 'INI-041-L1', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }],
     }))
   })
+  it('C4 : une dépendance choisie mais pas « Ajoutée » part quand même à l\'enregistrement du lot', async () => {
+    const w = monter({ lot: { id: 'INI-001-L2', titre: 'Lui-même', statut: 'a_planifier', livrables: null, dureeTrimestres: null, liens: [], statutsAtteignables: [], supprimable: true, alertes: [], periode: null } })
+    await w.find('input.recherche').setValue('INI-041')
+    await flushPromises()
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/modifierLot', 'POST', expect.objectContaining({
+      lot: 'INI-001-L2', liens: [{ type: 'depend_de', cible: 'INI-041', nature: 'fin_debut', criticite: 'bloquante', justification: null, livrableAttendu: null }],
+    }))
+  })
   it('affiche le refus du serveur sans fermer le formulaire', async () => {
     ecrire.mockRejectedValueOnce({ data: { erreur: { code: 'objet_introuvable' } }, statusCode: 404 })
     const w = monter({})
@@ -236,6 +266,7 @@ describe('FormulaireLot', () => {
 })
 
 describe('datation des lots (UX-E12-L2)', () => {
+  beforeEach(() => { vi.stubGlobal('useParametrage', () => ({ charger: async () => undefined, libelle: (c: string) => c })) })
   const lotDate = (surcharge: object = {}) => lot(2, 'a_planifier', { demarrage: null, equipe: null, suiteDe: null, periode: { debut: '2027-T2', fin: '2027-T3' }, dureeTrimestres: 2, ...surcharge }) as never
   const trimestres = ['2027-T1', '2027-T2', '2027-T3']
   const monterDates = (props: object = {}) => mount(DatesLot, { props: { lot: lotDate(), modifiable: true, occupe: false, trimestres, choix: [{ code: 'front', libelle: 'Équipe Front', portefeuille: 'digital', groupe: 'portefeuille' }, { code: 'securite', libelle: 'Sécurité', portefeuille: null, groupe: 'transverse' }], equipeInitiative: { genre: 'declaree', code: 'back', libelle: 'Équipe Back', portefeuille: 'digital', active: true }, demarrageInitiative: '2027-T1', reste: 0, dureeInitiative: 3, ...props }, global: { plugins: [i18n] } })
@@ -255,7 +286,7 @@ describe('datation des lots (UX-E12-L2)', () => {
     const w = monterDates()
     const equipe = w.findAll('select')[1]
     expect(equipe?.findAll('optgroup').map((g) => g.attributes('label'))).toEqual(['Équipes du portefeuille', 'Équipes transverses'])
-    expect(equipe?.findAll('option').map((o) => o.text())).toEqual(['Équipe de l\'initiative (Équipe Back)', 'Équipe Front', 'Sécurité'])
+    expect(equipe?.findAll('option').map((o) => o.text())).toEqual(['Équipe de l\'initiative (Équipe Back)', 'Équipe Front · digital', 'Sécurité'])
     await equipe?.setValue('securite')
     expect(w.emitted('modifier')?.[0]).toEqual([{ equipe: 'securite' }])
     const propre = monterDates({ lot: lotDate({ equipe: 'front', equipePropre: { genre: 'declaree', code: 'front', libelle: 'Équipe Front', portefeuille: 'digital', active: true } }) })

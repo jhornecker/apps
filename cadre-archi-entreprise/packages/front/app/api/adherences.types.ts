@@ -38,6 +38,7 @@ export type DependanceMatriceApi = {
   criticite: 'bloquante' | 'souhaitable'; nature: string; etat: string; nonTenue: boolean
   /** Dépendance obligatoire dont le prérequis est moins prioritaire que le projet (règle du serveur). */
   conflitPriorite: boolean
+  justification: string | null; livrableAttendu: string | null; aConfirmer: boolean
 }
 export type ConflitPriorite = { source: string; cible: string; prioriteSource: 'p1' | 'p2' | 'p3'; prioriteCible: 'p1' | 'p2' | 'p3' }
 export type MatriceAdherencesApi = {

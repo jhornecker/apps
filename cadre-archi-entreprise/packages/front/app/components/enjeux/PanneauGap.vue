@@ -99,6 +99,8 @@ const creer = async (): Promise<void> => {
         <input
           v-model="echeance"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
         >
         <small class="note">{{ t('enjeux.gap.echeance_note') }}</small>
       </label>
@@ -160,9 +162,11 @@ const creer = async (): Promise<void> => {
 
 <style scoped>
 .panneau { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 .titre { margin: 0; font-size: 1.2rem; }
 .contexte { margin: 0; padding: 0.7rem 0.9rem; border-radius: var(--rayon-petit); background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.85rem; }
 .champ { display: grid; gap: 0.25rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 .etiquette { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; }
 .etiquette i { font-style: normal; font-weight: 400; font-size: 0.72rem; color: var(--couleur-accent); }
 .repris { display: block; padding: 0.5rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface-douce); }

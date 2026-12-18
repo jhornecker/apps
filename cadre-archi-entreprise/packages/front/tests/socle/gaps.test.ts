@@ -70,7 +70,7 @@ describe('grille des gaps', () => {
     const w = grille(false)
     const ligne = w.find('tr[data-gap="G-01"]')
     expect(ligne.findAll('.point').map((p) => p.classes().filter((c) => c !== 'point'))).toEqual([['reduit'], ['contribue']])
-    expect(ligne.findAll('td .visuel-cache').map((s) => s.text())).toEqual(['Gap G-01, initiative INI-001 : Réduit', 'Gap G-01, initiative INI-002 : Contribue'])
+    expect(ligne.findAll('td .visuel-cache').map((s) => s.text())).toEqual(['Écart G-01, initiative INI-001 : Réduit', 'Écart G-01, initiative INI-002 : Contribue'])
     expect(w.findAll('button.case')).toHaveLength(0)
     expect(w.find('tr[data-gap="G-11"] .point').exists()).toBe(false)
   })
@@ -78,7 +78,7 @@ describe('grille des gaps', () => {
     const w = grille(true)
     expect(w.findAll('button.case')).toHaveLength(3 * 3)
     const plein = w.find('button[data-gap="G-01"][data-initiative="INI-001"]')
-    expect(plein.attributes('aria-label')).toBe('Gap G-01, initiative INI-001 : Réduit')
+    expect(plein.attributes('aria-label')).toBe('Écart G-01, initiative INI-001 : Réduit')
     await plein.trigger('click')
     await w.find('button[data-gap="G-11"][data-initiative="INI-003"]').trigger('click')
     expect(w.emitted('choisir')).toEqual([['INI-001', 'G-01', 'reduit'], ['INI-003', 'G-11', undefined]])
@@ -101,7 +101,7 @@ describe('bandeau et filtres', () => {
   it('l\'alerte « sans initiative » est un bouton pressé quand seuls ces gaps sont affichés ; un second clic remontre tous les gaps', async () => {
     const w = mount(BandeauGaps, { props: { alertes: matrice().alertes, portee: 'tous', nbFiltres: 0, filtresOuverts: false, idFiltres: 'f' }, global: { plugins: [i18n], components: { Pill } } })
     const b = w.find('[data-test="alerte-sans-initiative"]')
-    expect(b.text()).toBe('2 gaps sans initiative')
+    expect(b.text()).toBe('2 écarts sans initiative')
     expect(b.attributes('aria-pressed')).toBe('false')
     await b.trigger('click')
     expect(w.emitted('update:portee')?.[0]).toEqual(['non_traites'])
@@ -136,7 +136,7 @@ describe('page Écarts aux enjeux', () => {
   beforeEach(() => {
     lire.mockReset()
     naviguer.mockReset()
-    requeteUrl = {}
+    requeteUrl = { affichage: 'matrice' }
     architecte = true
     vi.stubGlobal('useRoute', () => ({ query: requeteUrl }))
     vi.stubGlobal('navigateTo', naviguer)
@@ -155,10 +155,10 @@ describe('page Écarts aux enjeux', () => {
     expect(w.findAll('section.carte')).toHaveLength(1)
     expect(w.find('h1').text()).toBe('Écarts aux enjeux')
     expect(w.find('table').exists()).toBe(true)
-    expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(['Réduit le gap', 'Y contribue', 'Aucun lien'])
-    const groupe = w.find('[role="radiogroup"]')
-    expect(groupe.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Celles qui visent un gap', 'Tout voir'])
-    expect(groupe.find('[aria-checked="true"]').text()).toBe('Celles qui visent un gap')
+    expect(w.findAll('ul.legende li').map((l) => l.text())).toEqual(['Réduit l\'écart', 'Y contribue', 'Aucun lien'])
+    const groupe = w.findAll('[role="radiogroup"]')[1] as NonNullable<ReturnType<typeof w.find>>
+    expect(groupe.findAll('[role="radio"]').map((b) => b.text())).toEqual(['Celles qui visent un écart', 'Tout voir'])
+    expect(groupe.find('[aria-checked="true"]').text()).toBe('Celles qui visent un écart')
     expect(w.find('[role="status"]').text()).toBe('3 initiatives affichées sur 5')
   })
   it('« Tout voir » demande toutes les colonnes au serveur et l\'écrit dans l\'URL', async () => {
@@ -177,14 +177,14 @@ describe('page Écarts aux enjeux', () => {
     await w.find('[data-test="alerte-sans-initiative"]').trigger('click')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=visees&portee=non_traites')
-    expect(w.find('[data-test="note-portee"]').text()).toContain('Seuls les gaps non traités sont affichés.')
+    expect(w.find('[data-test="note-portee"]').text()).toContain('Seuls les écarts non traités sont affichés.')
     await w.find('[data-test="note-portee"] button').trigger('click')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=visees')
     expect(w.find('[data-test="note-portee"]').exists()).toBe(false)
   })
   it('critères lus dans l\'URL : le même lien rouvre la même vue', async () => {
-    requeteUrl = { colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital', statuts: 'brouillon', priorites: 'p1' }
+    requeteUrl = { affichage: 'matrice', colonnes: 'toutes', portee: 'non_traites', portefeuilles: 'digital', statuts: 'brouillon', priorites: 'p1' }
     lire.mockResolvedValue(matrice())
     const w = page()
     await flushPromises()
@@ -201,22 +201,37 @@ describe('page Écarts aux enjeux', () => {
     // Les choix viennent du serveur, avant tout filtre
     expect(w.findAll('fieldset')[0]?.findAll('input')).toHaveLength(2)
   })
+  it('s\'ouvre en liste : chaque écart avec ses initiatives, l\'écart sans initiative propose « + Rattacher une initiative » qui ouvre un formulaire de recherche', async () => {
+    requeteUrl = {}
+    lire.mockResolvedValue(matrice())
+    const w = page()
+    await flushPromises()
+    expect(w.find('[data-testid="liste-ecarts"]').exists()).toBe(true)
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('li[data-gap="G-01"]').text()).toContain('INI-001')
+    expect(w.find('li[data-gap="G-11"]').text()).toContain('aucune initiative')
+    await w.find('[data-testid="rattacher-G-11"]').trigger('click')
+    await flushPromises()
+    // Formulaire direct : recherche par nom ou identifiant, puis la commande habituelle demande le niveau.
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.find('[data-testid="rattacher-recherche"]').exists()).toBe(true)
+  })
   it('aucune colonne : le message propose « Tout voir » ; avec filtres actifs il parle des filtres', async () => {
     lire.mockResolvedValue(matrice({ initiatives: [] }))
     const w = page()
     await flushPromises()
-    expect(w.find('[data-test="aucune-colonne"]').text()).toContain('Aucune initiative ne vise ces gaps')
+    expect(w.find('[data-test="aucune-colonne"]').text()).toContain('Aucune initiative ne vise ces écarts')
     await w.find('[data-test="aucune-colonne"] button').trigger('click')
     await flushPromises()
     expect(lire).toHaveBeenLastCalledWith('matrice-gaps?colonnes=toutes')
     expect(w.find('[data-test="aucune-colonne"] button').exists()).toBe(false)
   })
   it('aucun gap non traité : message dédié et retour à tous les gaps', async () => {
-    requeteUrl = { portee: 'non_traites' }
+    requeteUrl = { affichage: 'matrice', portee: 'non_traites' }
     lire.mockResolvedValue(matrice({ groupes: [], alertes: { gapsSansInitiative: [], initiativesSansGap: [], gapsSurcharges: [] } }))
     const w = page()
     await flushPromises()
-    expect(w.text()).toContain('Aucun gap non traité')
+    expect(w.text()).toContain('Aucun écart non traité')
   })
   it('hors architecte, aucune case cliquable', async () => {
     architecte = false
@@ -230,10 +245,10 @@ describe('page Écarts aux enjeux', () => {
     lire.mockResolvedValue(matrice({ initiatives: [] }))
     const w = page()
     await flushPromises()
-    expect(w.find('[role="radiogroup"]').exists()).toBe(false)
+    expect(w.findAll('[role="radiogroup"]')).toHaveLength(1)
     expect(w.text()).not.toContain('Tout voir')
     const vide = w.find('[data-test="aucune-colonne"]')
-    expect(vide.text()).toContain('Aucune initiative ne vise les gaps affichés pour le moment.')
+    expect(vide.text()).toContain('Aucune initiative ne vise les écarts affichés pour le moment.')
     expect(vide.find('button').exists()).toBe(false)
   })
   it('les statuts proposés au filtre viennent du serveur', async () => {

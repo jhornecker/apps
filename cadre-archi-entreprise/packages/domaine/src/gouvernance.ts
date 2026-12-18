@@ -12,7 +12,7 @@ import { joursEntre, type EtatPorte } from './validation.ts'
 export const CODES_METEO = ['soleil', 'nuage', 'orage', 'neutre'] as const
 export const MeteoCode = z.enum(CODES_METEO)
 export type MeteoCode = z.infer<typeof MeteoCode>
-export const RAISONS_METEO = ['sans_echeance', 'echeance_depassee', 'alerte_rouge', 'retard', 'alerte_orange', 'a_jour'] as const
+export const RAISONS_METEO = ['sans_echeance', 'echeance_depassee', 'alerte_rouge', 'seance_proche_dossier_incomplet', 'alerte_orange', 'a_jour'] as const
 export const RaisonMeteo = z.enum(RAISONS_METEO)
 export type RaisonMeteo = z.infer<typeof RaisonMeteo>
 export const CODES_ETAPE_PARCOURS = ['idee', 'porte_a', 'avant_projet', 'porte_b', 'construction', 'livree'] as const
@@ -58,8 +58,8 @@ export const syntheseGouvernance = (v: EntreeMeteo, aujourdhui: DateIso): Synthe
   if (prochaine === null) return alerteRouge ? fin('orage', 'alerte_rouge') : fin('neutre', 'sans_echeance')
   if (prochaine.jours < 0 && prochaine.pourcent < 100) return fin('orage', 'echeance_depassee')
   if (alerteRouge) return fin('orage', 'alerte_rouge')
-  if (prochaine.jours <= SEUIL_METEO_ORAGE.jours && prochaine.pourcent < SEUIL_METEO_ORAGE.pourcent) return fin('orage', 'retard')
-  if (prochaine.jours <= SEUIL_METEO_NUAGE.jours && prochaine.pourcent < SEUIL_METEO_NUAGE.pourcent) return fin('nuage', 'retard')
+  if (prochaine.jours <= SEUIL_METEO_ORAGE.jours && prochaine.pourcent < SEUIL_METEO_ORAGE.pourcent) return fin('orage', 'seance_proche_dossier_incomplet')
+  if (prochaine.jours <= SEUIL_METEO_NUAGE.jours && prochaine.pourcent < SEUIL_METEO_NUAGE.pourcent) return fin('nuage', 'seance_proche_dossier_incomplet')
   if (alerteOrange) return fin('nuage', 'alerte_orange')
   return fin('soleil', 'a_jour')
 }

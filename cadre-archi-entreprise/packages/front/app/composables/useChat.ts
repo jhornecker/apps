@@ -8,14 +8,18 @@ const CLE = Symbol('chat')
 /** Délai laissé à la nouvelle page pour déclarer son contexte après le départ de l'ancienne. */
 const DELAI_PAGE_POSEE_MS = 150
 
-/** `localStorage` peut manquer ou lever (navigation privée, stockage bloqué) : l'état n'est alors simplement pas mémorisé. */
-const stockageSur = (): Storage | undefined => {
+/** Navigateur : `sessionStorage` (propre à l'onglet) peut manquer ou lever : l'état n'est alors pas mémorisé. */
+const stockage = (nom: 'sessionStorage'): Storage | undefined => {
   try {
-    return globalThis.window.localStorage
+    return globalThis.window[nom]
   } catch {
     return undefined
   }
 }
+/**
+ * État du panneau (ouvert ou fermé, conversation, sujet) : strictement propre à l'onglet (`sessionStorage`). Un onglet neuf s'ouvre fermé et vide ;
+ * rien n'est partagé entre onglets. Le serveur, lui, ne sert jamais la conversation d'un autre utilisateur.
+ */
 
 /**
  * Crée la session du chat et la fournit aux composants du panneau. Appelé une fois par le layout : la session vit avec lui
@@ -29,7 +33,7 @@ export const fournirChat = (): SessionChat => {
     chemin: () => route.path,
     signaler: (objet) => { page.enregistre.value = { objet, n: page.enregistre.value.n + 1 } },
     api: useApiChat(),
-    stockage: import.meta.client ? stockageSur() : undefined,
+    stockage: import.meta.client ? stockage('sessionStorage') : undefined,
   })
   // Entre deux pages, l'ancienne retire sa déclaration avant que la nouvelle pose la sienne : le contexte passe un instant par « autre ».
   // On attend donc que la page soit posée (court délai) avant de comparer : c'est la session qui relit le sujet au moment de décider.

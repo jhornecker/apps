@@ -16,14 +16,14 @@ import { statutValeurDeclaree, type StatutAttendu } from './validation.ts'
 /** Attendus calculés par le code, par type de revue : ils ne se déclarent pas. */
 export const ATTENDUS_DERIVES: Readonly<Record<TypeRevue, readonly string[]>> = {
   a: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'archi_simple'],
-  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'chiffrage_ferme', 'charge_transverse', 'hld', 'analyse_secu'],
+  b: ['valeur', 'valeur_declaree', 'complexite', 'portefeuille_origine', 'lots', 'macro_chiffrage', 'charge_transverse', 'hld', 'analyse_secu', 'conformite', 'avis_da', 'cadrage'],
   intermediaire: ['budget_propose', 'avancement_lots', 'raf_reestime'],
 }
 
 /** Attendus d'architecture, les seuls forçables. */
-export const ATTENDUS_FORCABLES = ['archi_simple', 'hld', 'analyse_secu'] as const
+export const ATTENDUS_FORCABLES = ['archi_simple'] as const
 
-type InitiativeAttendus = Pick<Initiative, 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire'>
+type InitiativeAttendus = Pick<Initiative, 'dureeTrimestres' | 'valeur' | 'wsjf' | 'complexite' | 'complexiteProposee' | 'portefeuille' | 'origine' | 'lots' | 'sousEnveloppes' | 'documentsGouvernance' | 'resteAFaire'>
 
 export type ContexteAttendus = {
   readonly aujourdhui: DateIso
@@ -76,14 +76,18 @@ export const attendusDeriveRevue = (i: InitiativeAttendus, revue: Pick<RevueEnga
   }
   if (revue.type === 'a') return { ...commun, macro_chiffrage: statut(coutSaisi(i), false), archi_simple: statut(faits.favorable, faits.reserves) }
   if (revue.type === 'b') {
-    const duree = ecart?.dureeTrimestres != null
-    const montant = ecart?.montant != null
+    // Porte B explicite (15 déc.) : le macro chiffrage est coché dès qu'un montant et une durée sont saisis dans Planning et budget ; le HLD, le formulaire sécurité et la note
+    // de cadrage dès que leur lien existe (plus d'attente de l'avis) ; l'avis de la Design Authority est sa propre ligne, cochée une fois l'avis rendu.
+    const duree = i.dureeTrimestres !== null
     return {
       ...commun,
-      chiffrage_ferme: statut(duree && (montant || !c.budgetActif), duree || montant),
+      macro_chiffrage: statut(coutSaisi(i) && duree, coutSaisi(i) || duree),
       charge_transverse: statut(coutSaisi(i), false),
-      hld: statut(faits.hld && faits.favorable, faits.hld || faits.favorable || faits.reserves),
-      analyse_secu: statut(faits.secu && faits.favorable, faits.secu || faits.favorable || faits.reserves),
+      hld: statut(faits.hld, false),
+      analyse_secu: statut(faits.secu, false),
+      conformite: statut(i.documentsGouvernance.conformite !== null, false),
+      cadrage: statut(i.documentsGouvernance.cadrage !== null, false),
+      avis_da: statut(revue.avis !== null, false),
     }
   }
   const montant = ecart?.montant != null
@@ -96,12 +100,10 @@ export const attendusDeriveRevue = (i: InitiativeAttendus, revue: Pick<RevueEnga
 }
 
 /** Un forçage est-il possible *maintenant* ? Seulement un attendu d'architecture partiel à cause d'un avis « avec réserves » (pas un document manquant). */
-export const forcageApplicable = (i: InitiativeAttendus, revue: Pick<RevueEngagement, 'type' | 'avis'>, code: string): boolean => {
+export const forcageApplicable = (_i: InitiativeAttendus, revue: Pick<RevueEngagement, 'type' | 'avis'>, code: string): boolean => {
   if (revue.avis !== 'avec_reserves') return false
-  if (code === 'archi_simple') return revue.type === 'a'
-  if (code === 'hld') return revue.type === 'b' && i.documentsGouvernance.hld !== null
-  if (code === 'analyse_secu') return revue.type === 'b' && i.documentsGouvernance.securite !== null
-  return false
+  // Porte B explicite : HLD et formulaire sécurité se cochent sur le lien seul, plus d'attente de l'avis : plus rien à forcer côté B.
+  return code === 'archi_simple' && revue.type === 'a'
 }
 
 export type AttenduEvalue = { readonly code: string; readonly statut: StatutAttendu; readonly auto: boolean; readonly force: boolean; readonly note: string | null }

@@ -120,15 +120,16 @@ describe('apercuValeur (RG-VAL-07)', () => {
 describe('valeur déclarée à la porte B (UX-E08-F02)', () => {
   it('attendu calculé : renseignerAttenduRevue le refuse', async () => {
     const m = monde(); await m.poser(ini({ validation: 'avant_projet', revues: [{ id: 'INI-001-E1', type: 'b', creeLe: '2026-11-20', creePar: 'a.durand' }], compteurRevues: 1 }))
-    expect(await renseignerAttenduRevue(m.deps)({ revue: 'INI-001-E1', code: 'valeur_declaree', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'attendu_derive' } })
+    expect(await renseignerAttenduRevue(m.deps)({ revue: 'INI-001-E1', code: 'hld', statut: 'fourni' })).toMatchObject({ ok: false, erreur: { code: 'revue_refusee', raison: 'attendu_derive' } })
   })
   it('lireValidation : ligne calculée de la porte B et détail de la valeur', async () => {
     const m = monde(); await m.poser(ini({ validation: 'avant_projet', revues: [{ id: 'INI-001-E1', type: 'b', creeLe: '2026-11-20', creePar: 'a.durand' }], compteurRevues: 1, wsjf: { valeurMetier: 4, urgence: 3, reductionRisque: 2, effetLevier: 5 }, valeur: { valeurAttendue: 'Image de marque' } }))
     const r = await lireValidation(m.deps)({ id: INI })
     if (!r.ok) throw new Error('lecture refusée')
     const b = r.valeur.revues.find((x) => x.type === 'b')
-    expect(b?.attendus.find((a) => a.code === 'valeur_declaree')).toMatchObject({ code: 'valeur_declaree', statut: 'fourni', auto: true, note: null })
-    expect(b?.score).toMatchObject({ fournis: 1, total: 7 })
+    // La valeur déclarée n'est plus une ligne du recueil de la porte B (elle se lit dans « Qualification et valeur ») ; son détail reste servi.
+    expect(b?.attendus.some((a) => a.code === 'valeur_declaree')).toBe(false)
+    expect(b?.score).toMatchObject({ total: 9 })
     expect(r.valeur.valeurDeclaree).toEqual({ valeur: 3.5, comptees: 4, total: 4, decrite: true })
   })
 })

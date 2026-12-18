@@ -12,6 +12,7 @@ import { autoriser } from '../securite/autoriser.ts'
 import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 import { tousVisibles, type DepsRequete } from './commun.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
+import { lireAtterrissage, type LectureAtterrissage, type RallongeLue } from './atterrissage.ts'
 
 // Montants d'une initiative sur un exercice (UX-E04-F02) : lectures calculées par le domaine (`montantsInitiative`), jamais stockées.
 // Les montants en euros sont arrondis à l'euro **en sortie** seulement ; les j/h et les ETP gardent leurs décimales. Les ETP sont retirés
@@ -111,12 +112,14 @@ export type ComplementsInitiative = {
   readonly tableau: TableauSousEnveloppes
   /** Ce que l'utilisateur peut saisir sur cette initiative : chiffrage, calendrier, run, % transverses ; statut budget. */
   readonly droits: { readonly chiffrer: boolean; readonly statuer: boolean }
+  /** UX-E36 : consommé, atterrissage, écart et proposition « Étaler », calculés par le serveur. */
+  readonly atterrissage: LectureAtterrissage
 }
 
 const r2 = (n: number): number => Math.round(n * 100) / 100
 const FINALS_BUDGET: readonly string[] = ['cloturee', 'abandonnee']
 
-const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean): ComplementsInitiative => {
+const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean, aujourdhui: string, rallonge: RallongeLue | null): ComplementsInitiative => {
   const ctx = contexteMontants(exercice, initiative.portefeuille, initiative.equipe)
   const taux = ctx.accompagnementExternePct
   const alloue = coutTotalAlloue(initiative, taux)
@@ -158,6 +161,7 @@ const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul,
       chiffrer: ouvert && !final && permis('definirSousEnveloppes') && roleSurObjet(initiative, utilisateur),
       statuer: ouvert && !final && permis('definirStatutBudget'),
     },
+    atterrissage: lireAtterrissage(initiative, ctx, utilisateur, aujourdhui, rallonge),
   }
 }
 
@@ -166,9 +170,9 @@ export type EntreeLireMontantsInitiative = { id: IniId; exercice: ExerciceId }
 export type LectureMontantsInitiative = { readonly montants: MontantsInitiativeSortie; readonly empreinte: string; readonly complements: ComplementsInitiative }
 
 /** La lecture d'une initiative déjà chargée (montants arrondis, empreinte, compléments) : une seule fonction pour l'onglet Budget et la fiche d'arbitrage (F07 V7-2). */
-export const lectureMontants = (deps: DepsRequete, initiative: Initiative, exercice: ExerciceCalcul, utilisateur: Utilisateur): LectureMontantsInitiative => {
+export const lectureMontants = (deps: DepsRequete, initiative: Initiative, exercice: ExerciceCalcul, utilisateur: Utilisateur, rallonge: RallongeLue | null = null): LectureMontantsInitiative => {
   const m = montantsInitiative(initiative, contexteMontants(exercice, initiative.portefeuille, initiative.equipe))
-  return { montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice, m, utilisateur, capaciteActive(deps)) }
+  return { montants: sortieMontants(m, capaciteActive(deps)), empreinte: empreinteObjet(initiative), complements: complementsInitiative(initiative, exercice, m, utilisateur, capaciteActive(deps), deps.horloge.aujourdhui(), rallonge) }
 }
 
 /** Situation chiffrée d'une initiative sur un exercice : demandé, alloué, antérieure, exercice, report, run, phasage, charge interne et transverse. */
@@ -183,7 +187,11 @@ export const lireMontantsInitiative =
     if (!exercice.ok) return exercice
     const initiative = await deps.index.lire(entree.id)
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
-    return ok(lectureMontants(deps, initiative, await exerciceCalcul(deps, exercice.valeur), acces.valeur))
+    const decisions = await tousVisibles(deps, 'decision')
+    const rallonges = decisions.filter((d) => d.demandeBudgetaire?.motif === 'rallonge' && d.demandeBudgetaire.initiative === initiative.id).toSorted((a, b) => (a.id < b.id ? 1 : -1))
+    const derniere = rallonges[0]
+    const lue: RallongeLue | null = derniere?.demandeBudgetaire == null ? null : { id: derniere.id, statut: derniere.statut, demande: derniere.demandeBudgetaire }
+    return ok(lectureMontants(deps, initiative, await exerciceCalcul(deps, exercice.valeur), acces.valeur, lue))
   }
 
 export type EntreeListerMontantsExercice = { exercice: ExerciceId; portefeuille?: CodeParametre | undefined }

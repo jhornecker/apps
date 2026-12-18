@@ -498,6 +498,7 @@ const actionDediee = (d: 'adr' | 'lots'): void => emit('ouvrir', d === 'lots' ? 
 
 <style scoped>
 .environnement { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+@media (max-width: 56.25rem) { .environnement { grid-template-columns: minmax(0, 1fr); } }
 .entete { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 1.05rem; }
 .espace { flex: 1; }
@@ -510,7 +511,9 @@ h2 { margin: 0; font-size: 1.05rem; }
 .racine .titre { margin: 0.25rem 0 0; font-weight: 600; }
 .racine .compte { margin: 0.25rem 0 0; color: var(--texte-secondaire); }
 .branches { list-style: none; margin: 0; padding: 0 0 0 1rem; border-left: 2px solid var(--bordure); display: grid; gap: 0.5rem; min-width: 0; }
+@media (max-width: 56.25rem) { .branches { grid-template-columns: minmax(0, 1fr); } }
 .groupe { display: grid; gap: 0.4rem; min-width: 0; }
+@media (max-width: 56.25rem) { .groupe { grid-template-columns: minmax(0, 1fr); } }
 .branche { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-width: 0; }
 .branche.vide .tete { opacity: 0.6; }
 .tete { display: flex; align-items: center; gap: 0.6rem; width: 18rem; max-width: 100%; padding: 0.4rem 0.6rem; font: inherit; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; white-space: nowrap; text-align: left; }
@@ -521,6 +524,7 @@ h2 { margin: 0; font-size: 1.05rem; }
 .plus { width: 2rem; height: 2rem; border-radius: 50%; border: 1px dashed var(--couleur-accent); background: var(--surface); color: var(--couleur-accent); font: inherit; font-size: 1.2rem; cursor: pointer; }
 .pilule { font: inherit; padding: 0.25rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: 999px; background: var(--surface); color: var(--couleur-accent); cursor: pointer; white-space: nowrap; }
 .feuilles { display: grid; gap: 0.35rem; margin-left: 2rem; padding-left: 1rem; border-left: 2px solid var(--bordure); min-width: 0; }
+@media (max-width: 56.25rem) { .feuilles { grid-template-columns: minmax(0, 1fr); } }
 .feuille { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); min-width: 0; }
 .nom { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .etat { color: var(--texte-secondaire); font-size: 0.85rem; }
@@ -534,5 +538,6 @@ h2 { margin: 0; font-size: 1.05rem; }
 .creation { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; border: 1px dashed var(--couleur-accent); border-radius: var(--rayon-petit); }
 .creation input { flex: 1; }
 .tableaux { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .tableaux { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 52rem) { .arbre { grid-template-columns: minmax(0, 1fr); } .tete { width: 100%; } }
 </style>

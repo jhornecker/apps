@@ -37,17 +37,21 @@ const traite = computed(() =>
       {{ t('budget.exercice_campagnes.atterrissage.precision') }}
     </p>
     <div class="deuxcol">
-      <GrapheAtterrissage
+      <GrapheEnGrand
         v-if="a.disponible !== null && a.total !== null"
-        :annee="annee"
-        :debut-mois="debutMois"
-        :disponible="a.disponible"
-        :engage="a.engage"
-        :total="a.total"
-        :ecart="a.ecart"
-        :dernier-traite="dernierTraite"
-        :description="idCalcul"
-      />
+        :titre="t('socle.graphe.titres.atterrissage')"
+      >
+        <GrapheAtterrissage
+          :annee="annee"
+          :debut-mois="debutMois"
+          :disponible="a.disponible"
+          :engage="a.engage"
+          :total="a.total"
+          :ecart="a.ecart"
+          :dernier-traite="dernierTraite"
+          :description="idCalcul"
+        />
+      </GrapheEnGrand>
       <p
         v-else
         class="m"

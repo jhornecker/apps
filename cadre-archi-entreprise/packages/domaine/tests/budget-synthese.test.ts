@@ -47,3 +47,22 @@ describe('atterrissageAuDessus : le signal orange', () => {
     expect(c.portefeuilles[0]?.atterrissageAuDessus).toBe(0)
   })
 })
+
+describe('C2 et C8 : atterrissage jamais sous le retenu, un seul total', () => {
+  it('l\'atterrissage d\'un portefeuille n\'est jamais sous son retenu, campagne de période ouverte ou non', () => {
+    const lignes = [ligneRetenue([700, 0, 0, 0])]
+    const sans = chiffresBudget(cadreMono(1000), lignes)
+    const t1: CadrePeriode = { ...cadreMono(1000), exercice: { ...cadreMono(1000).exercice, campagnes: [
+      { periode: 'annuelle', portefeuilles: [], etat: 'en_cours', cloture: null }, { periode: 't1', portefeuilles: ['dig'], etat: 'en_cours', cloture: null }] } }
+    const avec = chiffresBudget(t1, lignes)
+    for (const c of [sans, avec]) {
+      expect(c.entete.atterrissage).toBeGreaterThanOrEqual(c.retenu / 1)
+      expect(c.portefeuilles[0]?.entete.atterrissage).toBeGreaterThanOrEqual(c.portefeuilles[0]?.retenu ?? 0)
+    }
+  })
+  it('enveloppes + réserve = disponible : le même total pour l\'étape Enveloppes et le budget de l\'exercice', () => {
+    const cadre: CadrePeriode = { ...cadreMono(1000), disponible: 1_100 * K, reserve: 100 * K }
+    const c = chiffresBudget(cadre, [])
+    expect((c.enveloppes ?? 0) + (c.reserve ?? 0)).toBe(c.disponible)
+  })
+})

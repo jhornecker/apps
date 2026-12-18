@@ -35,7 +35,7 @@ const libelleBandeau = (c: FicheVue['bandeau'][number]): string => {
   return c.cle === 'time' && ecartTime.value ? `${base} ${t('adequation.symbole.point_median')} ${t('adequation.synthese.ecart_time')}` : base
 }
 /** Décision de porte proposée et pas encore rendue (UX-E21) : la pastille dit « À trancher », le menu de statut revient une fois la décision rendue. */
-const aTrancher = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && (props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise') && props.figee !== true)
+const aTrancher = computed(() => props.fiche.type === 'decision' && ['porte', 'arbitrage', 'adr'].includes(String(props.fiche.brut['typeDecision'])) && props.fiche.statut === 'soumise' && props.figee !== true)
 /** Application (écart 7) : les étiquettes de l'en-tête sont en lecture seule, elles se modifient dans les informations de la fiche ; chacune rappelle sa catégorie. */
 /** Règle « on garde les codes mais avec leur libellé » : un code cité dans un titre généré (« Porte A · Opportunité · INI-001 ») est suivi du titre de l'objet cité. */
 const titreAvecLibelles = useTitreAvecLibelles(() => props.fiche.id, () => props.fiche.titre)

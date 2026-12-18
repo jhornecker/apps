@@ -41,6 +41,7 @@ const valeur = (cle: CleSeuil, v: number | boolean): string =>
 .aide { margin: 0 0 0.5rem; color: var(--texte-secondaire); font-size: 0.84rem; }
 .def { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
 .def li { display: grid; gap: 0.15rem; padding: 0.4rem 0; border-top: 1px solid var(--bordure); }
+@media (max-width: 56.25rem) { .def li { grid-template-columns: minmax(0, 1fr); } }
 .def li:first-child { border-top: 0; }
 .qui { color: var(--texte-secondaire); font-size: 0.8rem; }
 q { color: var(--texte-secondaire); font-style: italic; }

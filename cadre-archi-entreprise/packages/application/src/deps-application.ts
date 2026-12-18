@@ -3,6 +3,7 @@ import type { JournalVisites } from './ports/journal-visites.ts'
 import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
 import type { DepotPairesRapprochement } from './ports/paires-rapprochement.ts'
 import type { ParametrageIdees } from './ports/parametrage-idees.ts'
+import type { ParametrageChecklistMep } from './ports/parametrage-checklist-mep.ts'
 import type { NomsPersonnes } from './ports/noms-personnes.ts'
 import type { CorrespondancePersonnes } from './ports/correspondance-personnes.ts'
 import type { DepsIdeation } from './ideation/commun.ts'
@@ -52,6 +53,8 @@ export type DepsIdeesApplication = {
 
 /** Paramétrage des portefeuilles et des équipes, clichés d'exercice. */
 export type DepsPortefeuillesApplication = {
+  /** Modèle de checklist du comité de mise en production (UX-E37) ; absent : les commandes répondent `parametrage_indisponible`. */
+  parametrageChecklistMep?: ParametrageChecklistMep | undefined
   portefeuilles?: LecteurParametragePortefeuilles | undefined
   ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined
   ecrivainEquipes?: EcrivainEquipes | undefined

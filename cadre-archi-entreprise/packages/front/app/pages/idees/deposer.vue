@@ -173,6 +173,13 @@ const deposer = async (): Promise<void> => {
       >
         {{ t('rapprochement.depot.choisir_avant') }}
       </p>
+      <p
+        v-else-if="titre.trim().length < 3"
+        class="note"
+        data-testid="depot-raison-titre"
+      >
+        {{ t('ideation.depot.raison_titre') }}
+      </p>
     </Carte>
     <div class="droite">
       <IdeesProchesDepot
@@ -189,11 +196,15 @@ const deposer = async (): Promise<void> => {
 <style scoped>
 .page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 .droite { display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .droite { grid-template-columns: minmax(0, 1fr); } }
 .sous { margin: 0 0 1rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .champs { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 .deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 fieldset { display: grid; gap: 0.3rem; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
 legend { font-weight: 600; font-size: 0.88rem; padding: 0 0.3rem; }
 input, textarea { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .pastilles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -201,7 +212,7 @@ input, textarea { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; colo
 .pastille.choisie { background: var(--surface-douce); border-color: var(--couleur-accent); color: var(--couleur-accent); font-weight: 600; }
 .pastille:disabled { opacity: 0.5; cursor: default; }
 .etiquette { margin: 0 0 0.3rem; font-weight: 600; font-size: 0.88rem; }
-.note { margin: 0.3rem 0 0; color: var(--texte-secondaire); font-size: 0.8rem; }
+.note { margin: 0.5rem 0 0; padding: 0.6rem 0.8rem; color: var(--texte); font-size: 0.95rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--couleur-accent) 6%, var(--surface)); }
 .reperes { margin: -0.5rem 0 0; font-size: 0.82rem; color: var(--texte-secondaire); }
 .pied { display: flex; gap: 0.6rem; margin-top: 1rem; }
 @media (max-width: 60rem) { .page { grid-template-columns: 1fr; } }

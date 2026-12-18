@@ -5,14 +5,15 @@ import { useI18n } from 'vue-i18n'
 import Carte from '~/components/socle/Carte.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { TYPES_DOCUMENT, type DocumentApi, type TypeDocument } from '~/utils/mep'
+import { TYPES_DOCUMENT_GOUVERNANCE, type DocumentApi, type TypeDocument } from '~/utils/mep'
 import { texteErreurMep } from '~/utils/mep-erreur'
 
 /**
- * Documents de la gouvernance d'une initiative : HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
+ * Documents de la gouvernance d'une initiative : note de cadrage, HLD, formulaire sécurité, formulaire de conformité (RGPD, etc.), chacun un lien vers un document externe que la
  * design authority et le comité de mise en production valident. Un document manquant est signalé sans bloquer.
  */
 const props = defineProps<{ id: string }>()
+const emit = defineEmits<{ change: [] }>()
 const { t, te } = useI18n()
 const api = useApiMep()
 const documents = ref<DocumentApi[]>([])
@@ -56,6 +57,7 @@ const enregistrer = async (): Promise<void> => {
     await api.definirDocumentGouvernance({ initiative: props.id, type: edition.value, url: url.value.trim(), libelle: libelle.value })
     edition.value = null
     await charger()
+    emit('change')
   } catch (e) {
     erreur.value = texteErreurMep(e, t, te)
   }
@@ -63,58 +65,66 @@ const enregistrer = async (): Promise<void> => {
 </script>
 
 <template>
-  <Carte :titre="t('fiche_archi.documents.titre')">
+  <Carte
+    id="documents-gouvernance"
+    :titre="t('fiche_archi.documents.titre')"
+  >
     <MessageErreur :message="erreurLecture" />
-    <table class="docs">
-      <thead>
-        <tr>
-          <th scope="col">
-            {{ t('fiche_archi.documents.colonne.document') }}
-          </th>
-          <th scope="col">
-            {{ t('fiche_archi.documents.colonne.pour') }}
-          </th>
-          <th scope="col">
-            {{ t('fiche_archi.documents.colonne.etat') }}
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="type in TYPES_DOCUMENT"
-          :key="type"
-          :data-type="type"
-        >
-          <td>{{ t(`mep.documents.type.${type}`) }}</td>
-          <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
-          <td>
-            <div class="etat">
-              <a
-                v-if="hrefDe(type)"
-                class="fourni"
-                :href="hrefDe(type)"
-                target="_blank"
-                rel="noopener noreferrer"
-                :title="lienDe(type)?.libelle ?? ''"
-              >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
-              <span
-                v-else
-                class="a-fournir"
-              >{{ t('fiche_archi.documents.a_fournir') }}</span>
-              <button
-                v-if="modifiable"
-                type="button"
-                class="bouton"
-                :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
-                @click="ouvrir(type)"
-              >
-                {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <ZoneDefilante :libelle="t('fiche_archi.documents.titre')">
+      <table
+        v-cartes
+        class="docs"
+      >
+        <thead>
+          <tr>
+            <th scope="col">
+              {{ t('fiche_archi.documents.colonne.document') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche_archi.documents.colonne.pour') }}
+            </th>
+            <th scope="col">
+              {{ t('fiche_archi.documents.colonne.etat') }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="type in TYPES_DOCUMENT_GOUVERNANCE"
+            :key="type"
+            :data-type="type"
+          >
+            <td>{{ t(`mep.documents.type.${type}`) }}</td>
+            <td>{{ t(`fiche_archi.documents.pour.${type}`) }}</td>
+            <td>
+              <div class="etat">
+                <a
+                  v-if="hrefDe(type)"
+                  class="fourni"
+                  :href="hrefDe(type)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :title="lienDe(type)?.libelle ?? ''"
+                >{{ t('fiche_archi.documents.fourni') }}<span class="visuel-cache"> {{ t('mep.documents.nouvel_onglet') }}</span></a>
+                <span
+                  v-else
+                  class="a-fournir"
+                >{{ t('fiche_archi.documents.a_fournir') }}</span>
+                <button
+                  v-if="modifiable"
+                  type="button"
+                  class="bouton"
+                  :aria-label="t(lienDe(type) ? 'mep.documents.modifier_type' : 'mep.documents.ajouter_type', { type: t(`mep.documents.type.${type}`) })"
+                  @click="ouvrir(type)"
+                >
+                  {{ t(lienDe(type) ? 'fiche_archi.documents.modifier_lien' : 'fiche_archi.documents.ajouter_lien') }}
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </ZoneDefilante>
     <p class="aide">
       {{ t('fiche_archi.documents.note') }}
     </p>
@@ -160,9 +170,11 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; font-weight: 400; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 select:disabled, input:disabled { background: var(--surface-douce); cursor: default; }
 fieldset { display: grid; gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
 legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .docs { width: 100%; border-collapse: collapse; }
 .docs th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--texte-secondaire); padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--bordure); }
@@ -176,4 +188,5 @@ legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(-
 .visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .alerte { color: var(--texte-attente); margin-block-start: 0.5rem; }
 .champs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -281,7 +281,7 @@ export const controlerRetenue = (
 export const retenir = <I extends Pick<Initiative, 'campagneRetenue' | 'statutBudget'>>(i: I, campagne: CampagneId): I =>
   i.campagneRetenue !== null && estRetenueSurExercice(i, lireCampagneId(campagne).exercice)
     ? i
-    : { ...i, campagneRetenue: campagne, statutBudget: i.statutBudget === 'non_retenue' ? 'entrant_roadmap' : i.statutBudget }
+    : { ...i, campagneRetenue: campagne, statutBudget: i.statutBudget === 'non_retenue' || i.statutBudget === null ? 'entrant_roadmap' : i.statutBudget }
 
 /** Une initiative vue par les périmètres de campagne (F12). */
 export type LigneRetenue = {
@@ -345,6 +345,16 @@ export const sansBudget = (lignes: readonly LigneRetenue[], portefeuilles: reado
   lignes
     .filter((l) => vivante(l) && !l.montants.chiffree && (portefeuilles === null || (l.portefeuille !== null && portefeuilles.includes(l.portefeuille))))
     .map((l) => ({ id: l.initiative, titre: l.titre }))
+
+/**
+ * C1 (test d'usabilité du 15 déc.) : initiatives vivantes chiffrées mais hors campagne, faute de statut budget (pas encore instruites : RG-BUD-19). Elles ne sont ni
+ * « sans budget » ni dans une grille : on les liste avec la raison au lieu de les laisser disparaître.
+ */
+export type HorsCampagne = { readonly id: IniId; readonly titre: string; readonly raison: 'pas_encore_instruite' }
+export const chiffreesHorsCampagne = (lignes: readonly LigneRetenue[], portefeuilles: readonly string[] | null): HorsCampagne[] =>
+  lignes
+    .filter((l) => vivante(l) && l.montants.chiffree && !l.montants.dansLaCampagne && (portefeuilles === null || (l.portefeuille !== null && portefeuilles.includes(l.portefeuille))))
+    .map((l) => ({ id: l.initiative, titre: l.titre, raison: 'pas_encore_instruite' as const }))
 
 /** V12-7 (F12 Q2) : engagées à proposer à l'ouverture de l'annuelle : vivantes, dans la campagne, du build sur l'exercice, retenues dans aucune campagne de l'exercice. */
 export const candidatesReprise = (exercice: Pick<Exercice, 'id'>, lignes: readonly LigneRetenue[]): LigneRetenue[] =>

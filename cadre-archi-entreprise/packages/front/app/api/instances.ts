@@ -5,6 +5,7 @@ import type {
   ResultatProposerArbitrageApi, ResultatProposerIssuesApi, ResultatProposerOrdreDuJourApi, ResultatValiderOrdreDuJourApi,
   ResultatValiderPropositionsRevueApi, SourceTranscription, GesteDecisionApi, SeanceGesteApi, EntreeProposerScenariosApi, ResultatScenariosApi, EntreeRendreDecisionApi, OptionComprise, OptionProposeeApi, SuiteProposeeApi, VueJurisprudenceApi, VuePropositionsApi, VueTranscriptionApi,
 } from './instances.types'
+import type { DemandesAInscrireApi, DemandesSeanceApi } from './demandes.types'
 import type { TransportApi } from './transport'
 
 /** Client d'API des instances : agenda, séances (ordre du jour, actions, compte rendu), transcriptions, décisions et jurisprudence. Seul endroit où ces chemins et ces commandes sont écrits. */
@@ -38,6 +39,11 @@ export const creerApiInstances = (t: TransportApi) => ({
   validerOrdreDuJour: (e: { revue: string; sujets: { id: string; ordre: number }[] }): Promise<ResultatValiderOrdreDuJourApi> =>
     t.ecrire<ResultatValiderOrdreDuJourApi>('commandes/validerOrdreDuJour', 'POST', e),
   desinscrireAdr: (e: { revue: string; id: string }): Promise<void> => t.ecrire<undefined>('commandes/desinscrireAdr', 'POST', e),
+  // Demandes budgétaires du comité d'investissement (UX-E39) : le serveur sert les lignes, le total, l'enveloppe restante et les gestes permis.
+  lireDemandesSeance: (e: { id: string }): Promise<DemandesSeanceApi> => t.lire<DemandesSeanceApi>(`instances/${encodeURIComponent(e.id)}/budget-requests`),
+  lireDemandesAInscrire: (e: { id: string }): Promise<DemandesAInscrireApi> => t.lire<DemandesAInscrireApi>(`instances/${encodeURIComponent(e.id)}/budget-requests/to-register`),
+  desinscrireDecision: (e: { revue: string; id: string }): Promise<void> => t.ecrire<undefined>('commandes/desinscrireDecision', 'POST', e),
+  reporterPoint: (e: { revue: string; decision: string; motif: string }): Promise<void> => t.ecrire<undefined>('commandes/reporterPoint', 'POST', e),
   gererActionRevue: (e: EntreeGererActionRevue): Promise<void> => t.ecrire<undefined>('commandes/gererActionRevue', 'POST', e),
   retenirCompteRendu: (e: { revue: string; remplacer?: boolean }): Promise<void> => t.ecrire<undefined>('commandes/retenirCompteRendu', 'POST', e),
   redigerCompteRendu: (e: { revue: string; compteRendu: string }): Promise<void> => t.ecrire<undefined>('commandes/redigerCompteRendu', 'POST', e),
@@ -47,7 +53,7 @@ export const creerApiInstances = (t: TransportApi) => ({
   inscrireDecision: (e: { revue: string; decision: string; dureeMin?: number }): Promise<unknown> => t.ecrire<unknown>('commandes/inscrireDecision', 'POST', e),
   /** Déplace le point d'une décision (quelle qu'elle soit) de la séance `de` vers la séance `vers`. */
   replanifierPoint: (e: { decision: string; de: string; vers: string }): Promise<unknown> => t.ecrire<unknown>('commandes/replanifierPoint', 'POST', e),
-  demarrerSeance: (e: { revue: string }): Promise<void> => t.ecrire<undefined>('commandes/demarrerSeance', 'POST', e),
+  demarrerSeance: (e: { revue: string; presents?: unknown[]; excuses?: unknown[] }): Promise<void> => t.ecrire<undefined>('commandes/demarrerSeance', 'POST', e),
   reglerPointSeance: (e: { revue: string; decision: string; dureeMin?: number; ordre?: number }): Promise<void> => t.ecrire<undefined>('commandes/reglerPointSeance', 'POST', e),
 
   // Transcriptions

@@ -12,6 +12,7 @@ export { ParametragePortefeuillesFichiers, type OptionsParametragePortefeuilles 
 export { ParametrageEnjeuxFichiers } from './parametrage-enjeux.ts'
 export { ParametragePerimetresFichiers } from './parametrage-perimetres.ts'
 export { ParametrageIdeesFichiers } from './parametrage-idees.ts'
+export { ParametrageChecklistMepFichiers } from './parametrage-checklist-mep.ts'
 export { NomsPersonnesJeuFichiers } from './noms-personnes-jeu.ts'
 export { JournalVisitesFichiers } from './journal-visites.ts'
 export { DepotPairesRapprochementFichiers } from './paires-rapprochement.ts'
@@ -19,7 +20,7 @@ export { CorrespondancePersonnesFichiers, DepotReactionsIdeesFichiers } from './
 export { ParametrageNotationFichiers } from './parametrage-notation.ts'
 export { JournalSynchronisationFichiers } from './journal-synchronisation.ts'
 export {
-  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeEnjeuxOkr, etapeOptionsDecision, etapeInitiatives, etapeTjmParametrage, migrer,
+  ACTIONS_JOURNAL, ETAPES_MIGRATION, dossiersAMigrer, etapeDecisionsEtInstances, etapeEnjeuxOkr, etapeOptionsDecision, etapeDemandesBudgetaires, etapeInitiatives, etapeTjmParametrage, migrer,
   type ActionJournal, type ContexteMigration, type EntreeJournal, type EtapeMigration, type OptionsMigration, type RapportMigration,
 } from './migration.ts'
 export { DepotDocumentsFigesFichiers } from './depot-documents-figes.ts'

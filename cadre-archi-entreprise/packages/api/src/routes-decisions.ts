@@ -51,8 +51,9 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
   commande(serveur, deps, 'rendreDecision', strict({
     id: DecisionId, revue: optionnel(InstanceId), optionRetenue: z.union([OptionId, z.literal('aucune')]), motif: optionnel(z.string().max(4000)), retirees: optionnel(z.array(z.enum(CLES_AUTOMATIQUES)).max(20)),
     taches: optionnel(z.array(strict({ libelle: z.string().max(200), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) })).max(10)),
+    accorde: optionnel(strict({ capex: z.number().int().min(0), opex: z.number().int().min(0) })),
     empreintes: z.record(z.string().max(20), z.string().max(64)),
-  }), sortieObjet, (c, e) => c.rendreDecision({ id: e.id, optionRetenue: e.optionRetenue, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.motif === undefined ? {} : { motif: e.motif }), ...(e.retirees === undefined ? {} : { retirees: e.retirees }), ...(e.taches === undefined ? {} : { taches: e.taches }), empreintes: e.empreintes }))
+  }), sortieObjet, (c, e) => c.rendreDecision({ id: e.id, ...(e.accorde === undefined ? {} : { accorde: e.accorde }), optionRetenue: e.optionRetenue, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.motif === undefined ? {} : { motif: e.motif }), ...(e.retirees === undefined ? {} : { retirees: e.retirees }), ...(e.taches === undefined ? {} : { taches: e.taches }), empreintes: e.empreintes }))
   commande(serveur, deps, 'gererTacheAdr', z.union([
     strict({ adr: DecisionId, operation: z.literal('ajouter'), tache: tacheNouvelle }),
     strict({ adr: DecisionId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) }) }),

@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import ApplicationsDeLEnjeu from '~/components/fiches/ApplicationsDeLEnjeu.vue'
 import CeQueToucheApplication from '~/components/fiches/CeQueToucheApplication.vue'
 import CeQueToucheInitiative from '~/components/fiches/CeQueToucheInitiative.vue'
 import FriseOuOnEnEst from '~/components/fiches/FriseOuOnEnEst.vue'
+import Dialogue from '~/components/socle/Dialogue.vue'
+import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
+import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
+import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
 import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
@@ -14,7 +20,7 @@ import SyntheseNotation from '~/components/notation/SyntheseNotation.vue'
 import type { ParentCapacite } from '~/utils/capacites-ajout'
 import { afficheEnArbre } from '~/utils/environnement'
 import type { FicheVue } from '~/utils/fiches/types'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
@@ -24,8 +30,11 @@ import { nomAffiche } from '~/utils/personnes'
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
  * type (score, notation, alertes, arbitrage), corps, attributs, enfants d'une capacité, liens et citations. Configuration par type.
  */
-const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: [] }>()
+const emit = defineEmits<{ change: []; ouvrir: [onglet: string]; annule: []; enregistre: []; optionChoisie: [boolean]; nbOptions: [number] }>()
 const { t } = useI18n()
+const preparation = usePreparationPorte()
+/** « Compléter la demande d'opportunité » : le parcours de création rouvert sur cette initiative. */
+const completer = ref(false)
 const formater = useFormatChamp()
 const props = defineProps<{ fiche: FicheVue; edition: boolean; budget: boolean; parentCapacite: ParentCapacite | undefined; enfantsVisibles: boolean; /** Compteur du bouton « Rendre la décision » (décision de porte). */ rendre?: number; decisionRevue?: DecisionRevueApi | null }>()
 
@@ -46,7 +55,10 @@ const calendrier = computed(() => {
 const decisionArbitrage = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'arbitrage')
 const decisionPorte = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'porte' && props.decisionRevue != null)
 /** Porte ou arbitrage : même fiche refondue (sans attributs, arbre ni jurisprudence génériques). */
-const decisionRefondue = computed(() => decisionPorte.value || decisionArbitrage.value)
+const decisionAdr = computed(() => props.fiche.type === 'decision' && props.fiche.brut['typeDecision'] === 'adr')
+/** Fiche décision unique (PNG `fiche-adr`, `fiche-arbitrage`) : l'ADR et l'arbitrage partagent le même geste de décision. */
+const decisionGeste = computed(() => decisionArbitrage.value || decisionAdr.value)
+const decisionRefondue = computed(() => decisionPorte.value || decisionGeste.value)
 const attributsInitiative = computed(() => {
   const gardes = props.fiche.attributs.filter((a) => !(RETIRES_INITIATIVE as readonly string[]).includes(a.cle))
   const lignes = gardes.map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), texte: formater(a), annuaire: a.cle === 'porteur' && typeof a.valeur === 'string' && props.fiche.noms?.[a.valeur] !== undefined, nom: a.cle === 'porteur' ? nomAffiche(props.fiche.noms, typeof a.valeur === 'string' ? a.valeur : null) : null }))
@@ -57,9 +69,11 @@ const attributsInitiative = computed(() => {
 })
 /** Règle et non-conformité : les faits courts passent en tuiles (4 au plus, comme sur les autres fiches) ; la carte garde le reste. */
 const TUILES_PAR_TYPE: Readonly<Record<string, readonly string[]>> = { regle: ['verification', 'origine', 'version'], nc: ['responsable', 'echeance'], decision: ['decideur', 'dateDecision', 'validePar'] }
-const clesTuiles = computed(() => TUILES_PAR_TYPE[props.fiche.type] ?? [])
+/** Décision : le décideur est déjà dans le cartouche d'en-tête (et dans la validation) ; la tuile du bas ferait doublon (17 déc.). */
+const masquees = computed<readonly string[]>(() => (props.fiche.type === 'decision' ? ['decideur'] : []))
+const clesTuiles = computed(() => (TUILES_PAR_TYPE[props.fiche.type] ?? []).filter((c) => !masquees.value.includes(c)))
 const tuiles = computed(() => props.fiche.attributs.filter((a) => clesTuiles.value.includes(a.cle) && formater(a) !== '').map((a) => ({ cle: a.cle, libelle: t(`fiche.champ.${a.cle}`), valeur: formater(a) })))
-const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle)))
+const attributsCarte = computed(() => props.fiche.attributs.filter((a) => !tuiles.value.some((x) => x.cle === a.cle) && !masquees.value.includes(a.cle)))
 /** Le titre de la carte dit déjà « Description » : un titre identique en tête du texte n'est pas répété. */
 const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')
 </script>
@@ -73,10 +87,40 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       @enregistre="emit('enregistre')"
       @calendrier="emit('annule'); emit('ouvrir', budget ? 'planning-budget' : 'planning')"
     />
+    <BandeauProchaineEtape
+      v-if="!edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      :ouvert="preparation.ouverte.value"
+      @ouvrir="emit('ouvrir', $event)"
+      @completer="completer = true"
+    />
+    <CreerOpportunite
+      v-if="completer && !edition && fiche.type === 'initiative'"
+      :fiche="fiche"
+      @ferme="completer = false"
+      @fait="completer = false; emit('change')"
+    />
+    <Dialogue
+      v-if="!edition && fiche.type === 'initiative' && preparation.ouverte.value"
+      :titre="t('preparation.panneau')"
+      variante="tiroir"
+      largeur="plein"
+      voile
+      croix
+      @ferme="preparation.fermer()"
+    >
+      <PreparationPorte
+        :fiche="fiche"
+        :porte="preparation.porte.value"
+        :etape="preparation.etape.value"
+        :avec-budget="budget"
+        @change="emit('change')"
+        @ouvrir-fiche="(o) => { preparation.fermer(); emit('ouvrir', o) }"
+      />
+    </Dialogue>
     <FriseOuOnEnEst
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
-      @ouvrir="emit('ouvrir', $event)"
     />
     <ScoreCardInitiative
       v-if="!edition && fiche.type === 'initiative'"
@@ -114,9 +158,11 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :empreinte="fiche.empreinte ?? undefined"
     />
     <GesteDecision
-      v-if="!edition && decisionArbitrage && fiche.brut['arbitrage']"
+      v-if="!edition && decisionGeste"
       :fiche="fiche"
       @change="emit('change')"
+      @choisie="emit('optionChoisie', $event)"
+      @nb-options="emit('nbOptions', $event)"
     />
     <BlocArbitrage
       v-else-if="!edition && fiche.type === 'decision' && fiche.brut['arbitrage']"
@@ -127,7 +173,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
     />
     <CeQueToucheArbitrage
-      v-if="!edition && decisionArbitrage"
+      v-if="!edition && decisionGeste"
       :fiche="fiche"
     />
     <DifferentielArbitrage
@@ -181,7 +227,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       />
     </div>
     <Carte
-      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && fiche.corps"
+      v-if="!edition && fiche.type !== 'initiative' && !decisionPorte && !decisionGeste && fiche.corps"
       :titre="t('fiche.synthese.corps')"
     >
       <Markdown :source="sansTitreRedondant(fiche.corps)" />
@@ -243,6 +289,10 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :id-objet="fiche.id"
       @change="emit('change')"
     />
+    <ApplicationsDeLEnjeu
+      v-if="!edition && fiche.type === 'enjeu'"
+      :fiche="fiche"
+    />
     <BlocJurisprudence
       v-if="!edition && !decisionRefondue && (fiche.type === 'regle' || fiche.type === 'decision')"
       :id="fiche.id"
@@ -265,10 +315,14 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
 
 <style scoped>
 .synthese { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+@media (max-width: 56.25rem) { .synthese { grid-template-columns: minmax(0, 1fr); } }
 .lien-historique { margin: 0; }
-.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
+/* Sous 56 rem : les tuiles passent à la ligne et chaque rangée est pleine (pas de tuile seule à moitié de largeur). */
+@media (max-width: 56.25rem) { .tuiles { display: flex; flex-wrap: wrap; } .tuiles > * { flex: 1 1 11rem; min-width: 0; } }
 .bloc { display: grid; gap: 1.25rem; }
-.deuxcol { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
+@media (max-width: 56.25rem) { .bloc { grid-template-columns: minmax(0, 1fr); } }
+.deuxcol { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 .attributs { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: 0.5rem 1.5rem; margin: 0; }
 dt { color: var(--texte-secondaire); }
 dd { margin: 0; overflow-wrap: anywhere; }

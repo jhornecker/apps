@@ -10,6 +10,7 @@ import { exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { empreinteObjet } from '../commandes/empreinte.ts'
 import { PERMISSIONS } from '../securite/permissions.ts'
+import { lireExerciceIndex } from './budget-initiative.ts'
 import { arrondi, chargerCampagne, r, type DepsCampagne } from './campagne.ts'
 import { arrondirApercuResteAFaire, contexteResteAFaire, proprietaireResteAFaire } from './reste-a-faire.ts'
 import { chargerPeriode, sortieAtterrissage, sortieChiffresBudget, sortieSynthese } from './synthese-campagnes.ts'
@@ -82,6 +83,9 @@ export const previsualiserCloture =
     const { exercice, periode } = lireCampagneId(lu.data.campagne)
     const charge = await chargerCampagne(deps, exercice)
     if (!charge.ok) return charge
+    // L'empreinte porte sur l'objet stocké (celui que relit la commande), pas sur l'exercice enrichi des TJM : sinon la clôture est toujours refusée en conflit.
+    const exerciceStocke = await lireExerciceIndex(deps, exercice)
+    if (!exerciceStocke.ok) return exerciceStocke
     const utilisateur = acces.valeur
     const permis = (action: keyof typeof PERMISSIONS): boolean => utilisateur.roles.some((role) => PERMISSIONS[action].includes(role))
     const { cadre, lignes } = chargerPeriode(charge.valeur)
@@ -137,7 +141,7 @@ export const previsualiserCloture =
         })),
       },
       atterrissage: sortieAtterrissage(atterrissage),
-      empreinte: empreinteObjet(charge.valeur.exercice),
+      empreinte: empreinteObjet(exerciceStocke.valeur),
       droits: {
         cloturer: ouvert && c.etat === 'en_cours' && permis(periode === 'annuelle' ? 'cloturerExercice' : 'cloturerCampagne') && (periode !== 'annuelle' || enCours.length === 0),
         creerSeance: permis('planifierRevue'),

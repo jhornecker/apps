@@ -17,7 +17,7 @@ const global = { plugins: [creerI18n()], stubs: { NuxtLink }, components: { IdLi
 
 const release = (r: Partial<ReleaseApi>): ReleaseApi => ({
   id: 'REL-010', initiative: 'INI-001', titreInitiative: 'Portail', lot: null, titreLot: null, version: 'v2.0', prevue: null, reelle: null, seance: null,
-  dateSeance: null, decision: null, commentaire: '', documents: [{ type: 'hld', fourni: true }, { type: 'securite', fourni: false }, { type: 'conformite', fourni: true }],
+  dateSeance: null, decision: null, commentaire: '', heureBascule: null, fiche: null, ncs: [], documents: [{ type: 'hld', fourni: true }, { type: 'securite', fourni: false }, { type: 'conformite', fourni: true }],
   nc: null, etat: 'pas_inscrite', inscriptible: false, decidable: false, retirable: false, passages: 0, ...r,
 })
 const vueInitiative = (gestes: boolean): VueInitiativeMepApi => ({
@@ -112,7 +112,7 @@ describe('onglet Comité de mise en production (écran Instances)', () => {
       release({ id: 'REL-004', version: 'v3.2', initiative: 'INI-004', seance: 'COMEP-2027-03', decision: 'validee', etat: 'validee' }),
     ],
     inscriptibles: [release({ id: 'REL-003', version: 'v2.0' })],
-    gestes: { inscrire: gestes, decider: gestes },
+    gestes: { inscrire: gestes, decider: gestes, demarrer: false, clore: false }, compteurs: { inscrites: 2, jugees: 1 }, noms: {},
   })
   const agenda = [{ typeInstance: 'comite_mep', portefeuille: null, prochaine: 'COMEP-2027-03', seances: [
     { id: 'COMEP-2027-01', titre: 'Janvier', date: '2027-01-12', statut: 'close', dureeMin: 60, decisions: 0 }, { id: 'COMEP-2027-03', titre: 'Mars', date: '2027-03-02', statut: 'planifiee', dureeMin: 60, decisions: 0 },
@@ -124,10 +124,15 @@ describe('onglet Comité de mise en production (écran Instances)', () => {
     const w = mount(ComiteMep, { global })
     await flushPromises()
     expect((w.find('select').element as HTMLSelectElement).value).toBe('COMEP-2027-03')
-    const decider = w.findAll('button[aria-label^="Décider de la version"]')
-    expect(decider.map((b) => b.attributes('aria-label'))).toEqual(['Décider de la version v3.3 (INI-004)'])
-    expect(w.text()).toContain('Validée')
-    expect(w.text()).toContain('Formulaire sécurité manquant')
+    // Une seule version est dépliée à la fois ; rien n'est déplié à l'ouverture.
+    expect(w.findAll('button[aria-expanded="true"]')).toHaveLength(0)
+    await w.find('[data-testid="deplier-REL-004"]').trigger('click')
+    await w.find('[data-testid="deplier-REL-006"]').trigger('click')
+    expect(w.findAll('button[aria-expanded="true"]')).toHaveLength(1)
+    expect(w.findAll('[data-testid^="verdict-REL-006-"]')).toHaveLength(4)
+    expect(w.findAll('[data-testid^="verdict-REL-004-"]')).toHaveLength(0)
+    expect(w.text()).toContain('2 inscrites · 1 jugée')
+    expect(w.text()).toContain('Acceptée')
     w.unmount()
   })
   it('une inscription refusée dit pourquoi', async () => {
@@ -142,12 +147,26 @@ describe('onglet Comité de mise en production (écran Instances)', () => {
     expect(w.text()).toContain('Une non-conformité bloquante est encore ouverte')
     w.unmount()
   })
+  it('ouvre une non-conformité du comité sur l\'initiative, bloquante par défaut', async () => {
+    stubs(lire(true))
+    const w = mount(ComiteMep, { global })
+    await flushPromises()
+    await w.find('[data-testid="deplier-REL-006"]').trigger('click')
+    await w.find('button[aria-label^="Ouvrir une non-conformité sur"]').trigger('click')
+    await w.find('[data-testid="dialogue-nc-comite"] input[type="text"]').setValue('Sauvegarde non testée')
+    await w.find('[data-testid="dialogue-nc-comite"] form').trigger('submit')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/ouvrirNcComite', 'POST', expect.objectContaining({ intitule: 'Sauvegarde non testée', bloquante: true, release: 'REL-006' }))
+    w.unmount()
+  })
   it('sans geste servi : ni inscription ni décision', async () => {
     stubs(lire(false))
     const w = mount(ComiteMep, { global })
     await flushPromises()
     expect(w.find('[data-testid="inscrire-mep"]').exists()).toBe(false)
-    expect(w.find('button[aria-label^="Décider"]').exists()).toBe(false)
+    await w.find('[data-testid="deplier-REL-006"]').trigger('click')
+    expect(w.find('[data-testid="verdict-REL-006-validee"]').attributes('disabled')).toBeDefined()
+    expect(w.find('button[aria-label^="Ouvrir une non-conformité sur"]').exists()).toBe(false)
     w.unmount()
   })
 })

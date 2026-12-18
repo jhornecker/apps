@@ -101,7 +101,7 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
     const f = await post('noterAdequationFonctionnelle', { id: 'APP-001', avis: 'Couvre le besoin.', criteres: { completude: 'complete' }, retenue: { choix: 'proposee', motif: null } })
     expect(f.statusCode).toBe(200)
     expect(f.json()).toMatchObject({ avisFonctionnel: { texte: 'Couvre le besoin.' }, revueFonctionnelLe: expect.any(String) })
-    const t = await post('noterAdequationTechnique', { id: 'APP-001', avis: 'À surveiller.', criteres: { dette: 'forte' }, familles: [{ famille: 'donnees', niveau: 'non_conforme', motif: null }], globale: { note: 2, motif: null } })
+    const t = await post('noterAdequationTechnique', { id: 'APP-001', avis: 'À surveiller.', criteres: { dette: 'forte' }, familles: [{ famille: 'donnees', niveau: 'non_conforme', motif: 'Dette de reprise' }], globale: { note: 2, motif: 'Audit' } })
     expect(t.statusCode).toBe(200)
     expect(t.json()).toMatchObject({ avisTechnique: { texte: 'À surveiller.' }, conformite: { globale: { note: 2 }, familles: [{ famille: 'donnees', niveau: 'non_conforme' }] } })
     expect((await post('noterAdequationTechnique', { id: 'APP-001', avis: '' })).statusCode).toBe(400)
@@ -112,7 +112,7 @@ describe('routes des écrans de la notation (UX-E10-L4)', () => {
 
   it('lectures des onglets d\'adéquation : sorties validées, tout rôle lit (UX-E19)', async () => {
     await post('mettreAJourApplication', { id: 'APP-001', titre: 'Portail distributeurs', statut: 'actuelle', nature: 'developpement', hebergement: 'cloud', criticite: 'haute' })
-    await post('noterAdequationTechnique', { id: 'APP-001', avis: 'À surveiller.', familles: [{ famille: 'donnees', niveau: 'conforme', motif: null }] })
+    await post('noterAdequationTechnique', { id: 'APP-001', avis: 'À surveiller.', familles: [{ famille: 'donnees', niveau: 'conforme', motif: 'Revue faite' }] })
     const s = await get('/applications/APP-001/adequation/synthese', 'lecteur')
     expect(s.statusCode).toBe(200)
     expect(s.json()).toMatchObject({ technique: { avis: { texte: 'À surveiller.' } }, gestes: { noterTechnique: { permis: false, raison: 'role' } } })

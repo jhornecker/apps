@@ -6,7 +6,7 @@ import { useApiRevues } from '~/api/revues'
 import type { RevuesApi } from '~/api/revues.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { attendusManquants, prochaineRevue, proposerSimule, questionsManquantes, reponsesValidees, QUESTIONS_QUALIFICATION, type PropositionSimulee } from '~/utils/a-completer'
+import { prochaineRevue, proposerSimule, questionsManquantes, reponsesValidees, QUESTIONS_QUALIFICATION, type PropositionSimulee } from '~/utils/a-completer'
 import type { FicheVue } from '~/utils/fiches/types'
 
 /**
@@ -38,7 +38,8 @@ watch(() => [props.fiche.id, props.fiche.empreinte], () => void charger())
 const manquantes = computed(() => questionsManquantes((props.fiche.brut['qualification'] ?? {}) as never))
 const nbManquantes = computed(() => QUESTIONS_QUALIFICATION.length - reponsesValidees(props.fiche.brut))
 const revue = computed(() => prochaineRevue(revues.value))
-const attendus = computed(() => attendusManquants(revue.value))
+/** Les attendus de la porte passent par le bandeau « Prochaine étape » (UX-E40) : la carte ne garde que la qualification et l'assistant. */
+const attendus = computed<readonly string[]>(() => [])
 const nomQuestion = (q: string): string => t(`qualification.court.${q}`)
 const { te } = useI18n()
 const nomAttendu = (code: string): string => (te(`validation.attendu.${code}`) ? t(`validation.attendu.${code}`) : code)
@@ -305,7 +306,9 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
 .a-completer { border-color: color-mix(in srgb, var(--couleur-accent) 35%, var(--bordure)); }
 .assistant { position: relative; }
 .menu { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 5; min-width: 22rem; display: grid; gap: 0.15rem; padding: 0.4rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); box-shadow: 0 6px 24px rgb(0 0 0 / 14%); }
+@media (max-width: 56.25rem) { .menu { grid-template-columns: minmax(0, 1fr); } }
 .menu button { display: grid; text-align: left; gap: 0.1rem; padding: 0.55rem 0.75rem; border: 0; border-radius: var(--rayon-petit); background: none; font: inherit; color: var(--texte); cursor: pointer; }
+@media (max-width: 56.25rem) { .menu button { grid-template-columns: minmax(0, 1fr); } }
 .menu button:hover, .menu button:focus-visible { background: var(--surface-douce, #eef2fb); }
 .menu small { color: var(--texte-secondaire); }
 .rien { margin: 0; color: var(--texte-secondaire); }
@@ -314,9 +317,11 @@ const validerCorrige = (p: PropositionSimulee & { brouillon?: string }): Promise
 .nombre.neutre { background: var(--surface-douce, #eef0f4); color: var(--texte-secondaire); }
 .document { display: flex; gap: 0.75rem; align-items: end; margin-bottom: 0.75rem; }
 .document label { display: grid; gap: 0.2rem; flex: 1; font-size: 0.85rem; }
+@media (max-width: 56.25rem) { .document label { grid-template-columns: minmax(0, 1fr); } }
 .entete-props { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
 .espace { flex: 1; }
 .lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+@media (max-width: 56.25rem) { .lignes { grid-template-columns: minmax(0, 1fr); } }
 .ligne { display: grid; grid-template-columns: 12rem 1fr 14rem auto; gap: 0.75rem; align-items: center; padding: 0.6rem 0.85rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .ligne.proposee { border-color: var(--provenance-assistant-fond); background: color-mix(in srgb, var(--provenance-assistant-fond) 35%, var(--surface)); }
 .propose { display: inline-block; white-space: nowrap; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--provenance-assistant-fond); color: var(--provenance-assistant-texte); }
