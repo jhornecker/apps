@@ -15,8 +15,10 @@ const api = useApiEnjeux()
 const { envoi, erreur, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
+/** Horizon (année) : celui de l'enjeu stratégique par défaut, modifiable ; vide = aucun. */
+const horizon = ref<number | ''>(props.strategique.horizon ?? '')
 const creer = async (): Promise<void> => {
-  const ok = await executer(() => api.creerEnjeu({ niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), ...(props.strategique.horizon === null ? {} : { horizon: props.strategique.horizon }) }))
+  const ok = await executer(() => api.creerEnjeu({ niveau: 'operationnel', strategique: props.strategique.id, titre: titre.value.trim(), ...(porteur.value.trim() === '' ? {} : { porteur: decoderPersonne(porteur.value) }), ...(horizon.value === '' ? {} : { horizon: horizon.value }) }))
   if (ok) emit('cree')
 }
 </script>
@@ -37,6 +39,14 @@ const creer = async (): Promise<void> => {
           v-model="titre"
           maxlength="200"
           required
+        >
+      </label>
+      <label>{{ t('enjeux.strategique_dialogue.horizon') }}
+        <input
+          v-model.number="horizon"
+          type="number"
+          min="2000"
+          max="2100"
         >
       </label>
       <div class="porteur">
