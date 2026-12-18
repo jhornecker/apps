@@ -30,3 +30,27 @@ export const budgetDuLot = (sousEnveloppes: readonly SousEnveloppe[], lot: LotBu
 /** Vrai quand le lot a un budget connu : des sous-enveloppes rattachées, ou l'ancien montant. */
 export const lotBudgete = (sousEnveloppes: readonly SousEnveloppe[], lot: LotBudgetable): boolean =>
   sousEnveloppes.some((s) => s.lot === lot.id) || (lot.budget !== null && lot.budget !== undefined)
+
+/**
+ * RG-BUD-01 : une ligne de build saisie sans lot (saisie globale du chiffrage) se rattache : au seul lot actif, sinon répartie sur les lots actifs au prorata de leurs durées
+ * (à l'euro, la somme reste exacte). Les lignes déjà rattachées et les rallonges restent telles quelles ; sans lot actif, rien ne bouge.
+ */
+export const rattacherAuxLots = (
+  sous: readonly SousEnveloppe[],
+  lots: readonly { readonly id: string; readonly statut: string; readonly dureeTrimestres?: number | null | undefined }[],
+): SousEnveloppe[] => {
+  const actifs = lots.filter((l) => l.statut !== 'abandonne')
+  if (actifs.length === 0) return [...sous]
+  const poids = actifs.map((l) => l.dureeTrimestres ?? 1)
+  const total = poids.reduce((a, b) => a + b, 0)
+  return sous.flatMap((s) => {
+    if (s.lot !== undefined || s.rallonge !== undefined) return [s]
+    if (actifs.length === 1) return [{ ...s, lot: actifs[0]?.id as never }]
+    let reste = s.montant
+    return actifs.flatMap((l, k) => {
+      const part = k === actifs.length - 1 ? reste : Math.round((s.montant * (poids[k] ?? 1)) / total)
+      reste -= part
+      return part > 0 ? [{ ...s, montant: part, lot: l.id as never }] : []
+    })
+  })
+}

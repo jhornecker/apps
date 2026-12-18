@@ -7,7 +7,8 @@ import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
 import OngletDocuments from '~/components/fiches/OngletDocuments.vue'
 import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
-import OngletPlanningBudget from '~/components/fiches/OngletPlanningBudget.vue'
+import OngletBudgetLots from '~/components/fiches/planning-lots/OngletBudgetLots.vue'
+import OngletPlanningLots from '~/components/fiches/planning-lots/OngletPlanningLots.vue'
 import OngletQualification from '~/components/fiches/OngletQualification.vue'
 import OngletSchemas from '~/components/fiches/OngletSchemas.vue'
 import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
@@ -21,7 +22,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  * écran n'est réécrit : les composants existants sont réutilisés tels quels, seul leur regroupement change.
  */
 const props = defineProps<{ fiche: FicheVue; onglet: string; budget: boolean; exerciceId?: string | undefined }>()
-const emit = defineEmits<{ change: []; retour: [] }>()
+const emit = defineEmits<{ change: []; retour: []; ouvrir: [onglet: string] }>()
 const { t } = useI18n()
 const qualification = ref<InstanceType<typeof OngletQualification> | null>(null)
 const valeur = ref<InstanceType<typeof OngletValeur> | null>(null)
@@ -134,10 +135,14 @@ const enregistrerTout = async (): Promise<void> => {
         </button>
       </div>
     </div>
-    <OngletPlanningBudget
-      v-else-if="onglet === 'planning-budget'"
+    <OngletPlanningLots
+      v-else-if="onglet === 'planning'"
       :id="fiche.id"
-      :budget="budget"
+      @ouvrir="(o) => emit('ouvrir', o)"
+    />
+    <OngletBudgetLots
+      v-else-if="onglet === 'budget' && budget"
+      :id="fiche.id"
       :exercice-id="exerciceId"
       @change="emit('change')"
     />

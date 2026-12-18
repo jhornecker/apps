@@ -85,7 +85,7 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :fiche="fiche"
       @annule="emit('annule')"
       @enregistre="emit('enregistre')"
-      @calendrier="emit('annule'); emit('ouvrir', budget ? 'planning-budget' : 'planning')"
+      @calendrier="emit('annule'); emit('ouvrir', 'planning')"
     />
     <BandeauProchaineEtape
       v-if="!edition && fiche.type === 'initiative'"

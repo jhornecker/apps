@@ -1,4 +1,5 @@
 import {
+  rattacherAuxLots,
   apresChangementDeDemarrage, apresChangementDeDuree, decalerDemarrage, tailleApresChangementDeLots, AnnotationArbitrage, contexteMontants, CodeParametre, coutTotalDemande, DureeTrimestres, err, etalementFige, ExerciceId, IniId, ok, Pourcentage, RunInitiative, SousEnveloppe, StatutBudget, statutBudgetCoherent, Trimestre, trimestresDeLExercice, trimestresDepuis,
   type Exercice as ExerciceObjet, type Initiative, type Result,
 } from '@cadre/domaine'
@@ -167,7 +168,11 @@ export const definirSousEnveloppes =
       if (!lu.success) return err(invalide(lu.error))
       const ouvert = await exerciceModifiable(deps, lu.data.exercice)
       if (!ouvert.ok) return ouvert
-      return ok({ ...i, sousEnveloppes: lu.data.sousEnveloppes, coutTotalAlloue: await alloueApresRechiffrage(deps, i, lu.data.sousEnveloppes, lu.data.exercice) })
+      // RG-BUD-01 : le build est le cumul des lots ; une ligne saisie sans lot se rattache aux lots, et la répartition faite par la migration est acquittée.
+      const sous = rattacherAuxLots(lu.data.sousEnveloppes, i.lots)
+      const sansDrapeau: Initiative = { ...i }
+      delete sansDrapeau.budgetReparti
+      return ok({ ...sansDrapeau, sousEnveloppes: sous, coutTotalAlloue: await alloueApresRechiffrage(deps, i, sous, lu.data.exercice) })
     })
   }
 

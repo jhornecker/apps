@@ -22,7 +22,7 @@ export const ONGLETS_URL = [
 /** Fiche initiative : les anciens onglets (signets, liens d'autres écrans) sont redirigés vers l'onglet qui les regroupe (UX-E20, décision I11). */
 export const ONGLETS_ANCIENS_INITIATIVE: Readonly<Record<string, string>> = {
   qualification: 'qualification-valeur', valeur: 'qualification-valeur',
-  planning: 'planning-budget', budget: 'planning-budget',
+  'planning-budget': 'budget',
   lots: 'realisation', mep: 'realisation',
   decisions: 'gouvernance', seance: 'gouvernance',
   schemas: 'architecture',
@@ -60,7 +60,8 @@ const propres = (fiche: FicheVue, t: Traduire, budget: boolean): OngletFiche[] =
     case 'initiative':
       return [
         { cle: 'realisation', libelle: t('fiche.onglet.realisation'), compteur: longueur(fiche.brut['lots']) },
-        { cle: 'planning-budget', libelle: t(budget ? 'fiche.onglet.planning_budget' : 'fiche.onglet.planning') },
+        { cle: 'planning', libelle: t('fiche.onglet.planning') },
+        ...(budget ? [{ cle: 'budget', libelle: t('fiche.onglet.budget') }] : []),
         { cle: 'gouvernance', libelle: t('fiche.onglet.gouvernance') },
         { cle: 'architecture', libelle: t('fiche.onglet.architecture') },
         { cle: 'qualification-valeur', libelle: t('fiche.onglet.qualification_valeur') },

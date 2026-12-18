@@ -1,7 +1,7 @@
 import type { HistoriqueExerciceApi } from '~/utils/historique'
 import type {
   ApercuArbitrageApi, ApercuClotureApi, ApercuOuvertureApi, ApercuResteAFaireApi, CoutValeurApi, EntreeAppliquerLissage, EntreeOuvrirCampagne, EntreeModifierCampagne,
-  FicheArbitrageApi, GrilleCampagneApi, LectureMontantsInitiativeApi, ResultatCampagneApi, ResultatProposerLissageApi, RoadmapBudgetApi, RoadmapCampagneApi,
+  FicheArbitrageApi, GrilleCampagneApi, LectureMontantsInitiativeApi, VuePlanningBudgetApi, ResultatCampagneApi, ResultatProposerLissageApi, RoadmapBudgetApi, RoadmapCampagneApi,
   RoadmapCapacitaireApi, SynthesesCampagnesApi, SyntheseCampagnePeriodeApi,
   ChampsFonctionTransverse, ChampsParametresExercice, ChampsParametresPortefeuille, ComparaisonSnapshotApi, DecisionActee, EntreeCloturerCampagne, EntreeCloturerExercice, EntreeReviserResteAFaire, FiltresHistoriqueExercice, LectureExerciceApi,
   LectureAtterrissageApi, SuiviConsommeApi, LigneArbitrageApi, ListeExercicesApi, RunApi, SousEnveloppeApi, StatutBudget, ListeSnapshotsApi, PassageExerciceApi, PrevisualisationActeApi, ResultatOuvertureApi,
@@ -113,6 +113,8 @@ export const creerApiBudget = (t: TransportApi) => ({
   // Chiffrage d'une initiative
   lireMontantsInitiative: (e: { id: string; exercice: string }): Promise<LectureMontantsInitiativeApi> =>
     t.lire<LectureMontantsInitiativeApi>(`budget/initiatives/${encodeURIComponent(e.id)}/montants?exercice=${encodeURIComponent(e.exercice)}`),
+  // Onglets Planning et Budget par lot (UX-E40) : tout est calculé par le serveur.
+  lirePlanningBudget: (e: { id: string }): Promise<VuePlanningBudgetApi> => t.lire<VuePlanningBudgetApi>(`budget/initiatives/${encodeURIComponent(e.id)}/planning-budget`),
   // Consommé, modulation et rallonge (UX-E36) : le serveur calcule l'atterrissage et sert les gestes permis.
   lireAtterrissage: (e: { id: string; etalerJusqua?: string }): Promise<LectureAtterrissageApi> =>
     t.lire<LectureAtterrissageApi>(`budget/initiatives/${encodeURIComponent(e.id)}/landing${e.etalerJusqua === undefined ? '' : `?etalerJusqua=${encodeURIComponent(e.etalerJusqua)}`}`),

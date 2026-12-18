@@ -819,3 +819,21 @@ export type SaisieInitiative =
   | ['definirTransversesInitiative', { transversesPct: Readonly<Record<string, number>> }]
   | ['definirDemarrage', { demarrage: string | null; dureeTrimestres?: number }]
   | ['definirStatutBudget', { statut: StatutBudget | null }]
+
+/** Onglets Planning et Budget par lot (UX-E40) : lecture calculée par le serveur (`GET /budget/initiatives/:id/planning-budget`). */
+export type LotPlanningBudgetApi = {
+  id: string; titre: string; parDefaut: boolean; statut: string; equipe: string | null; debut: string | null; fin: string | null; duree: number
+  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number
+}
+export type VuePlanningBudgetApi = {
+  periode: { debut: string; fin: string; duree: number } | null
+  lots: LotPlanningBudgetApi[]
+  build: { capex: number; opex: number; total: number; externe: number; accompagnement: number }
+  run: { annuel: number; debut: string | null } | null
+  demande: number
+  etat: { demande: number; retenu: number | null; consomme: number; atterrissage: number; releves: number }
+  repartition: { trimestre: string; lots: string[]; prevu: number; consomme: number | null }[]
+  parAnnee: Record<string, number>
+  alertes: string[]
+  dureeMaxTrimestres: number
+}

@@ -69,7 +69,7 @@ describe('utilitaires de la valeur', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'X', type, titre: 'X', statut: 'x' }, modifiable: [], empreinte: null, hierarchie: null,
     })
     const cles = (type: TypeObjet) => ongletsFiche(fiche(type), (c) => c, false).map((o) => o.cle)
-    expect(cles('initiative')).toEqual(['synthese', 'realisation', 'planning-budget', 'gouvernance', 'architecture', 'qualification-valeur', 'echanges'])
+    expect(cles('initiative')).toEqual(['synthese', 'realisation', 'planning', 'gouvernance', 'architecture', 'qualification-valeur', 'echanges'])
     expect(cles('application')).not.toContain('valeur')
     expect(ongletDeUrl('valeur')).toBe('valeur')
     expect(ongletAncienInitiative('valeur')).toBe('qualification-valeur')
