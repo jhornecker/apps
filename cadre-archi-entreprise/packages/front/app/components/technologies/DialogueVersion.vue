@@ -16,7 +16,8 @@ const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiTechnologies()
-const { envoi, erreur, executer } = useEnvoi()
+// `champ` (lu au moment de l'erreur) : le numéro saisi, cité par « La version 1.0 existe déjà. ».
+const { envoi, erreur, executer } = useEnvoi({ get champ() { return cycle.value.trim() } })
 const CHAMPS = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu'] as const
 const saisie = ref<Record<(typeof CHAMPS)[number], string>>(Object.fromEntries(CHAMPS.map((c) => [c, props.version[c] ?? ''])) as Record<(typeof CHAMPS)[number], string>)
 const sansCalendrier = ref(props.version.sansCalendrier)
@@ -37,7 +38,7 @@ const enregistrer = async (): Promise<void> => {
   if (props.nouvelle && cycle.value.trim() === '') return void (erreur.value = t('technologie.ecran.version.cycle_requis'))
   const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
   const m = motif.value.trim()
-  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), dates, motif: m === '' ? null : m }))) emit('enregistre')
+  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), ...(props.nouvelle ? { ajout: true } : {}), dates, motif: m === '' ? null : m }))) emit('enregistre')
 }
 const revenir = async (): Promise<void> => {
   if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')

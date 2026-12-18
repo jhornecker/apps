@@ -26,7 +26,7 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   commande(serveur, deps, 'modifierTechnologie', strict({ id: TecId, titre: titre.optional(), categorie: CategorieTechnologie.optional(), produitEndoflife: nul(ProduitEndoflife) }), Objet, (c, e) => c.modifierTechnologie(e))
   // UX-E10-F15 : les deux champs sont requis (un oubli ne doit pas « annuler » : les deux nuls remettent « non rattachée » explicitement).
   commande(serveur, deps, 'rattacherTechnologie', strict({ id: TecId, produitEndoflife: ProduitEndoflife.nullable(), suiviEndoflife: SuiviEndoflife.nullable() }), Objet, (c, e) => c.rattacherTechnologie(e))
-  commande(serveur, deps, 'enregistrerVersion', strict({ id: TecId, cycle: CycleTechnologie, suivreSource: z.boolean().optional(), dates: dates.optional(), motif: nul(motif) }), Objet, (c, e) => c.enregistrerVersion(e))
+  commande(serveur, deps, 'enregistrerVersion', strict({ id: TecId, cycle: CycleTechnologie, suivreSource: z.boolean().optional(), ajout: z.boolean().optional(), dates: dates.optional(), motif: nul(motif) }), Objet, (c, e) => c.enregistrerVersion(e))
   commande(serveur, deps, 'positionnerVersion', strict({ id: TecId, cycle: CycleTechnologie, position: PositionTechnologie.nullable() }), Objet, (c, e) => c.positionnerVersion(e))
   commande(serveur, deps, 'retirerVersion', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.retirerVersion(e))
   commande(serveur, deps, 'synchroniserTechnologies', strict({}), JournalSynchronisation, (c) => c.synchroniserTechnologies(), { bodyLimit: 1024 })

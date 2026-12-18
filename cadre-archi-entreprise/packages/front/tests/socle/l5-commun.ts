@@ -14,7 +14,7 @@ const Dialogue = defineComponent({
     return () => h(p.soumettre ? 'form' : 'div', { class: 'dialogue', 'data-titre': p.titre, onSubmit: (e: Event) => { e.preventDefault(); emit('soumet') } }, [slots['default']?.(), slots['pied']?.()])
   },
 })
-export const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink, Dialogue }, stubs: { Dialogue } })
+export const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink, Dialogue }, stubs: { Dialogue, OngletHistorique: true } })
 export const ecrire = vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({}))
 export const navigateTo = vi.fn<(...args: unknown[]) => Promise<undefined>>(async () => undefined)
 export const refus = (code: string, detail?: string): Error => Object.assign(new Error('refus'), { statusCode: code === 'non_autorise' ? 403 : 400, data: { erreur: { code, ...(detail ? { detail } : {}) } } })

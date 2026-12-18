@@ -92,7 +92,7 @@ describe('écritures directes du parc et de l’onglet (m10)', () => {
   it('technologies : chaque puce mène à sa fiche ; ✕ retire le lien ; l’ajout cherche, choisit les versions annoncées, puis lie', async () => {
     api(async () => [])
     const w = mount(TechnologiesUtilisees, { props: { application: 'APP-002', technologies: onglet.technologies, apercu: F.adequationTechnique.apercu, finDeSupport: F.adequationTechnique.finDeSupport, geste: onglet.gestes.technologies }, global: global() })
-    expect(w.find('.techno a').attributes('href')).toBe('/fiches/TEC-001')
+    expect(w.find('.techno a').attributes('href')).toBe('/technologies?tec=TEC-001')
     expect(w.find('.calcul').text()).toContain('Node.js 22')
     expect(w.text()).not.toContain('TEC-001:22')
     await w.find('.techno button').trigger('click')
