@@ -7,6 +7,7 @@ import {
 } from '@cadre/domaine'
 import { chargerReferenceFiche, ficheCalculee, type DepsModeleMep } from '../mep/fiche.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { extensionDe, nomAffichable, TAILLE_MAX_PAR_DEFAUT, TYPES_AUTORISES, type DepsDocuments } from '../documents/pieces-jointes.ts'
 import type { Utilisateur } from '../ports/identite.ts'
 import type { Action } from '../securite/permissions.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, noteAction, preparer, prochainId, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -83,6 +84,38 @@ export const definirDocumentGouvernance =
       const lien = url === null ? null : { url, libelle: libelle === '' ? url.slice(0, 200) : libelle, par: u.id, le: deps.horloge.aujourdhui() }
       return ok({ ...i, documentsGouvernance: { ...i.documentsGouvernance, [entree.type]: lien } })
     })
+  }
+
+export type EntreeDeposerDocument = { initiative: IniId; type: TypeDocumentGouvernance; nom: string; contenu: Uint8Array }
+
+/**
+ * Dépose le FICHIER d'un document de gouvernance (UX-E40, « un lien https ou un dépôt chacun ») : mêmes contrôles que `joindreDocument` (liste blanche, taille, nom),
+ * le fichier est joint à l'initiative (onglet Échanges) et devient le document du type demandé ; un lien éventuel est remplacé. Pas de fichier orphelin si l'écriture échoue.
+ */
+export const deposerDocumentGouvernance =
+  (deps: DepsDocuments) =>
+  async (entree: EntreeDeposerDocument): Promise<Result<Initiative, ErreurCommande>> => {
+    if (!TYPES_DOCUMENT_GOUVERNANCE.includes(entree.type)) return err(validation('type', 'valeur_invalide'))
+    const nom = nomAffichable(entree.nom)
+    if (nom === '') return err({ code: 'piece_jointe_refusee', raison: 'nom' })
+    const extension = extensionDe(nom)
+    const type = TYPES_AUTORISES[extension]
+    if (type === undefined) return err({ code: 'piece_jointe_refusee', raison: 'type' })
+    if (entree.contenu.byteLength === 0) return err({ code: 'piece_jointe_refusee', raison: 'vide' })
+    if (entree.contenu.byteLength > (deps.tailleMax ?? TAILLE_MAX_PAR_DEFAUT)) return err({ code: 'piece_jointe_refusee', raison: 'taille' })
+    let depose: string | null = null
+    const r = await modifierInitiative(deps, 'deposerDocumentGouvernance', entree.initiative, 'initiative', async (i, u) => {
+      depose = await deps.documents.deposer(entree.initiative, extension, entree.contenu)
+      const le = deps.horloge.aujourdhui()
+      const piece = { nom, chemin: depose, type, ajoutePar: u.id, date: le }
+      return ok({
+        ...i,
+        piecesJointes: [...i.piecesJointes, piece],
+        documentsGouvernance: { ...i.documentsGouvernance, [entree.type]: { url: null, piece: { nom, chemin: depose }, libelle: nom.slice(0, 200), par: u.id, le } },
+      })
+    })
+    if (!r.ok && depose !== null) await deps.documents.supprimer(depose)
+    return r
   }
 
 // --- Releases (RG-MEP-021 à 024) ---

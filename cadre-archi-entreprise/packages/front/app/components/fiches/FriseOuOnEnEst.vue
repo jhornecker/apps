@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useTitresObjets } from '~/composables/useTitresObjets'
 import { useI18n } from 'vue-i18n'
@@ -11,7 +10,6 @@ import type { ValidationApi } from '~/utils/validation'
  */
 const props = defineProps<{ id: string }>()
 const { t, te } = useI18n()
-const preparation = usePreparationPorte()
 const api = useApiObjets()
 /** Règle « on garde les codes mais avec leur libellé » : la dépendance citée est suivie du titre de l'initiative (« INI-006 Portail… »). */
 const cites = useTitresObjets()
@@ -61,13 +59,6 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
         <strong class="orange">{{ t('fiche.frise.oranges', { n: oranges.length }, oranges.length) }}</strong>
       </template>
       {{ t('fiche.frise.sur_parcours', { causes }) }}
-      <button
-        type="button"
-        class="lien"
-        @click="preparation.ouvrir('prochaine')"
-      >
-        {{ t('preparation.bandeau.reprendre_fleche') }}
-      </button>
     </p>
   </div>
 </template>
@@ -78,5 +69,4 @@ const causes = computed(() => (validation.value?.alertes ?? []).map((a) => minus
 .alertes { margin: 0; padding: 0.75rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .rouge { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); }
 .orange { color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
-.lien { font: inherit; background: none; border: 0; padding: 0; color: var(--couleur-accent); cursor: pointer; font-weight: 600; }
 </style>

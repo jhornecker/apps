@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alertesLot, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDeToutes, sansDatesVides,
+  alertesLot, calendrierApresChangementDeLots, decalerDemarrage, DUREE_PAR_DEFAUT, periodeEstimee, EquipeLot, IniId, LotInitiative, lotsAvantDemarrage, placementsDeInitiative, precedentsDesLots, placementsDeToutes, sansDatesVides,
   type InitiativeDatee,
 } from '../src/index.ts'
 
@@ -132,5 +132,18 @@ describe('periodeEstimee : projet non daté (déplacée de scenarios.ts, UX-E12-
   })
   it('un format de date souhaitée inconnu retombe sur le trimestre du jour', () => {
     expect(periodeEstimee({ dateSouhaitee: 'bientôt', dureeTrimestres: null, lots: [] }, 'INI-009', '2026-12-01')).toEqual({ debut: '2026-T4', fin: '2026-T4' })
+  })
+})
+
+describe('calendrier après un lot antérieur au chantier (décision du 18 décembre)', () => {
+  it('avance le démarrage au premier lot et la fin suit l\'étendue des lots', () => {
+    // Chantier T3 2027, un lot daté T4 2026 (1 trim.), puis deux lots à la suite.
+    const i = ini({ demarrage: '2027-T3' as never, dureeTrimestres: 10, lots: [lot(1, { demarrage: '2026-T4', dureeTrimestres: 1 }), lot(2, { dureeTrimestres: 4 }), lot(3, { dureeTrimestres: 4 })] })
+    expect(calendrierApresChangementDeLots(i)).toEqual({ demarrage: '2026-T4', dureeTrimestres: 9 })
+  })
+  it('ne bouge rien sans lot antérieur, sans lots placés ou sans démarrage', () => {
+    expect(calendrierApresChangementDeLots(ini({ demarrage: '2027-T3' as never, lots: [lot(1, { dureeTrimestres: 2 })] }))).toBeNull()
+    expect(calendrierApresChangementDeLots(ini({ demarrage: null, lots: [lot(1, { demarrage: '2026-T4' })] }))).toBeNull()
+    expect(calendrierApresChangementDeLots(ini({ demarrage: '2027-T3' as never, lots: [] }))).toBeNull()
   })
 })

@@ -9,6 +9,7 @@ import { useApiParametrage } from '~/api/parametrage'
 import { useApiRevues } from '~/api/revues'
 import { useApiRoadmap } from '~/api/roadmap'
 import { useApiTjm } from '~/api/tjm'
+import { useApiWizards } from '~/api/wizards'
 import type { RevueApi, RevuesApi } from '~/api/revues.types'
 import type { LotInitApi } from '~/api/roadmap.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -16,10 +17,10 @@ import { useEnvoi } from '~/composables/useEnvoi'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { prochaineRevue } from '~/utils/a-completer'
-import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 import type { FicheVue } from '~/utils/fiches/types'
+import { base64 } from '~/utils/base64'
 import { DOCUMENT_DE_ATTENDU, DOCUMENTS_GOUVERNANCE, GROUPE_DE, etapesDe, etapesPorteB, porteSuivante, rangDe, rangPorteB, revueAPreparer, type Etape } from '~/utils/preparation-porte'
 import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type InitiativeValeur } from '~/utils/valeur'
 
@@ -32,11 +33,14 @@ import { AXES_VALEUR, brouillonValeurDe, corpsNoterValeur, type AxeValeur, type 
 const props = defineProps<{ fiche: FicheVue; porte: 'a' | 'b' | null; etape: string | null; avecBudget?: boolean }>()
 const emit = defineEmits<{ change: []; ouvrirFiche: [onglet: string] }>()
 const { t, te } = useI18n()
-const { date } = useFormat()
+const { date, nombre } = useFormat()
 const objets = useApiObjets()
 const revuesApi = useApiRevues()
 const budget = useApiBudget()
+/** Empreinte courante pour une commande hors budget (note de cadrage) : celle de l'atterrissage si l'extension est active, sinon celle de la fiche. */
+const empreinteCourante = async (id: string): Promise<string> => { try { return await empreinteBudget(id) } catch { return props.fiche.empreinte ?? '' } }
 /** Les commandes du budget reprennent l'empreinte courante de l'initiative (conflit refusé, jamais écrasé) : relue avant chaque commande, car la précédente la change. */
+const wizards = useApiWizards()
 const empreinteBudget = async (id: string): Promise<string> => (await budget.lireAtterrissage({ id })).empreinte
 const mep = useApiMep()
 const roadmap = useApiRoadmap()
@@ -55,8 +59,23 @@ const chargee = ref(false)
 const rang = ref(0)
 const inscritLe = ref<string | null>(null)
 const etapes = ref<readonly Etape[]>([])
+type LimiteSeance = { id: string; limiteInscription: string; inscriptionsCloses: boolean }
+const limites = ref<Record<string, LimiteSeance>>({})
+type ChargeTransverseServeur = { exercice: string | null; proposePct: number | null; courantPct: number | null; proposeJours: number | null; courantJours: number | null }
+type CadrageServeur = { note: { perimetre: string; horsPerimetre: string; origine: string } | null; enjeuxVises: readonly string[]; enjeuxMax: number; documentDepose: string | null }
+/** Ce que le serveur calcule pour les étapes de la porte B (`gate-preparation`) : le front l'affiche, il ne le calcule pas. */
+const chargeServeur = ref<ChargeTransverseServeur | null>(null)
+const cadrageServeur = ref<CadrageServeur | null>(null)
 const charger = async (): Promise<void> => {
   try { vue.value = await revuesApi.lireRevues({ id: props.fiche.id }) } catch { vue.value = null }
+  // Dates limites d'inscription : calculées par le serveur (même lecture que les wizards, `gate-preparation`).
+  try {
+    const p = await wizards.lirePreparationPorte({ id: props.fiche.id, porte: vue.value === null ? (props.porte ?? 'a') : (revue.value?.type === 'b' ? 'b' : (props.porte ?? 'a')) })
+    const seances = (p['seances'] ?? {}) as { porte?: readonly LimiteSeance[]; avis?: readonly LimiteSeance[] }
+    limites.value = Object.fromEntries([...(seances.porte ?? []), ...(seances.avis ?? [])].map((x) => [x.id, x]))
+    chargeServeur.value = (p['chargeTransverse'] ?? null) as ChargeTransverseServeur | null
+    cadrageServeur.value = (p['cadrage'] ?? null) as CadrageServeur | null
+  } catch { limites.value = {}; chargeServeur.value = null; cadrageServeur.value = null }
   chargee.value = true
 }
 const revue = computed<RevueApi | undefined>(() => revueAPreparer(vue.value?.revues ?? [], props.porte, prochaineRevue(vue.value ?? undefined)))
@@ -94,13 +113,12 @@ const groupe = computed(() => {
   return porteB.value ? t(`preparation.groupe.${e === undefined ? 'inscription' : (GROUPE_DE[e.genre] ?? 'rappel')}`) : ''
 })
 const manquants = computed(() => (revue.value?.attendus ?? []).filter((a) => a.statut !== 'fourni'))
-/** Sous-ligne d'une séance (maquettes) : date limite = 7 jours avant la séance (simulé, le serveur ne la sert pas) et sujets déjà inscrits (charge servie). */
-const sousLigneSeance = (sc: { date: string; charge?: { points: number } }, cle: 'inscriptions' | 'demandes'): string => {
-  const d = new Date(`${sc.date.slice(0, 10)}T12:00:00`)
-  d.setDate(d.getDate() - 7)
-  const limite = t(`preparation.seance.${cle}`, { date: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
+/** Sous-ligne d'une séance : date limite d'inscription servie par le serveur (hors délai : permis, signalé) et sujets déjà inscrits (charge servie). */
+const sousLigneSeance = (sc: { id?: string; date: string; charge?: { points: number } }, cle: 'inscriptions' | 'demandes'): string => {
+  const lim = sc.id === undefined ? undefined : limites.value[sc.id]
+  const limite = lim === undefined ? '' : t(`preparation.seance.${cle}`, { date: new Date(`${lim.limiteInscription.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
   const n = sc.charge?.points
-  return [limite, typeof n === 'number' ? t('preparation.seance.sujets', { n }, n) : ''].filter((x) => x !== '').join(' · ') + ` ${t('preparation.seance.simule')}`
+  return [limite, lim?.inscriptionsCloses === true ? t('preparation.seance.hors_delai') : '', typeof n === 'number' ? t('preparation.seance.sujets', { n }, n) : ''].filter((x) => x !== '').join(' · ')
 }
 const dateLongue = (d: string): string => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 /** Inscription porte B (maquette porte-b.html) : les huit étapes rangées par temps, puis le rappel de ce qui vient de la porte A (valeur déclarée, complexité). */
@@ -115,7 +133,7 @@ const groupesB = computed(() => {
 })
 /** Charge transverse : 15 % est la valeur proposée (simulé) ; la conversion en j/h suit le pourcentage saisi : build × % ÷ TJM du portefeuille. */
 const anneeExercice = computed(() => (demarrage.value.slice(0, 4) || String(new Date().getFullYear())))
-const jhConverti = computed(() => { const p = Number(pct.value.replace(',', '.')); return tjm.value === null || buildK.value <= 0 || !(p > 0) ? null : Math.round(buildK.value * 1000 * p / 100 / tjm.value) })
+const jhConverti = computed<number | null>(() => (pct.value.trim() === '' || Number(pct.value.replace(',', '.')) === (chargeServeur.value?.proposePct ?? -1) ? chargeServeur.value?.proposeJours ?? null : chargeServeur.value?.courantJours !== null && Number(pct.value.replace(',', '.')) === chargeServeur.value?.courantPct ? chargeServeur.value?.courantJours ?? null : null))
 const avisDemande = computed(() => revue.value !== undefined && revue.value.avisPrealable.etat !== 'a_demander')
 const statutLib = (s: string, code: string): string => (code === 'avis_da' && s !== 'fourni' && avisDemande.value ? t('preparation.inscription.attente') : t(s === 'fourni' ? 'preparation.inscription.fourni' : s === 'partiel' ? 'preparation.inscription.partiel' : 'preparation.inscription.a_faire'))
 
@@ -133,17 +151,20 @@ const origine = ref('')
 const origines = ref<readonly string[]>([])
 const nomPortefeuille = ref('')
 const proposee = ref<string | null>(null)
-const reponsesComplexite = ref<{ applis: string; sante: string; nouvelle: string }>({ applis: 'deux_trois', sante: 'oui', nouvelle: 'non' })
+const justificationComplexite = ref('')
 const texteArchi = ref('')
 const nouveau = ref('marche')
 const aideArchitecte = ref(false)
 const pct = ref('')
 const jours = ref('')
 /** Lots du dispositif : ceux déjà créés (avec `id`, modifiés en place) et ceux à créer. Un début vide = à la suite du lot précédent (le premier : au démarrage). */
-type LigneLot = { id?: string; titre: string; demarrage: string; duree: number; equipe: string; supprimable?: boolean; depart?: string }
+type LigneLot = { id?: string; titre: string; demarrage: string; duree: number; equipe: string; budget: string; supprimable?: boolean; depart?: string }
+/** « Découper en lots ? » (porte-b.html) : avec lots, chaque lot a son budget et l'initiative en est le cumul ; sans lot, un lot unique porté par une équipe. */
+const avecLots = ref(true)
+const equipeUnique = ref('')
 const lotsALister = ref<LigneLot[]>([])
 const lotsRetires = ref<string[]>([])
-const signatureLot = (l: LigneLot): string => JSON.stringify([l.titre.trim(), l.demarrage, l.duree, l.equipe])
+const signatureLot = (l: LigneLot): string => JSON.stringify([l.titre.trim(), l.demarrage, l.duree, l.equipe, l.budget.trim()])
 const debutLot = (i: number): string => {
   const l = lotsALister.value[i]
   if (l === undefined) return ''
@@ -155,6 +176,7 @@ const debutLot = (i: number): string => {
   for (let k = 0; k < (lotsALister.value[i - 1]?.duree ?? 1); k++) q = trimestreSuivant(q)
   return q
 }
+const lotAvantChantier = (i: number): boolean => { const d = debutLot(i); return d !== '' && demarrage.value !== '' && rangTrimestre(d) < rangTrimestre(demarrage.value) }
 const rangTrimestre = (q: string): number => { const [a, n] = q.split('-T').map(Number) as [number, number]; return a * 4 + n - 1 }
 /** Lots qui finissent après la fin de l'initiative (démarrage + durée) : signal, rien n'est allongé tout seul. */
 const depassementLots = computed<number>(() => {
@@ -187,11 +209,14 @@ const chargerLots = async (proposer: boolean): Promise<void> => {
   }
   try {
     const x = await roadmap.lireLotsInitiative({ id: props.fiche.id })
-    lus = x.lots.map((l) => ({ id: l.id, titre: l.titre, demarrage: l.demarrage ?? '', duree: l.dureeTrimestres ?? 1, equipe: codeEquipe(l), supprimable: l.supprimable }))
+    lus = x.lots.map((l) => ({ id: l.id, titre: l.titre, demarrage: l.demarrage ?? '', duree: l.dureeTrimestres ?? 1, equipe: codeEquipe(l), budget: typeof l.budget === 'number' ? String(Math.round(l.budget / 1000)) : '', supprimable: l.supprimable }))
     for (const l of lus) l.depart = signatureLot(l)
   } catch { lus = [] }
   // Sans lot créé, Cadre propose deux lots à la suite sur la durée de l'initiative (maquette porte-b.html).
-  lotsALister.value = lus.length > 0 || !proposer ? lus : [{ titre: t('preparation.lots.pilote'), demarrage: '', duree: 1, equipe: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: Math.max(1, duree.value - 1), equipe: '' }]
+  lotsALister.value = lus.length > 0 || !proposer ? lus : [{ titre: t('preparation.lots.pilote'), demarrage: '', duree: 1, equipe: '', budget: '' }, { titre: t('preparation.lots.deploiement'), demarrage: '', duree: Math.max(1, duree.value - 1), equipe: '', budget: '' }]
+  avecLots.value = lus.length > 0 || proposer
+  const eq0 = props.fiche.brut['equipe']
+  equipeUnique.value = typeof eq0 === 'string' ? eq0 : ''
   const q = equipes.value.find((x) => x.portefeuille === props.fiche.brut['portefeuille'])
   if (q !== undefined) for (const l of lotsALister.value) if (l.id === undefined && l.equipe === '') l.equipe = q.id
 }
@@ -209,46 +234,54 @@ const chargerTjm = async (): Promise<void> => {
     tjm.value = l.portefeuilles.find((p) => p.code === props.fiche.brut['portefeuille'])?.resolu.interne.valeur ?? l.globalResolu.interne.valeur
   } catch { tjm.value = null }
 }
-/** Jours ouvrés d'une personne sur un trimestre : simulé (le serveur calcule la charge des équipes dans la Roadmap). */
-const JOURS_TRIMESTRE = 60
-/** Charge des lots (maquette porte-b.html) : le build réparti sur les lots au prorata de leur durée, converti en jours au TJM, rapporté aux personnes de l'équipe, trimestre par trimestre. Simulé et signalé. */
-const sousEnvInterneK = computed(() => (etapeCourante.value?.genre === 'chiffrage' && sousEnv.value.length > 0
-  ? sousEnv.value.filter((x) => x.source === 'interne').reduce((a, x) => a + kNombre(x.k), 0)
-  : (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000)))
-/** Des équipes portent des lots alors que le budget n'a pas de part interne : incohérence signalée. */
-const sansBudgetInterne = computed(() => lotsALister.value.some((l) => l.equipe !== '') && sousEnvInterneK.value <= 0 && buildK.value <= 0)
-const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => {
-  // Les équipes portent la part interne du build (sous-enveloppes « interne ») ; à défaut, tout le build.
-  const interneK = sousEnvInterneK.value > 0 ? sousEnvInterneK.value : buildK.value
-  if (tjm.value === null || interneK <= 0) return null
-  const totalDuree = lotsALister.value.reduce((a, l) => a + l.duree, 0)
-  if (totalDuree === 0) return null
-  const taux = new Map<string, Map<string, number>>()
-  lotsALister.value.forEach((l, i) => {
-    let q = debutLot(i)
-    if (l.equipe === '' || q === '') return
-    const jhTrimestre = interneK * 1000 * l.duree / totalDuree / (tjm.value as number) / l.duree
-    const m = taux.get(l.equipe) ?? new Map<string, number>()
-    for (let k = 0; k < l.duree; k++) { m.set(q, (m.get(q) ?? 0) + jhTrimestre); q = trimestreSuivant(q) }
-    taux.set(l.equipe, m)
-  })
-  let surcharge = false
-  const parties = [...taux.entries()].map(([code, m]) => {
-    const q = equipes.value.find((x) => x.id === code)
-    const n = q?.personnes ?? 0
-    const nom = q === undefined ? code : aLibelleEquipe(q)
-    if (n <= 0) return null
-    const tr = [...m.entries()].map(([tri, jh]) => { const p = Math.round(jh / (n * JOURS_TRIMESTRE) * 100); if (p > 100) surcharge = true; return t('preparation.lots.taux', { pct: p, trimestre: libelleTrimestre(tri) }) })
-    return `${t('preparation.lots.equipe_a', { nom })} ${tr.join(', ')} (${t('preparation.lots.personnes', { n }, n)})`
-  })
-  const calculees = parties.filter((x): x is string => x !== null)
-  if (calculees.length === 0) return null
-  return { surcharge, texte: `${t('preparation.lots.charge', { detail: calculees.join(' ; ') })} ${t(surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')} ${t('preparation.lots.simule', { jours: JOURS_TRIMESTRE, tjm: tjm.value })}` }
+/** Charge des équipes : calculée par le serveur (même calcul que la Roadmap capacitaire, toutes les initiatives de l'équipe), sur la saisie en cours. Rien n'est écrit. */
+type CelluleCharge = { trimestre: string; joursProjet: number; joursAutres: number; capaciteJours: number; taux: number | null; niveau: string | null }
+type ApercuCharge = { surcharge: boolean; joursProductifsTrimestre: number; equipes: readonly { libelle: string; personnes: number; surcharge: boolean; trimestres: readonly CelluleCharge[] }[]; build: { montant: number | null; origine: string; lotsSansBudget: number } }
+const apercuCharge = ref<ApercuCharge | null>(null)
+const chargeLots = computed<{ surcharge: boolean; lignes: readonly { texte: string; surcharge: boolean }[]; texte: string } | null>(() => {
+  const a = apercuCharge.value
+  if (a === null || a.equipes.length === 0) return null
+  const lignes = a.equipes.map((q) => ({
+    surcharge: q.surcharge,
+    texte: t('preparation.lots.charge_ligne', {
+      nom: q.libelle, n: q.personnes, jt: Math.round(q.trimestres[0]?.capaciteJours ?? 0),
+      detail: q.trimestres.filter((c) => c.joursProjet > 0).map((c) => t('preparation.lots.charge_cellule', { trimestre: libelleTrimestre(c.trimestre), pct: c.taux ?? 0, autres: c.joursAutres, ici: c.joursProjet })).join(', '),
+    }),
+  }))
+  return { surcharge: a.surcharge, lignes, texte: `${lignes.map((l) => l.texte).join(' ')} ${t(a.surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')}` }
 })
+/** Cumul des budgets des lots, servi par le serveur (`build` de l'aperçu) en k€ ; nul tant qu'un lot n'a pas de budget. */
+const cumulLotsK = computed(() => { const m = apercuCharge.value?.build; return m === undefined || m.montant === null || m.origine !== 'lots' ? null : Math.round(m.montant / 1000) })
+/** Budget d'un lot saisi en k€ (texte) → euros ; vide ou illisible : non budgété. */
+const budgetEuros = (v: string): number | null => { const m = lireMontantK(v); return typeof m === 'number' ? m : null }
+const rafraichirCharge = async (): Promise<void> => {
+  if (lotsALister.value.length === 0 && demarrage.value === '') { apercuCharge.value = null; return }
+  try {
+    apercuCharge.value = await wizards.previsualiserChargeEquipes({
+      id: props.fiche.id, avecLots: avecLots.value && lotsALister.value.length > 0, demarrage: demarrage.value === '' ? null : demarrage.value, dureeTrimestres: duree.value,
+      equipe: avecLots.value || equipeUnique.value === '' ? null : equipeUnique.value,
+      lots: avecLots.value ? lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({ ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), debut: l.demarrage === '' ? 'a_la_suite' : l.demarrage, dureeTrimestres: l.duree, equipe: l.equipe === '' ? null : l.equipe, budget: budgetEuros(l.budget) })) : [],
+    }) as unknown as ApercuCharge
+  } catch { apercuCharge.value = null }
+}
+let pauseCharge: ReturnType<typeof setTimeout> | undefined
+watch([lotsALister, demarrage, duree, avecLots, equipeUnique], () => { clearTimeout(pauseCharge); pauseCharge = setTimeout(() => { void rafraichirCharge() }, 300) }, { deep: true })
+onBeforeUnmount(() => { clearTimeout(pauseCharge) })
 const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
 const url = ref('')
 /** Documents de gouvernance (HLD, sécurité, conformité) : un lien par document, écrit par `definirDocumentGouvernance`. */
 const urlsDocs = ref<Record<string, string>>({})
+/** Fichiers déposés par document (le nom, tel que le serveur l'a gardé) : le dépôt est immédiat, il ne passe pas par « Enregistrer ». */
+const nomsDeposes = ref<Record<string, string>>({})
+const deposerFichier = async (code: string, fichier: File | undefined): Promise<void> => {
+  const type = DOCUMENT_DE_ATTENDU[code]
+  if (fichier === undefined || type === undefined) return
+  const ok = await executer(async () => {
+    const contenuBase64 = base64(new Uint8Array(await fichier.arrayBuffer()))
+    await wizards.deposerDocumentGouvernance({ initiative: props.fiche.id, type, nom: fichier.name, contenuBase64 })
+  })
+  if (ok) { nomsDeposes.value = { ...nomsDeposes.value, [code]: fichier.name }; emit('change') }
+}
 // ── Porte B, Chiffrage (maquette porte-b.html) : build, run, écart à la porte A, répartition par trimestre case par case, sous-enveloppes ──
 type LigneSE = { libelle: string; nature: 'capex' | 'opex'; source: 'interne' | 'externe'; k: string }
 const refA = ref<{ build: number; run: number; demarrage: string; duree: number }>({ build: 0, run: 0, demarrage: '', duree: 2 })
@@ -256,7 +289,14 @@ const sousEnv = ref<LigneSE[]>([])
 const grille = ref<{ trimestre: string; k: string }[]>([])
 const trimestreSuivant = (q: string): string => { const [a, n] = q.split('-T').map(Number) as [number, number]; return n >= 4 ? `${a + 1}-T1` : `${a}-T${n + 1}` }
 const kNombre = (v: string): number => { const m = lireMontantK(v); return typeof m === 'number' ? Math.round(m / 1000) : 0 }
-const buildK = computed(() => kNombre(build.value))
+const buildK = computed(() => cumulLotsK.value ?? kNombre(build.value))
+const totalSousEnv = computed(() => sousEnv.value.reduce((x, l) => x + kNombre(l.k), 0))
+/** Lots qui portent des trimestres de la grille : « Pilote site Nord · 90 » sous la case (budget du lot réparti sur sa durée). */
+const lotsDuTrimestre = (q: string): string[] => lotsALister.value.flatMap((l, i) => {
+  const d = debutLot(i); const b = kNombre(l.budget)
+  if (d === '' || b === 0 || rangTrimestre(q) < rangTrimestre(d) || rangTrimestre(q) >= rangTrimestre(d) + l.duree) return []
+  return [`${l.titre} · ${nombre(Math.round(b / l.duree))}`]
+})
 const totalGrille = computed(() => grille.value.reduce((x, c) => x + kNombre(c.k), 0))
 const ecartA = computed(() => buildK.value - refA.value.build)
 /** Grille du build : exactement la durée de l'initiative à partir de son démarrage ; elle ne change de taille que si l'on change le démarrage ou la durée. */
@@ -272,7 +312,6 @@ const repartirGrille = (): void => {
   const base = Math.floor(buildK.value / n)
   grille.value = grille.value.map((c, i) => ({ ...c, k: String(i === n - 1 ? buildK.value - base * (n - 1) : base) }))
 }
-const changerCalendrier = (): void => { grille.value = casesGrille(new Map(grille.value.map((c) => [c.trimestre, c.k]))) }
 const preparerChiffrageB = (): void => {
   const b = props.fiche.brut
   const lignes = (b['sousEnveloppes'] ?? []) as readonly { libelle: string | null; montant: number; nature: 'capex' | 'opex'; source: 'interne' | 'externe' }[]
@@ -294,7 +333,23 @@ const perimetre = ref('')
 const hors = ref('')
 /** Enjeux visés (note de cadrage) : enjeux opérationnels de l'arbre, cochés d'après les liens directs `sert` de l'initiative ; écrits par `gererLien`. */
 /** Note de cadrage : le dernier document déposé sur la fiche (pièce jointe), que l'assistant pourrait lire. */
-const documentDepose = computed(() => (((props.fiche.brut['piecesJointes'] ?? []) as readonly { nom?: string }[]).map((x) => x.nom ?? '').filter((x) => x !== '').at(-1) ?? ''))
+const documentDepose = computed(() => cadrageServeur.value?.documentDepose ?? '')
+/** Remplir avec l'assistant : le serveur lit le document déjà déposé et PROPOSE ; la personne relit, corrige, puis « Enregistrer » écrit (origine `assistant` tant qu'elle ne change rien). */
+const remplie = ref(false)
+const parAssistant = ref(false)
+const remplirAvecAssistant = async (): Promise<void> => {
+  remplie.value = false
+  const ok = await executer(async () => {
+    const r = await wizards.proposerNoteCadrage({ id: props.fiche.id })
+    if (r.degrade) return
+    perimetre.value = r.perimetre
+    hors.value = r.horsPerimetre
+    enjeuxVises.value = [...new Set([...enjeuxVises.value, ...r.enjeux])].slice(0, cadrageServeur.value?.enjeuxMax ?? 3)
+    parAssistant.value = true
+    remplie.value = true
+  })
+  if (ok && !remplie.value) erreur.value = t('preparation.cadrage.assistant_indisponible')
+}
 const enjeuxArbre = ref<readonly { id: string; code: string; titre: string }[]>([])
 const enjeuxVises = ref<string[]>([])
 const enjeuxDeDepart = computed(() => (((props.fiche.brut['liens'] ?? []) as readonly { type?: string; cible?: string }[]).filter((l) => l.type === 'sert' && typeof l.cible === 'string' && l.cible.startsWith('ENJ-')).map((l) => l.cible as string)))
@@ -343,10 +398,10 @@ const preparerEtape = (): void => {
   const qualif = (props.fiche.brut['qualification'] ?? {}) as Readonly<Record<string, { reponse?: string | null } | undefined>>
   const rep = (q: string): string => (qualif[q]?.reponse ?? '').trim()
   if (perimetre.value === '') perimetre.value = rep('perimetre')
-  if (e?.genre === 'charge' && pct.value === '') pct.value = '15'
+  if (e?.genre === 'charge' && pct.value === '') pct.value = String(chargeServeur.value?.courantPct ?? chargeServeur.value?.proposePct ?? 15)
   if (e?.genre === 'complexite') void nextTick(() => void calculer())
   if (e?.genre === 'archi') { applisAjoutees.value = []; ajoutAppli.value = false; if (applications.value.length === 0) void chargerApplications() }
-  if (e?.genre === 'cadrage') { enjeuxVises.value = [...enjeuxDeDepart.value]; if (enjeuxArbre.value.length === 0) void chargerEnjeux() }
+  if (e?.genre === 'cadrage') { remplie.value = false; parAssistant.value = false; if (perimetre.value === '' && cadrageServeur.value?.note) { perimetre.value = cadrageServeur.value.note.perimetre; hors.value = cadrageServeur.value.note.horsPerimetre } enjeuxVises.value = [...enjeuxDeDepart.value]; if (enjeuxArbre.value.length === 0) void chargerEnjeux() }
   origine.value = String(props.fiche.brut['origine'] ?? '')
   proposee.value = null
   build.value = sommeBuild.value > 0 ? String(Math.round(sommeBuild.value / 1000)) : ''
@@ -367,7 +422,7 @@ const preparerEtape = (): void => {
   }
   if (e?.genre === 'lots' || e?.genre === 'charge') void chargerTjm()
   if (e?.genre === 'lots') void chargerLots(true)
-  if (e?.genre === 'documents') urlsDocs.value = {}
+  if (e?.genre === 'documents') { urlsDocs.value = {}; nomsDeposes.value = {} }
 
 }
 watch(rang, preparerEtape)
@@ -424,25 +479,25 @@ const enregistrer = async (quitter = false): Promise<void> => {
         return
       }
       case 'charge': {
-        // Simulé dans la maquette : la charge transverse se règle par fonction transverse (definirTransversesInitiative) ; ici on la note sur la fiche.
-        const txt = [pct.value.trim() && `${pct.value.trim()} ${t('preparation.charge.unite_pct')}`, jours.value.trim() && `${jours.value.trim()} ${t('preparation.charge.unite_jh')}`].filter(Boolean).join(' · ')
-        if (txt !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.charge')} : ${txt}` })
+        // Charge transverse : un total en pourcentage, réparti par le serveur au prorata des fonctions de l'exercice.
+        const p = Number(pct.value.replace(',', '.'))
+        const j = Number(jours.value.replace(',', '.'))
+        if (porteB.value && jours.value.trim() !== '' && Number.isFinite(j) && j > 0) await wizards.definirChargeTransverse({ id, empreinte: await empreinteBudget(id), jours: j })
+        else if (Number.isFinite(p) && pct.value.trim() !== '') await wizards.definirChargeTransverse({ id, empreinte: await empreinteBudget(id), pourcentage: Math.round(p) })
         return
       }
       case 'lots': {
-        // Lots déjà créés : modifiés en place (jamais recréés) ; nouveaux : créés avec un début calculé. Puis le calendrier choisi, en dernier,
-        // pour que la durée de l'initiative soit celle saisie et pas celle que l'ajout des lots aurait étirée.
-        for (const lot of lotsRetires.value) await roadmap.supprimerLot({ lot })
-        for (const [i, l] of lotsALister.value.entries()) {
-          if (l.titre.trim() === '') continue
-          if (l.id !== undefined) {
-            if (signatureLot(l) !== l.depart) await roadmap.modifierLot({ lot: l.id, titre: l.titre.trim(), dureeTrimestres: l.duree, demarrage: l.demarrage === '' ? null : l.demarrage, equipe: l.equipe === '' ? null : l.equipe })
-            continue
-          }
-          const debut = debutLot(i)
-          await roadmap.ajouterLot({ initiative: id, titre: l.titre.trim(), dureeTrimestres: l.duree, ...(debut === '' ? {} : { demarrage: debut }), ...(l.equipe === '' ? {} : { equipe: l.equipe }) })
-        }
-        if (demarrage.value !== '') await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+        // Planning, lots et équipes : une écriture atomique (`enregistrerLots`) ; un lot absent de la liste est retiré par le serveur, jamais recréé.
+        await wizards.enregistrerLots({
+          id, avecLots: avecLots.value && lotsALister.value.some((l) => l.titre.trim() !== ''),
+          ...(demarrage.value === '' ? {} : { calendrier: { debut: demarrage.value, duree: duree.value } }),
+          lots: avecLots.value ? lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({
+            ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), dureeTrimestres: l.duree,
+            ...(l.demarrage === '' ? {} : { demarrage: l.demarrage }), ...(l.equipe === '' ? {} : { equipe: l.equipe }), budget: budgetEuros(l.budget),
+          })) : [],
+        })
+        // Sans lot : l'équipe qui réalise est celle de l'initiative.
+        if (!avecLots.value) await parametrageApi.affecterEquipeInitiative({ initiative: id, equipe: equipeUnique.value === '' ? null : equipeUnique.value })
         return
       }
       case 'documents':
@@ -456,12 +511,12 @@ const enregistrer = async (quitter = false): Promise<void> => {
       case 'document': {
         const type = DOCUMENT_DE_ATTENDU[e.code]
         if (type !== undefined && url.value.trim() !== '') await mep.definirDocumentGouvernance({ initiative: id, type, url: url.value.trim(), libelle: libelleDoc.value })
-        if (e.genre === 'cadrage') {
-          for (const enj of enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'ajouter'))
-          for (const enj of enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'retirer'))
-          const codes = enjeuxArbre.value.filter((o) => enjeuxVises.value.includes(o.id)).map((o) => `${o.code} · ${o.titre}`).join(' ; ')
-          const corps = [perimetre.value && `${t('preparation.cadrage.perimetre')} : ${perimetre.value}`, codes && `${t('preparation.cadrage.enjeux')} : ${codes}`, hors.value && `${t('preparation.cadrage.hors')} : ${hors.value}`].filter(Boolean).join('\n')
-          if (corps !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.cadrage')}\n${corps}` })
+        if (e.genre === 'cadrage' && perimetre.value.trim() !== '') {
+          // Note de cadrage : périmètre, hors périmètre et enjeux visés (liens `sert`) en une écriture.
+          await wizards.redigerNoteCadrage({
+            id, empreinte: await empreinteCourante(id), perimetre: perimetre.value.trim(), horsPerimetre: hors.value.trim(), origine: parAssistant.value ? 'assistant' : 'personne',
+            enjeux: { ajouter: enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x)), retirer: enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x)) },
+          })
         }
         return
       }
@@ -474,15 +529,10 @@ const enregistrer = async (quitter = false): Promise<void> => {
   if (ok && quitter) { await charger(); emit('change'); preparation.fermer(); return }
   if (ok) await avance()
 }
-/** Complexité déduite des trois réponses (maquette porte-a.html). Le serveur n'a pas cette règle (sa proposition passe par l'assistant) : simulée et signalée. */
-const complexiteDeduite = computed(() => {
-  const r = reponsesComplexite.value
-  const score = (r.applis === 'plus' ? 2 : r.applis === 'deux_trois' ? 1 : 0) + (r.sante === 'oui' ? 2 : r.sante === 'nsp' ? 1 : 0) + (r.nouvelle === 'oui' ? 2 : r.nouvelle === 'nsp' ? 1 : 0)
-  return score <= 1 ? 'simple' : score <= 3 ? 'moyenne' : 'complexe'
-})
-const niveauComplexite = computed(() => proposee.value ?? complexiteDeduite.value)
+/** Complexité (C5) : proposée par Cadre à partir de la qualification, des lots et des applications, puis validée par la personne ; aucune règle de calcul dans l'écran. */
+const niveauComplexite = computed(() => proposee.value ?? (typeof brut.value['complexiteProposee'] === 'string' ? brut.value['complexiteProposee'] : ''))
 const calculer = async (): Promise<void> => {
-  await executer(async () => { proposee.value = (await objets.proposerComplexite({ id: props.fiche.id })).propose })
+  await executer(async () => { const r = await objets.proposerComplexite({ id: props.fiche.id }); proposee.value = r.propose; justificationComplexite.value = r.justification ?? '' })
 }
 const passer = (): void => { rang.value += 1 }
 /** Frise cliquable : on va directement à une étape sans refaire tout le parcours (rien n'est enregistré en route). */
@@ -740,7 +790,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 class="m petit"
                 style="margin: 0"
               >
-                {{ refA.build > 0 ? t('preparation.chiffrage_b.porte_a', { build: refA.build.toLocaleString('fr-FR'), run: refA.run.toLocaleString('fr-FR'), debut: libelleTrimestre(refA.demarrage), duree: t('preparation.chiffrage.trimestres', { n: refA.duree }, refA.duree) }) : t('preparation.chiffrage.porte_a_vide') }}
+                {{ refA.build > 0 ? t('preparation.chiffrage_b.porte_a', { build: refA.build.toLocaleString('fr-FR'), run: refA.run.toLocaleString('fr-FR'), debut: libelleTrimestre(demarrage), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) : t('preparation.chiffrage.porte_a_vide') }}
               </p>
               <div class="deux">
                 <div>
@@ -748,7 +798,20 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     class="k"
                     for="wz-b"
                   >{{ t('preparation.chiffrage_b.build') }}</label>
-                  <div class="nombre">
+                  <div
+                    v-if="cumulLotsK !== null"
+                    class="nombre"
+                  >
+                    <b>{{ nombre(cumulLotsK) }}</b> {{ t('preparation.chiffrage.k') }}
+                  </div>
+                  <span
+                    v-if="cumulLotsK !== null"
+                    class="calc-cadre"
+                  >{{ t('preparation.chiffrage_b.cumul_lots') }}</span>
+                  <div
+                    v-else
+                    class="nombre"
+                  >
                     <input
                       id="wz-b"
                       v-model="build"
@@ -776,47 +839,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </div>
                 </div>
               </div>
-              <div class="deux">
-                <div>
-                  <label
-                    class="k"
-                    for="wz-cal-d"
-                  >{{ t('preparation.chiffrage.demarrage') }}</label>
-                  <select
-                    id="wz-cal-d"
-                    v-model="demarrage"
-                    @change="changerCalendrier"
-                  >
-                    <option
-                      v-for="q in trimestresChoix"
-                      :key="q"
-                      :value="q"
-                    >
-                      {{ libelleTrimestre(q) }}
-                    </option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    class="k"
-                    for="wz-cal-n"
-                  >{{ t('preparation.chiffrage.duree') }}</label>
-                  <select
-                    id="wz-cal-n"
-                    v-model.number="duree"
-                    data-testid="duree-initiative"
-                    @change="changerCalendrier"
-                  >
-                    <option
-                      v-for="n in DUREES_INITIATIVE"
-                      :key="n"
-                      :value="n"
-                    >
-                      {{ t('preparation.chiffrage.trimestres', { n }, n) }}
-                    </option>
-                  </select>
-                </div>
-              </div>
               <div>
                 <span class="k">{{ t('preparation.chiffrage_b.repartition') }}</span>
                 <div class="grille-etal">
@@ -827,8 +849,13 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     v-model="c.k"
                     type="text"
                     inputmode="decimal"
-                  ></label>
+                  ><span
+                    v-for="x in lotsDuTrimestre(c.trimestre)"
+                    :key="x"
+                    class="petit m"
+                  >{{ x }}</span></label>
                 </div>
+                <span class="calc-cadre">{{ cumulLotsK !== null ? t('preparation.chiffrage_b.proposees_lots') : t('preparation.chiffrage_b.proposees_egales') }}</span>
                 <span :class="totalGrille === buildK ? 'calc-cadre' : 'ecart'">{{ totalGrille === buildK ? t('preparation.chiffrage_b.total_ok', { total: totalGrille.toLocaleString('fr-FR'), debut: demarrage === '' ? '—' : libelleTrimestre(demarrage), duree: t('preparation.chiffrage.trimestres', { n: duree }, duree) }) : t('preparation.chiffrage_b.total_ko', { total: totalGrille.toLocaleString('fr-FR'), build: buildK.toLocaleString('fr-FR') }) }}</span>
                 <button
                   type="button"
@@ -842,18 +869,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   v-if="depassementLots > 0"
                   class="ecart"
                 >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
-                <span
-                  v-if="chargeLots !== null"
-                  :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
-                >{{ chargeLots.texte }}</span>
-                <span
-                  v-else-if="sansBudgetInterne"
-                  class="ecart"
-                >{{ t('preparation.lots.sans_budget') }}</span>
-                <span
-                  v-else-if="lotsALister.length > 0"
-                  class="ecart"
-                >{{ t('preparation.lots.sans_equipe') }}</span>
               </div>
               <div>
                 <span class="k">{{ t('preparation.chiffrage_b.sous_enveloppes') }}</span>
@@ -918,6 +933,10 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     </tr>
                   </template>
                 </table>
+                <span
+                  v-if="sousEnv.length > 0"
+                  :class="totalSousEnv === buildK ? 'calc-cadre' : 'ecart'"
+                >{{ totalSousEnv === buildK ? t('preparation.chiffrage_b.se_ok', { total: nombre(totalSousEnv) }) : t('preparation.chiffrage_b.se_ko', { total: nombre(totalSousEnv), build: nombre(buildK) }) }}</span>
                 <button
                   type="button"
                   class="btn l petit"
@@ -941,7 +960,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                       v-model="pct"
                       type="text"
                     > {{ t('preparation.charge.unite_pct') }}
-                  </div><span class="aide">{{ porteB ? t('preparation.charge.aide_pct_b', { annee: anneeExercice, pct: 15 }) : t('preparation.charge.pct_aide') }}</span>
+                  </div><span class="aide">{{ porteB ? t('preparation.charge.aide_pct_b', { annee: anneeExercice, pct: chargeServeur?.proposePct ?? 15 }) : t('preparation.charge.pct_aide') }}</span>
                 </div>
                 <div>
                   <span class="k">{{ t('preparation.charge.jours') }}</span><div class="nombre">
@@ -952,7 +971,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </div><span class="aide">{{ porteB && jhConverti !== null ? t('preparation.charge.aide_jours_b', { pct: pct || '0', jh: jhConverti }) : t('preparation.charge.jours_aide') }}</span>
                 </div>
               </div>
-              <span class="aide">{{ t('preparation.charge.simule') }}</span>
             </template>
 
             <!-- Complexité -->
@@ -963,60 +981,22 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
               >
                 {{ t('preparation.complexite.aide') }}
               </p>
-              <div class="trois">
-                <div>
-                  <span class="k">{{ t('preparation.complexite.applis') }}</span>
-                  <div class="radios">
-                    <button
-                      v-for="o in ['une', 'deux_trois', 'plus']"
-                      :key="o"
-                      type="button"
-                      class="puce"
-                      :aria-pressed="reponsesComplexite.applis === o"
-                      @click="reponsesComplexite.applis = o"
-                    >
-                      {{ t(`preparation.complexite.${o}`) }}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <span class="k">{{ t('preparation.complexite.sante') }}</span>
-                  <div class="radios">
-                    <button
-                      v-for="o in ['oui', 'non', 'nsp']"
-                      :key="o"
-                      type="button"
-                      class="puce"
-                      :aria-pressed="reponsesComplexite.sante === o"
-                      @click="reponsesComplexite.sante = o"
-                    >
-                      {{ t(`preparation.complexite.${o}`) }}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <span class="k">{{ t('preparation.complexite.nouvelle') }}</span>
-                  <div class="radios">
-                    <button
-                      v-for="o in ['oui', 'non', 'nsp']"
-                      :key="o"
-                      type="button"
-                      class="puce"
-                      :aria-pressed="reponsesComplexite.nouvelle === o"
-                      @click="reponsesComplexite.nouvelle = o"
-                    >
-                      {{ t(`preparation.complexite.${o}`) }}
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <button
+                type="button"
+                class="btn"
+                data-testid="proposer-complexite"
+                :disabled="envoi"
+                @click="calculer"
+              >
+                {{ t('preparation.complexite.proposer') }}
+              </button>
               <div class="encart">
                 <span
                   class="k"
                   style="margin: 0"
                 >{{ t('preparation.complexite.calculee') }}</span>
                 <span class="gros">{{ te(`validation.complexite.niveau.${niveauComplexite}`) ? t(`validation.complexite.niveau.${niveauComplexite}`) : niveauComplexite }}</span>
-                <span class="petit m">{{ reponsesComplexite.sante === 'oui' && reponsesComplexite.applis !== 'une' ? t('preparation.complexite.avis_requis') : '' }} {{ proposee === null ? t('preparation.complexite.simule') : '' }}</span>
+                <span class="petit m">{{ justificationComplexite !== '' ? justificationComplexite : (niveauComplexite === '' ? t('preparation.complexite.aucune') : '') }}</span>
               </div>
             </template>
 
@@ -1139,12 +1119,6 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
 
             <!-- Lots -->
             <template v-else-if="etapeCourante.genre === 'lots'">
-              <p
-                class="m petit"
-                style="margin: 0"
-              >
-                {{ t('preparation.lots.aide_planning') }}
-              </p>
               <div class="deux">
                 <div>
                   <label
@@ -1184,77 +1158,155 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   </select>
                 </div>
               </div>
-              <p
-                class="m petit"
-                style="margin: 0"
-              >
-                {{ nomPortefeuille === '' ? t('preparation.lots.aide') : t('preparation.lots.aide_pf', { portefeuille: nomPortefeuille }) }}
-              </p>
+              <span
+                class="aide"
+                style="margin-top: -0.4rem"
+              >{{ t('preparation.lots.calendrier_une_fois') }}</span>
+              <div>
+                <span class="k">{{ t('preparation.lots.decouper') }}</span>
+                <div
+                  class="radios"
+                  style="display: flex; gap: 0.4rem"
+                >
+                  <button
+                    type="button"
+                    class="puce"
+                    :aria-pressed="avecLots"
+                    @click="avecLots = true"
+                  >
+                    {{ t('preparation.lots.oui_lots') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="puce"
+                    :aria-pressed="!avecLots"
+                    @click="avecLots = false"
+                  >
+                    {{ t('preparation.lots.non_bloc') }}
+                  </button>
+                </div>
+                <span class="aide">{{ t('preparation.lots.aide_decouper') }}</span>
+              </div>
               <div
-                v-for="(l, i) in lotsALister"
-                :key="i"
-                class="lot"
+                v-if="!avecLots"
+                class="deux"
               >
-                <label><span class="k">{{ t('preparation.lots.lot') }}</span><input
-                  v-model="l.titre"
-                  type="text"
-                ></label>
-                <label><span class="k">{{ t('preparation.lots.debut') }}</span>
-                  <select v-model="l.demarrage">
-                    <option value="">{{ i === 0 ? t('preparation.lots.au_demarrage') : t('preparation.lots.a_la_suite') }}</option>
-                    <option
-                      v-for="q in trimestresChoix"
-                      :key="q"
-                      :value="q"
-                    >{{ libelleTrimestre(q) }}</option>
-                  </select></label>
-                <label><span class="k">{{ t('preparation.lots.duree') }}</span>
-                  <select v-model.number="l.duree">
-                    <option
-                      v-for="n in [1, 2, 3, 4, 5, 6, 7, 8]"
-                      :key="n"
-                      :value="n"
-                    >{{ t('preparation.chiffrage.trimestres', { n }, n) }}</option>
-                  </select></label>
-                <label><span class="k">{{ t('preparation.lots.equipe') }}</span>
-                  <select v-model="l.equipe">
-                    <option value="">{{ t('preparation.lots.aucune_equipe') }}</option>
+                <div>
+                  <label
+                    class="k"
+                    for="wz-pl-eq"
+                  >{{ t('preparation.lots.equipe_realise') }}</label>
+                  <select
+                    id="wz-pl-eq"
+                    v-model="equipeUnique"
+                  >
+                    <option value="">
+                      {{ t('preparation.lots.aucune_equipe') }}
+                    </option>
                     <option
                       v-for="q in equipes"
                       :key="q.id"
                       :value="q.id"
-                    >{{ aLibelleEquipe(q) }}</option>
-                  </select></label>
+                    >
+                      {{ aLibelleEquipe(q) }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <template v-else>
+                <div
+                  v-for="(l, i) in lotsALister"
+                  :key="i"
+                  class="lot"
+                >
+                  <label><span class="k">{{ t('preparation.lots.lot') }}</span><input
+                    v-model="l.titre"
+                    type="text"
+                  ></label>
+                  <label><span class="k">{{ t('preparation.lots.debut') }}</span>
+                    <select v-model="l.demarrage">
+                      <option value="">{{ i === 0 ? t('preparation.lots.au_demarrage') : t('preparation.lots.a_la_suite') }}</option>
+                      <option
+                        v-for="q in trimestresChoix"
+                        :key="q"
+                        :value="q"
+                      >{{ libelleTrimestre(q) }}</option>
+                    </select></label>
+                  <label><span class="k">{{ t('preparation.lots.duree') }}</span>
+                    <select v-model.number="l.duree">
+                      <option
+                        v-for="n in [1, 2, 3, 4, 5, 6, 7, 8]"
+                        :key="n"
+                        :value="n"
+                      >{{ t('preparation.chiffrage.trimestres', { n }, n) }}</option>
+                    </select></label>
+                  <label><span class="k">{{ t('preparation.lots.equipe') }}</span>
+                    <select v-model="l.equipe">
+                      <option value="">{{ t('preparation.lots.aucune_equipe') }}</option>
+                      <option
+                        v-for="q in equipes"
+                        :key="q.id"
+                        :value="q.id"
+                      >{{ aLibelleEquipe(q) }}</option>
+                    </select></label>
+                  <label><span class="k">{{ t('preparation.lots.budget') }}</span><span class="nombre"><input
+                    v-model="l.budget"
+                    type="text"
+                    inputmode="decimal"
+                  > {{ t('preparation.lots.unite_k') }}</span></label>
+                  <button
+                    type="button"
+                    class="btn l petit"
+                    :aria-label="t('preparation.lots.retirer')"
+                    :disabled="l.supprimable === false"
+                    @click="retirerLot(i)"
+                  >
+                    {{ t('preparation.lots.retirer') }}
+                  </button>
+                  <span
+                    v-if="lotAvantChantier(i)"
+                    class="ecart"
+                    style="grid-column: 1 / -1"
+                    data-testid="lot-avant-chantier"
+                  >{{ t('preparation.lots.avant_chantier', { trimestre: libelleTrimestre(debutLot(i)) }) }}</span>
+                </div>
                 <button
                   type="button"
                   class="btn l petit"
-                  :aria-label="t('preparation.lots.retirer')"
-                  :disabled="l.supprimable === false"
-                  @click="retirerLot(i)"
+                  style="justify-self: start"
+                  @click="lotsALister.push({ titre: '', demarrage: '', duree: 1, equipe: '', budget: '' })"
                 >
-                  {{ t('preparation.lots.retirer') }}
+                  {{ t('preparation.lots.ajouter') }}
                 </button>
-              </div>
-              <button
-                type="button"
-                class="btn l petit"
-                style="justify-self: start"
-                @click="lotsALister.push({ titre: '', demarrage: '', duree: 1, equipe: '' })"
-              >
-                {{ t('preparation.lots.ajouter') }}
-              </button>
+                <span
+                  v-if="cumulLotsK !== null"
+                  class="calc-cadre"
+                >{{ t('preparation.lots.cumul', { k: nombre(cumulLotsK) }) }}</span>
+              </template>
               <span
                 v-if="depassementLots > 0"
                 class="ecart"
               >{{ t('preparation.lots.depasse', { n: depassementLots }, depassementLots) }}</span>
-              <span
-                v-if="chargeLots !== null"
-                :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
-              >{{ chargeLots.texte }}</span>
-              <span
-                v-else-if="lotsALister.length > 0"
-                class="ecart"
-              >{{ t('preparation.lots.sans_equipe') }}</span>
+              <div class="encart">
+                <b>{{ t('preparation.lots.charge_titre') }}</b>
+                <span class="petit">{{ t('preparation.lots.charge_aide', { jt: apercuCharge === null ? 52.5 : apercuCharge.joursProductifsTrimestre, an: apercuCharge === null ? 210 : apercuCharge.joursProductifsTrimestre * 4 }) }}</span>
+                <template v-if="chargeLots !== null">
+                  <span
+                    v-for="(ligne, k) in chargeLots.lignes"
+                    :key="k"
+                    class="petit"
+                    :class="{ ecart: ligne.surcharge }"
+                  >{{ ligne.texte }}</span>
+                  <span
+                    v-if="chargeLots.surcharge"
+                    class="petit ecart"
+                  >{{ t('preparation.lots.surcharge_signalee') }}</span>
+                </template>
+                <span
+                  v-else
+                  class="petit m"
+                >{{ t('preparation.lots.sans_equipe') }}</span>
+              </div>
             </template>
 
             <!-- Note de cadrage -->
@@ -1263,11 +1315,13 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 class="encart"
                 style="grid-template-columns: 1fr auto; align-items: center"
               >
-                <span class="petit">{{ documentDepose === '' ? t('preparation.cadrage.assistant_simule') : t('preparation.cadrage.depose', { nom: documentDepose }) }}</span>
+                <span class="petit">{{ documentDepose === '' ? t('preparation.cadrage.aucun_document') : remplie ? t('preparation.cadrage.rempli', { nom: documentDepose }) : t('preparation.cadrage.depose', { nom: documentDepose }) }}</span>
                 <button
                   type="button"
                   class="btn"
-                  disabled
+                  data-testid="remplir-assistant"
+                  :disabled="documentDepose === '' || envoi"
+                  @click="remplirAvecAssistant"
                 >
                   {{ t('preparation.cadrage.assistant') }}
                 </button>
@@ -1306,30 +1360,13 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   <label
                     class="k"
                     for="wz-hors"
-                  >{{ t('preparation.cadrage.hors') }}</label><input
+                  >{{ t('preparation.cadrage.hors') }}</label><textarea
                     id="wz-hors"
                     v-model="hors"
-                    type="text"
-                  >
+                    rows="3"
+                  />
                 </div>
               </div>
-              <div class="doc">
-                <div>
-                  <span class="k">{{ t('preparation.cadrage.lien') }}</span><input
-                    v-model="url"
-                    type="text"
-                    :placeholder="t('preparation.document.exemple')"
-                  >
-                </div>
-                <span class="m petit">{{ t('preparation.cadrage.ou') }}</span>
-                <div
-                  class="depot"
-                  style="grid-column: 1 / -1"
-                >
-                  {{ t('preparation.cadrage.depot') }}
-                </div>
-              </div>
-              <span class="aide">{{ t('preparation.cadrage.texte_note') }}</span>
             </template>
 
             <!-- Documents -->
@@ -1355,14 +1392,27 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     type="text"
                     :placeholder="t('preparation.document.lien')"
                   >
-                  <span
-                    v-if="revue?.attendus.some((a) => a.code === code && a.statut === 'fourni')"
-                    class="calc-cadre"
-                  >{{ t('preparation.documents_b.fourni') }}</span>
                 </div>
-              </div>
-              <div class="depot">
-                {{ t('preparation.document.depot') }}
+                <span class="m petit">{{ t('preparation.documents_b.ou') }}</span>
+                <label
+                  class="depot"
+                  style="grid-column: 1 / -1; cursor: pointer"
+                  @dragover.prevent
+                  @drop.prevent="deposerFichier(code, $event.dataTransfer?.files?.[0])"
+                >
+                  <input
+                    type="file"
+                    class="visuel-cache"
+                    accept=".pdf,.docx,.pptx,.xlsx,.md,.png,.jpg"
+                    :data-testid="`depot-${code}`"
+                    @change="deposerFichier(code, ($event.target as HTMLInputElement).files?.[0])"
+                  >
+                  {{ nomsDeposes[code] !== undefined ? t('preparation.documents_b.depose', { nom: nomsDeposes[code] }) : t('preparation.documents_b.deposer') }}
+                </label>
+                <span
+                  v-if="nomsDeposes[code] === undefined && revue?.attendus.some((a) => a.code === code && a.statut === 'fourni')"
+                  class="calc-cadre"
+                >{{ t('preparation.documents_b.fourni') }}</span>
               </div>
             </template>
             <template v-else-if="etapeCourante.genre === 'document'">
@@ -1570,7 +1620,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
           data-testid="preparation-quitter"
           @click="enregistrer(true)"
         >
-          {{ t('preparation.enregistrer_quitter') }}
+          {{ t('preparation.quitter') }}
         </button>
         <button
           v-else

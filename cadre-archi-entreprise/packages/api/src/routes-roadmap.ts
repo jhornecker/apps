@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify'
-import { ExerciceId, InstanceId, ok, TrimestreEquipe } from '@cadre/domaine'
+import { DureeTrimestres, ExerciceId, InstanceId, IniId, ok, Trimestre, TrimestreEquipe } from '@cadre/domaine'
+import { EntreeChiffrerInitiative, EntreeDefinirChargeTransverse, EntreeRedigerNoteCadrage, EntreeEnregistrerLots, SchemaApercuCreation } from '@cadre/application'
 import { z } from 'zod'
-import { SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
+import { SortieApercuChargeEquipes, SortieApercuCreation, SortieVueRoadmap, SortieExportRoadmap } from './sorties.ts'
 import { commande, lecture } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
-import { optionnel, PPTX } from './routes-communs.ts'
+import { optionnel, PPTX, sortieObjet } from './routes-communs.ts'
 
 export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const strict = z.strictObject
@@ -12,6 +13,30 @@ export const enregistrerRoutesRoadmap = (serveur: FastifyInstance, deps: DepsRou
   lecture(serveur, deps, '/roadmap/views', z.strictObject({
     exercice: optionnel(ExerciceId), annee: optionnel(z.coerce.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.enum(['1', '0']).transform((v) => v === '1')),
   }), SortieVueRoadmap, (c, e) => c.lireRoadmapVues(e))
+  // Aperçu de la charge des équipes d'un projet en cours de saisie (wizards du porteur) : même calcul que la Roadmap capacitaire, rien n'est écrit
+  commande(serveur, deps, 'previsualiserChargeEquipes', strict({
+    id: IniId, avecLots: z.boolean(), demarrage: optionnel(Trimestre.nullable()), dureeTrimestres: optionnel(DureeTrimestres.max(8).nullable()), equipe: optionnel(z.string().max(60).nullable()),
+    budget: optionnel(z.number().int().min(0).nullable()),
+    lots: optionnel(z.array(strict({ id: optionnel(z.string().max(40)), titre: z.string().min(1).max(200), debut: z.union([Trimestre, z.literal('a_la_suite')]), dureeTrimestres: DureeTrimestres, equipe: z.string().max(60).nullable(), budget: z.number().int().min(0).nullable() })).max(20)),
+  }), SortieApercuChargeEquipes, (c, e) => c.previsualiserChargeEquipes(e), { bodyLimit: 16 * 1024 })
+
+  // Aperçu de l'assistant de création (étapes, qualification, voisines, placement) : lecture seule, rien n'est écrit
+  commande(serveur, deps, 'previsualiserCreation', SchemaApercuCreation, SortieApercuCreation, (c, e) => c.previsualiserCreation(e), { bodyLimit: 64 * 1024 })
+
+  // Planning et lots d'une initiative en une écriture atomique (wizards du porteur : calendrier, lots, build)
+  commande(serveur, deps, 'enregistrerLots', EntreeEnregistrerLots, sortieObjet, (c, e) => c.enregistrerLots(e), { bodyLimit: 64 * 1024 })
+
+  // Chiffrage d'une porte (A : build, run, calendrier ; B : prévisions, sous-enveloppes), une écriture
+  commande(serveur, deps, 'chiffrerInitiative', EntreeChiffrerInitiative, sortieObjet, (c, e) => c.chiffrerInitiative(e), { bodyLimit: 64 * 1024 })
+
+  // Note de cadrage (porte B) et charge transverse en un total
+  // Proposition de note de cadrage depuis un document déjà déposé (assistant) : ne retient ni n'écrit rien, la personne relit puis `redigerNoteCadrage` écrit.
+  commande(serveur, deps, 'proposerNoteCadrage', z.strictObject({ id: IniId, piece: optionnel(z.string().max(255)) }),
+    z.object({ degrade: z.boolean(), piece: z.string(), perimetre: z.string(), horsPerimetre: z.string(), enjeux: z.array(z.string()) }),
+    (c, e) => c.proposerNoteCadrage({ id: e.id, ...(e.piece === undefined ? {} : { piece: e.piece }) }), { bodyLimit: 4096 })
+  commande(serveur, deps, 'redigerNoteCadrage', EntreeRedigerNoteCadrage, sortieObjet, (c, e) => c.redigerNoteCadrage(e), { bodyLimit: 16 * 1024 })
+  commande(serveur, deps, 'definirChargeTransverse', EntreeDefinirChargeTransverse, sortieObjet, (c, e) => c.definirChargeTransverse(e))
+
   // Export pptx de la Roadmap en vision simple : rend la même lecture que l'écran en fichier, base64 dans la réponse ; rien n'est écrit ni stocké
   commande(serveur, deps, 'exporterRoadmap', strict({
     exercice: optionnel(ExerciceId), annee: optionnel(z.number().int().min(2000).max(2100)), nonRetenues: optionnel(z.boolean()),

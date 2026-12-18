@@ -1,4 +1,5 @@
 import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
+import type { ParametrageDirections } from './ports/parametrage-directions.ts'
 import type { JournalVisites } from './ports/journal-visites.ts'
 import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
 import type { DepotPairesRapprochement } from './ports/paires-rapprochement.ts'
@@ -41,6 +42,8 @@ import type { DepsEcriture } from './commandes/commun.ts'
 /** Idéation (UX-E17) et noms des personnes. */
 export type DepsIdeesApplication = {
   perimetres?: ParametragePerimetres | undefined
+  /** Directions proposées au champ sponsor (UX-E40) ; absent : aucune liste (saisie libre). */
+  directions?: ParametrageDirections | undefined
   visites?: JournalVisites | undefined
   reactions?: DepotReactionsIdees | undefined
   /** Paires décidées du rapprochement (UX-E24) ; absent : le rapprochement est inactif. */

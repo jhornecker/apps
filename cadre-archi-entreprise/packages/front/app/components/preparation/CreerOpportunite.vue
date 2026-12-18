@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
-import { useApiBudget } from '~/api/budget'
+import { useApiWizards } from '~/api/wizards'
+import type { ApercuCreationApi } from '~/api/wizards.types'
 import { useApiEnjeux } from '~/api/enjeux'
-import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -28,6 +28,7 @@ const { nombre } = useFormat()
 const objets = useApiObjets()
 const parametrageApi = useApiParametrage()
 const enjeuxApi = useApiEnjeux()
+const wizards = useApiWizards()
 const { erreur, executer, envoi } = useEnvoi({ generique: 'preparation.creation.erreur' })
 const { etat: session } = useSession()
 
@@ -65,9 +66,7 @@ const ajouterAppli = (): void => {
   if (!applisChoisies.value.includes(a.id)) applisChoisies.value = [...applisChoisies.value, a.id]
   rechercheAppli.value = ''
 }
-/** Sponsor / direction : liste des directions avec recherche libre. Le Paramétrage n'a pas encore de liste des directions : la liste est simulée
- * (directions du jeu de démonstration et sponsors déjà saisis), signalé à l'écran. Une valeur tapée qui n'y est pas est gardée et ajoutée à la liste. */
-const DIRECTIONS_SIMULEES: readonly string[] = ['Direction générale', 'Direction commerciale', 'Direction financière', 'Direction du support', 'DSI', 'RSSI']
+/** Sponsor / direction : liste des directions du Paramétrage (RG-PB-08) avec recherche libre ; une valeur tapée hors liste est acceptée et signalée par le serveur. */
 const ajouterSponsor = (): void => { const v = sponsor.value.trim(); sponsor.value = v; if (v !== '' && !sponsors.value.includes(v)) sponsors.value = [...sponsors.value, v].sort((a, b) => a.localeCompare(b, 'fr')) }
 const retirerAppli = (id: string): void => { applisChoisies.value = applisChoisies.value.filter((x) => x !== id) }
 const titreAppli = (id: string): string => applications.value.find((x) => x.id === id)?.titre ?? id
@@ -79,19 +78,13 @@ onMounted(async () => {
     objectifs.value = a.strategiques.flatMap((st) => st.operationnels.map((o) => ({ id: o.id, code: o.code, titre: o.titre })))
   } catch { objectifs.value = [] }
   try { applications.value = (await objets.listerObjets<{ id: string; titre?: string }>({ type: 'application' })).map((x) => ({ id: x.id, titre: x.titre ?? x.id })) } catch { applications.value = [] }
-  // Nuage coût × valeur de la première campagne de l'exercice par défaut (même lecture que l'écran d'arbitrage) ; sans campagne, le projet est placé seul.
-  try {
-    const budget = useApiBudget()
-    const ex = (await budget.listerExercices()).campagneParDefaut
-    const camp = ex === null ? undefined : (await budget.lireSynthesesCampagnes({ exercice: ex })).campagnes[0]?.campagne
-    if (camp !== undefined) initiatives.value = (await budget.lireCoutValeurCampagne({ campagne: camp, portefeuille: null })).points.map((x) => ({ portefeuille: x.portefeuille ?? '', coutK: x.cout / 1000, valeur: x.valeur }))
-  } catch { initiatives.value = [] }
   try { portefeuilles.value = (await parametrageApi.lirePortefeuilles()).portefeuilles as never } catch { portefeuilles.value = [] }
   try {
     const l = await objets.listerObjets<{ id: string; titre?: string; statut?: string; sponsor?: string }>({ type: 'initiative' })
     existantes.value = l.map((x) => ({ id: x.id, titre: x.titre ?? '', statut: x.statut ?? '' }))
-    sponsors.value = [...new Set([...DIRECTIONS_SIMULEES, ...l.map((x) => x.sponsor).filter((x): x is string => typeof x === 'string' && x !== '')])].sort((a, b) => a.localeCompare(b, 'fr'))
-  } catch { sponsors.value = [...DIRECTIONS_SIMULEES] }
+  } catch { existantes.value = [] }
+  try { sponsors.value = (await wizards.lireDirections()).directions.filter((d) => d.active).map((d) => d.libelle).sort((a, b) => a.localeCompare(b, 'fr')) } catch { sponsors.value = [] }
+  await rafraichir()
   if (props.fiche !== undefined) preremplir(props.fiche)
 })
 /** Valeurs de départ de l'initiative reprise : on n'écrit ensuite que ce qui change. */
@@ -120,71 +113,59 @@ const preremplir = (f: FicheVue): void => {
   // Première étape incomplète : questions sans réponse, puis objectifs ou notes, puis taille ; sinon le récapitulatif.
   etape.value = titre.value.trim() === '' ? 0 : restantes.value > 0 ? 1 : choisis.value.length === 0 || Object.keys(notes.value).length < 4 ? 2 : taille.value === null ? 3 : 4
 }
-/** Reprise d'une initiative : une seule modification des champs (l'empreinte change après), puis liens, valeur et réponses qui ont bougé. */
+/** Ce que la saisie apporte aux blocs du serveur : enjeux et applications choisis, valeur déclarée, réponses (celles tirées d'autres étapes comprises). */
+const blocsSaisis = (): Record<string, unknown> => {
+  const qualification = QUESTIONS_QUALIFICATION.flatMap((q) => {
+    const rep = DEDUITES[q] !== undefined ? reponseDeduite(q) : (reponses.value[q] ?? '').trim()
+    return rep === '' || q === 'sponsor' || q === 'nature' ? [] : [{ question: q, reponse: rep }]
+  })
+  const valeur = Object.keys(notes.value).length > 0 || taille.value !== null || valeurAttendue.value.trim() !== ''
+  return {
+    enjeux: choisis.value, applications: applisChoisies.value, ...(qualification.length === 0 ? {} : { qualification }),
+    ...(valeur ? { valeurDeclaree: { ...notes.value, taille: taille.value, valeurAttendue: valeurAttendue.value.trim() === '' ? null : valeurAttendue.value.trim() } } : {}),
+  }
+}
+/** Reprise d'une initiative : une seule écriture (`completerOpportunite`) avec l'empreinte lue ; le serveur écrit une ligne d'historique. */
 const enregistrerReprise = async (f: FicheVue): Promise<void> => {
-  const d = depart.value
-  if (d === null) return
   const ok = await executer(async () => {
-    const champs: Record<string, unknown> = {}
-    if (titre.value.trim() !== d.titre) champs['titre'] = titre.value.trim()
-    if (description.value.trim() !== d.description) champs['corps'] = description.value.trim()
-    if (portefeuille.value !== d.portefeuille && portefeuille.value !== '') champs['portefeuille'] = portefeuille.value
-    if (sponsor.value.trim() !== d.sponsor) champs['sponsor'] = sponsor.value.trim()
-    if (categorie.value !== d.categorie) champs['categorie'] = categorie.value
-    if (demarrage.value !== d.demarrage && demarrage.value !== '') champs['dateSouhaitee'] = demarrage.value
-    if (Object.keys(champs).length > 0) await objets.modifierObjet({ id: f.id, champs, ...(f.empreinte ? { empreinte: f.empreinte } : {}) })
-    for (const e of choisis.value.filter((x) => !d.objectifs.includes(x))) await objets.gererLien(corpsLienEnjeu(f.id, e, 'ajouter'))
-    for (const e of d.objectifs.filter((x) => !choisis.value.includes(x))) await objets.gererLien(corpsLienEnjeu(f.id, e, 'retirer'))
-    for (const a of applisChoisies.value.filter((x) => !d.applis.includes(x))) await objets.gererLien({ id: f.id, action: 'ajouter', lien: { type: 'touche', cible: a, nature: 'modifie' } })
-    for (const a of d.applis.filter((x) => !applisChoisies.value.includes(x))) await objets.gererLien({ id: f.id, action: 'retirer', lien: { type: 'touche', cible: a, nature: 'modifie' } })
-    if (signatureValeur() !== d.valeur) await objets.noterValeur({ id: f.id, ...notes.value, taille: taille.value, valeurAttendue: valeurAttendue.value.trim() === '' ? null : valeurAttendue.value.trim() })
-    for (const q of QUESTIONS_QUALIFICATION) {
-      const rep = DEDUITES[q] !== undefined ? reponseDeduite(q) : (reponses.value[q] ?? '').trim()
-      if (rep === '' || rep === (d.reponses[q] ?? '')) continue
-      await objets.repondreQualification({ id: f.id, question: q, reponse: rep, source: 'saisie', valide: true })
-    }
+    await wizards.completerOpportunite({
+      id: f.id, empreinte: f.empreinte ?? '', titre: titre.value.trim(), corps: description.value.trim(), categorie: categorie.value,
+      sponsor: sponsor.value.trim() === '' ? null : sponsor.value.trim(), ...(portefeuille.value === '' ? {} : { portefeuille: portefeuille.value }),
+      ...(demarrage.value === '' ? {} : { demarrage: demarrage.value }), ...(duree.value === '' ? {} : { dureeTrimestres: Number(duree.value) }),
+      ...blocsSaisis(),
+    })
   })
   if (ok) emit('fait')
 }
 
-/** Mots significatifs d'un texte (5 lettres et plus, sans accents) : base des rapprochements simulés ci-dessous. */
-const mots = (x: string): Set<string> => new Set(x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 5))
-const communs = (a: Set<string>, b: Set<string>): number => [...a].filter((m) => b.has(m)).length
-/** Titre voisin (maquette) : une initiative existante qui partage un mot significatif avec le titre. Rapprochement simulé côté écran (pas de recherche de doublons au serveur). */
+/** Aperçu servi par le serveur (`previsualiserCreation`) : titre voisin, applications proposées, où l'initiative se place, trimestres, étapes complètes. Rien n'est écrit ; recalculé après une courte pause de saisie. */
 const existantes = ref<readonly { id: string; titre: string; statut: string }[]>([])
-const voisine = computed(() => {
-  const m = mots(titre.value)
-  if (m.size === 0) return null
-  return [...existantes.value].map((x) => ({ x, n: communs(m, mots(x.titre)) })).filter((y) => y.n > 0).sort((a, b) => b.n - a.n)[0]?.x ?? null
-})
-/** Applications que Cadre propose (maquette) : celles dont le nom partage un mot avec le titre ou la description. Simulé côté écran. */
-const applisProposees = computed(() => {
-  const m = mots(`${titre.value} ${description.value}`)
-  if (m.size === 0) return []
-  return applications.value.filter((a) => !applisChoisies.value.includes(a.id) && communs(m, mots(a.titre)) > 0).slice(0, 3)
-})
+const apercu = ref<ApercuCreationApi | null>(null)
+const voisine = computed(() => apercu.value?.voisines[0] ?? null)
+const applisProposees = computed(() => apercu.value?.applications ?? [])
 const TAILLES: readonly number[] = [1, 2, 3, 5, 8]
-/** « Où il se place » (maquette) : petit nuage coût × valeur des initiatives du portefeuille, et le projet au milieu de sa fourchette de taille. Indicatif, rien n'est stocké. */
-const initiatives = ref<readonly { portefeuille: string; coutK: number; valeur: number | null }[]>([])
-const MILIEU_K: Readonly<Record<number, number>> = { 1: 30, 2: 100, 3: 275, 5: 700, 8: 1300 }
+/** Échelle du dessin (présentation seulement) : le coût en euros et la valeur viennent du serveur. */
 const xCout = (c: number): number => 20 + Math.min(1, Math.max(0, Math.log10(Math.max(c, 20) / 20) / Math.log10(80))) * 210
 const yValeur = (v: number): number => 135 - (v - 1) / 4 * 120
-const nuage = computed(() => {
-  const places = initiatives.value.filter((x) => x.valeur !== null && x.coutK > 0)
-  const duPf = places.filter((x) => x.portefeuille === portefeuille.value)
-  return (duPf.length > 0 ? duPf : places).map((x) => ({ x: xCout(x.coutK), y: yValeur(x.valeur as number) }))
+const niveau = computed(() => apercu.value?.placement.niveau ?? null)
+const nuage = computed(() => (apercu.value?.placement.points ?? []).map((x) => ({ x: xCout(x.cout / 1000), y: yValeur(x.valeur) })))
+const moi = computed(() => { const p = apercu.value?.placement; return p === undefined || p.cout === null || p.niveau === null ? null : { x: xCout(p.cout / 1000), y: yValeur(p.niveau) } })
+const QUADRANTS = { quick_wins: 'quick_win', projets_majeurs: 'majeur', petits_gains: 'petit_gain', a_questionner: 'questionner' } as const
+const quadrant = computed(() => { const q = apercu.value?.placement.quadrant ?? null; return q === null ? '' : QUADRANTS[q] })
+const trimestres = computed(() => apercu.value?.trimestresProposes ?? [])
+const entreeApercu = () => ({
+  titre: titre.value, ...(description.value.trim() === '' ? {} : { description: description.value }), portefeuille: portefeuille.value === '' ? null : portefeuille.value,
+  sponsor: sponsor.value.trim() === '' ? null : sponsor.value.trim(), applications: applisChoisies.value, enjeux: choisis.value, taille: taille.value, notes: notes.value,
+  reponses: Object.fromEntries(Object.entries(reponses.value).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, v.trim()])),
+  demarrage: demarrage.value === '' ? null : demarrage.value, duree: duree.value === '' ? null : Number(duree.value),
+  ...(props.fiche === undefined ? {} : { reprise: props.fiche.id }),
 })
-const moi = computed(() => (taille.value === null || niveau.value === null ? null : { x: xCout(MILIEU_K[taille.value] ?? 275), y: yValeur(niveau.value) }))
-const quadrant = computed(() => { if (taille.value === null || niveau.value === null) return ''; const c = MILIEU_K[taille.value] ?? 275; return niveau.value >= 3 ? (c < 300 ? 'quick_win' : 'majeur') : (c < 300 ? 'petit_gain' : 'questionner') })
-const niveau = computed(() => {
-  const v = Object.values(notes.value)
-  return v.length === 0 ? null : Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10
-})
-const trimestres = computed(() => {
-  const d = new Date()
-  const base = d.getFullYear() * 4 + Math.floor(d.getMonth() / 3)
-  return Array.from({ length: 8 }, (_, i) => `${Math.floor((base + i) / 4)}-T${((base + i) % 4) + 1}`)
-})
+const rafraichir = async (): Promise<void> => {
+  try { apercu.value = await wizards.previsualiserCreation(entreeApercu()) } catch { /* l'aperçu est indicatif : une saisie en cours d'écriture peut être refusée, l'écran garde le précédent */ }
+}
+let pause: ReturnType<typeof setTimeout> | undefined
+watch(entreeApercu, () => { clearTimeout(pause); pause = setTimeout(() => { void rafraichir() }, 250) }, { deep: true })
+onBeforeUnmount(() => { clearTimeout(pause) })
 /** Questions qui n'ont pas besoin d'être reposées : sponsor, nature et applications viennent de « Quoi », le problème ou l'objectif de « Pourquoi ». */
 const DEDUITES: Readonly<Record<string, { etape: 'quoi' | 'pourquoi'; champ: string }>> = {
   sponsor: { etape: 'quoi', champ: 'sponsor' }, nature: { etape: 'quoi', champ: 'nature' },
@@ -232,23 +213,15 @@ const allerA = (i: number): void => { if (i === 0 || titre.value.trim() !== '') 
 const creer = async (): Promise<void> => {
   if (props.fiche !== undefined) { await enregistrerReprise(props.fiche); return }
   const ok = await executer(async () => {
+    // Une seule écriture : l'initiative, ses liens, sa valeur déclarée et ses réponses (le serveur vérifie tout avant d'écrire).
     const r = await objets.executerCommande<{ id: string }>('creerInitiative', {
       titre: titre.value.trim(), categorie: categorie.value,
       ...(sponsor.value === '' ? {} : { sponsor: sponsor.value }), ...(portefeuille.value === '' ? {} : { portefeuille: portefeuille.value }),
-      ...(demarrage.value === '' ? {} : { dateSouhaitee: demarrage.value }), ...(duree.value === '' ? {} : { dureeTrimestres: Number(duree.value) }),
+      ...(demarrage.value === '' ? {} : { demarrage: demarrage.value }), ...(duree.value === '' ? {} : { dureeTrimestres: Number(duree.value) }),
       ...(description.value.trim() === '' ? {} : { corps: description.value.trim() }),
+      ...blocsSaisis(),
     })
     cree.value = { id: r.id }
-    for (const e of choisis.value) await objets.gererLien(corpsLienEnjeu(r.id, e, 'ajouter'))
-    for (const app of applisChoisies.value) await objets.gererLien({ id: r.id, action: 'ajouter', lien: { type: 'touche', cible: app, nature: 'modifie' } })
-    if (Object.keys(notes.value).length > 0 || taille.value !== null || valeurAttendue.value.trim() !== '') {
-      await objets.noterValeur({ id: r.id, ...notes.value, taille: taille.value, valeurAttendue: valeurAttendue.value.trim() === '' ? null : valeurAttendue.value.trim() })
-    }
-    for (const q of QUESTIONS_QUALIFICATION) {
-      const rep = DEDUITES[q] !== undefined ? reponseDeduite(q) : (reponses.value[q] ?? '').trim()
-      if (rep === '') continue
-      await objets.repondreQualification({ id: r.id, question: q, reponse: rep, source: 'saisie', valide: true })
-    }
   })
   if (ok && cree.value !== null) emit('cree', cree.value.id)
 }
@@ -375,7 +348,7 @@ const creer = async (): Promise<void> => {
                 />
               </datalist>
               <div class="aide">
-                {{ t('preparation.creation.sponsor_aide') }} {{ t('preparation.creation.sponsor_simule') }}
+                {{ t('preparation.creation.sponsor_aide') }}
               </div>
             </div>
           </div>
@@ -682,13 +655,13 @@ const creer = async (): Promise<void> => {
                 class="deduit"
               >{{ t(DEDUITES[q]?.etape === 'pourquoi' ? 'preparation.creation.repondu_plus_loin' : 'preparation.creation.deja_repondu', { etape: t(`preparation.creation.etapes.${DEDUITES[q]?.etape}`), source: t(`preparation.creation.champ_deduit.${DEDUITES[q]?.champ}`) }) }}</span>
               <template v-else>
-                <input
+                <textarea
                   :id="`wz-q-${q}`"
                   v-model="reponses[q]"
-                  type="text"
+                  rows="3"
                   :placeholder="t('preparation.creation.reponse')"
                   :disabled="nsp[q]"
-                >
+                />
                 <label class="case"><input
                   v-model="nsp[q]"
                   type="checkbox"

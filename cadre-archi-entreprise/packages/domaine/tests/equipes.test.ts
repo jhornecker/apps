@@ -34,28 +34,28 @@ describe('équipes déclarées', () => {
 
 describe('chargeDesEquipes', () => {
   it('sans Budget : un lot sans estimation occupe 1 ETP pendant sa durée, hérite de l\'équipe de l\'initiative', () => {
-    const r = chargeDesEquipes([ini({ equipe: 'portail', lots: [lot(1, { dureeTrimestres: 2 })] })], EQUIPES, T)
+    const r = chargeDesEquipes([ini({ equipe: 'portail', lots: [lot(1, { dureeTrimestres: 2 })] })], EQUIPES, T, 50)
     expect(r.parEquipe['portail']).toEqual([1, 1, 0, 0])
   })
   it('sans Budget : jours estimés répartis sur la durée (50 jours = 1 ETP par trimestre) ; un lot remplace l\'équipe', () => {
-    const r = chargeDesEquipes([ini({ equipe: 'portail', lots: [lot(1, { dureeTrimestres: 2, chargeJh: 200, equipe: 'data' }), lot(2, { demarrage: '2027-T3' })] })], EQUIPES, T)
+    const r = chargeDesEquipes([ini({ equipe: 'portail', lots: [lot(1, { dureeTrimestres: 2, chargeJh: 200, equipe: 'data' }), lot(2, { demarrage: '2027-T3' })] })], EQUIPES, T, 50)
     expect(r.parEquipe['data']).toEqual([2, 2, 0, 0])
     expect(r.parEquipe['portail']).toEqual([0, 0, 1, 0])
   })
   it('lots abandonnés ou livrés ne chargent pas ; sans équipe et non reconnue séparées', () => {
-    const r = chargeDesEquipes([ini({ lots: [lot(1, { statut: 'livre' }), lot(2, { statut: 'abandonne' }), lot(3, { equipe: 'Facturation', demarrage: '2027-T2' })] })], EQUIPES, T)
+    const r = chargeDesEquipes([ini({ lots: [lot(1, { statut: 'livre' }), lot(2, { statut: 'abandonne' }), lot(3, { equipe: 'Facturation', demarrage: '2027-T2' })] })], EQUIPES, T, 50)
     expect(r.sansEquipe).toEqual([0, 0, 0, 0])
     expect(Object.values(r.nonReconnues)[0]).toEqual({ texte: 'Facturation', charge: [0, 1, 0, 0] })
   })
   it('initiative sans lot : le lot implicite porte la charge', () => {
-    expect(chargeDesEquipes([ini({ equipe: 'data', dureeTrimestres: 1 })], EQUIPES, T).parEquipe['data']).toEqual([1, 0, 0, 0])
+    expect(chargeDesEquipes([ini({ equipe: 'data', dureeTrimestres: 1 })], EQUIPES, T, 50).parEquipe['data']).toEqual([1, 0, 0, 0])
   })
   it('avec Budget : la charge de l\'initiative est répartie entre les lots actifs, prorata des jours si tous estimés, sinon parts égales', () => {
     const base = [2, 0, 0, 0]
-    const a = chargeDesEquipes([ini({ chargeBudgetEtp: base, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', chargeJh: 30, equipe: 'data' }), lot(2, { demarrage: '2027-T1', chargeJh: 10 })] })], EQUIPES, T)
+    const a = chargeDesEquipes([ini({ chargeBudgetEtp: base, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', chargeJh: 30, equipe: 'data' }), lot(2, { demarrage: '2027-T1', chargeJh: 10 })] })], EQUIPES, T, 50)
     expect(a.parEquipe['data']?.[0]).toBe(1.5)
     expect(a.parEquipe['portail']?.[0]).toBe(0.5)
-    const b = chargeDesEquipes([ini({ chargeBudgetEtp: base, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', chargeJh: 30, equipe: 'data' }), lot(2, { demarrage: '2027-T1' })] })], EQUIPES, T)
+    const b = chargeDesEquipes([ini({ chargeBudgetEtp: base, equipe: 'portail', lots: [lot(1, { demarrage: '2027-T1', chargeJh: 30, equipe: 'data' }), lot(2, { demarrage: '2027-T1' })] })], EQUIPES, T, 50)
     expect(b.parEquipe['data']?.[0]).toBe(1)
   })
 })

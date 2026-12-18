@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { actionsVisibles, type ActionConfig } from '~/utils/actions'
 import type { ObjetApi } from '~/utils/fiches/types'
 import { avecGestesDecision } from '~/utils/decision'
-import type { ValidationApi } from '~/utils/validation'
 import type { Geste } from '~/utils/notation'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import DialogueRouvrirPorte from '~/components/validation/DialogueRouvrirPorte.vue'
@@ -13,7 +12,6 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useApiInstances } from '~/api/instances'
 import { useGenerationFichier } from '~/composables/useGenerationFichier'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { usePreparationPorte } from '~/composables/usePreparationPorte'
 
 /** Actions du haut de fiche (modifier, changer d'état…) : celles que le rôle et l'état de l'objet permettent. */
 const props = defineProps<{ objet: ObjetApi; modifiable?: readonly string[]; enEdition?: boolean; /** Geste « Rendre la décision » annoncé par le serveur (décision de revue) ; absent : aucune revue liée. */ rendreGeste?: Geste; /** Geste « Rouvrir » d'une porte rendue (rangé sous « Autres actions »). */ rouvrirGeste?: (Geste & { decision: string | null }) | undefined; /** Arbitrage : une option est choisie ; sinon « Rendre la décision » est grisé. */ optionChoisie?: boolean; /** Nombre d'options de la décision (E28) : « Proposer » reste grisé, avec sa raison, tant qu'il y en a moins de deux. */ nbOptions?: number }>()
@@ -23,8 +21,6 @@ const proposition = useEnvoi({ generique: 'geste_decision.entete.erreur_proposer
 const { t } = useI18n()
 const { etat } = useSession()
 const api = useApiObjets()
-/** « Préparer la porte X » ouvre le parcours de préparation dans la Synthèse (UX-E40), plus l'onglet de gouvernance. */
-const preparation = usePreparationPorte()
 const { actives: extensions } = useExtensions()
 const actions = computed(() => actionsVisibles(props.objet.type, props.objet, etat.value.roles, extensions.value))
 /** « Modifier » : proposé quand le serveur annonce au moins un champ modifiable pour cet utilisateur et cet état. */
@@ -45,7 +41,6 @@ watch(
  * Initiative (UX-E20) : un seul bouton principal, la prochaine action de gouvernance (« Préparer la porte B ») ; « Modifier » reste à côté et
  * le reste passe sous « Autres actions ». Les autres types gardent leurs boutons.
  */
-const estInitiative = computed(() => props.objet.type === 'initiative')
 /** Décision de porte (UX-E21) : même en-tête que l'initiative, bouton principal « Rendre la décision » tant qu'elle n'est pas tranchée. */
 const decisionPorte = computed(() => props.objet.type === 'decision' && props.objet['typeDecision'] === 'porte')
 /** Décision d'arbitrage : même en-tête que la porte ; « Rendre la décision » ouvre l'action de décision existante. */
@@ -70,18 +65,6 @@ const manqueOptions = computed(() => props.nbOptions !== undefined && props.nbOp
 const proposer = async (): Promise<void> => { if (await proposition.executer(() => apiInstances.soumettreDecision({ id: props.objet.id }))) emit('change') }
 const dialogueRouvrir = ref(false)
 const rouverte = (): void => { dialogueRouvrir.value = false; emit('change') }
-const prochaine = ref<'a' | 'b' | undefined>(undefined)
-const chargerProchaine = async (): Promise<void> => {
-  if (!estInitiative.value) return
-  try {
-    const v: ValidationApi = await api.lireValidation({ id: props.objet.id })
-    prochaine.value = v.gouvernance.prochaine?.porte
-  } catch {
-    prochaine.value = undefined
-  }
-}
-onMounted(chargerProchaine)
-watch(() => [props.objet.id, props.objet.statut], () => { void chargerProchaine() })
 const menuOuvert = ref(false)
 const choisir = (a: ActionConfig): void => { menuOuvert.value = false; void ouvrir(a) }
 const peutModifier = computed(() => (props.modifiable?.length ?? 0) > 0 && props.enEdition !== true && !decisionRendue.value)
@@ -119,14 +102,6 @@ const fait = (resultat?: unknown): void => {
     role="group"
     :aria-label="t('action.actions')"
   >
-    <NuxtLink
-      v-if="estInitiative && prochaine !== undefined && !enEdition"
-      class="bouton principal"
-      data-testid="action-principale"
-      :to="preparation.lien(prochaine)"
-    >
-      {{ t('action.preparer_porte', { porte: prochaine.toUpperCase() }) }}
-    </NuxtLink>
     <button
       v-if="decisionBrouillon && !enEdition"
       type="button"

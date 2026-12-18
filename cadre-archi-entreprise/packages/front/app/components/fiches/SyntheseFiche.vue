@@ -8,7 +8,6 @@ import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
 import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
-import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
@@ -25,6 +24,7 @@ import { useI18n } from 'vue-i18n'
 import type { DecisionRevueApi } from '~/api/revues.types'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { nomAffiche } from '~/utils/personnes'
+import PastillePortefeuille from './PastillePortefeuille.vue'
 
 /**
  * Onglet Synthèse de la fiche générique (sorti de `pages/fiches/[id].vue`, audit UX-E10-L4 m7) : formulaire d'édition, cartes propres au
@@ -134,12 +134,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
     />
-    <CarteACompleter
-      v-if="!edition && fiche.type === 'initiative'"
-      :fiche="fiche"
-      @change="emit('change')"
-      @ouvrir="emit('ouvrir', $event)"
-    />
     <AlertesRattachement
       v-if="!edition && fiche.type === 'initiative'"
       :id="fiche.id"
@@ -203,7 +197,16 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
           >
             <dt>{{ a.libelle }}</dt>
             <dd>
-              {{ a.texte }}
+              <PastillePortefeuille
+                v-if="a.cle === 'portefeuille' && !edition"
+                :objet="fiche.brut"
+                :modifiable="fiche.modifiable"
+                :empreinte="fiche.empreinte"
+                @change="emit('change')"
+              />
+              <template v-else>
+                {{ a.texte }}
+              </template>
               <Pill
                 v-if="a.annuaire"
                 couleur="conforme"

@@ -64,7 +64,7 @@ export type LotInitApi = {
   demarrage?: string | null; equipe?: string | null; suiteDe?: string | null
   /** Équipe propre du lot (déclarée ou ancien texte non reconnu) et équipe qui le porte (la sienne, sinon celle de l'initiative). */
   equipePropre?: EquipeLueApi | null; equipeEffective?: EquipeLueApi | null
-  taille?: string | null; chargeJh?: number | null; confiance?: string | null
+  taille?: string | null; chargeJh?: number | null; budget?: number | null; confiance?: string | null
   alertesDependances?: readonly { code: string; niveau: 'rouge' | 'orange'; cible: string }[]
 }
 export type ConsolidationApi = {

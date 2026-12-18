@@ -173,7 +173,9 @@ describe('écran Roadmap : le jeu fictif montre de quoi remplir chaque vue, jou�
     const lots = lignes.flatMap((l) => l.lots)
     expect(lots.length).toBeGreaterThanOrEqual(15)
     expect(lots.some((l) => l.aLaSuite)).toBe(true)
-    expect(lots.some((l) => l.avantDemarrage)).toBe(true)
+    // Un lot daté avant le chantier avance le démarrage de l'initiative (règle du 18 décembre) : plus de lot « avant démarrage » issu de la saisie.
+    expect(lots.some((l) => l.avantDemarrage)).toBe(false)
+    expect(lignes.some((l) => l.debut === '2026-T4')).toBe(true)
     expect(lignes.some((l) => l.dependances !== null)).toBe(true)
     expect(new Set(v.metro.liens.map((l) => l.etat)).size).toBeGreaterThanOrEqual(2)
     expect(v.aDater.length).toBeGreaterThanOrEqual(3)

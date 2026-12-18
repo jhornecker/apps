@@ -124,6 +124,42 @@ export const revueB = {
   "seancesPossibles": [],
   "attendus": [
     {
+      "code": "qualification",
+      "statut": "partiel",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "valeur",
+      "statut": "fourni",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "objectifs",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "complexite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
       "code": "macro_chiffrage",
       "statut": "fourni",
       "auto": true,
@@ -198,15 +234,6 @@ export const revueB = {
       "forcer": null
     },
     {
-      "code": "complexite",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": null,
-      "forcer": null
-    },
-    {
       "code": "cadrage",
       "statut": "non_demarre",
       "auto": true,
@@ -217,9 +244,9 @@ export const revueB = {
     }
   ],
   "score": {
-    "fournis": 2,
-    "total": 9,
-    "pourcent": 22
+    "fournis": 3,
+    "total": 12,
+    "pourcent": 25
   },
   "budgetPropose": null,
   "demandeProposee": {
@@ -362,6 +389,42 @@ export const revueBSansValeur = {
   "seancesPossibles": [],
   "attendus": [
     {
+      "code": "qualification",
+      "statut": "partiel",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "valeur",
+      "statut": "partiel",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "objectifs",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
+      "code": "complexite",
+      "statut": "non_demarre",
+      "auto": true,
+      "force": false,
+      "note": null,
+      "indication": null,
+      "forcer": null
+    },
+    {
       "code": "macro_chiffrage",
       "statut": "fourni",
       "auto": true,
@@ -436,15 +499,6 @@ export const revueBSansValeur = {
       "forcer": null
     },
     {
-      "code": "complexite",
-      "statut": "non_demarre",
-      "auto": true,
-      "force": false,
-      "note": null,
-      "indication": null,
-      "forcer": null
-    },
-    {
       "code": "cadrage",
       "statut": "non_demarre",
       "auto": true,
@@ -456,8 +510,8 @@ export const revueBSansValeur = {
   ],
   "score": {
     "fournis": 2,
-    "total": 9,
-    "pourcent": 22
+    "total": 12,
+    "pourcent": 17
   },
   "budgetPropose": null,
   "demandeProposee": {

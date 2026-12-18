@@ -6,6 +6,7 @@ import { useApiNotation } from '~/api/notation'
 import type { FicheVue } from '~/utils/fiches/types'
 import PastilleChamp from './PastilleChamp.vue'
 import PastilleOrigine from '~/components/socle/PastilleOrigine.vue'
+import PastillePortefeuille from './PastillePortefeuille.vue'
 
 /** Bandeau de fiche : type, ID, statut et pastilles décrites par la configuration du type. */
 const props = defineProps<{ fiche: FicheVue; /** Initiative (UX-E20) : le titre s'affiche à côté de l'identifiant, sur la même ligne que le statut et les pastilles. */ avecTitre?: boolean; /** Pendant la modification de la fiche, les pastilles sont de simples pastilles : un changement relu serait écrasé à l'enregistrement. */ figee?: boolean }>()
@@ -95,6 +96,13 @@ const orpheline = computed(() => props.fiche.type === 'capacite' && props.fiche.
       :code="origine"
       :origines="parametrage.origines"
       data-test="pastille-origine"
+    />
+    <PastillePortefeuille
+      v-if="fiche.type === 'initiative'"
+      :objet="fiche.brut"
+      :modifiable="figee ? [] : fiche.modifiable"
+      :empreinte="fiche.empreinte"
+      @change="emit('change')"
     />
     <template v-if="etiquettesLecture">
       <Pill

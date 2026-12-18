@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
-import { PersonneDesignee, IniId, Lien, QUESTIONS_QUALIFICATION, RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse, CodeParametre, DateSouhaitee, DureeTrimestres } from '@cadre/domaine'
+import { PersonneDesignee, IniId, Lien, QUESTIONS_QUALIFICATION, RegId, StatutInitiative, CategorieInitiative, ClassementInitiative, Echeance, Valeur, SourceReponse, CodeParametre, DateSouhaitee } from '@cadre/domaine'
+import { BlocsOpportunite, EntreeCompleterOpportunite } from '@cadre/application'
 import { z } from 'zod'
 import { commande } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -13,9 +14,11 @@ export const enregistrerRoutesInitiatives = (serveur: FastifyInstance, deps: Dep
   commande(serveur, deps, 'creerInitiative', strict({
     titre: z.string(), categorie: CategorieInitiative,
     sponsor: optionnel(z.string()), porteur: optionnel(PersonneDesignee),
-    portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre), dateSouhaitee: optionnel(DateSouhaitee), dureeTrimestres: optionnel(DureeTrimestres),
+    portefeuille: optionnel(CodeParametre), origine: optionnel(CodeParametre), dateSouhaitee: optionnel(DateSouhaitee),
     tags: optionnel(z.array(z.string())), corps: optionnel(z.string()), valeur: optionnel(valeur),
+    ...BlocsOpportunite,
   }), sortieObjet, (c, e) => c.creerInitiative(e))
+  commande(serveur, deps, 'completerOpportunite', EntreeCompleterOpportunite, sortieObjet, (c, e) => c.completerOpportunite(e), { bodyLimit: 64 * 1024 })
   commande(serveur, deps, 'repondreQualification', strict({
     id: IniId, question: z.enum(QUESTIONS_QUALIFICATION), reponse: z.string().nullable(), source: optionnel(SourceReponse), valide: z.boolean(),
   }), sortieObjet, (c, e) => c.repondreQualification(e))
