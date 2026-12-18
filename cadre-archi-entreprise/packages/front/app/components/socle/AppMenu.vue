@@ -15,9 +15,10 @@ const { t, te } = useI18n()
 const libelleMenu = (r: Rubrique): string => (te(`navigation.menu_${r.cle}`) ? t(`navigation.menu_${r.cle}`) : t(`navigation.${r.cle}`))
 const { actives, chargees } = useExtensions()
 const route = useRoute()
-const { etat: session } = useSession()
+const { etat: session, profil: profilSession } = useSession()
+/** Profil affiché : celui de la session (vu « en tant que » par l'admin le cas échéant). */
+const profil = computed(() => profilSession?.value ?? profilDeRoles(session.value.roles))
 const { epingle, ouvert, basculer, ouvrir, fermer } = useMenu()
-const profil = computed(() => profilDeRoles(session.value.roles))
 const groupe = (g: Rubrique['groupe']) => rubriquesVisibles(actives.value, session.value.roles, session.value.sansRole === true).filter((r) => r.groupe === g && accesRubrique(profil.value, r.cle) !== 'masque')
 const enLecture = (r: Rubrique): boolean => accesRubrique(profil.value, r.cle) === 'lecture'
 /** Groupes ouverts ou fermés à la main ; sans choix, le défaut du profil (Architecture replié pour gouvernance, manager, lecteur). */

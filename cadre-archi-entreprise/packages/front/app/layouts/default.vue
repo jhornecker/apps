@@ -86,6 +86,7 @@ watch(() => route.path, () => {
     :is="BandeauMaquette"
     v-if="BandeauMaquette"
   />
+  <BandeauVueEnTantQue v-if="etat.connecte" />
   <div
     class="coque"
     :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte, 'tiroir-ouvert': tiroir }"

@@ -1,0 +1,33 @@
+{
+  "nom": {
+    "admin": "Admin",
+    "architecte": "Architecte",
+    "decideur": "Décideur",
+    "gouvernance": "Gouvernance",
+    "manager": "Porteur",
+    "lecteur": "Lecteur"
+  },
+  "description": {
+    "admin": "Voit et modifie tout, dont le paramétrage, les imports, l'export du référentiel et la santé.",
+    "architecte": "Applications, capacités, technologies, règles et Design Authority. Voit les initiatives par ce qu'elles touchent, ni budget ni arbitrage.",
+    "decideur": "Tout ce que voit la gouvernance, plus l'architecture des initiatives. Rend les décisions des comités.",
+    "gouvernance": "Budget, arbitrage des campagnes, comités, roadmap et enjeux. Lit les initiatives et les applications, sans le détail d'architecture. Prépare, ne rend pas les décisions.",
+    "manager": "Ses projets, les idées et le Flash. Le reste lui est masqué.",
+    "lecteur": "Lit le référentiel, sans budget ni administration."
+  },
+  "voir": {
+    "action": "Voir en tant que…",
+    "titre": "Voir Cadre en tant que",
+    "intro": "Choisissez un profil : le menu, les pages et les onglets deviennent ceux de ce profil. Vous restez connecté avec votre compte admin.",
+    "choisir": "Voir en tant que {profil}",
+    "actuel": "profil actuel",
+    "annuler": "Annuler"
+  },
+  "bandeau": {
+    "texte": "Vous voyez Cadre en tant que {profil}.",
+    "precision": "Seuls le menu, les pages et les onglets changent : les données et les droits restent ceux de votre compte admin.",
+    "revenir": "Revenir à moi",
+    "region": "Vue en tant qu'un autre profil",
+    "page_masquee": "Cette page n'est pas visible pour le profil {profil} : retour au Flash."
+  }
+}
