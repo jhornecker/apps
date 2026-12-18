@@ -39,6 +39,7 @@
 | POST | `/applications/:id/select-proposals` | commande | retenirPropositionsNotation | architecte |
 | POST | `/applications/:id/select-ratings` | commande | retenirNotes | architecte |
 | GET | `/applications/:id/stack-matches` | lecture | lireCorrespondancesStack | architecte, decideur, porteur, lecteur, responsable_production |
+| GET | `/applications/:id/technology-search` | lecture | rechercherTechnologiesApplication | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/applications/:id/verdicts/dismiss-proposal` | commande | ecarterVerdictProposeApplication | architecte |
 | POST | `/applications/:id/verdicts/open-non-conformity` | commande | ouvrirNcDepuisVerdict | architecte |
 | POST | `/applications/:id/verdicts/propose` | commande | proposerVerdictsApplication | architecte |

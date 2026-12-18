@@ -7,7 +7,8 @@ import MessageErreur from '~/components/socle/MessageErreur.vue'
 import Pill from '~/components/socle/Pill.vue'
 import Tableau, { type Colonne } from '~/components/socle/Tableau.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
-import { deplacer, idPointDepuisLibelle, type PointChecklistApi, type QuiRemplitApi, type RubriqueMepApi, type VueChecklistMepApi } from '~/utils/checklist-mep'
+import { deplacerPoint, idPointDepuisLibelle, type PointChecklistApi, type QuiRemplitApi, type VueChecklistMepApi } from '~/utils/checklist-mep'
+import type { RubriqueMepApi } from '~/utils/mep'
 import FenetrePointChecklist from './FenetrePointChecklist.vue'
 import ReinitialiserChecklistMep from './ReinitialiserChecklistMep.vue'
 
@@ -68,7 +69,7 @@ const enregistrer = async (suivants: PointChecklistApi[]): Promise<boolean> => {
 }
 const basculer = (p: PointChecklistApi): Promise<boolean> => enregistrer(points.value.map((x) => (x.id === p.id ? { ...x, actif: !x.actif } : x)))
 const retirer = (p: PointChecklistApi): Promise<boolean> => enregistrer(points.value.filter((x) => x.id !== p.id))
-const bouger = (index: number, sens: -1 | 1): Promise<boolean> => enregistrer(deplacer(points.value, index, sens))
+const bouger = (index: number, sens: -1 | 1): Promise<boolean> => enregistrer(deplacerPoint(points.value, index, sens))
 
 const valider = async (v: { libelle: string; rubrique: RubriqueMepApi; qui: QuiRemplitApi }): Promise<void> => {
   const courant = fenetre.value

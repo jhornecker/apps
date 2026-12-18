@@ -62,6 +62,14 @@ export type TechnologieUtilisee = {
   versions: { cycle: string; fin: string | null; atteinte: boolean; niveau: NiveauFin | null }[]
   niveau: NiveauFin | null
 }
+/** Technologie trouvée par la fenêtre d'ajout : toutes ses versions, celles qui répondent à la saisie en tête (`correspond`), pré-cochées (`coche`). */
+export type TechnologieRechercheeApi = {
+  technologie: string
+  titre: string
+  dejaLiee: boolean
+  versions: { cycle: string; correspond: boolean; coche: boolean }[]
+  versionInconnue: boolean
+}
 export type OngletNotationApi = {
   application: { id: string; titre: string; criticite: Criticite }
   notation: NotationApplication

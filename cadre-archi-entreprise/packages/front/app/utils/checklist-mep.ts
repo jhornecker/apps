@@ -1,6 +1,6 @@
 import type { PointChecklistApi, RubriqueMepApi } from '~/api/checklist-mep.types'
 
-export type { PointChecklistApi, RubriqueMepApi, QuiRemplitApi, VueChecklistMepApi } from '~/api/checklist-mep.types'
+export type { PointChecklistApi, QuiRemplitApi, VueChecklistMepApi } from '~/api/checklist-mep.types'
 
 export const RUBRIQUES_MEP = ['contenu', 'pret', 'risques', 'retour_arriere', 'exploitation'] as const satisfies readonly RubriqueMepApi[]
 export const QUI_REMPLIT = ['porteur', 'responsable_production', 'architecte'] as const
@@ -17,7 +17,7 @@ export const idPointDepuisLibelle = (libelle: string, existants: readonly string
 }
 
 /** Déplace le point d'un rang (−1 monte, +1 descend) ; la liste est rendue telle quelle aux bornes. */
-export const deplacer = (points: readonly PointChecklistApi[], index: number, sens: -1 | 1): PointChecklistApi[] => {
+export const deplacerPoint = (points: readonly PointChecklistApi[], index: number, sens: -1 | 1): PointChecklistApi[] => {
   const cible = index + sens
   const copie = [...points]
   const a = copie[index]

@@ -397,6 +397,7 @@ export const PERMISSIONS = {
   lireCatalogueTechnologies: TOUS,
   lireTechnologie: TOUS,
   lireCorrespondancesStack: TOUS,
+  rechercherTechnologiesApplication: TOUS,
   synchroniserTechnologies: ARCHITECTE,
   lireSynchronisationTechnologies: TOUS,
   // Écrans du lot UX-E10-L5 (F10, F11, seuils) : lectures ; les gestes d'écriture sont annoncés par rôle.

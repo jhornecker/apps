@@ -31,7 +31,7 @@ const synthese = F.synthese
 
 const socle = Object.fromEntries(Object.entries(import.meta.glob<{ default: object }>('../../app/components/socle/*.vue', { eager: true })).map(([c, m]) => [c.split('/').pop()?.replace('.vue', '') ?? c, m.default]))
 const NuxtLink = defineComponent({ props: { to: { type: [String, Object], default: '#' } }, setup: (p, { slots }) => () => h('a', { href: typeof p.to === 'string' ? p.to : '#' }, slots['default']?.()) })
-const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink }, stubs: { Dialogue: { props: ['titre'], emits: ['ferme', 'soumet'], template: '<div class="dialogue" :data-titre="titre"><slot /><slot name="pied" /></div>' } } })
+const global = () => ({ plugins: [creerI18n()], components: { ...socle, NuxtLink }, stubs: { Dialogue: { props: ['titre'], emits: ['ferme', 'soumet'], template: '<form class="dialogue" :data-titre="titre" @submit.prevent="$emit(\'soumet\')"><slot /><slot name="pied" /></form>' } } })
 const ecrire = vi.fn<(c: string, m: string, corps: unknown) => Promise<unknown>>(async () => ({}))
 const navigateTo = vi.fn(async () => undefined)
 
@@ -122,21 +122,27 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     }
     const brouillon = ref(brouillonAdequationDe({ ...technique, conformite }, 'technique'))
     brouillon.value.globale = { note: '4', motif: '' }
-    const w = mount(ConformiteArchitecture, { props: { conformite, modifiable: true, application: 'APP-002', propositions: null, gestePropositions: { permis: true, raison: null }, brouillon: brouillon.value, 'onUpdate:brouillon': (v: typeof brouillon.value) => { brouillon.value = v } }, global: global() })
+    const ecriture = { lignes: {}, ecrireVerdict: vi.fn(async () => true), ecrireExplication: vi.fn(async () => true), ecrireFamille: vi.fn(async () => true), ecrireGlobale: vi.fn(async () => true) }
+    const w = mount(ConformiteArchitecture, { props: { conformite, ecriture, modifiable: true, application: 'APP-002', propositions: null, gestePropositions: { permis: true, raison: null }, brouillon: brouillon.value, 'onUpdate:brouillon': (v: typeof brouillon.value) => { brouillon.value = v } }, global: global() })
     expect(w.find('.compte').text()).toContain('1')
     expect(w.find('.compte').text()).not.toContain('2')
     expect(w.findAll('[role="row"]').every((r) => r.findAll(':scope > *').every((c) => ['cell', 'columnheader'].includes(c.attributes('role') ?? '')))).toBe(true)
     const conforme = w.findAll('.segments button').find((b) => b.text() === 'Conforme')
     expect(conforme?.attributes('aria-pressed')).toBe('false')
     expect(w.find('[role="radio"]').exists()).toBe(false)
+    // Un clic = une écriture (plus de brouillon pour les verdicts).
     await conforme?.trigger('click')
-    expect(brouillon.value.verdicts['REG-SEC-01']).toBe('conforme')
-    // Note globale 4 : la table du serveur dit « moyennement » ; valider « Conforme » pose la note du barème servi (4).
+    expect(ecriture.ecrireVerdict).toHaveBeenCalledWith('REG-SEC-01', 'conforme')
+    // Note globale 4 : la table du serveur dit « moyennement » ; « Conforme » ouvre la fenêtre Raison, puis écrit la note du barème servi (4).
     await w.find('.globale .stylo').trigger('click')
     expect(w.find('.panneau button[aria-pressed="true"]').text()).toContain('Moyennement')
     await w.findAll('.panneau button').find((b) => b.text() === 'Conforme')?.trigger('click')
-    await w.findAll('.panneau button').find((b) => b.classes('principal'))?.trigger('click')
-    expect(brouillon.value.globale.note).toBe('4')
+    expect(ecriture.ecrireGlobale).not.toHaveBeenCalled()
+    const valider = w.findAll('.dialogue button').find((b) => b.text() === 'Valider')
+    expect((valider?.element as HTMLButtonElement).disabled).toBe(true)
+    await w.find('.dialogue textarea').setValue('Décision du comité')
+    await w.find('.dialogue').trigger('submit')
+    expect(ecriture.ecrireGlobale).toHaveBeenCalledWith('4', 'Décision du comité')
   })
 
   it('schémas : « Valider le schéma » suit le geste servi par le serveur', () => {
@@ -160,19 +166,14 @@ describe('onglets d\'adéquation (UX-E19)', () => {
     expect(brouillonAdequationDe(lu, 'technique').retenue).toBe('proposee')
   })
 
-  it('saisie : seuls les champs changés partent ; N/A sans raison envoyé tel quel (le serveur refuse)', () => {
+  it('saisie : « Enregistrer » n\'envoie plus les verdicts, niveaux de famille ni note globale (écrits au clic)', () => {
     const avant = brouillonAdequationDe(technique, 'technique')
     expect(saisieAdequationDe(avant, avant, 'technique')).toEqual({ criteres: { dette: 'moyenne', stabilite: 'bonne' } })
     const b = JSON.parse(JSON.stringify(avant)) as typeof avant
     b.verdicts['REG-X-01'] = 'non_applicable'
     b.familles['donnees'] = { niveau: 'moyennement_conforme', motif: ' ' }
     b.globale = { note: '2', motif: '' }
-    expect(saisieAdequationDe(b, avant, 'technique')).toEqual({
-      criteres: { dette: 'moyenne', stabilite: 'bonne' },
-      verdicts: [{ regle: 'REG-X-01', niveau: 'non_applicable', raison: null }],
-      familles: [{ famille: 'donnees', niveau: 'moyennement_conforme', motif: null }],
-      globale: { note: 2, motif: null },
-    })
+    expect(saisieAdequationDe(b, avant, 'technique')).toEqual({ criteres: { dette: 'moyenne', stabilite: 'bonne' } })
   })
 
   it('brouillon : aperçu du serveur après chaque changement, dernier appel gagnant ; enregistrer envoie une seule commande avec l\'avis puis relit la fiche', async () => {

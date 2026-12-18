@@ -235,7 +235,7 @@ import { appliquerImportNotation, exporterNotationParc, previsualiserImportNotat
 import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
 import { apercuAdequationFonctionnelle, apercuAdequationTechnique, lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation } from './requetes/adequation.ts'
 import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
-import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
+import { lireCorrespondancesStack, rechercherTechnologiesApplication } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
 import { composerLots } from './composition-lots.ts'
@@ -596,6 +596,7 @@ const composerBase = (deps: DepsApplication) => {
     lireCatalogueTechnologies: lireCatalogueTechnologies(deps),
     lireTechnologie: lireTechnologie(deps),
     lireCorrespondancesStack: lireCorrespondancesStack(deps),
+    rechercherTechnologiesApplication: rechercherTechnologiesApplication(deps),
     synchroniserTechnologies: synchroniserTechnologies(deps),
     lireSynchronisationTechnologies: lireSynchronisationTechnologies(deps),
     lireEcranTechnologies: lireEcranTechnologies(deps),

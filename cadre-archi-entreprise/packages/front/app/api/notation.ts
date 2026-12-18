@@ -4,7 +4,7 @@ import type {
 import type { EcranSeuilsApi, ApercuSeuilsApi } from './notation-seuils.types'
 import type {
   ApercuImportNotationApi, ApercuNotation, CarteTimeApi, ExportNotationParcApi, FichierExporteApi, NotationParcApi, OngletNotationApi,
-  ResultatDemandeNotationApi, ResultatImportNotationApi, SyntheseNotationApi,
+  ResultatDemandeNotationApi, ResultatImportNotationApi, SyntheseNotationApi, TechnologieRechercheeApi,
 } from './notation.types'
 import type { TransportApi } from './transport'
 import type { ElementApi, Niveau, PositionApi, PropositionImportApi, PropositionMiseEnPageApi, RelationApi, SourceApi } from '~/utils/schemas'
@@ -20,6 +20,9 @@ const app = (id: string): string => `applications/${encodeURIComponent(id)}`
 export const creerApiNotation = (t: TransportApi) => ({
   // Lectures : notation
   lireOngletNotation: (e: { id: string }): Promise<OngletNotationApi> => t.lire<OngletNotationApi>(`${app(e.id)}/notation/onglet`),
+  /** Fenêtre d'ajout d'une technologie : `q` = nom + version (« redis 6 »), rapprochement fait par le serveur. */
+  rechercherTechnologies: (e: { id: string; q: string }): Promise<TechnologieRechercheeApi[]> =>
+    t.lire<TechnologieRechercheeApi[]>(avecRequete(`${app(e.id)}/technology-search`, e.q === '' ? '' : `q=${encodeURIComponent(e.q)}`)),
   lireSyntheseNotation: (e: { id: string }): Promise<SyntheseNotationApi> => t.lire<SyntheseNotationApi>(`${app(e.id)}/notation/synthese`),
   /** `requete` : paramètres de l'aperçu déjà encodés. */
   lireApercuNotation: (e: { id: string; requete: string }): Promise<ApercuNotation> => t.lire<ApercuNotation>(`${app(e.id)}/notation/apercu?${e.requete}`),
@@ -39,7 +42,7 @@ export const creerApiNotation = (t: TransportApi) => ({
   // Écritures : adéquation (un onglet, une écriture, avis obligatoire)
   noterAdequationFonctionnelle: (e: { id: string; avis: string; retenue?: ChoixAxeApi } & SaisieFonctionnelleApi): Promise<void> =>
     t.ecrire<undefined>('commandes/noterAdequationFonctionnelle', 'POST', e),
-  noterAdequationTechnique: (e: { id: string; avis: string; retenue?: ChoixAxeApi } & SaisieTechniqueApi): Promise<void> =>
+  noterAdequationTechnique: (e: { id: string; avis?: string; retenue?: ChoixAxeApi } & SaisieTechniqueApi): Promise<void> =>
     t.ecrire<undefined>('commandes/noterAdequationTechnique', 'POST', e),
   validerGrapheApplication: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/validerGrapheApplication', 'POST', e),
   trancherContradictionApplication: (e: { id: string; cle: string; issue: string | null; retenue?: number | null; question?: string | null }): Promise<void> =>

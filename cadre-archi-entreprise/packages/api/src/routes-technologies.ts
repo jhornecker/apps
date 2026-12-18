@@ -3,7 +3,7 @@ import {
 } from '@cadre/application'
 import {
   AppId, CatalogueTechnologies, CategorieTechnologie, CorrespondanceStack, CycleTechnologie, DateIso, DerniereVersion, EtatSynchronisation,
-  JournalSynchronisation, Objet, PositionTechnologie, ProduitEndoflife, SuiviEndoflife, TecId,
+  JournalSynchronisation, Objet, PositionTechnologie, ProduitEndoflife, SuiviEndoflife, TecId, TechnologieRecherchee,
 } from '@cadre/domaine'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
@@ -43,5 +43,7 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   lecture(serveur, deps, '/technologies/synchronization', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
   lecture(serveur, deps, '/technologies', z.object({}), CatalogueTechnologies, (c) => c.lireCatalogueTechnologies())
   lecture(serveur, deps, '/technologies/:id', z.object({ id: TecId }), LectureTechnologie, (c, e) => c.lireTechnologie(e))
+  // Fenêtre « Ajouter une technologie » : nom + version saisis (« redis 6 »), rapprochement par le serveur.
+  lecture(serveur, deps, '/applications/:id/technology-search', z.object({ id: AppId, q: court(100) }), z.array(TechnologieRecherchee), (c, e) => c.rechercherTechnologiesApplication(e))
   lecture(serveur, deps, '/applications/:id/stack-matches', z.object({ id: AppId }), z.array(CorrespondanceStack), (c, e) => c.lireCorrespondancesStack(e))
 }
