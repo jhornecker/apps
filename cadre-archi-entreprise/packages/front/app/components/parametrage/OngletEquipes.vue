@@ -52,6 +52,8 @@ const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'etat', libelle: t('equipes.col.etat'), tri: false, filtre: false },
   ...(donnees.value?.droits.declarer === true ? [{ cle: 'actions', libelle: t('equipes.col.actions'), tri: false, filtre: false }] : []),
 ])
+/** Groupes par portefeuille, les équipes transverses (sans portefeuille) toujours en dernier. */
+const groupes = computed(() => [...(donnees.value?.groupes ?? [])].sort((a, b) => Number(a.portefeuille === null) - Number(b.portefeuille === null)))
 const portefeuilles = computed(() => (donnees.value?.groupes ?? []).flatMap((g) => (g.portefeuille === null ? [] : [{ code: g.portefeuille, libelle: g.libelle ?? g.portefeuille }])))
 const titreGroupe = (g: { portefeuille: string | null; libelle: string | null }): string => (g.portefeuille === null ? t('equipes.transverses') : (g.libelle ?? g.portefeuille))
 
@@ -143,7 +145,7 @@ onMounted(charger)
         {{ confirmation }}
       </p>
       <Carte
-        v-for="g in donnees.groupes"
+        v-for="g in groupes"
         :key="g.portefeuille ?? '_transverses'"
         :titre="titreGroupe(g)"
       >
