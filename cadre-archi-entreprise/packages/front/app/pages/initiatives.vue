@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import InterrupteurNiveau, { type NiveauAffichage } from '~/components/socle/InterrupteurNiveau.vue'
 import InterrupteurVue, { type VueInitiatives } from '~/components/socle/InterrupteurVue.vue'
 import BoutonPlus from '~/components/socle/BoutonPlus.vue'
+import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
 import GrapheInitiatives from '~/components/socle/GrapheInitiatives.vue'
 import ListeInitiatives from '~/components/socle/ListeInitiatives.vue'
 import ListeLots from '~/components/socle/ListeLots.vue'
@@ -51,8 +52,13 @@ const cree = async (resultat: unknown): Promise<void> => {
         @click="creer = true"
       />
     </div>
+    <CreerOpportunite
+      v-if="creer && creation && creation.cle === 'creer_initiative'"
+      @ferme="creer = false"
+      @cree="(id) => { creer = false; void navigateTo(lienFiche(id)) }"
+    />
     <FormulaireCommande
-      v-if="creer && creation"
+      v-else-if="creer && creation"
       :action="creation"
       @fait="cree"
       @ferme="creer = false"
