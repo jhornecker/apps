@@ -29,6 +29,8 @@ type Base = {
 export type EntreeGererLien =
   | (Base & { action: 'ajouter'; lien: Lien })
   | (Base & { action: 'retirer'; lien: Pick<Lien, 'type' | 'cible'> })
+  /** `modifier` : change les attributs d'un lien déjà posé (aujourd'hui les versions d'un lien `utilise`) ; refus `lien_introuvable` si le lien n'existe pas. */
+  | (Base & { action: 'modifier'; lien: Lien })
 
 type Controle = ErreurCommande | null
 
@@ -172,6 +174,10 @@ export const gererLien =
         const refus = await controlerRetrait(deps, existant)
         if (refus !== null) return err(refus)
         liens = objet.liens.filter((l) => cleDe(l) !== cleDe(entree.lien))
+      } else if (entree.action === 'modifier') {
+        if (entree.lien.type !== 'utilise') return err(validation('lien.type', 'modification_non_supportee'))
+        if (existant === undefined) return err(validation('lien.cible', 'lien_introuvable'))
+        liens = liensApresAjout(objet, entree.lien, existant)
       } else {
         const refus = await controlerAjout({ deps, objet, type, lien: entree.lien, existant })
         if (refus !== null) return err(refus)

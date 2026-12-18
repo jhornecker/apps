@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: cadre-rendu
+Version: 0.0.0
+Summary: Service de rendu pptx / docx de Cadre (appelé uniquement par l'API, réseau interne)
+Requires-Python: >=3.12

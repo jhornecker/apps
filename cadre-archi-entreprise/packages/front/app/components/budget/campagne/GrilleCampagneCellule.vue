@@ -35,9 +35,9 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
 
 <template>
   <template v-if="colonne === 'choix'">
-    <!-- Annuelle : la pastille « retenue / non retenue » est un bouton (mêmes commandes et mêmes droits que la case de la période ; le serveur choisit la campagne de période). -->
+    <!-- Annuelle et période : la même pastille « retenue / non retenue » est un bouton (mêmes commandes et mêmes droits que la case de la période ; le serveur choisit la campagne de période). -->
     <MenuStatutRetention
-      v-if="annuelle && l.choix.nature === 'retenue'"
+      v-if="l.choixRetention.length > 0 && (l.choix.nature !== 'case' || l.choix.campagne !== null)"
       :ligne="l"
       :edition="edition"
       @statut="(c) => emit('statut', c)"
@@ -64,7 +64,6 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
         @change="emit('choix', ($event.target as HTMLInputElement).checked)"
       >
       <MenuStatutRetention
-        v-if="annuelle"
         :ligne="l"
         :edition="edition"
         @statut="(c) => emit('statut', c)"
@@ -87,11 +86,15 @@ const teinte = computed(() => `teinte-${String(teintePortefeuille(props.portefeu
     class="titre"
   >
     {{ l.titre }}
-    <Pill
+    <Infobulle
       v-if="l.reliquat && !(annuelle && l.choix.nature === 'retenue')"
-      :libelle="t('budget.grille.reliquat')"
-      couleur="brouillon"
-    />
+      :titre="t('definitions_budget.reliquat')"
+    >
+      <Pill
+        :libelle="t('budget.grille.reliquat')"
+        couleur="brouillon"
+      />
+    </Infobulle>
     <Infobulle
       v-if="l.alertes.length > 0"
       :titre="t('budget.arbitrer.alertes')"

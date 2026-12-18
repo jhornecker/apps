@@ -95,7 +95,7 @@ def _libelle_bande(b: BandeRoadmap, langue: str) -> str:
     return b.libelle or b.code or _t(langue, "sans_portefeuille")
 
 
-def _barre(slide: Slide, ligne: LigneRoadmap, x: int, y: int, w: int, h: int, couleur: RGBColor, taille: int) -> None:
+def _barre(slide: Slide, ligne: LigneRoadmap, x: int, y: int, w: int, h: int, couleur: RGBColor, taille: int, *, echantillon: bool = False) -> None:
     forme = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Emu(x), Emu(y), Emu(w), Emu(h))
     forme.name = f"barre-{ligne.initiative}"
     forme.shadow.inherit = False
@@ -111,6 +111,8 @@ def _barre(slide: Slide, ligne: LigneRoadmap, x: int, y: int, w: int, h: int, co
     forme.line.width = Pt(1.25)
     if ligne.situation == "non_retenue":
         forme.line.dash_style = MSO_LINE.DASH
+    if echantillon:
+        return  # Échantillon de légende : la teinte et le motif seuls, aucun texte de gabarit.
     badge = " ⛓" if ligne.dependances_non_tenues > 0 else ""
     texte = _coupe(f"{ligne.initiative} {propre(ligne.titre)}", w - int(len(badge) * taille * 12700 * 0.8), taille) + badge
     _texte(forme, texte, taille)
@@ -128,7 +130,7 @@ def _barre(slide: Slide, ligne: LigneRoadmap, x: int, y: int, w: int, h: int, co
 def _legende(slide: Slide, langue: str, x: int, y: int) -> None:
     for code, situation in (("legende_retenue", "retenue"), ("legende_projetee", "projetee"), ("legende_non_retenue", "non_retenue")):
         echantillon = LigneRoadmap(initiative="XXX-0", titre="x", teinte=1, debut="2000-T1", duree=1, situation=situation)  # type: ignore[arg-type]
-        _barre(slide, echantillon, x, y + int(0.1 * CM), int(0.9 * CM), int(0.35 * CM), TEINTES[1], 6)
+        _barre(slide, echantillon, x, y + int(0.1 * CM), int(0.9 * CM), int(0.35 * CM), TEINTES[1], 6, echantillon=True)
         slide.shapes[-1].name = f"legende-{situation}"
         _etiquette(slide, x + int(1.0 * CM), y, int(3.6 * CM), int(0.55 * CM), _t(langue, code), 8, DISCRET)
         x += int(4.7 * CM)

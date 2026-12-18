@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PisteTrimestres, { type BandePiste } from '~/components/roadmap/PisteTrimestres.vue'
 import BlocCampagne from '~/components/budget/roadmap/BlocCampagne.vue'
+import InfoCalcul from '~/components/socle/InfoCalcul.vue'
 import LegendeBarres from '~/components/socle/LegendeBarres.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import Erreur from '~/components/socle/Erreur.vue'
@@ -125,7 +126,10 @@ const libelleAtterrissage = (atterrissage: number, ecart: number | null): string
                 <span>{{ t('budget.roadmap.entete.enveloppe') }} <b>{{ bandeDe(index).entete?.enveloppe == null ? t('budget.roadmap.indefini') : f.formaterK(bandeDe(index).entete?.enveloppe ?? 0) }}</b></span>
                 <span :title="t('budget.roadmap.entete.engage_aide')">{{ t('budget.roadmap.entete.engage') }} <b>{{ f.formaterK(bandeDe(index).entete?.engage ?? 0) }}</b></span>
                 <span>{{ t('budget.roadmap.entete.projete') }} <b>{{ f.formaterK(bandeDe(index).entete?.projete ?? 0) }}</b></span>
-                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ libelleAtterrissage(bandeDe(index).entete?.atterrissage ?? 0, bandeDe(index).entete?.ecart ?? null) }}</b></span>
+                <span>{{ t('budget.roadmap.entete.atterrissage') }} <b :class="{ depasse: (bandeDe(index).entete?.ecart ?? 0) > 0 }">{{ libelleAtterrissage(bandeDe(index).entete?.atterrissage ?? 0, bandeDe(index).entete?.ecart ?? null) }}</b><InfoCalcul
+                  :definition="t('definitions_budget.atterrissage')"
+                  :etiquette="t('definitions_budget.etiquette', { terme: t('budget.roadmap.entete.atterrissage') })"
+                /></span>
               </template>
             </p>
             <BlocCampagne

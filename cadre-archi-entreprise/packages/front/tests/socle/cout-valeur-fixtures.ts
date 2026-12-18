@@ -456,12 +456,25 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                }
+              ]
             },
             {
               "initiative": "INI-006",
@@ -494,12 +507,25 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                }
+              ]
             },
             {
               "initiative": "INI-012",
@@ -532,12 +558,25 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                }
+              ]
             },
             {
               "initiative": "INI-015",
@@ -570,12 +609,25 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                }
+              ]
             },
             {
               "initiative": "INI-018",
@@ -608,12 +660,25 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                }
+              ]
             }
           ]
         },
@@ -653,12 +718,61 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                },
+                {
+                  "statut": "retenue",
+                  "campagne": null,
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": false,
+                  "indisponible": null
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-S1",
+                  "courant": false,
+                  "indisponible": "hors_portefeuille"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T2",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T3",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-S2",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T4",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                }
+              ]
             },
             {
               "initiative": "INI-024",
@@ -689,12 +803,61 @@ export const grilleT1: GrilleCampagneApi = {
               "annotation": null,
               "modifiable": {
                 "choix": true,
-                "retention": false,
+                "retention": true,
                 "priorite": true,
                 "planification": true,
                 "etalement": true
               },
-              "choixRetention": []
+              "choixRetention": [
+                {
+                  "statut": "non_retenue",
+                  "campagne": null,
+                  "courant": false,
+                  "indisponible": null
+                },
+                {
+                  "statut": "retenue",
+                  "campagne": null,
+                  "courant": true,
+                  "indisponible": null
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T1",
+                  "courant": false,
+                  "indisponible": null
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-S1",
+                  "courant": false,
+                  "indisponible": "hors_portefeuille"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T2",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T3",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-S2",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                },
+                {
+                  "statut": "planifiee",
+                  "campagne": "EXE-2027-T4",
+                  "courant": false,
+                  "indisponible": "campagne_a_ouvrir"
+                }
+              ]
             }
           ]
         }

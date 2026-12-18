@@ -20,7 +20,7 @@ export const SortieResumes = z.array(ResumeAvecCode)
 
 /** Suggestion d'un champ de recherche d'objet lié : `date` et `instance` pour une revue seulement. */
 export const SortieReferences = z.array(
-  ResumeAvecCode.extend({ date: DateIso.optional(), instance: z.string().optional() }),
+  ResumeAvecCode.extend({ date: DateIso.optional(), instance: z.string().optional(), chemin: z.string().optional() }),
 ) satisfies z.ZodType<readonly ResumeReference[]>
 
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })

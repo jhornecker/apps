@@ -8,15 +8,15 @@ import type { SynthesePeriodeApi } from '~/utils/exercice-campagnes'
  * Sélecteur des campagnes ouvertes (UX-E04-F17), commun aux étapes : « T1 · Digital, Data », « Annuelle · projection ». La liste et l'ordre viennent du
  * serveur (`listerSynthesesCampagnes`) ; le choix est annoncé, la page change `?campagne=`.
  */
-const props = defineProps<{ campagnes: readonly SynthesePeriodeApi[]; modelValue: string; libelle: (code: string) => string }>()
+const props = defineProps<{ campagnes: readonly SynthesePeriodeApi[]; modelValue: string; libelle?: (code: string) => string }>()
 const emit = defineEmits<{ 'update:modelValue': [campagne: string] }>()
 const { t } = useI18n()
+// Onglets courts : la portée (les portefeuilles) est dans le bandeau de la campagne courante, pas dans l'onglet.
 const options = computed(() => props.campagnes.map((c) => ({
   cle: c.campagne,
-  libelle: t('budget.arbitrer.selecteur.option', {
-    periode: t(`budget.periode_campagne.${c.periode}`),
-    portee: c.nature === 'annuelle' ? t('budget.arbitrer.selecteur.projection') : c.portefeuilles.map((p) => props.libelle(p.portefeuille)).join(', '),
-  }),
+  libelle: c.nature === 'annuelle'
+    ? t('budget.arbitrer.selecteur.option', { periode: t(`budget.periode_campagne.${c.periode}`), portee: t('budget.arbitrer.selecteur.projection') })
+    : t(`budget.periode_campagne.${c.periode}`),
 })))
 </script>
 

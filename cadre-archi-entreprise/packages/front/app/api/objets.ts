@@ -27,7 +27,7 @@ export type EntreeListerReferences = {
   pour?: 'ordre_du_jour' | undefined; niveaux?: readonly string[] | undefined
 }
 /** Lien à ajouter ou à retirer sur un objet. */
-export type EntreeGererLien = { id: string; action: 'ajouter' | 'retirer'; lien: LienEcritApi }
+export type EntreeGererLien = { id: string; action: 'ajouter' | 'retirer' | 'modifier'; lien: LienEcritApi }
 
 /** Paramètres de l'aperçu du calendrier : seules les valeurs données partent (`duree` nulle = tirée du budget). */
 const parametresCalendrier = (s: SaisieCalendrierApi): string => {

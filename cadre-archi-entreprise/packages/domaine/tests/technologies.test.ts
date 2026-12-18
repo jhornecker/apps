@@ -215,3 +215,13 @@ describe('UX-E10-F04 : produit proposé, reprise de la stack, catalogue', () => 
     expect(detailTechnologie(NODE, [], AUJ).produitPropose).toBeNull()
   })
 })
+
+describe('decouperSaisieTechnologie', () => {
+  it('coupe au premier mot qui commence par un chiffre', async () => {
+    const { decouperSaisieTechnologie: d } = await import('../src/technologies.ts')
+    expect(d('redis 6.2')).toEqual({ nom: 'redis', version: '6.2' })
+    expect(d('Windows Server 2019')).toEqual({ nom: 'windows server', version: '2019' })
+    expect(d('node.js')).toEqual({ nom: 'node.js', version: '' })
+    expect(d('')).toEqual({ nom: '', version: '' })
+  })
+})

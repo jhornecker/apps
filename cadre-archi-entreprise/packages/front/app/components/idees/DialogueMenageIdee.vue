@@ -6,7 +6,7 @@ import { useEnvoi } from '~/composables/useEnvoi'
 import type { FicheIdee } from '~/utils/ideation'
 
 /**
- * Ménage d'une idée par l'architecte : « Archiver » (motif facultatif, réversible) ou « Supprimer » (motif obligatoire, la fiche part dans la corbeille). Le serveur
+ * Ménage d'une idée par l'architecte : « Archiver » (motif facultatif, réversible) ou « Supprimer » (motif obligatoire, la fiche disparaît des écrans). Le serveur
  * annonce le geste et décide ; ici, on saisit le motif et on appelle la commande.
  */
 const props = defineProps<{ fiche: FicheIdee; mode: 'archiver' | 'supprimer' }>()
