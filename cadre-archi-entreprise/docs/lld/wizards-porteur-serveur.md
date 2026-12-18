@@ -1,300 +1,303 @@
-# LLD — Serveur des wizards du porteur (UX-E40, volet serveur)
+# LLD — Serveur et front des wizards du porteur (UX-E40, F08 à F17)
 
-**Base** : branche `lot/mobile-pwa` (7080ead1, wizards versés le 18 décembre à d5d10ffa) · **Maquettes de référence** (« elles font foi ») : dossier projet `wizards-porteur/maquettes/` (`index.html` création, `porte-a.html`, `porte-b.html`) · **Date** : 18 décembre 2026.
+**Version 2, 18 décembre 2026** (remplace la version du matin, commit 270724d5). **Base** : `lot/mobile-pwa` (e34b772d). **Fait foi** : la spec du porteur du 18 décembre (`backlog/ux/UX-E40-wizards-porteur/spec-2026-12-18.md`, règles RG-PB-01 à 08), puis les maquettes `docs/maquettes/wizard-opportunite/` (`index.html` création, `porte-a.html`, `porte-b.html`, `fiche.html`, `je-depasse.html`), qui illustrent sans tout recalculer. Revue d'origine : `backlog/ux/UX-E40-wizards-porteur/revue-opportunite-porte-b-2026-12-18.md`.
 
-Pas d'ADR projet : les choix sont notés ici et dans `backlog/ux/UX-E40-wizards-porteur/EPIC.md` (section « Volet serveur »). Données : tous les noms et montants sont fictifs.
+Pas d'ADR projet : décisions dans `backlog/ux/UX-E40-wizards-porteur/EPIC.md`, `docs/conventions/typage.md` et `docs/conventions/stockage.md`. Données fictives seulement.
 
-**Suite de** `docs/lld/parcours-portes-serveur.md` (UX-E35, déjà développé : `inscrireDecision`, `replanifierPoint`, dossier de porte, « Proposer », dépôt du dossier présenté, réouverture), `docs/lld/demandes-budgetaires.md` (UX-E39, développé) et `docs/lld/consomme-decisions-serveur.md` (UX-E36 : `modulerTrimestres`, atterrissage). Rien de ces LLD n'est refait ici : on ne décrit que ce qui manque derrière les trois wizards.
+**Suite de** `parcours-portes-serveur.md` (UX-E35), `revue-engagement.md` (UX-E21), `consomme-decisions-serveur.md` (UX-E36), `demandes-budgetaires.md` (UX-E39), `tjm-parametrage.md` (UX-E34). Rien de ces LLD n'est refait.
 
-Références (captures des maquettes HTML, JPEG légers) :
+**Arbitrages du porteur en cycle court** (consigne du 18 décembre, 10h57 : toute contradiction avec ce qui a déjà été revu lui est posée, une à la fois) :
 
-| Création, étape 1 | Création, étape 3 |
-|---|---|
-| ![Création 1](images/wizards-porteur-serveur/creation-1-quoi.jpg) | ![Création 3](images/wizards-porteur-serveur/creation-3-combien.jpg) |
+| # | Contradiction | Arbitrage |
+| --- | --- | --- |
+| C1 | Ordre de la création : spec § 3.1 (Quoi, Pourquoi, Combien et quand, Qualification) contre l'ordre revu le matin | **Tranché 10h57** : on garde Quoi, Que fait-on ? (l'ancienne Qualification), Pourquoi, Combien et quand, Récapitulatif |
+| C2 | Charge sans lot saisie en jours (spec § 3.5 étape 1) contre UX-E20-F07 (charge de l'initiative calculée depuis le budget, plus saisie) | **Tranché 10h59 et 11h01** : pas de saisie en jours ; sans lot, la « charge » de l'étape 1 est le **budget en k€** (le build), dont Cadre déduit les jours (UX-E20) |
+| C3 | Sous-enveloppes = build + une année de run (RG-PB-05 bis) contre le modèle actuel (sous-enveloppes = build seul, run à part, UX-E04-F21 et UX-E20 « le budget est le seul coût de build ») | **Tranché 11h01 : garder le run à part** (sous-enveloppes = build, run affiché à côté) |
+| C4 | Note de cadrage avec « Objectif mesurable » (spec, `porte-b.html`) contre « Enjeux visés » décidé à 7h17 | à poser |
+| C5 | Complexité « calculée sur trois réponses » (`porte-a.html`) contre Q5 « proposée par Cadre puis validée » (spec § 6) | à poser |
 
-| Porte A, chiffrage | Porte A, complexité | Porte A, architecture simple |
-|---|---|---|
-| ![A chiffrage](images/wizards-porteur-serveur/porte-a-2-chiffrage.jpg) | ![A complexité](images/wizards-porteur-serveur/porte-a-3-complexite.jpg) | ![A archi](images/wizards-porteur-serveur/porte-a-4-archi.jpg) |
-
-| Porte B, chiffrage | Porte B, charge transverse | Porte B, lots |
-|---|---|---|
-| ![B chiffrage](images/wizards-porteur-serveur/porte-b-1-chiffrage.jpg) | ![B charge](images/wizards-porteur-serveur/porte-b-2-charge.jpg) | ![B lots](images/wizards-porteur-serveur/porte-b-3-lots.jpg) |
-
-| Porte B, note de cadrage | Porte B, avis | Porte B, inscription |
-|---|---|---|
-| ![B cadrage](images/wizards-porteur-serveur/porte-b-4-cadrage.jpg) | ![B avis](images/wizards-porteur-serveur/porte-b-8-avis.jpg) | ![B inscription](images/wizards-porteur-serveur/porte-b-9-inscription.jpg) |
+Les sections touchées par une contradiction ouverte décrivent l'option recommandée et le disent ; elles seront reprises après l'arbitrage.
 
 ## 0. En bref
 
-- **Le front ne calcule plus rien.** Tout ce que les wizards affichent « Cadre propose », « Cadre en déduit », « calculée », « Inscriptions jusqu'au » vient d'une lecture servie. Le front affiche et envoie.
-- **Une lecture de préparation par porte** (`GET /initiatives/:id/gate-preparation?porte=a|b`) sert, pour chaque étape, les **défauts proposés** et les **calculs** (chiffrage, charge transverse, lots et charge d'équipe, complexité, applications proposées, séances avec date limite). Elle n'écrit rien. Les étapes et leur état restent ceux de la lecture des revues (`attendus`), déjà servie : on ne la double pas.
-- **Une lecture d'aperçu de création** (`POST /initiatives/creation-preview`) sert le titre voisin, les applications proposées et la place sur coût × valeur, à partir d'un brouillon jamais enregistré.
-- **Des commandes atomiques** remplacent les enchaînements du front : un chiffrage = **une** écriture sous **une** empreinte (`chiffrerInitiative`) ; les lots proposés = une écriture (`ajouterLots`) ; la création = une écriture (`creerInitiative` étendue). Plus de relecture de l'empreinte entre deux commandes, plus d'initiative à moitié créée.
-- **Ce que le front range aujourd'hui en commentaire** (charge transverse, architecture simple, note de cadrage) devient une **donnée** de l'initiative, que l'attendu de la porte sait lire.
-- **Cohérence budget ↔ charge des équipes** (signalé par le porteur le 18 décembre) : aujourd'hui deux calculs séparés qui ne se parlent pas (§ 2.7). La charge des équipes suit le budget, et l'écart est un signal servi, jamais bloquant.
-- **Le code écrit, l'assistant propose** : « Remplir avec l'assistant » ne remplit que l'écran ; rien n'est écrit sans « Enregistrer et continuer ».
-- **Conversion** : aucun champ existant ne change de forme ; champs nouveaux vides par défaut ; paramètres nouveaux avec défauts. Rien à convertir (§ 6).
-- **Découpage** : 8 étapes (§ 7). Sept questions au porteur (§ 8), posées une à la fois.
+- **Le serveur calcule, le front affiche.** Plus aucune constante métier dans les wizards : `JOURS_TRIMESTRE = 60`, `DIRECTIONS_SIMULEES`, les durées 1 à 4, la complexité déduite au front, la date limite à 7 jours, le prorata du build par durée des lots, la charge `build ÷ TJM` : tout part.
+- **Un seul paramètre de jours productifs** : `joursProductifsEtpAn` de l'exercice (défaut **210**, au lieu de 200), lu par `joursProductifsTrimestre` (52,5 j). `JOURS_PRODUCTIFS_TRIMESTRE = 50` (domaine), `JOURS_TRIMESTRE = 60` (wizard) et `ParametresCaf.joursProductifsTrimestre` (55, sans lecteur) disparaissent.
+- **Une seule charge des équipes** : `chargeDesEquipes`, toutes initiatives comprises, celle de la Roadmap capacitaire ; le wizard la lit par un **aperçu** qui compte les lots pas encore enregistrés. Même chiffre dans le wizard et dans la Roadmap.
+- **Budget du lot** (`LotInitiative.budget`, montant simple, nullable, omis tant que nul). **Build = Σ budgets des lots** quand tous les lots en ont un (RG-PB-04, O4) ; sinon build saisi et « n lots sans budget ».
+- **Prévisions par trimestre proposées** depuis les lots (budget et trimestres), sinon à parts égales ; total = build ; phasage par lot servi sous chaque trimestre ; écart quand le porteur s'en éloigne (RG-PB-05).
+- **Porte A facultative, porte B complète** (RG-PB-02) : sans porte A franchie, ses attendus s'ajoutent à la lecture de préparation de la porte B, et le wizard parle d'« estimation initiale ».
+- **Une seule source pour la qualification** : « n sur 10 », servi, le même sur la tuile, le bandeau, « À compléter » et le wizard.
+- **Création atomique** (`creerInitiative` étendue) et **aperçu de création** (titre voisin, applications proposées, place sur coût × valeur).
+- **Directions au Paramétrage** (admin), proposées au champ sponsor.
+- **« Je dépasse »** : lecture des conséquences et du routage, puis une commande d'envoi ; seuils au Paramétrage (O2 ouverte). Dernière étape, après validation du parcours proposé.
 
-## 1. Inventaire de ce que les wizards simulent
+## 1. Inventaire : ce qui est simulé ou faux aujourd'hui
 
-Fichiers : `front/app/components/preparation/CreerOpportunite.vue` (création), `PreparationPorte.vue` (portes A et B), `utils/preparation-porte.ts`.
+Fichiers : `front/app/components/preparation/CreerOpportunite.vue`, `PreparationPorte.vue`, `BandeauProchaineEtape.vue`, `utils/preparation-porte.ts` ; domaine `equipes.ts`, `lots.ts`, `capacite.ts`, `objets/exercice.ts`.
 
-| # | Simulé (front) | Où | Ce qui manque au serveur | Remplacé par |
-| --- | --- | --- | --- | --- |
-| S1 | **Titre voisin** : une initiative qui partage un mot de 5 lettres avec le titre (`voisine`) | `CreerOpportunite.vue` | Le rapprochement des doublons (UX-E24) ne juge que des initiatives **existantes** | `apercuCreation.voisines` (§ 4.10) |
-| S2 | **Applications proposées par Cadre** : nom qui partage un mot avec titre ou description ; porte A : « Cadre propose aussi le Dossier administratif, qui échange avec le portail » absent | `CreerOpportunite.vue` (`applisProposees`), `PreparationPorte.vue` (étape archi) | Une proposition calculée (mots et synonymes, échanges des graphes C1) | `apercuCreation.applications`, `preparation.archi.proposees` (§ 4.10, 4.1) |
-| S3 | **Place sur coût × valeur** : milieu de fourchette fixe (`MILIEU_K`), quadrant au seuil fixe 300 k€ | `CreerOpportunite.vue` (`quadrant`) | La règle du serveur existe (`quadrantCoutValeur`, médiane basse de la campagne) mais n'est servie que pour les initiatives existantes | `apercuCreation.placement` (§ 4.10) |
-| S4 | **Création en 2 + n commandes** (`creerInitiative`, puis `gererLien` par enjeu et par application, `noterValeur`, `repondreQualification` par réponse) : une panne au milieu laisse une initiative à moitié créée | `CreerOpportunite.vue` (`creer`) | Une création en une écriture | `creerInitiative` étendue (§ 4.11) |
-| S5 | **Macro-chiffrage porte A** : fourchette de la taille en dur dans les fichiers de langue ; « Cadre en déduit 137,5 k€ par trimestre, ≈ 390 j/h » absent | `PreparationPorte.vue` (étape chiffrage A) | Barème des tailles (k€) par client ; build par trimestre et j/h servis | `preparation.chiffrage` (§ 2.1, 4.1) |
-| S6 | **Chiffrage porte B en 4 commandes** (`definirSousEnveloppes`, `definirRunInitiative`, `definirDemarrage` **sans empreinte**, `modulerTrimestres`), l'empreinte relue par `lireAtterrissage` avant chacune (8c661084) ; ligne unique recalée au build côté front | `PreparationPorte.vue` (`enregistrer`, cas `chiffrage`) | Une commande atomique contrôlée par une seule empreinte ; répartition par trimestre d'un chiffrage initial (pas une modulation après relevé) | `chiffrerInitiative` (§ 4.2) |
-| S7 | **Écart à la porte A** (« +35 k€, +13 % ») et « la durée passe de 2 à 3 » calculés au front | idem (`ecartA`, `dureeGrille`) | Référence porte A servie (instantané de la revue A tranchée, sinon chiffrage courant) | `preparation.chiffrage.reference`, `ecart` (§ 4.1) |
-| S8 | **Charge transverse** : 15 % en dur, conversion `build × % ÷ TJM du portefeuille` (le serveur convertit au **TJ transverse**), enregistrée **en commentaire** | `PreparationPorte.vue` (`jhConverti`, cas `charge`) | Total proposé = somme des fonctions transverses de l'exercice ; saisie d'un seul total (ou de jours) répartie sur les fonctions | `preparation.chargeTransverse` + `definirChargeTransverse` (§ 2.3, 4.3) |
-| S9 | **Lots proposés** (« Pilote » + « Déploiement » à la suite, première équipe du portefeuille) | `PreparationPorte.vue` (`preparerEtape`, cas `lots`) | Proposition servie | `preparation.lots.proposes` (§ 4.1) |
-| S10 | **Taux de charge des lots** : 60 j/personne/trimestre, TJM du portefeuille, part interne, **le projet seul** (les autres projets de l'équipe ignorés) | `PreparationPorte.vue` (`chargeLots`) | La charge des équipes existe (`chargeDesEquipes`) mais pour la Roadmap, sans budget ; aucun aperçu sur des lots non enregistrés | `previsualiserChargeLots` (§ 4.4) |
-| S11 | **Enregistrement des lots** : un `ajouterLot` par lot, en boucle ; le porteur signale (18 déc.) que l'enregistrement ne marche pas (corrigé côté front dans un autre fil) | `PreparationPorte.vue` (cas `lots`) | Ajout de plusieurs lots en une écriture, contrôlés ensemble | `ajouterLots` (§ 4.5) |
-| S12 | **Cohérence budget ↔ charge des équipes** : jamais vérifiée (porteur, 18 déc.) | — | Voir § 2.7 | `coherenceCharge` (§ 4.6) |
-| S13 | **Complexité porte A** : score des trois réponses au front (`complexiteDeduite`), réponses non gardées, puis `validerComplexite` ; `proposerComplexite` appelle l'assistant à chaque ouverture | `PreparationPorte.vue` | Règle déterministe paramétrée, réponses gardées | `repondreComplexite` (§ 2.4, 4.7) |
-| S14 | **Architecture simple** : applications ajoutées par `gererLien`, « ce qui est nouveau » **ignoré**, les trois lignes **en commentaire**, schéma non déposé | `PreparationPorte.vue` (cas `archi`) | Une description d'architecture simple sur l'initiative | `decrireArchitectureSimple` (§ 2.5, 4.8) |
-| S15 | **Note de cadrage** : périmètre et hors périmètre **en commentaire** ; l'attendu `cadrage` ne se coche qu'avec un lien de document | `PreparationPorte.vue` (cas `cadrage`) | Une note de cadrage saisie dans Cadre, lue par l'attendu | `redigerNoteCadrage` (§ 2.6, 4.9) |
-| S16 | **« Remplir avec l'assistant »** : bouton inerte (« Simulé ») | idem | Proposition du périmètre, des enjeux visés et du hors périmètre depuis le document déposé et la qualification | `proposerNoteCadrage` (§ 4.9) |
-| S17 | **« Inscriptions jusqu'au… »** : 7 jours avant la séance, au front, avec « (date limite simulée) » | `PreparationPorte.vue` (`sousLigneSeance`) | Date limite d'inscription servie par séance | `SeancePossibleVue.limiteInscription` (§ 2.2, 4.12) |
-| S18 | **« Demander l'inscription »** (porte B sans avis rendu) : le libellé change, mais la commande est la même que « Inscrire » (`modifierRevue`) | `PreparationPorte.vue` (`libelleSuivant`, `inscrire`) | Rien, ou une demande validée par la gouvernance (Q5) | § 4.13 |
-| S19 | **Rappel valeur et complexité** à l'inscription B : état lu au front sur `notesDeDepart` | `PreparationPorte.vue` (`groupesB`) | État servi | `preparation.rappels` (§ 4.1) |
+| # | Constat (spec § 3, revue du 18/12) | Où | Remplacé par |
+| --- | --- | --- | --- |
+| S1 | Étapes cochées ✓ dès la visite | `CreerOpportunite.vue`, `PreparationPorte.vue` | état d'étape servi (§ 4.1, 4.8) : ✓ seulement si complète |
+| S2 | « 4 sur 10 répondues » sans saisie ; quatre chiffres de qualification différents (tuile, bandeau, « à compléter », wizard) | front + `completude.ts` | `etatQualification` (§ 2.6), une source |
+| S3 | Durée 1 à 4 trimestres à la création | `CreerOpportunite.vue` l. 587 | bornes servies 1 à 8 (RG-PB-08) |
+| S4 | T4 2026 proposé alors qu'il se termine | front | `trimestresProposes` servi (§ 4.8) : trimestres à venir seulement |
+| S5 | Directions en dur (`DIRECTIONS_SIMULEES`) | `CreerOpportunite.vue` l. 70 | `parametrage/directions.yaml` (§ 2.7) |
+| S6 | Titre voisin et applications proposées simulés | `CreerOpportunite.vue` | `apercuCreation` (§ 4.8) |
+| S7 | Création en 2 + n commandes, non atomique | `CreerOpportunite.vue` | `creerInitiative` étendue (§ 4.9) |
+| S8 | Titre du panneau de reprise « Nouvelle opportunité » | front | `titreReprise` servi avec l'ID (§ 4.8) |
+| S9 | Quatre entrées vers la même préparation sur la Synthèse ; statut « Brouillon » quand la frise dit « Idée » | Synthèse | `prochaineEtape` servie (§ 4.10), une entrée |
+| S10 | Complexité déduite de trois réponses au front | `PreparationPorte.vue` | voir C5 (§ 2.8) |
+| S11 | Date limite d'inscription simulée (7 j) | `PreparationPorte.vue` (`sousLigneSeance`) | `limiteInscription` servie (§ 2.9) |
+| S12 | **Charge des équipes calculée par l'écran** : 60 j/pers/trim, ce projet seul, build ÷ TJM ; INI-022 : 89 % au lieu de ≈ 107 % | `PreparationPorte.vue` l. 213-246 | `previsualiserChargeEquipes` (§ 4.4) |
+| S13 | Lots sans budget, build réparti au prorata des durées | `PreparationPorte.vue` | `LotInitiative.budget` (§ 2.2) |
+| S14 | Calendrier saisi deux fois (planning, puis chiffrage) | `PreparationPorte.vue` | une saisie, étape 1 (§ 4.3) |
+| S15 | « Chiffrage : À faire » à l'inscription alors qu'il est rempli (non enregistré, rien ne le dit) | `PreparationPorte.vue` | enregistrement à chaque « Enregistrer et continuer » ; brouillon non enregistré signalé (§ 5) |
+| S16 | Charge transverse notée sur la fiche (15 % en dur) | `PreparationPorte.vue` | `definirChargeTransverse` (§ 4.6), si Q7 la garde |
+| S17 | Note de cadrage en commentaire ; « Remplir avec l'assistant » inerte | `PreparationPorte.vue` | `redigerNoteCadrage`, `proposerNoteCadrage` (§ 4.7) |
+| S18 | Formulaire de conformité déposé dans l'onglet Échanges (on sort du wizard) | `PreparationPorte.vue` | dépôt dans l'étape (§ 4.7 bis) |
+| S19 | « Porte A : 450 k€ » pour une porte non passée | `PreparationPorte.vue` | `chiffrage.reference.genre` servi (`porte_a` ou `estimation_initiale`) |
+| S20 | Numérotation « 6 sur 6 » pour 7 étapes | front | étapes servies, numérotées par le front sur la liste complète |
+| S21 | Trois paramètres de jours productifs (50, 60, exercice) et un quatrième sans lecteur (55) | `equipes.ts`, `PreparationPorte.vue`, `capacite.ts` | `joursProductifsTrimestre(exercice)` seul (§ 2.1) |
+| S22 | Charge budgétaire non branchée dans la Roadmap (`roadmap-vues.ts` l. 136) | application | § 2.3 |
 
-**Déjà réel, rien à écrire** : étapes et état des attendus (`GET /initiatives/:id/reviews`, `attendus`), création de la revue (`preparerRevue`), inscription d'une porte (`modifierRevue` avec la séance), demande d'avis de la Design Authority (`demanderAvisArchitectureRevue`, `avisPrealable.seancesPossibles`), documents de gouvernance par lien (`definirDocumentGouvernance`), valeur (`noterValeur`), origine (`modifierObjet`), enjeux visés (`gererLien` `sert`), dossier de porte généré (`preparerDossierRevue`), TJM résolu (`GET /daily-rates`), quadrant coût × valeur (`domaine/budget-cout-valeur.ts`), score de doublon (`domaine/rapprochement.ts`), proposition de qualification citée (`proposerQualification`).
+**Déjà réel** : attendus et revues (`GET /initiatives/:id/reviews`), `preparerRevue`, `modifierRevue` (inscription), `demanderAvisArchitectureRevue` et `avisPrealable.seancesPossibles`, `definirDocumentGouvernance` (lien), `noterValeur`, `gererLien`, `proposerComplexite` / `validerComplexite`, `ajouterLot` / `modifierLot`, `definirSousEnveloppes`, `definirRunInitiative`, `definirDemarrage`, `modulerTrimestres`, `definirTransversesInitiative`, TJM résolu, `quadrantCoutValeur`, score de doublons, `proposerQualification`.
 
 ## 2. Modèle cible
 
-### 2.1 Barème des tailles (paramètre, par client) — Q6
+### 2.1 Jours productifs : un seul paramètre (RG-PB-06 bis)
 
-`parametrage/budget.yaml` gagne `tailles` (k€), défauts de la maquette :
+- `Exercice.joursProductifsEtpAn` : défaut **210** (au lieu de 200). Un exercice déjà écrit garde sa valeur (clé présente dans le fichier) ; les seeds sont régénérés à 210.
+- Tout calcul de charge en jours ou en ETP lit `joursProductifsTrimestre(exercice)`. Exercice de référence d'un calcul hors Budget (Roadmap sans exercice, wizard d'une initiative hors campagne) : l'exercice par défaut (`exerciceParDefaut`) ; aucun exercice : la valeur par défaut du **schéma de l'exercice** (une seule définition).
+- Retraits : `JOURS_PRODUCTIFS_TRIMESTRE` (`equipes.ts`), `JOURS_TRIMESTRE` (wizard), `ParametresCaf.joursProductifsTrimestre` (lu nulle part ; lecture tolérante : la clé est ignorée dans un fichier client et disparaît à la prochaine écriture du paramétrage). Critère : une recherche des trois noms ne trouve rien hors de l'historique des LLD.
+- `chargeDesEquipes` reçoit `joursTrimestre` en paramètre.
 
-```yaml
-tailles:            # bornes en euros ; la taille T-shirt est le libellé de l'échelle WSJF (XS=1, S=2, M=3, L=5, XL=8)
-  XS: { min: 0,         max: 50000,   propose: 30000 }
-  S:  { min: 50000,     max: 150000,  propose: 100000 }
-  M:  { min: 150000,    max: 400000,  propose: 275000 }
-  L:  { min: 400000,    max: 1000000, propose: 700000 }
-  XL: { min: 1000000,   max: null,    propose: 1300000 }
-```
+### 2.2 Budget du lot et build de l'initiative (RG-PB-03, 04 ; O3, O4)
 
-`propose` : le montant que Cadre propose (milieu de la fourchette, ou au-dessus pour XL). Il n'est **jamais écrit** sans un clic : il sert au défaut du chiffrage de la porte A et à la place sur coût × valeur à la création. Validation : bornes croissantes, `propose` dans la fourchette. Fichier client sans la clé : défauts.
+- `LotInitiative.budget: MontantEuros | null` (défaut nul, **omis du fichier tant qu'il est nul**, aucune migration). Montant simple : ni nature ni source (O3). Clé de l'extension Budget pour le masquage (`CLES_BUDGET_LOT`, nouvelle liste à côté de `CLES_BUDGET_INITIATIVE`) : sans Budget, la clé n'est ni lue ni rendue.
+- **Build de l'initiative** (fonction pure `buildDeInitiative(i)`, servie, jamais stockée à part) :
+  - lots actifs (ni abandonnés) **tous** budgétés → `Σ lot.budget` (`origine: 'lots'`) ;
+  - sinon → le build saisi (`origine: 'saisi'`), avec `lotsSansBudget: n` quand il y a des lots (O4).
+- Le build saisi reste ce qu'il est aujourd'hui (Σ des sous-enveloppes de build, voir C3). Quand le build vient des lots, une écriture qui change un lot (ajout, retrait, budget) **met à jour la base de build** dans la même écriture (`alignerBuildSurLots`, § 4.2) : c'est ce build qui part au comité (dossier, écart à l'estimation, volet budget de la porte B). Un lot abandonné ne compte plus.
+- Erreurs : `budget_lot_negatif` (zod), `build_depuis_lots` quand une commande tente de saisir le build alors qu'il vient des lots (le wizard l'affiche en lecture seule avec un renvoi aux lots).
 
-### 2.2 Date limite d'inscription d'une séance (paramètre + champ facultatif)
+### 2.3 Charge des équipes : un seul calcul (RG-PB-06)
 
-- `parametrage/instances.yaml` (ou la section existante des types d'instance) gagne `delaiInscriptionJours` par type d'instance : défaut **7** (comité d'investissement, Design Authority, comité MEP, comités DSI et portefeuille).
-- `Instance.limiteInscription: DateIso | null` (défaut nul, omis du fichier quand nul) : surcharge pour une séance (saisie par l'architecte à la planification).
-- **Calculée** : `limiteInscription(seance) = seance.limiteInscription ?? seance.date − delai` ; `inscriptionsCloses = aujourdhui > limite`. Fonction pure du domaine `limiteInscriptionSeance`.
-- Effet d'une inscription après la date : Q4.
+Charge d'un lot actif au trimestre, en jours, par ordre de priorité (fonction pure `joursDuLot`) :
 
-### 2.3 Charge transverse d'une initiative (rien de nouveau dans le modèle) — Q7
+1. `chargeJh` du lot saisi (extension Capacité) → `chargeJh ÷ durée` ;
+2. `budget` du lot → charge interne de son budget : `budget ÷ durée × ratio interne ÷ TJ` (`chargeInterne`, RG-BUD-13 ; ratio interne = part interne des sous-enveloppes de l'initiative, TJ résolu équipe > portefeuille > global) ;
+3. sinon, la part non couverte de la charge budgétaire de l'initiative au trimestre (`chargeBudgetEtp`, déjà écrit), répartie entre les lots actifs sans budget ni jours ;
+4. sinon (sans Budget, ou initiative non chiffrée) → 1 ETP pendant sa durée (comportement actuel).
 
-Le modèle existe : fonctions transverses de l'exercice (`transverses: { code, pourcentage }`), surcharge par initiative `transversesPct: Record<code, %>`, conversion au **TJ transverse** (`chargeTransverse`, RG-BUD-14). Le wizard montre **un seul** pourcentage (« 15 % ») et un nombre de jours. Règle nouvelle, fonction pure `repartirTotalTransverse(total, fonctions)` :
+Initiative **sans lot** (lot implicite, RG-PB-03) : la charge interne de son build par trimestre (C2 : aucune saisie en jours), sinon 1 ETP. Aucun champ nouveau sur l'initiative.
 
-- total proposé = somme des pourcentages des fonctions actives de l'exercice (surcharges comprises) ;
-- un total saisi T est réparti au prorata des pourcentages de l'exercice (somme exacte, arrondi au dixième, reste sur la plus grosse fonction) ; un exercice sans fonction transverse refuse (`aucune_fonction_transverse`) ;
-- des jours saisis J sont convertis en total : `T = J × TJ transverse ÷ base` (base = coût total accompagnement compris, comme RG-BUD-14), puis répartis ;
-- l'attendu `charge_transverse` reste « fourni dès que le coût est saisi » (inchangé) : la charge a toujours une valeur, celle de l'exercice.
+- ETP = jours ÷ `joursProductifsTrimestre`. Capacité d'une équipe = `personnes` (ETP), soit `personnes × 52,5` jours. Taux = `tauxDeCharge` (pourcentage entier arrondi, inchangé), niveaux inchangés (rouge au-delà de 100 %). Surcharge : alerte, jamais blocage, signalée au comité (dossier de porte B).
+- **Branchement** : `roadmap-vues.ts` passe le budget des lots, les jours productifs et `chargeBudgetEtp` à `chargeDesEquipes` (le commentaire « prévu plus tard » part). Les taux de la Roadmap capacitaire changent pour les initiatives chiffrées : tests et captures de cet écran à refaire.
+- Exemple (critère § 7) : équipe de 4 personnes = 210 j/trimestre ; 160 j ailleurs + 65 j ici = 225 j → **107 %** (`Math.round(107,14)`) ; la spec écrit 108 % (`porte-b.html` aussi) : l'arrondi du serveur donne 107, le critère est à lire 107 %.
+- **Signal de cohérence** (`coherenceCharge`, servi, jamais bloquant) : `lot_sans_budget` (O4 : « n lots sans budget »), `charge_sans_equipe` (lot sans équipe ni équipe d'initiative), `lot_hors_calendrier` (lot actif hors de la période de l'initiative). Chacun porte les trimestres, les lots et un geste (`caler_lots`, `affecter_equipe`, `revoir_chiffrage`).
 
-### 2.4 Complexité calculée sur trois réponses — Q2
+### 2.4 Prévisions par trimestre (RG-PB-05)
 
-- `Initiative.complexiteReponses: { applications: 'une' | 'deux_trois' | 'plus', donneesSensibles: 'oui' | 'non' | 'nsp', technologieNouvelle: 'oui' | 'non' | 'nsp', par, le } | null` (défaut nul, omis).
-- `parametrage/validation.yaml` gagne `complexite.bareme` : points par réponse (défauts de la maquette : `plus` 2, `deux_trois` 1, `une` 0 ; `oui` 2, `nsp` 1, `non` 0) et seuils vers les codes paramétrés (`complexites`) : défaut `simple` ≤ 1, `moyenne` ≤ 3, `complexe` au-delà. Un code de seuil absent de `complexites` est refusé à la lecture du paramétrage.
-- Règle `avisArchitectureRequis` (servie, pas stockée) : données sensibles `oui` **et** plus d'une application → « un avis d'architecture sera demandé avant la porte B » (texte de la maquette). Simple signal : le prérequis de la porte B est déjà l'avis d'architecture.
-- **Pré-réponse servie** (jamais écrite) : `applications` déduite du nombre de liens `touche` de l'initiative (0 ou 1 → `une`, 2-3 → `deux_trois`, plus → `plus`) ; les deux autres sans pré-réponse (« je ne sais pas » n'est pas présumé).
-- `proposerComplexite` (assistant) reste pour la fiche ; le wizard ne l'appelle plus.
+Fonction pure `proposerPrevisions(initiative, placements)` :
 
-### 2.5 Architecture simple (porte A)
+- avec des lots budgétés : chaque lot verse `budget ÷ durée` sur chacun de ses trimestres (placements servis par `placementsDeInitiative`, « à la suite » compris) ; lots sans budget (O4) : le reste du build (`build − Σ budgets`) à parts égales sur la durée de l'initiative ;
+- sans lot : build à parts égales sur la durée ;
+- arrondi à l'euro, reste sur le dernier trimestre : **total = build** exactement.
 
-`Initiative.architectureSimple: { nouveautes: ('marche' | 'developpement' | 'materiel')[] (0-3, sans doublon), insertion: string (1-600), schema: NomPieceJointe | null, par, le } | null` (défaut nul, omis).
+Servi : `{ trimestre, propose, phasage: { lot, titre, montant }[] }[]`, la modulation saisie (`modulation`, champ de UX-E36) et `ecart` par trimestre quand elle s'éloigne de la proposition. Exemple (critère) : lots 90 k€ (T3 2027, 1 trimestre) et 220 k€ (à la suite, 2 trimestres) → T3 90, T4 110, T1 2028 110 ; total 310.
 
-- Applications touchées : **liens `touche` existants** (rien de dupliqué), ajoutés dans la même écriture que la description.
-- Schéma : une pièce jointe déjà déposée sur l'initiative (image ou pptx, bornes du lecteur de documents), désignée par son nom.
-- Attendu `archi_simple` : aujourd'hui `fourni` sur avis favorable, `partiel` avec réserves. **Ajout** : `partiel` dès qu'une description existe (le porteur a fait sa part ; l'architecte n'a pas encore rendu). La règle de « fourni » ne change pas.
-- « Demander l'aide d'un architecte » : commande existante `demanderAvisArchitectureRevue` ; la description est jointe à la demande (champ `contexte` de la décision d'avis, repris de `insertion`).
+Écriture : la proposition **n'est jamais écrite** sans clic ; « Enregistrer et continuer » écrit la modulation par `chiffrerInitiative` (§ 4.5), total = build (`repartition_somme` sinon).
 
-### 2.6 Note de cadrage saisie dans Cadre (porte B) — Q3
+### 2.5 Contrôle des sous-enveloppes (RG-PB-05 bis) — C3
 
-`Initiative.noteCadrage: { perimetre: string (1-2000), horsPerimetre: string (0-1000), par, le, origine: 'personne' | 'assistant' } | null` (défaut nul, omis).
+Tranché 11h01 (porteur : « garder le run à part ») : les sous-enveloppes couvrent **le build seul** ; le run reste dans `RunInitiative`. Le serveur sert un contrôle `controleSousEnveloppes: { total, build, ecart, coherent }` (`coherent` si `total = build`), jamais bloquant, et le run annuel s'affiche à côté, hors total (« Total 310 k€ = build 310 : cohérent · run annuel 25 k€ »). Aucun changement au coût demandé (`coutTotalDemande`), à la campagne, à l'atterrissage ni au CAPEX/OPEX. Quand le build vient des lots et qu'il change, l'écart apparaît jusqu'à ce que le porteur ajuste ses sous-enveloppes (C2 : une sous-enveloppe unique est alignée d'office).
 
-- Enjeux visés : **liens `sert` existants** vers des enjeux opérationnels (rien de dupliqué), écrits dans la même commande.
-- Attendu `cadrage` : aujourd'hui `fourni` si un document de cadrage est lié. **Proposé** : `fourni` aussi quand la note a un périmètre **et** au moins un enjeu visé ; `partiel` si l'un des deux manque (Q3).
-- Le dossier de porte B (`preparerDossierRevue`) reprend la note (périmètre, enjeux visés, hors périmètre) dans sa diapositive de cadrage.
+### 2.6 Qualification : une seule source (S2)
 
-### 2.7 Cohérence entre le budget de l'initiative et la charge de ses équipes — Q1
+Fonction pure `etatQualification(i)` (domaine, `completude.ts`) : `{ repondues, total: 10, manquantes: QuestionQualification[], deduites: QuestionQualification[] }`. Une réponse déduite d'un champ (`sponsor`, `nature`, par `reponsesDeduites`) **ne compte que si ce champ est renseigné** ; une application touchée ne compte que si un lien `touche` existe. Servie par la fiche (tuile, bandeau, « À compléter »), par la lecture de préparation, par l'aperçu de création (sur le brouillon). Le front n'additionne plus rien. Le bandeau « Sponsor manquant » lit la même source.
 
-**Constat (code de `lot/mobile-pwa`)** : deux calculs qui ne se parlent pas.
+### 2.7 Directions au Paramétrage (RG-PB-08)
 
-| Calcul | Où | Ce qu'il compte |
-| --- | --- | --- |
-| Charge interne du budget | `domaine/budget-montants.ts` `chargeInterne` (RG-BUD-13), servi par `GET /budget/initiatives/:id` (`chargeInterne`, `chargeExercice`) | build × part interne ÷ TJ, par trimestre du phasage |
-| Charge des équipes (Roadmap) | `domaine/equipes.ts` `chargeDesEquipes`, appelé par `requetes/roadmap-vues.ts` | **1 ETP par lot actif** (ou `chargeJh` du lot avec l'extension Capacité), **sans le budget** : `chargeBudgetEtp` existe dans le domaine mais n'est pas branché (« le lien avec le Budget est prévu plus tard », `roadmap-vues.ts` l. 136) |
+- `parametrage/directions.yaml` : `directions: [{ code, libelle, active }]` (code neutre, libellé 1 à 120, 60 au plus). Absent : liste vide ; invalide : la dernière liste valide reste servie, `erreur` neutre, fichier jamais écrasé (règles de `parametrage/`).
+- Écrit par `definirDirections` (**admin**), `PUT /settings/directions`. Lu par `GET /settings/directions` (tous les rôles).
+- `Initiative.sponsor` reste un **texte** (comparé aux directions du Flash par `cleTag`, inchangé) : le champ propose la liste active avec recherche libre ; une valeur hors liste est acceptée et signalée (`sponsor_hors_liste`, info), pour ne pas casser les initiatives existantes. Le Flash par direction compare des noms identiques dès que la liste est utilisée.
 
-Conséquences : un projet de 300 k€ et un projet de 30 k€ sur un lot d'un trimestre chargent leur équipe pareil ; un lot posé hors du calendrier du budget charge une équipe sans un euro ; un build sans lot ni équipe ne charge personne ; le wizard affiche un troisième calcul (S10).
+### 2.8 Complexité (porte A) — C5
 
-**Modèle cible** : une seule source, le budget.
+Q5 de la spec : « proposée par Cadre puis validée » (`proposerComplexite`, assistant, une fois à l'ouverture de l'étape si aucune proposition récente, puis `validerComplexite` au clic). Aucune règle sur trois réponses, aucun barème (Q2). `porte-a.html` montre trois réponses « calculée par Cadre » : contradiction C5 à poser. Si le porteur retient les trois réponses : `Initiative.complexiteReponses` + barème au Paramétrage (version 1 de ce LLD, § 2.4).
 
-- La charge d'une initiative au trimestre (ETP) = sa charge interne budgétaire du trimestre ÷ jours productifs du trimestre (`chargeInterne(...).etp`, déjà calculé). Elle est versée aux équipes **par ses lots actifs** du trimestre, au prorata de leurs jours estimés, sinon à parts égales : c'est exactement `chargeDesEquipes` avec `chargeBudgetEtp` (déjà écrit, déjà testé). Sans Budget, ou initiative sans chiffrage : comportement actuel (1 ETP par lot).
-- **Signal de cohérence** (fonction pure `coherenceCharge(initiative, montants, lots)`, servie, jamais bloquante), par trimestre du phasage :
-  - `charge_sans_lot` : le budget porte de la charge interne sur un trimestre où aucun lot n'est actif (la charge tombe sur le lot implicite ou nulle part) ;
-  - `lot_sans_budget` : un lot actif sur un trimestre sans build (le lot ne charge personne, ou charge en dehors du budget) ;
-  - `charge_sans_equipe` : charge versée à un lot sans équipe (ni la sienne, ni celle de l'initiative) ;
-  - `estimation_ecart` (extension Capacité seulement) : la somme des `chargeJh` des lots s'écarte de plus de **20 %** de la charge interne du budget sur toute la durée.
-  - Chaque signal porte les trimestres et les lots concernés, et un geste proposé (« Caler les lots sur le calendrier du budget », « Affecter une équipe », « Revoir le chiffrage »), qui renvoie aux commandes existantes.
-- Où il apparaît : étape « Lots » du wizard de porte B (aperçu, § 4.4), lecture budget de l'initiative (Planning et budget), cellule de la Roadmap capacitaire (infobulle). Une seule fonction, trois lectures.
+### 2.9 Date limite d'inscription d'une séance
+
+- `delaiInscriptionJours` par type d'instance (Paramétrage des instances), défaut **7** ; `Instance.limiteInscription: DateIso | null` (surcharge par séance, omise tant que nulle).
+- `limiteInscriptionSeance(seance, delai) = seance.limiteInscription ?? date − delai` ; `inscriptionsCloses = aujourd'hui > limite`. Servis dans `SeancePossibleVue` partout (revues, avis, geste de décision, séance).
+- Après la date : inscription **permise, marquée « hors délai »** pour la gouvernance (rien n'est bloquant dans le parcours, principe de la spec). À confirmer avec Q6 (O1).
+
+### 2.10 Note de cadrage (porte B) — C4
+
+`Initiative.noteCadrage: { perimetre (1-2000), objectifMesurable (0-300), horsPerimetre (0-1000), origine: personne | assistant, par, le } | null` (omise tant que nulle), suivant la spec et `porte-b.html`. Attendu `cadrage` : `fourni` si un document de cadrage est lié **ou** si la note a un périmètre et un objectif ; `partiel` si l'un des deux manque. Contradiction C4 : à 7h17, le porteur a remplacé « Objectif mesurable » par des puces « Enjeux visés » (liens `sert`, déjà en place dans le wizard). Selon l'arbitrage, `objectifMesurable` est gardé, remplacé par les enjeux visés (liens `sert`, rien de stocké dans la note), ou les deux.
+
+### 2.11 Attendus de la porte A sur la porte B (RG-PB-02)
+
+- Fonction pure `attendusDeLaPreparation(i, revue, parametrage)` : porte B **et** `porteNonPassee(i, 'a')` ou aucune revue A franchie → `PORTE_B.attendus` précédés des **attendus de la demande d'opportunité et de la porte A** absents de B : `qualification`, `valeur`, `objectifs`, `complexite`, `macro_chiffrage` (ordre de l'étape 0 de la spec), sans doublon.
+- Deux attendus dérivés nouveaux, calculés, jamais déclarables : `qualification` (`fourni` à 10 sur 10, `partiel` dès une réponse, par `etatQualification`) et `objectifs` (`fourni` dès un enjeu servi, direct ou via un gap ; sinon `non_demarre`). Ajoutés à `ATTENDUS_DERIVES.b` ; libellés `validation.attendu.qualification|objectifs`.
+- La frise montre la porte A « non passée » sans rouge (état servi `non_passee`). Le chiffrage de référence de la porte B est celui de la revue A franchie, sinon l'**estimation initiale** (taille de la création) : `reference.genre: 'porte_a' | 'estimation_initiale'`.
+- Une « demande d'opportunité à compléter » n'est plus proposée quand une revue B est en préparation : ses manques sont dans la porte B (`prochaineEtape`, § 4.10).
 
 ## 3. Droits vérifiés par le serveur
 
-| Geste | Qui | Contrôle en plus |
+| Geste | Qui | Contrôle |
 | --- | --- | --- |
-| Lire la préparation d'une porte | qui peut lire l'initiative | Montants masqués sans le droit de les voir (comme la lecture des revues) ; séances proposées filtrées comme aujourd'hui. |
-| Aperçu de création | `creerInitiative` (architecte, porteur) | N'écrit rien. Voisines : **seules les initiatives que l'appelant peut lire** sont comparées et rendues (même filtre que `listerObjets`) ; applications : idem. Texte borné (titre 200, description 2000). |
-| `creerInitiative` étendue | architecte, porteur | Porteur posé = la personne de l'annuaire de l'appelant (correctif C12 gardé) ; enjeux et applications existants et visibles ; tout ou rien. |
-| `chiffrerInitiative`, `definirChargeTransverse` | architecte, porteur de la sienne (`SIENNES`, comme les commandes du budget) | Empreinte **obligatoire** ; exercice modifiable ; initiative non finale. |
-| `ajouterLots`, aperçu de charge | architecte, porteur de la sienne | Empreinte obligatoire pour l'écriture ; équipes actives connues ; aperçu sans écriture, charge des autres projets **agrégée** par équipe (aucun nom d'initiative hors périmètre). |
-| `repondreComplexite`, `decrireArchitectureSimple`, `redigerNoteCadrage` | architecte, porteur de la sienne | Empreinte ; initiative non finale ; revue de la porte non tranchée (sinon `revue_tranchee`). |
-| `proposerNoteCadrage` | idem | N'écrit rien ; l'assistant ne reçoit que la fiche, la qualification et le texte du document que l'appelant peut lire ; texte du document = donnée non fiable, délimitée par l'adaptateur ; extraits cités vérifiés par le code. |
+| Lire la préparation, l'aperçu de charge | qui lit l'initiative | Montants masqués sans le droit ; charge des autres initiatives **agrégée par équipe** (aucun titre ni ID hors périmètre). |
+| Aperçu de création | architecte, admin, porteur | N'écrit rien ; voisines et applications filtrées par visibilité ; textes bornés. |
+| `creerInitiative` étendue | architecte, admin, porteur | Porteur = la personne de l'annuaire de l'appelant ; tout ou rien. |
+| `chiffrerInitiative`, `definirChargeTransverse`, `enregistrerLots` | architecte, admin, porteur de la sienne | Empreinte **obligatoire** ; initiative non finale ; exercice modifiable. |
+| `redigerNoteCadrage`, `deposerDocumentGouvernance` | idem | Empreinte ; revue de la porte non tranchée (`revue_tranchee`). |
+| `proposerNoteCadrage` | idem | N'écrit rien ; document = donnée non fiable, délimitée ; extraits vérifiés par le code. |
+| `definirDirections` | admin | — |
+| Lire « Je dépasse », `declarerDepassement` | porteur de la sienne, architecte, admin | Initiative en réalisation ; envoi = commandes existantes avec leurs propres gardes. |
+
+(Rôles : `admin` = ancien architecte, depuis le 18 décembre ; tant que le serveur ne connaît pas le rôle `admin`, il vaut `architecte`.)
 
 ## 4. Lectures et commandes
 
-Conventions : chemins REST en anglais (`docs/api/chemins.md`), geste métier en dernier segment, noms de commandes et champs en français. Chaque commande est ajoutée à `chemins.ts`, au catalogue d'API (OpenAPI depuis zod) et à `commandes-assistant.ts`.
+Chemins REST en anglais, geste en dernier segment, code et champs en français ; chaque opération entre dans `chemins.ts`, le catalogue d'API (OpenAPI depuis zod) et `commandes-assistant.ts`.
 
 ### 4.1 `lirePreparationPorte` (nouvelle lecture)
 
-`GET /initiatives/:id/gate-preparation?porte=a|b` — n'écrit rien. Ne refait pas la lecture des revues : elle sert ce que les étapes **proposent et calculent**.
+`GET /initiatives/:id/gate-preparation?porte=a|b` — n'écrit rien.
 
 ```ts
 type PreparationPorteVue = {
-  porte: 'a' | 'b'; revue: RevueIniId | null; empreinte: string            // empreinte de l'initiative, à renvoyer avec chaque commande
-  chiffrage: {
-    taille: TailleMacro | null; fourchette: { min: number; max: number | null } | null
-    propose: { build: number; run: number | null } | null                   // porte A : milieu du barème si aucun coût saisi ; jamais écrit
-    reference: { build: number; run: number | null; demarrage: Trimestre | null; duree: number | null } | null  // porte B : chiffrage de la porte A (instantané), sinon courant
-    courant: { build: number; run: number | null; demarrage: Trimestre | null; duree: number | null; sousEnveloppes: SousEnveloppe[]; repartition: { trimestre: Trimestre; montant: number }[] }
-    deduit: { parTrimestre: number; jh: number; tj: number; tjOrigine: OrigineTjm }   // « Cadre en déduit »
-  }
-  chargeTransverse: { propose: number; courant: number; jh: number; tjTransverse: number; fonctions: { code: string; pourcentage: number }[]; exercice: ExerciceId | null }
-  lots: { existants: LotVue[]; proposes: LotPropose[]; equipesProposees: { code: string; libelle: string; personnes: number; groupe: GroupeChoixEquipe }[] }
-  complexite: { preReponses: Partial<ReponsesComplexite>; reponses: ReponsesComplexite | null; calculee: CodeParametre | null; avisArchitectureRequis: boolean }
-  architecture: { touchees: AppId[]; proposees: ApplicationProposee[]; description: ArchitectureSimple | null }
-  cadrage: { note: NoteCadrage | null; enjeuxVises: EnjeuId[]; documentDepose: { nom: string } | null; assistant: boolean }
-  seances: { porte: SeancePossibleVue[]; avis: SeancePossibleVue[] }    // avec limite d'inscription (§ 4.12)
-  rappels: { valeur: StatutAttendu; complexite: StatutAttendu }          // inscription B (S19)
-  coherence: SignalCoherence[]                                            // § 2.7
+  porte: 'a' | 'b'; revue: RevueIniId | null; empreinte: string
+  porteANonPassee: boolean                                   // RG-PB-02
+  etapes: { code: string; statut: StatutAttendu; groupe: 'porte_a' | 'planifier' | 'chiffrer' | 'documenter' | 'architecture' | 'inscription'; complete: boolean }[]   // ordre de la spec § 3.5, attendus de A en tête
+  qualification: EtatQualification                           // § 2.6
+  calendrier: { demarrage: Trimestre | null; duree: number | null; trimestresProposes: Trimestre[]; dureeMax: 8 }
+  lots: { avecLots: boolean; lots: LotPreparation[]; build: BuildServi; equipesProposees: ChoixEquipe[] }   // LotPreparation : id, titre, debut | 'a_la_suite', duree, equipe, budget, placement
+  charge: ApercuChargeEquipes                                // § 4.4, sur les lots enregistrés
+  chiffrage: { reference: { genre: 'porte_a' | 'estimation_initiale'; build: number | null; run: number | null; taille: TailleMacro | null } | null
+               build: BuildServi; run: RunInitiative | null; ecartReference: { montant: number; part: number | null } | null
+               previsions: PrevisionTrimestre[]; sousEnveloppes: SousEnveloppe[]; controleSousEnveloppes: ControleSousEnveloppes | null   // § 2.4, 2.5
+               deduit: { parTrimestre: number; jh: number; personnes: number; tj: number; tjOrigine: OrigineTjm } }   // porte A : « Cadre en déduit »
+  chargeTransverse: { propose: number; courant: number; jh: number; exercice: ExerciceId | null } | null      // null si Q7 la retire
+  cadrage: { note: NoteCadrage | null; enjeuxVises: EnjId[]; documentDepose: { nom: string } | null; assistant: boolean }
+  documents: { code: 'hld' | 'analyse_secu' | 'conformite'; fourni: boolean; lien: string | null; piece: string | null }[]; documentsFournis: number   // « n sur 3 fournis »
+  complexite: { proposee: CodeParametre | null; motif: string | null; validee: CodeParametre | null }
+  seances: { porte: SeancePossibleVue[]; avis: SeancePossibleVue[] }    // avec limiteInscription, inscriptionsCloses
+  inscription: { geste: Geste; mode: 'directe' | 'demande' }            // Q6
+  coherence: SignalCoherence[]
 }
 ```
 
-- `lots.proposes` (règle de la maquette, fonction pure `proposerLots`) : sans lot existant, deux lots à la suite sur la durée du budget (« Pilote » 1 trimestre au démarrage, « Déploiement » sur le reste, au moins 1 trimestre), confiés à la première équipe active du portefeuille (`choixEquipes`, groupe `portefeuille`) ; avec des lots existants : aucun.
-- Une section dont l'extension est inactive (Budget, Capacité, Architecture) est rendue `null`.
+`BuildServi = { montant: number | null; origine: 'lots' | 'saisi'; lotsSansBudget: number }`. Une section dont l'extension est inactive est `null`.
 
-### 4.2 `chiffrerInitiative` (nouvelle, atomique)
+### 4.2 `enregistrerLots` (nouvelle, atomique ; remplace la boucle d'`ajouterLot`)
 
-`PATCH /budget/initiatives/:id/estimate`
+`PUT /initiatives/:id/work-packages` — `{ id, empreinte, avecLots: boolean, demarrage, dureeTrimestres, equipe?: code | null, budget?: number | null /* sans lot : le build (C2) */, lots: { id?: LotIniId; titre; debut: Trimestre | 'a_la_suite'; dureeTrimestres; equipe: code | null; budget: number | null }[] (0-20) }`.
 
-```ts
-{ id, empreinte /* obligatoire */, exercice?, build?: number /* porte A : une ligne */, sousEnveloppes?: SousEnveloppe[] /* porte B, exclusif de build */,
-  run?: RunInitiative | null, demarrage?: Trimestre | null, dureeTrimestres?: DureeTrimestres, repartition?: { trimestre, montant }[] }
-```
+- **Étape 1 de la porte B en une écriture** : calendrier (seule saisie, `definirCalendrier`), lots ajoutés, modifiés, retirés (un lot existant absent de la liste passe `abandonne` s'il a démarré, sinon il est retiré), équipe et budget sans lot (C2 : le budget saisi à l'étape 1 est le build, une sous-enveloppe unique `capex, interne` s'il n'y en a pas, la seule sinon, `build_ambigu` s'il y en a plusieurs), puis `alignerBuildSurLots` (§ 2.2). Tout ou rien ; une ligne d'historique « Planning et lots ».
+- Mêmes règles par lot que `ajouterLot` / `modifierLot` (identifiants `INI-xxx-Ln`, équipe active connue, `tailleApresChangementDeLots`).
+- `avecLots: false` avec des lots existants non démarrés : ils sont retirés (confirmation au front, texte servi).
+- Rend la préparation relue (même forme que § 4.1).
 
-- **Une** garde (`modifierInitiative`, empreinte comparée une fois), **une** écriture, **une** ligne d'historique « Chiffrage ». Les transformations réutilisées dans l'ordre : sous-enveloppes (avec `alloueApresRechiffrage`, RG-AJU-09), run, calendrier (`calendrierApres`, avec l'étalement et les exercices clos), répartition.
-- `build` (porte A) : si l'initiative a **une** sous-enveloppe, son montant devient `build` (nature et source gardées) ; sans sous-enveloppe, une ligne `capex, interne`, sans libellé ; plusieurs sous-enveloppes : refus `build_ambigu` (le wizard de porte A les montre et renvoie à la fiche). Plus de recalage au front.
-- `repartition` (porte B, « case par case ») : trimestres contigus, somme = build (sinon `repartition_somme`, avec la somme attendue), le premier trimestre non nul fixe `demarrage`, le nombre de trimestres fixe la durée (« la durée passe de 2 à 3 »). Elle est écrite dans `modulation` (le champ du phasage de UX-E36) : c'est un phasage prévu, avant tout relevé ; une répartition sur un trimestre déjà relevé est refusée (`trimestre_releve`), comme `modulerTrimestres`.
-- `definirSousEnveloppes`, `definirRunInitiative`, `definirDemarrage`, `modulerTrimestres` restent pour la fiche. `definirDemarrage` appelée **sans** empreinte par le wizard aujourd'hui : le wizard n'appelle plus que `chiffrerInitiative`.
+### 4.3 Calendrier : une saisie
 
-### 4.3 `definirChargeTransverse` (nouvelle)
+Le chiffrage ne ressaisit plus démarrage ni durée : ils viennent de l'étape 1 (`enregistrerLots`) ou, à la porte A, de l'étape de macro-chiffrage (§ 4.5). `chiffrerInitiative` refuse un calendrier à la porte B (`calendrier_etape_planning`).
 
-`PATCH /budget/initiatives/:id/cross-functional-load` — `{ id, empreinte, exercice?, pourcentage?: 0..100 | jours?: 0..100000 }` (exactement un des deux). Répartit par `repartirTotalTransverse` (§ 2.3) et écrit `transversesPct` (même champ que `definirTransversesInitiative`, qui reste pour la saisie par fonction). Rend la répartition et les j/h.
+### 4.4 `previsualiserChargeEquipes` (nouvelle lecture, n'écrit rien)
 
-### 4.4 `previsualiserChargeLots` (nouvelle lecture, n'écrit rien)
+`POST /initiatives/:id/work-packages/load-preview` — même corps que § 4.2, sans empreinte.
 
-`POST /initiatives/:id/work-packages/load-preview` — `{ lots: { titre, demarrage?, dureeTrimestres, equipe? }[] (1-20) }` (lots à créer ; les lots existants sont repris d'office).
+- Rejoue `chargeDesEquipes` sur **toutes** les initiatives visibles de la fenêtre (horizon de l'exercice par défaut), l'initiative remplacée par sa version proposée (§ 2.3) ; jours productifs de l'exercice ; TJ du serveur.
+- Rend, par équipe concernée et par trimestre : `joursProjet`, `joursAutres` (agrégés), `capaciteJours` (`personnes × joursProductifsTrimestre`), `taux`, `niveau` ; `surcharge` ; `coherence` (§ 2.3) ; `build` proposé (§ 2.2).
+- Le front l'appelle à chaque changement de l'étape 1 (dernière réponse gagnante, anti-rebond 300 ms).
 
-- Calcule `chargeDesEquipes` sur **toutes** les initiatives visibles de la fenêtre, l'initiative remplacée par sa version avec les lots proposés, **avec** `chargeBudgetEtp` (§ 2.7, après Q1).
-- Rend, par équipe concernée et par trimestre : `chargeProjet`, `chargeAutres` (agrégée), `capacite` (personnes), `taux` (`tauxDeCharge`), `niveau` (`niveauDeCharge`) ; `surcharge` (au moins un trimestre rouge) ; `coherence` (§ 2.7) sur la version proposée.
-- Remplace les 60 j/personne et le TJM du portefeuille du front par les jours productifs de l'exercice et le TJ du serveur.
+### 4.5 `chiffrerInitiative` (nouvelle, atomique)
 
-### 4.5 `ajouterLots` (nouvelle, atomique)
+`PATCH /budget/initiatives/:id/estimate` — `{ id, empreinte, porte: 'a' | 'b', build?: number, run?: RunInitiative | null, demarrage?, dureeTrimestres? /* porte A seulement */, previsions?: { trimestre, montant }[], sousEnveloppes?: SousEnveloppe[] /* porte B */ }`.
 
-`POST /initiatives/:initiative/work-packages/batch` — `{ initiative, empreinte, lots: { titre, demarrage?: Trimestre | 'a_la_suite', dureeTrimestres, equipe? }[] (1-20) }`.
+- **Une** garde, **une** empreinte, **une** écriture, une ligne d'historique « Chiffrage ».
+- Porte A : build (une ligne `capex, interne` sans sous-enveloppe, la seule sinon ; plusieurs : `build_ambigu`, renvoi à la fiche), run, calendrier (1 à 8 trimestres). Rend « Cadre en déduit » : montant par trimestre, j/h au TJM du portefeuille, personnes par trimestre (j/h ÷ 52,5 ÷ durée).
+- Porte B : le build se saisit à l'étape 1 (lots ou budget sans lot, C2) ; `chiffrerInitiative` le refuse (`build_etape_planning`) ; prévisions = modulation, trimestres contigus dans la période, somme = build (`repartition_somme`), trimestre déjà relevé refusé (`trimestre_releve`) ; sous-enveloppes (contrôle `Σ = build`, § 2.5).
+- Les commandes unitaires du budget restent pour la fiche ; le wizard n'appelle plus que celle-ci (plus de `definirDemarrage` sans empreinte).
 
-- `a_la_suite` : le lot démarre au trimestre qui suit la fin du lot précédent de la liste (règle de la maquette, aujourd'hui `debutLot` au front).
-- Mêmes règles par lot que `ajouterLot` (identifiants `INI-xxx-Ln` à la suite, statut `planifie`, durée de l'initiative au moins la somme des lots, `tailleApresChangementDeLots`) ; **tout ou rien** ; une ligne d'historique.
-- `ajouterLot` reste pour la fiche.
+### 4.6 `definirChargeTransverse` (nouvelle ; si Q7 la garde)
 
-### 4.6 Cohérence budget ↔ charge (lecture)
+`PATCH /budget/initiatives/:id/cross-functional-load` — `{ id, empreinte, pourcentage? | jours? }`. Défaut proposé = paramètre de l'exercice (somme des fonctions transverses). Un total est réparti au prorata des fonctions de l'exercice (`repartirTotalTransverse`, arrondi au dixième, reste sur la plus grosse) ; des jours sont convertis au TJ transverse. Écrit `transversesPct`. Si Q7 retire la charge transverse : l'attendu est retiré de `PORTE_B.attendus` par défaut et l'étape disparaît d'elle-même (aucun code de wizard à toucher).
 
-- `coherence: SignalCoherence[]` ajouté à `lirePreparationPorte` (§ 4.1), à `previsualiserChargeLots` (§ 4.4) et à la lecture budget de l'initiative (`GET /budget/initiatives/:id`).
-- `SignalCoherence = { code: 'charge_sans_lot' | 'lot_sans_budget' | 'charge_sans_equipe' | 'estimation_ecart', trimestres: Trimestre[], lots: LotId[], ecartPct?: number, geste: 'caler_lots' | 'affecter_equipe' | 'revoir_chiffrage' }`.
-- Roadmap capacitaire : `chargeBudgetEtp` branché dans `roadmap-vues.ts` (Q1). Le commentaire « prévu plus tard » est retiré.
+### 4.7 Note de cadrage
 
-### 4.7 `repondreComplexite` (nouvelle)
+- `PATCH /initiatives/:id/scoping-note` — `redigerNoteCadrage { id, empreinte, perimetre, objectifMesurable?, horsPerimetre, enjeux?: { ajouter, retirer }, origine? }` (forme finale selon C4).
+- `POST /initiatives/:id/scoping-note/propose` — `proposerNoteCadrage { id, document? }`, **n'écrit rien**, usage d'assistant `note_cadrage` (niveau `simple`) ; entrée : fiche, qualification validée, enjeux opérationnels actifs, passages du document déposé ; sortie validée par schéma (chaque champ avec son extrait, vérifié littéralement par le code ; extrait introuvable = champ écarté) ; dégradé : `{ degrade: true }`. La proposition reste un **brouillon** à l'écran jusqu'à « Enregistrer et continuer ».
 
-`POST /initiatives/:id/answer-complexity` — `{ id, empreinte, reponses: ReponsesComplexite }`. Écrit `complexiteReponses`, calcule le code par le barème (§ 2.4) et l'écrit **dans `complexite`** (validée : le clic du porteur sur « Enregistrer et continuer » est la validation, comme `validerComplexite`), avec `complexiteValidePar` = l'appelant. Rend `{ complexite, avisArchitectureRequis }`. Code calculé absent de `complexites` (paramétrage incohérent) : refus `complexite_hors_liste`, rien n'est écrit.
+### 4.7 bis Documents de gouvernance : une étape (RG-PB-07)
 
-### 4.8 `decrireArchitectureSimple` (nouvelle)
+`definirDocumentGouvernance` (lien https) est gardée ; ajout de `deposerDocumentGouvernance` (`POST /initiatives/:id/governance-documents/:code/upload`, corps base64, liste blanche et taille des pièces jointes) : la pièce est rangée dans `documents/<ID>/` et référencée par le document (`piece`). Les codes d'attendus restent distincts (`hld`, `analyse_secu`, `conformite`) ; la lecture rend « n sur 3 fournis ». Plus de renvoi à l'onglet Échanges.
 
-`PATCH /initiatives/:id/simple-architecture` — `{ id, empreinte, nouveautes, insertion, schema?: nom de pièce jointe | null, applications?: { ajouter: AppId[]; retirer: AppId[] } }`. Une écriture : description (§ 2.5) et liens `touche` (nature `modifie` par défaut, comme le front). Application inconnue ou invisible : `application_inconnue`.
+### 4.8 `apercuCreation` (nouvelle lecture)
 
-### 4.9 Note de cadrage : `redigerNoteCadrage` et `proposerNoteCadrage`
+`POST /initiatives/creation-preview` — brouillon : `{ titre, description?, portefeuille?, sponsor?, nature?, applications?, enjeux?, taille?: 1|2|3|5|8, notes?, reponses?, demarrage?, duree? }`. Rend :
 
-- `PATCH /initiatives/:id/scoping-note` — `{ id, empreinte, perimetre, horsPerimetre, enjeux: { ajouter: EnjeuId[]; retirer: EnjeuId[] }, origine?: 'personne' | 'assistant' }`. Une écriture : note (§ 2.6) et liens `sert` (enjeux opérationnels actifs seulement, `enjeu_inconnu` sinon). `origine: 'assistant'` quand la personne garde la proposition (trace de saisie UX-E32 : « Saisi par la personne », origine assistant en infobulle).
-- `POST /initiatives/:id/scoping-note/propose` — `{ id, document?: nom de pièce jointe }` (défaut : la dernière pièce jointe lisible de l'initiative). **N'écrit rien**. Usage d'assistant nouveau `note_cadrage`. Entrée : fiche (titre, description, catégorie, sponsor), réponses de qualification validées (dont `perimetre`, `enjeu`), arbre des enjeux opérationnels actifs (codes, titres), passages du document (lecteur existant, bornes existantes). Sortie validée par schéma, jamais réparée : `{ perimetre: { texte, extrait }, horsPerimetre: { texte, extrait } | null, enjeux: { id, extrait }[] (0-3) }`. Le code vérifie chaque extrait dans la source (comme `proposerQualification`, extrait introuvable = proposition écartée) et chaque enjeu dans l'arbre. Dégradé (assistant inactif ou en échec, aucun document) : `{ degrade: true }` et le message « saisissez la note à la main ».
+- `etapes` : `{ code: 'quoi' | 'que_fait_on' | 'pourquoi' | 'combien' | 'recapitulatif', complete: boolean, manque: string[] }` dans l'**ordre décidé (C1)** : Quoi, Que fait-on ?, Pourquoi, Combien et quand, Récapitulatif ;
+- `qualification` (`etatQualification` du brouillon : une réponse tirée de l'étape Quoi n'est comptée que si le champ est rempli ; sinon `se_remplit_etape_1`) ;
+- `voisines` (même score que les doublons, initiatives visibles, 3 au plus), `applications` proposées (mots et synonymes, puis échanges des graphes C1), `placement` sur coût × valeur ;
+- `trimestresProposes` (à venir seulement : le trimestre courant n'est proposé que s'il lui reste plus de la moitié de ses jours), `dureeMax: 8`, `directions` (§ 2.7) ;
+- `titreReprise` (reprise d'une initiative existante : « Compléter INI-022 · titre »), `etapeReprise` (première incomplète).
 
-### 4.10 `apercuCreation` (nouvelle lecture, n'écrit rien)
+Placement : coût d'ordre de grandeur de la taille = `taillesJh[taille] × TJM interne du portefeuille` (barème en jours déjà au Paramétrage, `ParametresCaf.taillesJh`) ; aucun nouveau barème (Q2). Jamais dans le budget de l'exercice.
 
-`POST /initiatives/creation-preview` (POST car brouillon dans le corps, rien n'est créé) — `{ titre (1-200), description? (2000), portefeuille?, sponsor?, applications?: AppId[], enjeux?: EnjeuId[], taille?: 1|2|3|5|8, notes?: { axe: 1..5 } }`.
+### 4.9 `creerInitiative` étendue (création en une écriture)
 
-- `voisines` : les initiatives visibles, non finales, comparées au brouillon par le **même score** que les doublons (`POIDS_DOUBLONS`, `SEUIL_DOUBLON` : applications, enjeu, portefeuille, sponsor, mots du titre). Les 3 premières au-dessus du seuil, avec `proximite` et `raisons` ; en dessous du seuil mais avec un mot significatif commun au titre : rendue en `peu` si aucune autre (la maquette prévient dès le titre). Rien n'est enregistré dans les paires.
-- `applications` (S2) : au plus 3 applications visibles non choisies, par ordre de score : mots significatifs communs entre titre + description et nom + description de l'application, synonymes du référentiel (`synonymes.ts`) compris ; puis, quand des applications sont choisies, celles qui **échangent** avec elles dans leur graphe C1 (`echanges` d'un élément `systeme_externe` rattaché à une application). Chaque proposition dit sa raison (`mots` ou `echange_avec`, avec l'application). La même fonction sert `preparation.architecture.proposees` (porte A).
-- `placement` (S3) : coût = `tailles[taille].propose` (§ 2.1), valeur = moyenne des notes ; quadrant par `quadrantCoutValeur` contre la médiane basse des coûts de la campagne de l'exercice par défaut (portefeuille du brouillon, sinon toute la campagne) ; rend aussi le nuage des points du portefeuille (coût, valeur, sans titre ni identifiant). Sans taille ou sans note : `placement: null` et la raison (`taille_manquante`, `valeur_manquante`).
+Entrée existante plus, facultatifs : `enjeux` (0-3), `applications` (0-20), `valeur: { notes, taille, valeurAttendue }`, `qualification: { question, reponse }[]`, `demarrage`, `dureeTrimestres` (1 à 8 par le wizard, 1 à 40 par le domaine). Validation complète avant écriture, **une** écriture, une ligne d'historique « Créée par le wizard », tout ou rien. La reprise (« Compléter la demande d'opportunité ») envoie les mêmes blocs à `completerOpportunite` (`PATCH /initiatives/:id/opportunity`), même règle atomique.
 
-### 4.11 `creerInitiative` étendue (création en une écriture)
+### 4.10 `prochaineEtape` (lecture ajoutée à la fiche)
 
-Entrée existante (`titre`, `categorie`, `sponsor`, `portefeuille`, `dateSouhaitee`, `dureeTrimestres`, `corps`) plus, facultatifs : `enjeux: EnjeuId[] (0-3)`, `applications: AppId[] (0-20)`, `valeur: { notes, taille, valeurAttendue }`, `qualification: { question, reponse }[]` (réponses validées, source `saisie`), `origine: { idee: IdeId } | null` (entrée « Incorporer » à venir, champ réservé, non lu en V1).
-- Tout est validé **avant** l'écriture ; une seule écriture, une ligne d'historique « Créée par le wizard » ; tout ou rien. Mêmes règles que `gererLien`, `noterValeur` et `repondreQualification` (fonctions de transformation réutilisées, pas réécrites).
-- Les appels simples (formulaire « Modifier », chat, import) ne changent pas.
+Servie par la fiche initiative : `{ genre: 'completer_opportunite' | 'preparer' | 'reprendre' | 'inscrire' | 'aucune', porte: 'a' | 'b' | null, etape: string | null, comite: { seance, date } | null, jauge: ScoreRevue | null, lien: string }` (`lien` = `?preparer=a|b|prochaine&etape=<attendu>`). Règle : revue en préparation → `reprendre` (ou `inscrire` si tout est fourni) ; sinon étape servie (idée → A, avant-projet → B) ; demande d'opportunité incomplète **et** aucune revue B en préparation → `completer_opportunite`. Le front n'affiche qu'**une** entrée (le bandeau « Prochaine étape » sous la frise) ; le bouton d'en-tête, la ligne « Reprendre la préparation → » et la carte « À compléter → » disparaissent. Statut affiché = celui de la frise (même source).
 
-### 4.12 Séances : date limite d'inscription (S17)
+### 4.11 « Je dépasse » (F17, après validation du § 3.6 de la spec et de O2)
 
-`SeancePossibleVue` gagne `limiteInscription: DateIso` et `inscriptionsCloses: boolean` (§ 2.2), servis partout où elle est rendue (lecture des revues, `avisPrealable.seancesPossibles`, geste de décision, séance). Le libellé « (date limite simulée) » disparaît. Effet sur l'inscription : Q4.
+- `GET /initiatives/:id/overrun/preview?causes=cout,delai,charge,perimetre&...` — `apercuDepassement` : conséquences en cascade calculées (retard → prolongation de l'équipe → coût = jours × TJM du portefeuille ; surcharge sans renfort → décalage ; périmètre → coût et délai), **routes** (`ajustement` si coût ≤ seuil et dans l'exercice ; `demande_budgetaire` au-delà (UX-E39) ; `revue_intermediaire` si le glissement change d'exercice ou passe une échéance de gouvernance (RG-PB-01, qui l'emporte sur le « plus d'un trimestre » de la maquette) ; `demande_gouvernance` pour une surcharge sans équipe disponible ; `avis_architecte` pour une nouvelle application ou des données sensibles), regroupées en une demande ; « Et après » (qui est prévenu, qui décide, quand).
+- `POST /initiatives/:id/overrun` — `declarerDepassement { id, empreinte, causes, saisies, confirmation }` : rien avant « Envoyer » ; écrit par les commandes existantes (`reviserResteAFaire`, `modifierLot`, demande budgétaire, `preparerRevue` intermédiaire, `demanderAvisArchitectureRevue`) dans l'ordre, avec retour arrière des écritures faites si l'une échoue.
+- Seuils : `parametrage/depassement.yaml` (`seuilAjustementPct: 10`, défauts de la maquette ; O2).
 
-### 4.13 « Demander l'inscription » (S18) — Q5
+## 5. Front : règles communes aux wizards
 
-Aujourd'hui la porte B sans avis rendu s'inscrit comme les autres (`modifierRevue`), et la position de l'avis (avant ou après la séance, RG-REV-19) est déjà servie. Proposé : **pas de circuit de demande** ; le bouton dit « Inscrire au comité » et l'inscription montre « Avis de la Design Authority attendu le 21/01 ». Variante si le porteur veut la demande : une décision `porte` inscrite à l'état `soumise` sans `inscrit_a`, listée « à inscrire » pour la gouvernance (catégorie `porte_b` de la fenêtre « Inscrire un sujet », UX-E39), qui l'inscrit par `inscrireDecision`.
-
-## 5. L'assistant propose, le code écrit
-
-Un usage nouveau, `note_cadrage` (§ 4.9). Rien n'est écrit sans le clic « Enregistrer et continuer » ; les extraits sont vérifiés par le code ; le texte du document est une donnée non fiable. Les autres propositions des wizards (voisines, applications, lots, complexité, chiffrage) sont **calculées par le code**, sans assistant : reproductibles et testables.
+- **Transposer `docs/maquettes/wizard-opportunite/*.html` à l'identique** (étapes, ordre, libellés, champs), sauf là où la spec ou un arbitrage C1-C5 dit autrement. Chaque étape est comparée à sa page HTML (captures côte à côte, JPEG légers) avant d'être annoncée.
+- Toute valeur calculée vient d'une lecture servie ; une recherche de `JOURS_TRIMESTRE`, `DIRECTIONS_SIMULEES`, `complexiteDeduite`, `chargeLots`, `debutLot`, `sousLigneSeance`, `MILIEU_K`, `voisine`, `applisProposees` ne trouve rien.
+- « Enregistrer et continuer » écrit l'étape ; « Quitter, je reprendrai plus tard » ne perd rien d'enregistré et dit ce qui ne l'est pas (« 2 champs non enregistrés ») ; reprise au premier attendu manquant ; une saisie faite dans la fiche est reconnue (relecture à l'ouverture).
+- ✓ sur une étape seulement si le serveur la dit complète, sinon « · à compléter » ; numérotation sur toutes les étapes servies.
+- Titre du panneau de reprise = `titreReprise`.
 
 ## 6. Conversion des données
 
-- Aucun champ existant ne change de forme. Champs nouveaux vides par défaut, omis du fichier quand vides : `Initiative.complexiteReponses`, `Initiative.architectureSimple`, `Initiative.noteCadrage`, `Instance.limiteInscription`. Paramètres nouveaux avec défauts : `budget.tailles`, `validation.complexite.bareme`, `delaiInscriptionJours` par type d'instance. **Rien à convertir.**
-- Commentaires déjà écrits par les wizards (« Charge transverse : … », « Architecture simple : … », « Note de cadrage … ») : laissés tels quels (historique), pas repris en champ : le jeu de démonstration ne les contient pas.
-- `jeu.json` et scénarios de la maquette : INI-024 (créée par le scénario du wizard) reçoit une note de cadrage et des réponses de complexité pour la capture ; une séance avec `limiteInscription` passée sert à montrer « inscriptions closes ». Un document de cadrage fictif (`maquette/fixtures/note-cadrage-fictive.docx`, généré par le code de test) sert à jouer « Remplir avec l'assistant ». Seeds Lumenor et Hélianthe : rien.
-- Branchement de `chargeBudgetEtp` (Q1) : les taux de charge de la Roadmap capacitaire **changent** pour les initiatives chiffrées. Pas de donnée à convertir, mais les tests de la Roadmap et les captures de référence de cet écran sont à refaire.
+- Aucun champ existant ne change de forme. Nouveaux champs vides par défaut et omis du fichier : `LotInitiative.budget`, `Initiative.noteCadrage`, `Instance.limiteInscription`, `DocumentGouvernance.piece`. Nouveaux fichiers de paramétrage avec défauts : `directions.yaml` (vide), `depassement.yaml`. **Rien à convertir.**
+- Changement de défaut : `joursProductifsEtpAn` 200 → 210 (exercices existants inchangés ; seeds régénérés ; tests qui attendaient 50 j/trimestre à revoir : `budget-exercice.test.ts:109`, `budget-montants.test.ts:288`).
+- `ParametresCaf.joursProductifsTrimestre` : ignoré à la lecture, plus écrit.
+- Jeu de la maquette : budgets sur les lots d'INI-024 (90 et 220 k€), une équipe de 4 personnes chargée à 160 j sur T4 2027 par d'autres initiatives (critère de charge), une séance aux inscriptions closes, quelques directions. Objets de test de la nuit (INI-020 à INI-026, APP-015, REG-DON-03, CAP-39, DM-05, DEC-025, DEC-026, INS-18, INS-19) : retirés du jeu, sauf INI-024 reconstruit par le scénario du wizard.
 
-## 7. Découpage en étapes
+## 7. Découpage du développement (Sonnet, un serveur à la fois, sur feu vert du coordinateur)
 
-| Étape | Contenu | Tests ciblés |
+| Étape | Contenu | Critères (§ 7 de la spec) et tests ciblés |
 | --- | --- | --- |
-| W1 Domaine | barème des tailles, `repartirTotalTransverse`, barème de complexité, `limiteInscriptionSeance`, `proposerLots`, `coherenceCharge`, `proposerApplications`, attendus `archi_simple` (partiel sur description) et `cadrage` (note, après Q3) | domaine : chaque règle, bornes, arrondis, paramétrage refusé |
-| W2 Chiffrage | `chiffrerInitiative` (porte A et B, répartition), `definirChargeTransverse`, chemins | application : une écriture, empreinte périmée refusée, `build_ambigu`, `repartition_somme`, exercice clos, RG-AJU-09 conservée |
-| W3 Lots et charge | `ajouterLots`, `previsualiserChargeLots`, `coherence` servie, `chargeBudgetEtp` branché dans la Roadmap (après Q1) | application : tout ou rien, `a_la_suite` ; requête : charge des autres agrégée, surcharge, signaux ; Roadmap : taux avec budget |
-| W4 Porte A | `lirePreparationPorte` (A et B), `repondreComplexite`, `decrireArchitectureSimple` | requête : défauts proposés, montants masqués ; application : complexité calculée et validée, liens `touche` |
-| W5 Cadrage | `redigerNoteCadrage`, `proposerNoteCadrage` (usage `note_cadrage`) | adaptateur factice : sortie invalide, extrait introuvable, indisponible ; application : liens `sert`, origine |
-| W6 Création | `apercuCreation`, `creerInitiative` étendue | requête : voisines filtrées par visibilité, applications proposées, placement ; application : tout ou rien |
-| W7 Séances | `limiteInscription` (paramètre, champ, lectures), effet après Q4 ; « Demander l'inscription » après Q5 | domaine + requête : limite calculée, surcharge par séance |
-| W8 Front et relecture | wizards branchés sur les lectures et commandes, mentions « Simulé » retirées, calculs du front supprimés (`voisine`, `applisProposees`, `quadrant`, `MILIEU_K`, `jhConverti`, `chargeLots`, `JOURS_TRIMESTRE`, `complexiteDeduite`, `sousLigneSeance`, `debutLot`), captures comparées aux maquettes HTML ; relecture Opus (sécurité, droits, règles serveur, accessibilité, tests) | tests front des fichiers touchés, concordance maquette ↔ serveur |
+| **W1 Domaine** | jours productifs unique (§ 2.1), `LotInitiative.budget`, `buildDeInitiative`, `alignerBuildSurLots`, `joursDuLot` et `chargeDesEquipes(joursTrimestre)`, `proposerPrevisions`, `etatQualification`, attendus `qualification` / `objectifs` et `attendusDeLaPreparation`, `limiteInscriptionSeance`, `coherenceCharge`, directions | « aucune constante de jours productifs » ; 90 + 220 = 310, retrait d'un lot ; prévisions 90 / 110 / 110 ; 160 + 65 sur 210 → 107 % ; qualification identique partout |
+| **W2 Lectures** | `lirePreparationPorte`, `previsualiserChargeEquipes`, `prochaineEtape`, `etatQualification` dans la fiche, `apercuCreation`, Roadmap branchée (§ 2.3) | même taux dans l'aperçu et dans la Roadmap ; charge des autres agrégée ; montants masqués |
+| **W3 Commandes** | `enregistrerLots`, `chiffrerInitiative`, `creerInitiative` étendue et `completerOpportunite`, `definirDirections`, `deposerDocumentGouvernance` | tout ou rien ; empreinte périmée refusée ; `build_depuis_lots`, `repartition_somme` |
+| **W4 Cadrage et transverse** | `redigerNoteCadrage`, `proposerNoteCadrage` (après C4) ; `definirChargeTransverse` (après Q7) | adaptateur factice : sortie invalide, extrait introuvable, dégradé |
+| **W5 Front création et fiche** | création transposée (ordre C1), reprise, bandeau unique de la Synthèse (`fiche.html`) | création sans quitter le wizard ; reprise au premier manque |
+| **W6 Front portes A et B** | portes transposées, étapes servies, lots avec budget, encart de charge servi, prévisions avec phasage, documents en une étape | parcours Haiku porteur < 60 actions jusqu'à l'inscription A, puis B (scénario 4 sans porte A) |
+| **W7 Relecture Opus** | sécurité, droits, règles serveur, accessibilité, tests de concordance maquette ↔ serveur pour chaque lecture et commande | `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` sur les paquets touchés |
+| **W8 « Je dépasse »** | § 4.11, après validation du parcours (§ 3.6 de la spec) et O2 | une demande regroupée, rien avant « Envoyer » |
 
-Un seul travail serveur à la fois, étapes dans l'ordre, en Sonnet, sur feu vert du coordinateur ; branche poussée après chaque étape. W3 attend Q1, W5 attend Q3, W7 attend Q4 et Q5.
+Le front (W5, W6) peut démarrer dès W2 versée (lectures servies), en parallèle de W3 si les fichiers sont disjoints (`components/preparation/` contre `packages/application`). La page « Simulé » de chaque point disparaît au fil des étapes.
 
-## 8. Questions ouvertes pour le porteur (une à la fois)
+## 8. Questions ouvertes (une à la fois)
 
-- **Q1 — Charge des équipes : suit-elle le budget ?** Proposé : oui, la charge d'une équipe vient du budget de l'initiative (part interne ÷ TJ), versée par les lots actifs ; l'écart entre budget et lots est un signal servi, jamais bloquant (§ 2.7). Alternative : garder 1 ETP par lot et seulement signaler l'écart.
-- **Q2 — Complexité : la règle des trois réponses.** Proposé : barème au Paramétrage, défauts de la maquette (simple ≤ 1 point, moyenne ≤ 3, complexe au-delà ; « données de santé » libellé « données sensibles » hors hôpital) ; le clic du porteur vaut validation (§ 2.4).
-- **Q3 — Une note de cadrage saisie dans Cadre suffit-elle pour l'attendu « Note de cadrage » ?** Proposé : oui, avec un périmètre et au moins un enjeu visé ; le document reste possible (§ 2.6).
-- **Q4 — Inscription après la date limite.** Proposé : permise, marquée « hors délai » pour la gouvernance ; délai par défaut 7 jours par type d'instance, modifiable par séance (§ 2.2). Alternative : refusée après la date.
-- **Q5 — Porte B sans avis de la Design Authority : inscrire ou demander ?** Proposé : inscrire directement, l'avis pouvant arriver avant la séance (§ 4.13). Alternative (maquette) : demande validée par la gouvernance.
-- **Q6 — Chiffrage de la porte A prérempli depuis la taille ?** Proposé : oui, Cadre propose le milieu de la fourchette (barème par client au Paramétrage), à confirmer par le porteur, jamais écrit sans clic (§ 2.1).
-- **Q7 — Charge transverse : un seul pourcentage ?** Proposé : un total (ou des jours) saisi dans le wizard, réparti par Cadre entre les fonctions transverses au prorata de l'exercice ; le détail par fonction reste dans Planning et budget (§ 2.3).
+- **O1** : validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
+- **O2** : seuils de routage de « Je dépasse » (recommandé : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; retard selon RG-PB-01).
+- Contradictions C4 et C5 (tableau en tête), posées avant O1 et O2.
+
+## 9. Après arbitrage
+
+- C2 (tranché) : sans lot, l'étape 1 saisit le build en k€ et l'encart de charge s'affiche tout de suite ; l'étape Chiffrage le montre en lecture seule avec un renvoi à l'étape 1, comme avec des lots.
+- C3 (tranché) : contrôle `Σ sous-enveloppes = build`, run annuel affiché à côté (§ 2.5) ; pas de nature `run`.
+- C4, C5 : § 2.10 et § 2.8.

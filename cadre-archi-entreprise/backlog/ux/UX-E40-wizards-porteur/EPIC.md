@@ -17,7 +17,7 @@ Le budget est la raison pour laquelle un projet entre dans Cadre ; l'architectur
 | L2 | F03 | **Créer une opportunité** : wizard de création en 5 étapes (quoi, pourquoi, combien et quand, qualification, récapitulatif) ; entrées : bouton « + Initiative », « Incorporer » une idée (prérempli), dépôt d'un document (prérempli par l'assistant, chaque valeur citée) ; le formulaire « Modifier » ne sert plus qu'à corriger |
 | L2 | F04 | **Taille T-shirt et ordre de grandeur** : taille XS à XL, barème par client au Paramétrage, ordre de grandeur placé sur coût × valeur (jamais dans le budget de l'exercice ni la campagne) |
 | L3 | F05 | **Préparer la porte A** : valeur (axes restants), macro-chiffrage prérempli depuis la taille, complexité calculée sur trois réponses, architecture simple (ou « Demander l'aide d'un architecte »), origine ; inscription |
-| L3 | F06 | **Préparer la porte B** : chiffrer (depuis la porte A, écart affiché, **répartition par trimestre case par case**, sous-enveloppes), charge transverse, lots proposés avec charge d'équipe, documents (lien ou dépôt, cadrage par l'assistant), **avis de la Design Authority demandé sans bloquer**, inscription ou demande d'inscription |
+| L3 | F06 | **Préparer la porte B**, dans cet ordre : planifier (calendrier saisi une seule fois ; lots facultatifs, chacun avec trimestre, durée, équipe, jours et **budget** ; charge cumulée des équipes calculée par le serveur), chiffrer (**BUILD = somme des budgets des lots** s'il y a des lots, sinon budget global ; écart à l'estimation affiché ; prévisions par trimestre proposées et ajustables ; sous-enveloppes ; run), charge transverse, note de cadrage, **documents de gouvernance** (HLD, sécurité, conformité en une étape : lien ou dépôt), **avis de la Design Authority demandé sans bloquer**, inscription ou demande d'inscription |
 | L4 | F07 | Revue d'engagement, préparation d'une version (comité MEP), clôture du projet : mêmes moteur et bandeau (à spécifier après L3) |
 
 ## Décisions à prendre (une à la fois, avant le LLD)
@@ -34,6 +34,20 @@ Le budget est la raison pour laquelle un projet entre dans Cadre ; l'architectur
 ## Choix retenus pour la maquette (sans changement serveur, 17 décembre)
 
 - **Q1** — la taille T-shirt n'est qu'un **libellé** de l'échelle WSJF existante (XS=1, S=2, M=3, L=5, XL=8) : aucune nouvelle donnée. **Q2** — pas de barème au Paramétrage pour l'instant (rien n'est calculé à partir de la taille). **Q3** — la valeur reste servie par les attendus `valeur` / `valeur_declaree` de chaque porte : le parcours demande ce que le serveur déclare manquant. **Q4** — **aucun prérempli** : le montant de construction est un champ vide, saisi en k€ (le prérempli demanderait une règle serveur). **Q5** — la complexité reste « proposée par Cadre puis validée » (`proposerComplexite` / `validerComplexite`), sans calcul sur trois réponses. **Q6** — l'inscription passe par `modifierRevue` (séance) quand le geste `changerSeance` est permis ; sinon le parcours dit que la gouvernance inscrit. **Q7** — la charge transverse suit le coût saisi (attendu dérivé du chiffrage) : elle est dite dans l'étape de chiffrage, son pourcentage reste dans Planning et budget. **Q8** — le porteur choisit la séance DA parmi `avisPrealable.seancesPossibles` (`demanderAvisArchitecture`) ; sans séance proposée, la demande part à l'architecte. Le chiffrage par trimestre case par case, les sous-enveloppes multiples, les lots proposés et le dépôt de fichier restent dans la fiche (renvoi explicite) tant que le serveur n'offre pas de lecture dédiée.
+
+## Décisions du porteur du 18 décembre 2026 (porte B, maille)
+
+Détail : `revue-opportunite-porte-b-2026-12-18.md` § 3 et § 4.
+
+- **RG-PB-01 — Maille trimestre partout.** Pas de dates au mois. Un glissement d'un mois est absorbé par le reste à faire et le consommé ; Cadre ne signale qu'un glissement qui change d'exercice ou dépasse une échéance de gouvernance.
+- **RG-PB-02 — Porte A facultative, porte B complète.** Sans porte A, ses attendus (qualification, valeur, objectifs servis, complexité, estimation) deviennent des attendus de la porte B. Le wizard parle d'« estimation initiale », jamais de « porte A » pour une porte non passée.
+- **RG-PB-03 — Lots facultatifs.** Avec des lots, l'initiative en est la somme (calendrier, charge, budget) ; sans lot, l'initiative est traitée comme un lot unique avec son équipe.
+- **RG-PB-04 — BUILD = somme des budgets des lots.** Quand l'initiative a des lots, chaque lot porte son budget (un **montant simple**, sans nature ni source ; les sous-enveloppes restent à l'initiative) et le build de l'initiative **est calculé** comme leur somme : il n'est pas saisi à l'étape Chiffrer (affiché, avec renvoi vers les lots pour le modifier). Ajouter, retirer ou modifier un lot met le build à jour. Sans lot, ou tant qu'un lot n'a pas de budget, le build est saisi globalement et Cadre affiche « n lots sans budget ». C'est ce build qui passe au comité de la porte B (dossier, écart à l'estimation, volet budget).
+- **RG-PB-05 — Prévisions par trimestre** proposées par Cadre à partir du budget et des trimestres de chaque lot (sinon à parts égales sur la durée), ajustables par le porteur (`modulation`) ; leur total égale le build. Le phasage des lots est affiché sous chaque trimestre : quels lots y tombent et leur part (exemple : T4 2027 = Déploiement site Sud 110 k€), et l'écart quand le porteur s'éloigne du phasage proposé.
+- **RG-PB-05 bis — Sous-enveloppes = build + run.** Les sous-enveloppes couvrent build et run : leur total peut dépasser le build seul, mais il doit être égal à build + **une année de run** (le run annuel, pas le run sur toute la durée). Cadre affiche le total, le rapproche de build + run et signale l'écart.
+- **RG-PB-06 — Équipes : qui fait quoi.** Affecter une équipe ne réserve pas toute sa capacité. Le serveur calcule la charge cumulée de chaque équipe par trimestre, toutes initiatives comprises, sur **210 jours par personne et par an ÷ 4** (paramètre unique `joursProductifsEtpAn` de l'exercice ; retirer `JOURS_PRODUCTIFS_TRIMESTRE = 50` et le `JOURS_TRIMESTRE = 60` du wizard). Surcharge : alerte, jamais blocage.
+- **RG-PB-07 — Documents de gouvernance** : HLD, sécurité et conformité forment une seule étape.
+- **RG-PB-08 — Listes et bornes** : directions (sponsor) tenues au Paramétrage ; durée pressentie de 1 à 8 trimestres à la création.
 
 ## Hors périmètre
 
@@ -53,19 +67,28 @@ Le budget est la raison pour laquelle un projet entre dans Cadre ; l'architectur
 
 Maquettes à valider par le porteur avant tout écran ; décisions Q1 à Q8 écrites ici puis dans `typage.md` (taille, barème) ; refinement → LLD (`docs/lld/wizards-porteur.md`) → dev-back puis dev-front → audit. Un seul travail serveur à la fois.
 
-## Volet serveur (LLD `docs/lld/wizards-porteur-serveur.md`, 18 décembre 2026)
+## Arbitrages du porteur en cycle court (18 décembre 2026)
 
-Les wizards transposés à l'identique des maquettes (versés dans `lot/mobile-pwa` le 18 décembre) simulent encore au front ce que le serveur doit calculer. Le volet serveur les remplace, sans refaire le serveur des portes (UX-E35) ni les demandes budgétaires (UX-E39). Principes : le front ne calcule plus rien ; une lecture de préparation par porte et une lecture d'aperçu de création servent les défauts proposés ; un chiffrage, des lots ou une création = une seule écriture sous une seule empreinte ; ce qui est aujourd'hui rangé en commentaire devient une donnée lue par les attendus ; la charge des équipes suit le budget, et leur écart est un signal servi.
+- **C1 (10h57)** : la création garde l'ordre revu le matin : Quoi, Que fait-on ? (l'ancienne Qualification), Pourquoi, Combien et quand, Récapitulatif (remplace le § 3.1 de la spec).
+- **C2 (10h59)** : pas de saisie de charge en jours ; la charge vient du budget (UX-E20). 11h01 : sans lot, la « charge » de l'étape Planning est le budget en k€ (le build) ; Cadre en déduit les jours.
+- C3 (11h01, porteur) : **garder le run à part** : les sous-enveloppes couvrent le build seul, contrôle Σ = build, run annuel affiché à côté. RG-PB-05 bis est lue ainsi.
+- C4 et C5 : posées une à la fois (« Objectif mesurable » ou « Enjeux visés » dans la note de cadrage ; complexité sur trois réponses ou proposée puis validée).
 
-| Étape | Feature | Objet |
+## Volet serveur et développement (LLD `docs/lld/wizards-porteur-serveur.md`, version 2 du 18 décembre 2026)
+
+Spec de référence : `spec-2026-12-18.md` (ce dossier). Maquettes : `docs/maquettes/wizard-opportunite/` (index, porte-a, porte-b, fiche, je-depasse). Revue : `revue-opportunite-porte-b-2026-12-18.md`.
+
+| Étape | Feature | Contenu |
 | --- | --- | --- |
-| W1 | F08 | Règles du domaine : barème des tailles, total transverse réparti, barème de complexité, date limite d'inscription, lots proposés, cohérence budget ↔ charge, applications proposées |
-| W2 | F09 | Chiffrage atomique (`chiffrerInitiative`, empreinte obligatoire) et charge transverse (`definirChargeTransverse`) |
-| W3 | F10 | Lots : ajout atomique, aperçu de la charge des équipes, cohérence budget ↔ charge, charge de la Roadmap tirée du budget |
-| W4 | F11 | Porte A : lecture de préparation, complexité sur trois réponses, architecture simple |
-| W5 | F12 | Note de cadrage saisie et « Remplir avec l'assistant » |
-| W6 | F13 | Création : aperçu (titre voisin, applications proposées, place sur coût × valeur) et création en une écriture |
-| W7 | F14 | Séances : date limite d'inscription ; inscription de la porte B sans avis rendu |
-| W8 | F15 | Front branché, mentions « Simulé » retirées, relecture Opus |
+| W1 | F08 | Domaine : un seul paramètre de jours productifs (`joursProductifsEtpAn`, défaut 210), budget du lot, build = Σ lots, charge des équipes unique, prévisions proposées, qualification unique, attendus de A sur B, date limite d'inscription, directions |
+| W2 | F09 | Lectures : préparation d'une porte, aperçu de charge des équipes (toutes initiatives), prochaine étape, aperçu de création, Roadmap branchée sur le budget |
+| W3 | F10 | Commandes atomiques : `enregistrerLots`, `chiffrerInitiative`, `creerInitiative` étendue et `completerOpportunite`, `definirDirections`, dépôt des documents de gouvernance |
+| W4 | F11 | Note de cadrage (et assistant), charge transverse (selon Q7) |
+| W5 | F12 | Front : création, reprise, bandeau unique de la Synthèse |
+| W6 | F13 | Front : portes A et B transposées des maquettes |
+| W7 | F14 | Relecture Opus et tests de concordance |
+| W8 | F17 | « Je dépasse » (après validation du parcours et des seuils, O2) |
 
-Questions au porteur (une à la fois, § 8 de la LLD) : Q1 charge des équipes tirée du budget ; Q2 règle de complexité ; Q3 note de cadrage sans document ; Q4 inscription après la date limite ; Q5 porte B sans avis : inscrire ou demander ; Q6 chiffrage prérempli depuis la taille ; Q7 charge transverse en un seul pourcentage. Réponses : à noter ici.
+Décisions structurantes reportées dans `docs/conventions/typage.md` (budget du lot, build servi, jours productifs, charge des équipes, attendus `qualification` et `objectifs`) et `docs/conventions/stockage.md` (clé `budget` du lot omise tant que nulle, `parametrage/directions.yaml`).
+
+Questions ouvertes : O1 (validation de Q6 et Q7), O2 (seuils de « Je dépasse »), une à la fois après les contradictions.
