@@ -77,6 +77,10 @@ const legende = computed(() => [
 ])
 const POSITION_CLASSEE = 'classee'
 // Deux cases : « technologies » (aucun filtre de position) et « classées » (filtre `position=classee`, appliqué par le serveur) ; un second clic retire le filtre.
+const sousSource = computed(() => {
+  const l = ecran.value?.synchronisation.derniere?.le
+  return l ? t('technologie.ecran.source_menu', { le: d(new Date(l), 'court') }) : t('technologie.ecran.source_menu_jamais')
+})
 const kpis = computed(() => {
   const c = ecran.value?.compteurs
   if (!c) return []
@@ -116,11 +120,11 @@ const kpis = computed(() => {
         </li>
       </ul>
       <span class="gestes">
-        <BoutonGeste
-          :geste="ecran.gestes.synchroniser"
-          :libelle="t('technologie.ecran.synchroniser')"
-          :occupe="envoi"
-          @clic="synchroniser"
+        <MenuChoix
+          v-if="ecran.gestes.synchroniser.permis"
+          :libelle="sousSource"
+          :choix="[{ valeur: 'synchroniser', libelle: t('technologie.ecran.synchroniser') }]"
+          @choisir="synchroniser"
         />
         <BoutonGeste
           :geste="ecran.gestes.creer"

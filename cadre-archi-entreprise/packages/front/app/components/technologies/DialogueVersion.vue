@@ -16,7 +16,8 @@ const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiTechnologies()
-const { envoi, erreur, executer } = useEnvoi()
+// `champ` (lu au moment de l'erreur) : le numéro saisi, cité par « La version 1.0 existe déjà. ».
+const { envoi, erreur, executer } = useEnvoi({ get champ() { return cycle.value.trim() } })
 const CHAMPS = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu'] as const
 const saisie = ref<Record<(typeof CHAMPS)[number], string>>(Object.fromEntries(CHAMPS.map((c) => [c, props.version[c] ?? ''])) as Record<(typeof CHAMPS)[number], string>)
 const sansCalendrier = ref(props.version.sansCalendrier)

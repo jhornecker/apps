@@ -290,7 +290,9 @@
       "applications": "{n} application | {n} applications",
       "aide_legende": "Légende : positions et effet sur les applications",
       "maj": "endoflife.date · à jour le {le}"
-    }
+    },
+    "source_menu": "endoflife.date · à jour le {le}",
+    "source_menu_jamais": "endoflife.date · jamais synchronisé"
   },
   "filtre_fin": {
     "hors_support": "Hors support",
