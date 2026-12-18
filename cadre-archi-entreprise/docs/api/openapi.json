@@ -719,12 +719,12 @@
                       "additionalProperties": false
                     },
                     "initiative": {
-                      "$ref": "#/components/schemas/S_620b6847da00"
+                      "$ref": "#/components/schemas/S_1283d62a807e"
                     },
                     "decision": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_620b6847da00"
+                          "$ref": "#/components/schemas/S_1283d62a807e"
                         },
                         {
                           "type": "null"
@@ -2356,7 +2356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -2532,7 +2532,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -2930,7 +2930,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -3012,7 +3012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -3652,7 +3652,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -3740,7 +3740,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -3825,7 +3825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -3914,7 +3914,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -3986,7 +3986,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -4058,7 +4058,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -4160,7 +4160,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -6110,7 +6110,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -6658,7 +6658,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -6751,7 +6751,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -6930,7 +6930,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -7064,12 +7064,12 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_620b6847da00"
+                      "$ref": "#/components/schemas/S_1283d62a807e"
                     },
                     "nc": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_620b6847da00"
+                        "$ref": "#/components/schemas/S_1283d62a807e"
                       }
                     }
                   },
@@ -7256,7 +7256,7 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_5dddb7f246476b29"
+                      "$ref": "#/components/schemas/S_5e96dec3ada0e949"
                     },
                     "retenues": {
                       "type": "array",
@@ -7475,7 +7475,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -7656,7 +7656,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -7739,7 +7739,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -10328,7 +10328,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -13978,7 +13978,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -14459,7 +14459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -14841,7 +14841,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -14946,7 +14946,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -16130,7 +16130,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -16732,8 +16732,7 @@
                         "retenueDans": {
                           "anyOf": [
                             {
-                              "type": "string",
-                              "pattern": "^EXE-\\d{4}-(?:A|T[1-4]|S[12])$"
+                              "$ref": "#/components/schemas/S_4ae0850f6459"
                             },
                             {
                               "type": "null"
@@ -16758,6 +16757,86 @@
                             "projeter"
                           ],
                           "additionalProperties": false
+                        },
+                        "raisons": {
+                          "type": "object",
+                          "properties": {
+                            "retenir": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_6df2099d12e0"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "projeter": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/S_6df2099d12e0"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "retenir",
+                            "projeter"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "choixRetention": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "statut": {
+                                "type": "string",
+                                "enum": [
+                                  "non_retenue",
+                                  "retenue",
+                                  "planifiee"
+                                ]
+                              },
+                              "campagne": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/S_4ae0850f6459"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "courant": {
+                                "type": "boolean"
+                              },
+                              "indisponible": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "campagne_a_ouvrir",
+                                      "hors_portefeuille"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "statut",
+                              "campagne",
+                              "courant",
+                              "indisponible"
+                            ],
+                            "additionalProperties": false
+                          }
                         },
                         "atterrissage": {
                           "type": "object",
@@ -16786,6 +16865,8 @@
                         "retenueDans",
                         "projetee",
                         "droits",
+                        "raisons",
+                        "choixRetention",
                         "atterrissage"
                       ],
                       "additionalProperties": false
@@ -17240,7 +17321,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -17429,7 +17510,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -17540,7 +17621,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -17633,7 +17714,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -17967,7 +18048,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18089,7 +18170,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18199,7 +18280,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18316,7 +18397,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18440,7 +18521,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18533,7 +18614,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18618,7 +18699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18710,7 +18791,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18811,7 +18892,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -18917,7 +18998,7 @@
                           "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
                         },
                         {
-                          "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+                          "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
                         },
                         {
                           "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
@@ -19646,7 +19727,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -20300,7 +20381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -20424,7 +20505,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -20590,7 +20671,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -25215,7 +25296,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -25765,7 +25846,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -25976,7 +26057,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -26253,7 +26334,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -28185,7 +28266,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -28264,7 +28345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -29849,7 +29930,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -29960,7 +30041,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30253,7 +30334,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30330,7 +30411,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30408,7 +30489,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30487,7 +30568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30661,7 +30742,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30778,7 +30859,7 @@
                   "type": "object",
                   "properties": {
                     "decision": {
-                      "$ref": "#/components/schemas/S_5dddb7f246476b29"
+                      "$ref": "#/components/schemas/S_5e96dec3ada0e949"
                     },
                     "corps": {
                       "type": "string",
@@ -30872,7 +30953,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -30954,7 +31035,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -31083,7 +31164,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -31166,7 +31247,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -31295,7 +31376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -31376,7 +31457,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -31457,7 +31538,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -33662,7 +33743,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -38310,7 +38391,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -39288,7 +39369,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -39393,7 +39474,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -39715,7 +39796,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -39803,7 +39884,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -39926,7 +40007,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -40075,7 +40156,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -40147,7 +40228,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -40231,7 +40312,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -41457,7 +41538,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -41567,7 +41648,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -41755,7 +41836,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -41922,7 +42003,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -42057,7 +42138,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -42217,7 +42298,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -42303,10 +42384,10 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_620b6847da00"
+                      "$ref": "#/components/schemas/S_1283d62a807e"
                     },
                     "decision": {
-                      "$ref": "#/components/schemas/S_620b6847da00"
+                      "$ref": "#/components/schemas/S_1283d62a807e"
                     }
                   },
                   "required": [
@@ -42400,7 +42481,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -42507,7 +42588,7 @@
                   "type": "object",
                   "properties": {
                     "adr": {
-                      "$ref": "#/components/schemas/S_5dddb7f246476b29"
+                      "$ref": "#/components/schemas/S_5e96dec3ada0e949"
                     },
                     "degrade": {
                       "type": "boolean"
@@ -42758,7 +42839,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -42924,7 +43005,7 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_5dddb7f246476b29"
+                      "$ref": "#/components/schemas/S_5e96dec3ada0e949"
                     }
                   },
                   "required": [
@@ -43797,7 +43878,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -43933,7 +44014,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_28cc4c3c40bd714f"
+                  "$ref": "#/components/schemas/S_98190e00382f34e2"
                 }
               }
             }
@@ -44031,7 +44112,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_28cc4c3c40bd714f"
+                  "$ref": "#/components/schemas/S_98190e00382f34e2"
                 }
               }
             }
@@ -47397,7 +47478,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -47480,7 +47561,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -47559,7 +47640,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -47631,7 +47712,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -47704,7 +47785,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -47783,7 +47864,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -47869,7 +47950,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -48833,7 +48914,7 @@
                           "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
                         },
                         {
-                          "$ref": "#/components/schemas/S_577e513dd5c6fb08"
+                          "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
                         },
                         {
                           "type": "object",
@@ -50379,7 +50460,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -50546,7 +50627,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -55920,7 +56001,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -55993,7 +56074,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56117,7 +56198,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56190,7 +56271,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56295,7 +56376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56381,7 +56462,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56487,7 +56568,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56605,7 +56686,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56685,7 +56766,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -56813,7 +56894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57013,7 +57094,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57092,7 +57173,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57184,7 +57265,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57267,7 +57348,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57573,7 +57654,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57746,7 +57827,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57825,7 +57906,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -57939,7 +58020,7 @@
                   "type": "object",
                   "properties": {
                     "revue": {
-                      "$ref": "#/components/schemas/S_5dddb7f246476b29"
+                      "$ref": "#/components/schemas/S_5e96dec3ada0e949"
                     },
                     "adrNonPrets": {
                       "type": "array",
@@ -59099,7 +59180,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -59225,7 +59306,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -61921,7 +62002,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -61970,7 +62051,7 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
-                  "$ref": "#/components/schemas/S_31297b7b8ad735dd"
+                  "$ref": "#/components/schemas/S_dc6c42f9ff49dab2"
                 },
                 "required": [
                   "libelle",
@@ -61998,7 +62079,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -62079,7 +62160,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -62126,7 +62207,7 @@
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
                 "properties": {
-                  "$ref": "#/components/schemas/S_31297b7b8ad735dd"
+                  "$ref": "#/components/schemas/S_dc6c42f9ff49dab2"
                 },
                 "required": [],
                 "additionalProperties": false
@@ -62160,7 +62241,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -62282,7 +62363,7 @@
                                   "$ref": "#/components/schemas/S_52bd4d11b31f"
                                 },
                                 "resultatsCles": {
-                                  "$ref": "#/components/schemas/S_de11e46671d4"
+                                  "$ref": "#/components/schemas/S_b8f2628b02e4"
                                 },
                                 "alertes": {
                                   "$ref": "#/components/schemas/S_91a361c48f5d"
@@ -62342,7 +62423,7 @@
                             "$ref": "#/components/schemas/S_52bd4d11b31f"
                           },
                           "resultatsCles": {
-                            "$ref": "#/components/schemas/S_de11e46671d4"
+                            "$ref": "#/components/schemas/S_b8f2628b02e4"
                           },
                           "alertes": {
                             "$ref": "#/components/schemas/S_91a361c48f5d"
@@ -64076,7 +64157,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -64416,7 +64497,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -64516,7 +64597,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -64672,7 +64753,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -64753,7 +64834,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -64851,7 +64932,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -66573,7 +66654,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -66712,7 +66793,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -66798,7 +66879,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_bcfbc2106e4e7a78"
+                  "$ref": "#/components/schemas/S_a08f39f3140a5f4d"
                 }
               }
             }
@@ -67675,6 +67756,18 @@
           "enQuestion"
         ],
         "additionalProperties": false
+      },
+      "S_04047543fb85": {
+        "default": "nombre",
+        "type": "string",
+        "enum": [
+          "pourcentage",
+          "nombre",
+          "euros",
+          "heures",
+          "jours",
+          "minutes"
+        ]
       },
       "S_0452209951ff6d22": {
         "type": "object",
@@ -68679,112 +68772,6 @@
           ]
         }
       },
-      "S_1055c7d4d50a8059": {
-        "id": {
-          "$ref": "#/components/schemas/S_723ccc12f754"
-        },
-        "type": {
-          "type": "string",
-          "const": "enjeu"
-        },
-        "statut": {
-          "type": "string",
-          "enum": [
-            "propose",
-            "valide",
-            "abandonne"
-          ]
-        },
-        "niveau": {
-          "default": "operationnel",
-          "type": "string",
-          "enum": [
-            "strategique",
-            "operationnel"
-          ]
-        },
-        "origine": {
-          "type": "string",
-          "enum": [
-            "sdsi",
-            "initiative"
-          ]
-        },
-        "porteur": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_b21d122de4ee"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "indicateur": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "horizon": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 2000,
-              "maximum": 2100
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "resultatsCles": {
-          "default": [],
-          "maxItems": 5,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_e13d236b1000"
-          }
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_4388edc780bd"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_ba68356bded3"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
-      },
       "S_10f60acb69e35dc0": {
         "anyOf": [
           {
@@ -68987,6 +68974,49 @@
           "p1",
           "p2",
           "p3"
+        ]
+      },
+      "S_1283d62a807e": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_219e95dbeaec1e7c"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
         ]
       },
       "S_129b6219ba13": {
@@ -72587,17 +72617,111 @@
         ],
         "additionalProperties": false
       },
-      "S_28cc4c3c40bd714f": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_b00c9bd784da24d5"
+      "S_28715376f21e0df8": {
+        "id": {
+          "$ref": "#/components/schemas/S_723ccc12f754"
         },
-        "required": [
-          "initiative",
-          "cycle"
-        ],
-        "additionalProperties": false
+        "type": {
+          "type": "string",
+          "const": "enjeu"
+        },
+        "statut": {
+          "type": "string",
+          "enum": [
+            "propose",
+            "valide",
+            "abandonne"
+          ]
+        },
+        "niveau": {
+          "default": "operationnel",
+          "type": "string",
+          "enum": [
+            "strategique",
+            "operationnel"
+          ]
+        },
+        "origine": {
+          "type": "string",
+          "enum": [
+            "sdsi",
+            "initiative"
+          ]
+        },
+        "porteur": {
+          "default": null,
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/S_b21d122de4ee"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "indicateur": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "horizon": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resultatsCles": {
+          "default": [],
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/S_71591a3a0c1d"
+          }
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_4388edc780bd"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_ba68356bded3"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
       },
       "S_2908836ae5a76e8f": {
         "seance": {
@@ -73911,61 +74035,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_31297b7b8ad735dd": {
-        "libelle": {
-          "type": "string"
-        },
-        "mode": {
-          "type": "string",
-          "enum": [
-            "calcule",
-            "saisi",
-            "jalon"
-          ]
-        },
-        "unite": {
-          "type": "string",
-          "enum": [
-            "pourcentage",
-            "nombre",
-            "euros",
-            "heures",
-            "minutes"
-          ]
-        },
-        "depart": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "actuel": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "cible": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "echeance": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "calcul": {
-          "$ref": "#/components/schemas/S_ff509d3c5847c31b"
-        }
       },
       "S_3157db3ea4b2": {
         "type": "object",
@@ -78935,17 +79004,6 @@
         ],
         "additionalProperties": false
       },
-      "S_5421031ded0a": {
-        "default": "nombre",
-        "type": "string",
-        "enum": [
-          "pourcentage",
-          "nombre",
-          "euros",
-          "heures",
-          "minutes"
-        ]
-      },
       "S_54d6f98f99c0": {
         "type": "integer",
         "minimum": 0,
@@ -79350,6 +79408,24 @@
         "type": "string",
         "pattern": "^KR-\\d{1,2}$"
       },
+      "S_566ff11391de41ab": {
+        "initiative": {
+          "$ref": "#/components/schemas/S_5e96dec3ada0e949"
+        },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
       "S_56a19f76a8e34189": {
         "type": {
           "type": "string",
@@ -79556,34 +79632,6 @@
             "type": "null"
           }
         ]
-      },
-      "S_577e513dd5c6fb08": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_1055c7d4d50a8059"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "niveau",
-          "origine",
-          "porteur",
-          "indicateur",
-          "horizon",
-          "resultatsCles",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
       },
       "S_579493def700f885": {
         "type": "object",
@@ -80467,49 +80515,6 @@
         ],
         "additionalProperties": false
       },
-      "S_5dddb7f246476b29": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_219e95dbeaec1e7c"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
-      },
       "S_5e1bda7ed5d44c40": {
         "type": "object",
         "properties": {
@@ -80591,6 +80596,49 @@
           "corps"
         ],
         "additionalProperties": false
+      },
+      "S_5e96dec3ada0e949": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_219e95dbeaec1e7c"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
       },
       "S_5ec58fb0cc7c": {
         "anyOf": [
@@ -80899,49 +80947,6 @@
           "propositions"
         ],
         "additionalProperties": false
-      },
-      "S_620b6847da00": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_219e95dbeaec1e7c"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
       },
       "S_623f4f7949c6": {
         "type": "object",
@@ -82157,6 +82162,18 @@
           "non_retenue"
         ]
       },
+      "S_6df2099d12e0": {
+        "type": "string",
+        "enum": [
+          "exercice_clos",
+          "initiative_close",
+          "retenue_dans_campagne",
+          "reliquat_engage",
+          "campagne_inconnue",
+          "regle_retenue",
+          "droit_manquant"
+        ]
+      },
       "S_6e543385460d": {
         "anyOf": [
           {
@@ -82272,6 +82289,54 @@
         "items": {
           "$ref": "#/components/schemas/S_3670a5ee64c3"
         }
+      },
+      "S_71591a3a0c1d": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/S_563247439030"
+          },
+          "libelle": {
+            "$ref": "#/components/schemas/S_379b3d4cc275"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/S_6eb40ec8d9de"
+          },
+          "unite": {
+            "$ref": "#/components/schemas/S_04047543fb85"
+          },
+          "depart": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "actuel": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "cible": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "echeance": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          },
+          "calcul": {
+            "$ref": "#/components/schemas/S_94c3b32a4052"
+          },
+          "misAJourLe": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          }
+        },
+        "required": [
+          "id",
+          "libelle",
+          "mode",
+          "unite",
+          "depart",
+          "actuel",
+          "cible",
+          "echeance",
+          "calcul",
+          "misAJourLe"
+        ],
+        "additionalProperties": false
       },
       "S_71d791fa1231": {
         "default": [],
@@ -83087,6 +83152,34 @@
         "items": {
           "$ref": "#/components/schemas/S_96e35dec000c877e"
         }
+      },
+      "S_7cc99ef7a0495a74": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_28715376f21e0df8"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "niveau",
+          "origine",
+          "porteur",
+          "indicateur",
+          "horizon",
+          "resultatsCles",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
+        ],
+        "additionalProperties": false
       },
       "S_7d546497e627": {
         "type": "object",
@@ -87937,6 +88030,18 @@
           "s2"
         ]
       },
+      "S_98190e00382f34e2": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_566ff11391de41ab"
+        },
+        "required": [
+          "initiative",
+          "cycle"
+        ],
+        "additionalProperties": false
+      },
       "S_981abda3cc88": {
         "default": null,
         "anyOf": [
@@ -88672,6 +88777,50 @@
             "additionalProperties": false
           }
         }
+      },
+      "S_a08f39f3140a5f4d": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_7cc99ef7a0495a74"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_219e95dbeaec1e7c"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
+          },
+          {
+            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
       },
       "S_a149bb6b74e8": {
         "type": "string",
@@ -90533,24 +90682,6 @@
           "$ref": "#/components/schemas/S_3050a3ff1123"
         }
       },
-      "S_b00c9bd784da24d5": {
-        "initiative": {
-          "$ref": "#/components/schemas/S_5dddb7f246476b29"
-        },
-        "cycle": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
       "S_b00d6b96fc31": {
         "type": "string",
         "enum": [
@@ -91544,6 +91675,110 @@
           }
         ]
       },
+      "S_b8f2628b02e4": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "code": {
+              "type": "string"
+            },
+            "libelle": {
+              "type": "string"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "calcule",
+                "saisi",
+                "jalon"
+              ]
+            },
+            "unite": {
+              "type": "string",
+              "enum": [
+                "pourcentage",
+                "nombre",
+                "euros",
+                "heures",
+                "jours",
+                "minutes"
+              ]
+            },
+            "depart": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "actuel": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cible": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "echeance": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "calcul": {
+              "$ref": "#/components/schemas/S_ff509d3c5847c31b"
+            },
+            "progression": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "misAJourLe": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/S_80543b2a5e88"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "code",
+            "libelle",
+            "mode",
+            "unite",
+            "depart",
+            "actuel",
+            "cible",
+            "echeance",
+            "calcul",
+            "progression",
+            "misAJourLe"
+          ],
+          "additionalProperties": false
+        }
+      },
       "S_b9064e7ba8488467": {
         "permis": {
           "type": "boolean"
@@ -91885,50 +92120,6 @@
           "forcer"
         ],
         "additionalProperties": false
-      },
-      "S_bcfbc2106e4e7a78": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_577e513dd5c6fb08"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_219e95dbeaec1e7c"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_bed9dfc7996b2185"
-          },
-          {
-            "$ref": "#/components/schemas/S_3ad375eaf241b39f"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
       },
       "S_bd020efae713": {
         "type": "object",
@@ -95987,6 +96178,62 @@
         ],
         "additionalProperties": false
       },
+      "S_dc6c42f9ff49dab2": {
+        "libelle": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "calcule",
+            "saisi",
+            "jalon"
+          ]
+        },
+        "unite": {
+          "type": "string",
+          "enum": [
+            "pourcentage",
+            "nombre",
+            "euros",
+            "heures",
+            "jours",
+            "minutes"
+          ]
+        },
+        "depart": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "actuel": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cible": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "echeance": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calcul": {
+          "$ref": "#/components/schemas/S_ff509d3c5847c31b"
+        }
+      },
       "S_dcab764e8b9c54a8": {
         "type": "object",
         "properties": {
@@ -96258,109 +96505,6 @@
         ],
         "additionalProperties": false
       },
-      "S_de11e46671d4": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "code": {
-              "type": "string"
-            },
-            "libelle": {
-              "type": "string"
-            },
-            "mode": {
-              "type": "string",
-              "enum": [
-                "calcule",
-                "saisi",
-                "jalon"
-              ]
-            },
-            "unite": {
-              "type": "string",
-              "enum": [
-                "pourcentage",
-                "nombre",
-                "euros",
-                "heures",
-                "minutes"
-              ]
-            },
-            "depart": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "actuel": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "cible": {
-              "type": [
-                "number",
-                "null"
-              ]
-            },
-            "echeance": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_80543b2a5e88"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "calcul": {
-              "$ref": "#/components/schemas/S_ff509d3c5847c31b"
-            },
-            "progression": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 100
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "misAJourLe": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/S_80543b2a5e88"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "code",
-            "libelle",
-            "mode",
-            "unite",
-            "depart",
-            "actuel",
-            "cible",
-            "echeance",
-            "calcul",
-            "progression",
-            "misAJourLe"
-          ],
-          "additionalProperties": false
-        }
-      },
       "S_deed87649d6b": {
         "anyOf": [
           {
@@ -96616,54 +96760,6 @@
           "number",
           "null"
         ]
-      },
-      "S_e13d236b1000": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/S_563247439030"
-          },
-          "libelle": {
-            "$ref": "#/components/schemas/S_379b3d4cc275"
-          },
-          "mode": {
-            "$ref": "#/components/schemas/S_6eb40ec8d9de"
-          },
-          "unite": {
-            "$ref": "#/components/schemas/S_5421031ded0a"
-          },
-          "depart": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "actuel": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "cible": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "echeance": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          },
-          "calcul": {
-            "$ref": "#/components/schemas/S_94c3b32a4052"
-          },
-          "misAJourLe": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          }
-        },
-        "required": [
-          "id",
-          "libelle",
-          "mode",
-          "unite",
-          "depart",
-          "actuel",
-          "cible",
-          "echeance",
-          "calcul",
-          "misAJourLe"
-        ],
-        "additionalProperties": false
       },
       "S_e15210cd91b53aac": {
         "type": "object",
