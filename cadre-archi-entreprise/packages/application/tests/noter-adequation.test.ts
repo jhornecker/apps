@@ -110,6 +110,37 @@ describe('noterAdequationTechnique', () => {
     expect(await lire(m)).toEqual(avant)
   })
 
+  it('18 déc. : un verdict s\'écrit sans avis général (avis en place conservé, date de l\'onglet posée) ; N/A sans raison refusé, rien d\'écrit', async () => {
+    const m = await monde()
+    const avant = await lire(m)
+    const n = (await versions(m)).length
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', verdicts: [{ regle: 'REG-INT-01', niveau: 'non_applicable' }] })).toMatchObject({ ok: false, erreur: { detail: 'verdict_incoherent' } })
+    expect((await versions(m)).length).toBe(n)
+    const r = await noterAdequationTechnique(m.deps)({ id: 'APP-002', verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }] })
+    expect(r.ok).toBe(true)
+    const app = await lire(m)
+    expect(app.conformite.verdicts.map((v) => [v.regle, v.niveau])).toContainEqual(['REG-INT-01', 'conforme'])
+    expect(app.avisTechnique).toEqual(avant.avisTechnique)
+    expect(app.revueTechniqueLe).toBe(m.deps.horloge.aujourdhui())
+    expect((await versions(m)).length).toBe(n + 1)
+  })
+
+  it('18 déc. : un niveau de famille ou une note globale forcés sans raison sont refusés (motif_requis) ; suivre le calcul n\'en demande pas', async () => {
+    const m = await monde()
+    const n = (await versions(m)).length
+    const t = (extra: object) => noterAdequationTechnique(m.deps)({ id: 'APP-002', ...extra })
+    expect(await t({ familles: [{ famille: 'integration', niveau: 'conforme', motif: ' ' }] })).toMatchObject({ ok: false, erreur: { detail: 'motif_requis', chemin: 'familles.0.motif' } })
+    expect(await t({ globale: { note: 3 } })).toMatchObject({ ok: false, erreur: { detail: 'motif_requis', chemin: 'globale.motif' } })
+    expect((await versions(m)).length).toBe(n)
+    expect((await t({ familles: [{ famille: 'integration', niveau: null }], globale: { note: null } })).ok).toBe(true)
+  })
+
+  it('18 déc. : sans avis, des critères ou une retenue restent refusés (avis_requis)', async () => {
+    const m = await monde()
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', criteres: { dette: 'forte' } })).toMatchObject({ ok: false, erreur: { detail: 'avis_requis' } })
+    expect(await noterAdequationTechnique(m.deps)({ id: 'APP-002', retenue: { choix: 'proposee', motif: null } as never })).toMatchObject({ ok: false, erreur: { detail: 'avis_requis' } })
+  })
+
   it('contrôles : règle retirée, N/A sans raison, niveau invalide, doublon, famille inconnue, note globale hors barème', async () => {
     const m = await monde()
     const t = (extra: object) => noterAdequationTechnique(m.deps)({ id: 'APP-002', avis: 'Bon', ...extra })
@@ -117,8 +148,8 @@ describe('noterAdequationTechnique', () => {
     expect(await t({ verdicts: [{ regle: 'REG-INT-01', niveau: 'non_applicable' }] })).toMatchObject({ ok: false, erreur: { detail: 'verdict_incoherent' } })
     expect(await t({ verdicts: [{ regle: 'REG-INT-01', niveau: 'ecart' }] })).toMatchObject({ ok: false, erreur: { detail: 'valeur_invalide' } })
     expect(await t({ verdicts: [{ regle: 'REG-INT-01', niveau: 'conforme' }, { regle: 'REG-INT-01', niveau: 'non_conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'regle_en_double' } })
-    expect(await t({ familles: [{ famille: 'cuisine', niveau: 'conforme' }] })).toMatchObject({ ok: false, erreur: { detail: 'famille_inconnue' } })
-    expect(await t({ globale: { note: 9 } })).toMatchObject({ ok: false, erreur: { chemin: 'globale.note' } })
+    expect(await t({ familles: [{ famille: 'cuisine', niveau: 'conforme', motif: 'x' }] })).toMatchObject({ ok: false, erreur: { detail: 'famille_inconnue' } })
+    expect(await t({ globale: { note: 9, motif: 'x' } })).toMatchObject({ ok: false, erreur: { chemin: 'globale.note' } })
     expect(await t({ criteres: { completude: 'complete' } as never })).toMatchObject({ ok: false, erreur: { detail: 'champ_non_modifiable' } })
   })
 
@@ -126,7 +157,7 @@ describe('noterAdequationTechnique', () => {
     const m = await monde()
     await noterAdequationTechnique(m.deps)({
       id: 'APP-002', avis: 'Bon', verdicts: [{ regle: 'REG-INT-01', niveau: 'non_applicable', raison: 'Pas d\'échange' }, { regle: 'REG-DON-01', niveau: 'conforme' }],
-      familles: [{ famille: 'integration', niveau: 'conforme' }], globale: { note: 2, motif: 'Audit externe' },
+      familles: [{ famille: 'integration', niveau: 'conforme', motif: 'Revue faite' }], globale: { note: 2, motif: 'Audit externe' },
     })
     expect((await lire(m)).conformite).toMatchObject({ globale: { note: 2, motif: 'Audit externe' } })
     expect((await lire(m)).conformite.verdicts.find((x) => x.regle === 'REG-INT-01')).toMatchObject({ niveau: 'non_applicable', raison: 'Pas d\'échange' })
