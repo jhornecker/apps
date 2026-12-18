@@ -19,7 +19,7 @@ import { AXES_VALEUR, type AxeValeur } from '~/utils/valeur'
  * valeur attendue), `repondreQualification` (une par réponse). Objectifs servis : lien direct vers l'enjeu opérationnel (`gererLien`). Applications touchées : lien `touche` (`gererLien`). Pas encore : schéma. Entrées « idée » et « document » : à venir.
  */
 const emit = defineEmits<{ ferme: []; cree: [id: string] }>()
-const { t } = useI18n()
+const { t, te } = useI18n()
 const { nombre } = useFormat()
 const objets = useApiObjets()
 const parametrageApi = useApiParametrage()
@@ -71,11 +71,28 @@ onMounted(async () => {
   } catch { initiatives.value = [] }
   try { portefeuilles.value = (await parametrageApi.lirePortefeuilles()).portefeuilles as never } catch { portefeuilles.value = [] }
   try {
-    const l = await objets.listerObjets<{ sponsor?: string }>({ type: 'initiative' })
+    const l = await objets.listerObjets<{ id: string; titre?: string; statut?: string; sponsor?: string }>({ type: 'initiative' })
+    existantes.value = l.map((x) => ({ id: x.id, titre: x.titre ?? '', statut: x.statut ?? '' }))
     sponsors.value = [...new Set(l.map((x) => x.sponsor).filter((x): x is string => typeof x === 'string' && x !== ''))].sort()
   } catch { sponsors.value = [] }
 })
 
+/** Mots significatifs d'un texte (5 lettres et plus, sans accents) : base des rapprochements simulés ci-dessous. */
+const mots = (x: string): Set<string> => new Set(x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((m) => m.length >= 5))
+const communs = (a: Set<string>, b: Set<string>): number => [...a].filter((m) => b.has(m)).length
+/** Titre voisin (maquette) : une initiative existante qui partage un mot significatif avec le titre. Rapprochement simulé côté écran (pas de recherche de doublons au serveur). */
+const existantes = ref<readonly { id: string; titre: string; statut: string }[]>([])
+const voisine = computed(() => {
+  const m = mots(titre.value)
+  if (m.size === 0) return null
+  return [...existantes.value].map((x) => ({ x, n: communs(m, mots(x.titre)) })).filter((y) => y.n > 0).sort((a, b) => b.n - a.n)[0]?.x ?? null
+})
+/** Applications que Cadre propose (maquette) : celles dont le nom partage un mot avec le titre ou la description. Simulé côté écran. */
+const applisProposees = computed(() => {
+  const m = mots(`${titre.value} ${description.value}`)
+  if (m.size === 0) return []
+  return applications.value.filter((a) => !applisChoisies.value.includes(a.id) && communs(m, mots(a.titre)) > 0).slice(0, 3)
+})
 const TAILLES: readonly number[] = [1, 2, 3, 5, 8]
 /** « Où il se place » (maquette) : petit nuage coût × valeur des initiatives du portefeuille, et le projet au milieu de sa fourchette de taille. Indicatif, rien n'est stocké. */
 const initiatives = ref<readonly { portefeuille: string; coutK: number; valeur: number | null }[]>([])
@@ -128,6 +145,12 @@ const lignes = computed(() => [
 const precedent = (): void => { etape.value = Math.max(0, etape.value - 1) }
 const suivant = async (): Promise<void> => {
   if (etape.value < ETAPES.length - 1) { etape.value += 1; return }
+  await creer()
+}
+/** Frise cliquable : on va directement à une étape (le titre reste obligatoire pour quitter la première). */
+const allerA = (i: number): void => { if (i === 0 || titre.value.trim() !== '') etape.value = i }
+/** « Enregistrer et quitter » : crée l'initiative avec ce qui est saisi, à n'importe quelle étape ; le reste se complète dans la fiche. */
+const creer = async (): Promise<void> => {
   const ok = await executer(async () => {
     const r = await objets.executerCommande<{ id: string }>('creerInitiative', {
       titre: titre.value.trim(), categorie: categorie.value,
@@ -181,7 +204,13 @@ const suivant = async (): Promise<void> => {
               :aria-current="i === etape ? 'step' : undefined"
               :class="{ fait: i < etape }"
             >
-              <b>{{ i < etape ? '✓' : i + 1 }}</b>{{ t(`preparation.creation.etapes.${e}`) }}
+              <button
+                type="button"
+                :disabled="i !== 0 && titre.trim() === ''"
+                @click="allerA(i)"
+              >
+                <b>{{ i < etape ? '✓' : i + 1 }}</b>{{ t(`preparation.creation.etapes.${e}`) }}
+              </button>
             </li>
           </ol>
         </header>
@@ -203,6 +232,10 @@ const suivant = async (): Promise<void> => {
               type="text"
               :placeholder="t('preparation.creation.titre_ex')"
             >
+            <span
+              v-if="voisine !== null"
+              class="aide"
+            >{{ t('preparation.creation.voisin', { id: voisine.id, titre: voisine.titre, statut: te(`statut.initiative.${voisine.statut}`) ? t(`statut.initiative.${voisine.statut}`).toLowerCase() : voisine.statut }) }}</span>
           </div>
           <div>
             <label
@@ -324,6 +357,21 @@ const suivant = async (): Promise<void> => {
                 @click="rechercheAppli = true"
               >
                 {{ t('preparation.creation.applis_rechercher') }}
+              </button>
+            </div>
+            <div
+              v-if="applisProposees.length > 0"
+              class="puces"
+            >
+              <span class="aide">{{ t('preparation.creation.applis_proposees') }}</span>
+              <button
+                v-for="a in applisProposees"
+                :key="a.id"
+                type="button"
+                class="puce"
+                @click="applisChoisies = [...applisChoisies, a.id]"
+              >
+                {{ a.titre }}
               </button>
             </div>
           </div>
@@ -639,6 +687,16 @@ const suivant = async (): Promise<void> => {
             @click="emit('ferme')"
           >
             {{ t('preparation.creation.annuler') }}
+          </button>
+          <button
+            v-if="etape < 4"
+            type="button"
+            class="btn l"
+            :disabled="envoi || titre.trim() === ''"
+            data-testid="creer-quitter"
+            @click="creer"
+          >
+            {{ t('preparation.enregistrer_quitter') }}
           </button>
           <button
             type="button"

@@ -170,8 +170,13 @@
     "existants": "Déjà créés : {liste}.",
     "aide_pf": "Cadre propose deux lots à la suite sur la durée du projet, confiés à une équipe de {portefeuille}. Renommez, ajustez, ajoutez.",
     "a_la_suite": "à la suite",
-    "charge": "Charge : {equipes}, de {debut} à {fin}. Le taux de charge par trimestre est calculé par la Roadmap (simulé ici).",
-    "equipe_personnes": "{nom} ({n} personne) | {nom} ({n} personnes)"
+    "charge": "Charge : {detail}.",
+    "equipe_a": "{nom} à",
+    "taux": "{pct} % en {trimestre}",
+    "personnes": "{n} personne | {n} personnes",
+    "pas_surcharge": "Pas de surcharge.",
+    "surcharge": "Surcharge : au-delà de 100 % sur au moins un trimestre.",
+    "simule": "(Simulé : {jours} jours par personne et par trimestre, TJM {tjm} €.)"
   },
   "cadrage": {
     "depose": "Un document est déjà déposé sur la fiche : {nom}.",
@@ -333,7 +338,9 @@
     "trimestre": "{n} trimestre | {n} trimestres",
     "plus_an": "Plus d'un an",
     "applis_rechercher": "+ Rechercher une application",
-    "plus_tard": "plus tard"
+    "plus_tard": "plus tard",
+    "voisin": "Un titre voisin existe déjà : {id} · {titre} ({statut}). Vérifiez qu'il ne s'agit pas du même projet.",
+    "applis_proposees": "Cadre propose :"
   },
   "erreur": {
     "ecriture": "L'enregistrement a échoué, rien n'est perdu : réessayez."
@@ -373,5 +380,12 @@
     "externe": "externe",
     "ajouter": "+ Ajouter une sous-enveloppe",
     "total_change": "Total {total} k€ = build. Démarrage et durée suivent : {debut}, {duree} (la durée passe de {avant} à {n})."
+  },
+  "enregistrer_quitter": "Enregistrer et quitter",
+  "seance": {
+    "inscriptions": "Inscriptions jusqu'au {date}",
+    "demandes": "Demandes jusqu'au {date}",
+    "sujets": "{n} sujet inscrit | {n} sujets inscrits",
+    "simule": "(date limite simulée)"
   }
 }

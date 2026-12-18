@@ -8,6 +8,7 @@ import { useApiObjets } from '~/api/objets'
 import { useApiParametrage } from '~/api/parametrage'
 import { useApiRevues } from '~/api/revues'
 import { useApiRoadmap } from '~/api/roadmap'
+import { useApiTjm } from '~/api/tjm'
 import type { RevueApi, RevuesApi } from '~/api/revues.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
@@ -90,6 +91,14 @@ const groupe = computed(() => {
   return porteB.value ? t(`preparation.groupe.${e === undefined ? 'inscription' : (GROUPE_DE[e.genre] ?? 'rappel')}`) : ''
 })
 const manquants = computed(() => (revue.value?.attendus ?? []).filter((a) => a.statut !== 'fourni'))
+/** Sous-ligne d'une séance (maquettes) : date limite = 7 jours avant la séance (simulé, le serveur ne la sert pas) et sujets déjà inscrits (charge servie). */
+const sousLigneSeance = (sc: { date: string; charge?: { points: number } }, cle: 'inscriptions' | 'demandes'): string => {
+  const d = new Date(`${sc.date.slice(0, 10)}T12:00:00`)
+  d.setDate(d.getDate() - 7)
+  const limite = t(`preparation.seance.${cle}`, { date: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
+  const n = sc.charge?.points
+  return [limite, typeof n === 'number' ? t('preparation.seance.sujets', { n }, n) : ''].filter((x) => x !== '').join(' · ') + ` ${t('preparation.seance.simule')}`
+}
 const dateLongue = (d: string): string => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 /** Inscription porte B (maquette porte-b.html) : les huit étapes rangées par temps, puis le rappel de ce qui vient de la porte A (valeur déclarée, complexité). */
 const groupesB = computed(() => {
@@ -101,9 +110,9 @@ const groupesB = computed(() => {
   const complexite = r.attendus.some((a) => a.code === 'complexite') ? statutDe(['complexite']) : 'fourni'
   return [...groupes, { groupe: 'rappel', lignes: [{ code: 'valeur', libelle: t('preparation.inscription.rappel_valeur'), statut: valeur }, { code: 'complexite', libelle: t('preparation.inscription.rappel_complexite'), statut: complexite }] }]
 })
-/** Charge transverse : 15 % est la valeur proposée (simulé) ; la conversion en j/h part de la charge calculée par le serveur pour la fiche. */
+/** Charge transverse : 15 % est la valeur proposée (simulé) ; la conversion en j/h suit le pourcentage saisi : build × % ÷ TJM du portefeuille. */
 const anneeExercice = computed(() => (demarrage.value.slice(0, 4) || String(new Date().getFullYear())))
-const jhConverti = computed(() => { const jh = props.fiche.calcules?.chargeTransverseJh; return typeof jh === 'number' && jh > 0 ? Math.round(jh) : null })
+const jhConverti = computed(() => { const p = Number(pct.value.replace(',', '.')); return tjm.value === null || buildK.value <= 0 || !(p > 0) ? null : Math.round(buildK.value * 1000 * p / 100 / tjm.value) })
 const avisDemande = computed(() => revue.value !== undefined && revue.value.avisPrealable.etat !== 'a_demander')
 const statutLib = (s: string, code: string): string => (code === 'avis_da' && s !== 'fourni' && avisDemande.value ? t('preparation.inscription.attente') : t(s === 'fourni' ? 'preparation.inscription.fourni' : s === 'partiel' ? 'preparation.inscription.partiel' : 'preparation.inscription.a_faire'))
 
@@ -138,16 +147,45 @@ const debutLot = (i: number): string => {
   for (let k = 0; k < (lotsALister.value[i - 1]?.duree ?? 1); k++) q = trimestreSuivant(q)
   return q
 }
-/** Charge des lots : équipes, personnes et période couverte. Le taux de charge par trimestre est calculé par la Roadmap ; ici la ligne est simulée et signalée. */
-const chargeLots = computed(() => {
-  const iDernier = lotsALister.value.length - 1
-  if (iDernier < 0) return ''
-  const debut = debutLot(0)
-  let fin = debutLot(iDernier)
-  for (let k = 1; k < (lotsALister.value[iDernier]?.duree ?? 1); k++) fin = trimestreSuivant(fin)
-  const eq = [...new Set(lotsALister.value.map((l) => l.equipe).filter((x) => x !== ''))].map((c) => equipes.value.find((q) => q.id === c)).filter((q) => q !== undefined)
-  if (eq.length === 0 || debut === '' || fin === '') return ''
-  return t('preparation.lots.charge', { equipes: eq.map((q) => (typeof q.personnes === 'number' ? t('preparation.lots.equipe_personnes', { nom: aLibelleEquipe(q), n: q.personnes }, q.personnes) : aLibelleEquipe(q))).join(', '), debut: libelleTrimestre(debut), fin: libelleTrimestre(fin) })
+/** TJM interne résolu par le serveur pour le portefeuille de l'initiative (`GET /daily-rates`), sinon le global. */
+const tjm = ref<number | null>(null)
+const chargerTjm = async (): Promise<void> => {
+  if (tjm.value !== null) return
+  try {
+    const l = await useApiTjm().lireTjm()
+    tjm.value = l.portefeuilles.find((p) => p.code === props.fiche.brut['portefeuille'])?.resolu.interne.valeur ?? l.globalResolu.interne.valeur
+  } catch { tjm.value = null }
+}
+/** Jours ouvrés d'une personne sur un trimestre : simulé (le serveur calcule la charge des équipes dans la Roadmap). */
+const JOURS_TRIMESTRE = 60
+/** Charge des lots (maquette porte-b.html) : le build réparti sur les lots au prorata de leur durée, converti en jours au TJM, rapporté aux personnes de l'équipe, trimestre par trimestre. Simulé et signalé. */
+const sousEnvInterneK = computed(() => (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000))
+const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => {
+  // Les équipes portent la part interne du build (sous-enveloppes « interne ») ; à défaut, tout le build.
+  const interneK = sousEnvInterneK.value > 0 ? sousEnvInterneK.value : buildK.value
+  if (tjm.value === null || interneK <= 0) return null
+  const totalDuree = lotsALister.value.reduce((a, l) => a + l.duree, 0)
+  if (totalDuree === 0) return null
+  const taux = new Map<string, Map<string, number>>()
+  lotsALister.value.forEach((l, i) => {
+    let q = debutLot(i)
+    if (l.equipe === '' || q === '') return
+    const jhTrimestre = interneK * 1000 * l.duree / totalDuree / (tjm.value as number) / l.duree
+    const m = taux.get(l.equipe) ?? new Map<string, number>()
+    for (let k = 0; k < l.duree; k++) { m.set(q, (m.get(q) ?? 0) + jhTrimestre); q = trimestreSuivant(q) }
+    taux.set(l.equipe, m)
+  })
+  let surcharge = false
+  const parties = [...taux.entries()].map(([code, m]) => {
+    const q = equipes.value.find((x) => x.id === code)
+    const n = q?.personnes ?? 0
+    const nom = q === undefined ? code : aLibelleEquipe(q)
+    if (n <= 0) return nom
+    const tr = [...m.entries()].map(([tri, jh]) => { const p = Math.round(jh / (n * JOURS_TRIMESTRE) * 100); if (p > 100) surcharge = true; return t('preparation.lots.taux', { pct: p, trimestre: libelleTrimestre(tri) }) })
+    return `${t('preparation.lots.equipe_a', { nom })} ${tr.join(', ')} (${t('preparation.lots.personnes', { n }, n)})`
+  })
+  if (parties.length === 0) return null
+  return { surcharge, texte: `${t('preparation.lots.charge', { detail: parties.join(' ; ') })} ${t(surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')} ${t('preparation.lots.simule', { jours: JOURS_TRIMESTRE, tjm: tjm.value })}` }
 })
 const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
 const url = ref('')
@@ -255,6 +293,7 @@ const preparerEtape = (): void => {
       nomPortefeuille.value = (pf as { libelle?: string; nom?: string } | undefined)?.libelle ?? (pf as { nom?: string } | undefined)?.nom ?? String(props.fiche.brut['portefeuille'] ?? '')
     }).catch(() => undefined)
   }
+  if (e?.genre === 'lots' || e?.genre === 'charge') void chargerTjm()
   if (e?.genre === 'lots') {
     // Cadre propose deux lots à la suite sur la durée du projet (maquette porte-b.html), confiés à la première équipe du portefeuille.
     const n = Math.max(2, duree.value)
@@ -273,7 +312,7 @@ const preparerEtape = (): void => {
 watch(rang, preparerEtape)
 
 const avance = async (): Promise<void> => { await charger(); emit('change'); rang.value += 1 }
-const enregistrer = async (): Promise<void> => {
+const enregistrer = async (quitter = false): Promise<void> => {
   const e = etapeCourante.value
   const r = revue.value
   if (e === undefined || r === undefined) return
@@ -353,6 +392,7 @@ const enregistrer = async (): Promise<void> => {
       default:
     }
   })
+  if (ok && quitter) { await charger(); emit('change'); preparation.fermer(); return }
   if (ok) await avance()
 }
 /** Complexité déduite des trois réponses (maquette porte-a.html). Le serveur n'a pas cette règle (sa proposition passe par l'assistant) : simulée et signalée. */
@@ -366,6 +406,8 @@ const calculer = async (): Promise<void> => {
   await executer(async () => { proposee.value = (await objets.proposerComplexite({ id: props.fiche.id })).propose })
 }
 const passer = (): void => { rang.value += 1 }
+/** Frise cliquable : on va directement à une étape sans refaire tout le parcours (rien n'est enregistré en route). */
+const allerA = (i: number): void => { if (inscritLe.value === null) rang.value = i }
 const precedent = (): void => { rang.value = Math.max(0, rang.value - 1) }
 /** Porte visée quand aucune revue n'est ouverte : celle demandée dans l'adresse, sinon la suivante (A, puis B après une porte A franchie). */
 const porteACreer = computed<'a' | 'b'>(() => props.porte ?? porteSuivante(vue.value?.situation.code, prochaineRevue(vue.value ?? undefined)) ?? 'a')
@@ -416,13 +458,23 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
             :aria-current="i === rang ? 'step' : undefined"
             :class="{ fait: i < rang || (e.fourni === true && i !== rang) }"
           >
-            <b>{{ i < rang || (e.fourni === true && i !== rang) ? '✓' : i + 1 }}</b>{{ titreEtape(e) }}
+            <button
+              type="button"
+              @click="allerA(i)"
+            >
+              <b>{{ i < rang || (e.fourni === true && i !== rang) ? '✓' : i + 1 }}</b>{{ titreEtape(e) }}
+            </button>
           </li>
           <li
             :aria-current="enInscription ? 'step' : undefined"
             :class="{ fait: inscritLe !== null }"
           >
-            <b>{{ inscritLe !== null ? '✓' : total + 1 }}</b>{{ t('preparation.etape.inscription') }}
+            <button
+              type="button"
+              @click="allerA(total)"
+            >
+              <b>{{ inscritLe !== null ? '✓' : total + 1 }}</b>{{ t('preparation.etape.inscription') }}
+            </button>
           </li>
         </ol>
       </header>
@@ -999,9 +1051,9 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                 {{ t('preparation.lots.ajouter') }}
               </button>
               <span
-                v-if="chargeLots !== ''"
-                class="calc-cadre"
-              >{{ chargeLots }}</span>
+                v-if="chargeLots !== null"
+                :class="chargeLots.surcharge ? 'ecart' : 'calc-cadre'"
+              >{{ chargeLots.texte }}</span>
             </template>
 
             <!-- Note de cadrage -->
@@ -1138,7 +1190,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     type="radio"
                     name="da"
                     :value="s.id"
-                  ><span class="d"><b>{{ t('preparation.avis.seance', { date: dateLongue(s.date) }) }}</b></span></label>
+                  ><span class="d"><b>{{ t('preparation.avis.seance', { date: dateLongue(s.date) }) }}</b><br><span class="petit m">{{ sousLigneSeance(s, 'demandes') }}</span></span></label>
                 </div>
                 <span
                   v-else
@@ -1245,7 +1297,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     type="radio"
                     name="s"
                     :value="s.id"
-                  ><span class="d"><b>{{ t('preparation.inscription.comite', { date: porteB ? dateLongue(s.date) : date(s.date) }) }}</b></span></label>
+                  ><span class="d"><b>{{ t('preparation.inscription.comite', { date: dateLongue(s.date) }) }}</b><br><span class="petit m">{{ sousLigneSeance(s, 'inscriptions') }}</span></span></label>
                 </div>
                 <p
                   class="petit m"
@@ -1278,6 +1330,17 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
           style="margin-right: auto"
         >{{ enInscription ? t('preparation.derniere') : t(porteB ? 'preparation.position_b' : 'preparation.position', { n: rang + 1, total }) }}</span>
         <button
+          v-if="etapeCourante !== undefined && etapeCourante.genre !== 'fiche'"
+          type="button"
+          class="btn l"
+          :disabled="envoi"
+          data-testid="preparation-quitter"
+          @click="enregistrer(true)"
+        >
+          {{ t('preparation.enregistrer_quitter') }}
+        </button>
+        <button
+          v-else
           type="button"
           class="btn l"
           @click="preparation.fermer()"
@@ -1290,7 +1353,7 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
           class="btn p"
           :disabled="envoi"
           data-testid="preparation-suivant"
-          @click="enregistrer"
+          @click="enregistrer()"
         >
           {{ libelleSuivant }}
         </button>
