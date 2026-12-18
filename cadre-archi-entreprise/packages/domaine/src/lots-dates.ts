@@ -18,8 +18,6 @@ export type InitiativeDatee = {
 /** Durée d'un lot sans taille propre : un trimestre. Sans lot, l'initiative (lot implicite) garde sa propre taille ; avec des lots, sa taille est leur somme. */
 export const DUREE_PAR_DEFAUT = 1
 
-const duree = (lot: Pick<LotDate, 'dureeTrimestres'>): number => lot.dureeTrimestres ?? DUREE_PAR_DEFAUT
-
 /** Durée d'un lot dans son initiative : le lot par défaut, seul lot actif et sans durée propre, prend celle de l'initiative (RG-LOT-01). */
 const dureeDuLot = (i: InitiativeDatee, lot: LotDate): number => {
   if (lot.dureeTrimestres !== undefined && lot.dureeTrimestres !== null) return lot.dureeTrimestres

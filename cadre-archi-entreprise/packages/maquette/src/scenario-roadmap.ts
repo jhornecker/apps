@@ -33,7 +33,7 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
     const initiative = String(corps['initiative'])
     if (!renseignes.has(initiative)) {
       renseignes.add(initiative)
-      const { initiative: _i, ...champs } = corps
+      const champs = Object.fromEntries(Object.entries(corps).filter(([cle]) => cle !== 'initiative'))
       await appeler('modifierLot', { lot: `${initiative}-L1`, livrables: null, dureeTrimestres: 1, demarrage: null, equipe: null, ...champs })
       return `${initiative}-L1`
     }
