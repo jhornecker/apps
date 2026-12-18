@@ -4,7 +4,7 @@ import OngletChecklistMep from '~/components/parametrage/OngletChecklistMep.vue'
 import Carte from '~/components/socle/Carte.vue'
 import Chargement from '~/components/socle/Chargement.vue'
 import { creerI18n } from '~/i18n/options'
-import { deplacer, idPointDepuisLibelle, type PointChecklistApi, type VueChecklistMepApi } from '~/utils/checklist-mep'
+import { deplacerPoint, idPointDepuisLibelle, type PointChecklistApi, type VueChecklistMepApi } from '~/utils/checklist-mep'
 import { transportMemoire } from './transport-memoire'
 
 const manuel = (id: string, libelle: string, actif = true): PointChecklistApi => ({ id, rubrique: 'contenu', libelle, remplissage: { par: 'manuel', qui: 'porteur' }, actif })
@@ -42,8 +42,8 @@ describe('utilitaires', () => {
   })
   it('déplacer : échange, bornes inchangées', () => {
     const p = [manuel('a', 'A'), manuel('b', 'B')]
-    expect(deplacer(p, 0, 1).map((x) => x.id)).toEqual(['b', 'a'])
-    expect(deplacer(p, 0, -1).map((x) => x.id)).toEqual(['a', 'b'])
+    expect(deplacerPoint(p, 0, 1).map((x) => x.id)).toEqual(['b', 'a'])
+    expect(deplacerPoint(p, 0, -1).map((x) => x.id)).toEqual(['a', 'b'])
   })
 })
 

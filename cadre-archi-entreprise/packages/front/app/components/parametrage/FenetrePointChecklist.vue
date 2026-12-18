@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import PiedDialogue from '~/components/socle/PiedDialogue.vue'
-import { QUI_REMPLIT, RUBRIQUES_MEP, type PointChecklistApi, type QuiRemplitApi, type RubriqueMepApi } from '~/utils/checklist-mep'
+import { QUI_REMPLIT, RUBRIQUES_MEP, type PointChecklistApi, type QuiRemplitApi } from '~/utils/checklist-mep'
+import type { RubriqueMepApi } from '~/utils/mep'
 
 /**
  * Ajout ou modification d'un point de la checklist. Un point Cadre garde sa façon d'être rempli (seuls libellé et rubrique changent) ; un point manuel choisit qui
