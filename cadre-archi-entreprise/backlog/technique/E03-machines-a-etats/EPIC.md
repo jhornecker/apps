@@ -1,0 +1,158 @@
+# TECH-E03 · Passage à l'échelle : stockage transactionnel, machines à états par objet, bus d'événements interne
+
+Redonner une logique de lecture aux règles de gestion. Aujourd'hui, les règles sont des fonctions rangées par sujet technique : on en extrait plusieurs centaines, sans ordre, avec des doublons, des règles écrites mais non branchées (ex. `lot_avant_demarrage`, bug H2 de la passe du 18/12) et des effets cachés dans les commandes (ex. la clôture de campagne qui crée une décision, N5b). Cet epic pose un modèle unique : **chaque objet a une machine à états ; une transition applique ses règles et émet des événements ; les autres machines s'y abonnent par un bus interne**.
+
+Le porteur a décidé (18/12) d'en faire **une seule refonte de passage à l'échelle** : le stockage change d'abord (base transactionnelle à la place des fichiers `.md`), puis les machines à états s'appuient dessus.
+
+**Périmètre** : Cœur (technique). Pas de changement de comportement métier, sauf les règles « écrites mais non branchées » rebranchées à l'occasion (listées par objet, validées par le porteur).  
+**Ordonnancement** : après la refonte des portes A/B en cours ; décisions et instances entrent en dernier, une fois leur refonte livrée.  
+**État** : **à cadrer** (principe posé avec le porteur le 18 décembre 2026).  
+**Sources** : échanges du 18/12 (fil usabilité) ; extraction des règles de gestion demandée par le porteur au fil de dev ; synthèse de la passe Haiku `rapports-passe-2026-12-18/synthese.md`.
+
+## Décisions du porteur (18/12)
+
+1. **Pas de moteur de règles**, pas de règles paramétrables : des machines à états par objet, en TypeScript.
+2. **Les règles ne disparaissent pas, elles se rangent** : en **gardes** (ce qui autorise ou bloque une transition) et en **actions** (ce que la transition applique ou déclenche). Elles gagnent un sens (la transition qu'elles servent) et un ordre de lecture (état → transition → gardes → actions → événements).
+3. **Un bus interne**, en TypeScript, dans le processus : pas de bus externe, pas d'infrastructure.
+4. **Une commande agit sur l'objet ; l'objet émet l'événement** (`LotCree`, `InitiativeCreee`, `ApplicationCreee`…). Les machines abonnées le consomment et peuvent à leur tour transiter. Objets liés et imbriqués (lot dans l'initiative) passent par le même mécanisme.
+5. **Pas de cycles, pas d'échos** : A → B → C → B → C est interdit et détecté.
+6. **Par grands objets** : le socle d'abord, conçu pour le cas le plus dur (initiative et budget), rodé sur un objet moyen, puis étendu.
+
+## Stockage : de fichiers `.md` à une base transactionnelle (préalable)
+
+### Constat
+- Choix d'origine (`CLAUDE.md`, `stockage.md`) : un fichier `.md` par objet (en-tête YAML + corps) est la source de vérité ; SQLite n'est qu'un index dérivé, reconstruit au démarrage. Logique pour un référentiel d'architecture (texte lisible, comparable, sans base à administrer), plus pour un outil de pilotage multi-utilisateur avec budget et campagnes.
+- Limites constatées : aucune transaction (retour arrière codé à la main, ex. `cloturerCampagne`) ; concurrence « la dernière écriture gagne » (bug H8, deux onglets) ; index reconstruit à chaque démarrage, observateur de fichiers jamais branché ; historique par copie de fichiers (`_historique/`) ; migrations qui réécrivent les fichiers un à un ; paramétrage en YAML avec sa propre file d'écriture.
+- Ampleur : l'adaptateur `fichiers` (≈ 4 500 lignes) sert une quinzaine de ports (`DepotObjets`, `DepotConversations`, `DepotLots`, `DepotDocumentsFiges`, les huit `Parametrage*`, `Journal*`, `ReactionsIdees`, `ExportReferentiel`…). Grâce à l'hexagonal, **ce sont des adaptateurs à remplacer, pas une réécriture** : domaine et use cases ne lisent jamais un fichier.
+
+### Cible
+- **Une base relationnelle, source de vérité, derrière les mêmes ports.** Proposition : **PostgreSQL** (plusieurs instances d'API, écritures concurrentes, sauvegardes standard, JSONB). SQLite source de vérité reste possible pour une seule instance (à trancher, question 5).
+- **Un objet = une ligne** : `objets(id, type, statut, version, data jsonb, maj, auteur)`, `data` validé par le schéma zod à l'écriture comme à la lecture ; les liens dans `liens(source, cible, type, data)` ; plus d'index dérivé à reconstruire.
+- **Historique** : table `versions(id, version, data, auteur, le, note)` écrite dans la même transaction ; les notes d'écriture (`canal`, `saisie`, `source`) deviennent des colonnes.
+- **Concurrence optimiste** : chaque écriture porte la `version` lue ; un écart refuse avec `conflit_modification` (corrige H8 : la seconde saisie n'est plus perdue en silence, elle est refusée avec un message).
+- **Transaction = unité de travail** : la cascade d'une commande (section « Application ») s'écrit dans une transaction ; plus de retour arrière à la main.
+- **Paramétrage, conversations, journaux, réactions** : tables dédiées, mêmes ports.
+- **Pièces jointes et documents figés** : restent sur disque (ou stockage objet), référencés en base.
+- **Le Markdown devient une sortie, plus un stockage.** Le besoin d'origine (publier une application ou une décision en Markdown dans Confluence ou un wiki) reste couvert : rendu Markdown à la demande depuis la base, par le port `Publication` (lot 3, adaptateurs confluence et onedrive).
+- **Export `.md` conservé** : l'archive lisible sans l'outil (`exporterReferentiel`) est produite depuis la base, même format qu'aujourd'hui.
+- **Jeux de données en fichiers, conservés (exigence du porteur, 18/12).** Recharger un jeu par simple copie de fichiers était pratique : on le garde. Un jeu de données reste un **répertoire de fichiers `.md`** (ou son archive zip), au **même format que l'export** : on peut l'écrire à la main, le versionner, le copier, le comparer.
+  - `pnpm jdd:charger <dossier|zip> [--base <nom>]` : vide la base visée et la recharge depuis le jeu (validation zod de chaque fichier, tout ou rien, rapport des refus) ;
+  - `pnpm jdd:sauver <dossier>` : écrit l'état courant de la base en jeu de fichiers (le même code que l'export) ;
+  - `pnpm jdd:reinitialiser` : recharge le jeu fictif de référence du dépôt (remplace la copie du répertoire `referentiel-local`).
+  - Le chargement se fait API arrêtée ou base dédiée ; il est refusé en production sauf option explicite (`--production`, journalisée). Les tests d'intégration et la maquette chargent leurs jeux par le même chemin.
+  - Aller-retour garanti par un test : charger un jeu puis le sauver redonne les mêmes fichiers (ordre des clés stable, comme aujourd'hui).
+- **Migration** : un import unique du répertoire `.md` (format courant, étapes de migration existantes rejouées avant) vers la base, à blanc d'abord, avec un rapport ; les seeds fictifs deviennent un script de chargement.
+
+### Conventions à réécrire
+`stockage.md` (entièrement), `securite.md` (accès base, secrets de connexion par le port `Configuration`), `architecture.md` (ports et adaptateurs), `CLAUDE.md` (stack, commandes), `docker-compose` (service base, volume).
+
+## Le modèle technique
+
+### Domaine (pur)
+
+- **Statut** : un objet `Statut` par type, qui porte l'énumération zod existante (`StatutInitiative`…) et ses transitions. Il étend la table actuelle `TRANSITIONS` de `domaine/src/cycles-de-vie.ts` (statut → statuts permis) en transitions **nommées** : `cloturer`, `deprecier`, `ajouterLot`, `avancerDemarrage`… Une transition peut changer le statut ou non (ajouter un lot ne change pas le statut de l'initiative, mais c'est une transition de la machine).
+- **Machine** : une fonction pure par transition.
+  ```ts
+  type Transition<Etat, Demande, Evt> = {
+    nom: string
+    gardes: readonly Garde<Etat, Demande>[]          // chacune : code neutre + raison, jamais d'exception
+    appliquer: (etat: Etat, demande: Demande, ctx: ContexteTransition) => { etat: Etat; evenements: readonly Evt[] }
+  }
+  // transiter(machine, etat, demande) : Result<{ etat, evenements }, RefusTransition>
+  ```
+  `ContexteTransition` porte la date du jour et l'identité (passées par l'application) : la machine n'a ni horloge ni fichier.
+- **Gestes servis** : `gestesDe(machine, etat, identite)` évalue les gardes de chaque transition et rend `{ transition, permis, raison }`. C'est la même évaluation que le contrôle de la commande : l'écran ne déduit rien (règle déjà en vigueur, ici généralisée).
+- **Événements** : une union discriminée zod unique (`EvenementDomaine`, `type` + charge utile typée), dans `domaine/src/evenements/`. Nom au participe passé (`LotCree`, `DemarrageAvance`, `CampagneCloturee`, `EnjeuDeprecie`, `VersionHorsSupport`). Chaque événement porte l'objet source, la transition qui l'a produit et sa **cause** (voir anti-cycles).
+- **Invariants** : vérifiés après chaque transition (ex. « une initiative a toujours au moins un lot ») ; un invariant violé refuse la transition.
+- **Calculs** : restent des fonctions pures à côté de la machine (répartition budgétaire, charge, notation). Une action les appelle ; ce ne sont pas des transitions.
+
+### Application (orchestration)
+
+- **Bus interne** (`application/src/evenements/bus.ts`) : registre typé `evenement → abonnés`, ordre d'exécution **déclaré** (jamais l'ordre d'inscription), aucune dépendance à `EventEmitter` ni à une bibliothèque.
+- **Abonné** : `{ ecoute: TypeEvenement; objets: (evt, lecture) => Cible[]; transition: NomTransition; demande: (evt) => Demande }`. Un abonné ne fait que demander une transition à une autre machine : il ne modifie jamais un objet lui-même.
+- **Deux familles d'abonnés** :
+  - **dans la transition** (cohérence) : exécutés avant l'écriture, tout ou rien ;
+  - **après l'écriture** (effets de bord) : index, journal, notifications ; un échec ne défait pas la commande et n'écrit rien dans le référentiel.
+- **Unité de travail** : une commande ouvre une unité ; la transition initiale et toute la cascade s'exécutent en mémoire sur des copies des objets chargés ; à la fin, les objets modifiés sont écrits ensemble par `DepotObjets`, avec retour arrière si une écriture échoue (généralise ce que fait aujourd'hui `cloturerCampagne`). Un refus n'importe où dans la cascade refuse la commande entière, avec sa raison.
+- **Aperçu** : la même cascade, sans écriture, rend la liste des effets (« ce lot avancera le démarrage au T4 2026 et recalera le budget »). L'écran peut l'annoncer avant le clic.
+- **Les commandes existantes** deviennent de minces adaptateurs : valider l'entrée, ouvrir l'unité, demander la transition, écrire. Les routes ne changent pas.
+
+### Anti-cycles et anti-échos
+
+1. **Pas d'événement sans changement** : une transition qui ne change rien n'émet rien (la cascade s'éteint d'elle-même).
+2. **Chaîne de causes** : chaque événement porte la liste `(objet, transition)` qui l'a produit depuis la commande. Une transition demandée sur un couple `(objet, transition)` déjà présent dans sa chaîne est un **écho** : refus `cascade_cyclique` (erreur technique, journalisée, jamais montrée brute à l'utilisateur).
+3. **Profondeur bornée** : au plus N niveaux (proposé : 8) ; au-delà, `cascade_trop_profonde`.
+4. **Contrôle statique** : un test construit le graphe « type émetteur → événement → type abonné » depuis les déclarations et échoue sur un cycle entre types, sauf exception déclarée et justifiée (ex. lot ↔ initiative, imbriqués).
+5. **Déterminisme** : à entrée égale, même cascade, même ordre, mêmes écritures (testé).
+
+### Carte générée
+
+`pnpm carte:machines` produit `docs/machines/<type>.md` depuis le code : états, transitions, gardes (code et raison), actions, événements émis, abonnements. C'est la documentation des règles : elle remplace l'extraction manuelle. Un test échoue si la carte n'est pas à jour.
+
+### Ce que ce n'est pas
+
+- **Pas d'event sourcing** : le fichier `.md` reste la vérité ; les événements propagent, ils ne reconstruisent pas un objet. Ils peuvent être journalisés pour un historique métier lisible (plus tard).
+- **Pas de bus externe**, pas d'asynchrone dans la transition.
+
+## Grille de tri des règles (première étape de chaque objet)
+
+Chaque règle extraite pour l'objet est rangée dans une case, avant d'écrire la machine :
+
+| Case | Exemple |
+| --- | --- |
+| Garde d'une transition | « l'annuelle ne se clôture pas tant qu'une campagne de période est ouverte » |
+| Action d'une transition | « clôturer fige un snapshot » |
+| Réaction à un événement (abonné) | « un lot planifié avant le démarrage avance le démarrage » |
+| Invariant | « une initiative a toujours au moins un lot » |
+| Calcul | répartition du budget par trimestre, charge des équipes |
+| Affichage | format, libellé, tri : sort de la liste des règles |
+| Doublon / obsolète / non branchée | supprimée, ou rebranchée avec l'accord du porteur |
+
+Livrable par objet : le tableau de tri (dans la fiche de l'objet), puis la machine. Une règle qui ne trouve pas de case est signalée au porteur.
+
+## Features
+
+| Feature | Titre | Dépend de | Lot |
+| --- | --- | --- | --- |
+| TECH-E03-S01 | Choix de la base, schéma, LLD du stockage (ports inchangés, concurrence optimiste, transaction) | décision porteur (question 5) | L0 |
+| TECH-E03-S02 | Adaptateur base pour `DepotObjets` et l'index (liens, listes, recherche), historique en table | S01 | L1 |
+| TECH-E03-S03 | Adaptateurs base pour le paramétrage, les conversations, les journaux et les réactions | S01 | L1 (parallèle) |
+| TECH-E03-S04 | Migration `.md` → base (à blanc, rapport), export `.md` depuis la base, jeux de données en fichiers (`jdd:charger`, `jdd:sauver`, `jdd:reinitialiser`), `docker-compose` | S02, S03 | L2 |
+| TECH-E03-S05 | Bascule : suite de contrat des ports passée par les deux adaptateurs, puis retrait de l'adaptateur `fichiers` (sauf documents) | S04 | L2 |
+| TECH-E03-F01 | Socle domaine : `Statut`, transitions nommées, gardes, invariants, union `EvenementDomaine` | — (peut démarrer pendant S02) | L3 |
+| TECH-E03-F02 | Socle application : bus interne, abonnés, unité de travail sur transaction, aperçu | F01, S05 | L3 |
+| TECH-E03-F03 | Anti-cycles (chaîne de causes, profondeur, graphe statique) et carte générée | F02 | L4 |
+| TECH-E03-F04 | Inventaire : rangement de l'extraction des règles par objet selon la grille | — (parallèle) | L4 |
+| TECH-E03-F05 | Rodage sur l'enjeu : dépréciation, alerte sur les liens, place libérée sous le plafond | F03, F04 | L5 |
+| TECH-E03-F06 | Initiative et lots : lot par défaut, calendrier déduit des lots, démarrage avancé (H2), cumul du build | F05 | L6 |
+| TECH-E03-F07 | Budget : exercice et campagnes, abonnés aux événements d'initiative, décision d'arbitrage en réaction | F06 | L7 |
+| TECH-E03-F08 | Objets moyens : NC, application (notation, conformité), technologie (versions, hors support) | F05 | L8 |
+| TECH-E03-F09 | Objets simples : règle, gap, capacité, idée, donnée maître | F05 | L8 |
+| TECH-E03-F10 | Décisions et instances | refonte portes A/B livrée | L9 |
+| TECH-E03-F11 | Conventions (`architecture.md`, `stockage.md`, `tests.md`) et contrôle final | tout | L9 |
+
+**Gel** : pendant S02 à S05, aucune nouvelle fonctionnalité qui touche au stockage (tout nouveau champ ou fichier de paramétrage attend la bascule).
+
+Le stockage (L0 à L2) puis le socle (L3, L4) se font en séquence (domaine et ports d'abord, règle du projet). Les objets moyens et simples (F08, F09) peuvent se paralléliser en worktrees une fois l'enjeu rodé.
+
+## Critères de sortie
+
+Pour chaque objet migré :
+- toutes ses écritures passent par une transition de sa machine ; plus aucune règle de l'objet hors machine ou hors calcul ;
+- ses gestes à l'écran viennent de `gestesDe` ;
+- ses effets sur d'autres objets passent par des événements déclarés, visibles dans la carte ;
+- le tableau de tri est livré, doublons supprimés, règles non branchées tranchées par le porteur ;
+- tests : une garde = un test de refus, une action = un test d'effet, un abonnement = un test de cascade, plus le test de concordance de la carte ;
+- `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` passent.
+
+Pour l'epic : plus aucun objet ni paramétrage écrit en fichier (sauf pièces jointes et export) ; toute commande écrit dans une transaction ; deux saisies concurrentes sur un même objet donnent un conflit lisible, jamais une perte ; graphe d'abonnements sans cycle non déclaré.
+
+## Questions ouvertes
+
+1. Profondeur maximale d'une cascade : 8 ?
+2. Journaliser les événements (historique métier lisible) dès cet epic, ou plus tard ?
+3. Où vit la machine d'un objet imbriqué (lot) : dans le fichier de l'initiative, ou à part avec un lien de contenance ?
+4. Règles « non branchées » découvertes au tri : rebranchées dans l'epic (avec accord au cas par cas) ou listées pour un epic fonctionnel ?
+5. **Base cible** : PostgreSQL (proposé : passage à l'échelle, plusieurs instances, écritures concurrentes) ou SQLite source de vérité (une seule instance, déploiement plus simple) ? Décidé le 18/12 : le stockage change, et il change d'abord.
+6. **Historique** : toutes les versions gardées sans limite (comme aujourd'hui), ou une durée de rétention ?
+7. **Données des clients déjà déployés** : y en a-t-il, ou seulement des jeux fictifs ? (dimensionne S04)
