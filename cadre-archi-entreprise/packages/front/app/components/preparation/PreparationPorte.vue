@@ -1282,12 +1282,11 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                     v-for="(ligne, k) in chargeLots.lignes"
                     :key="k"
                     class="petit"
-                    :style="ligne.surcharge ? 'color: var(--att)' : undefined"
+                    :class="{ ecart: ligne.surcharge }"
                   >{{ ligne.texte }}</span>
                   <span
                     v-if="chargeLots.surcharge"
-                    class="petit"
-                    style="color: var(--att)"
+                    class="petit ecart"
                   >{{ t('preparation.lots.surcharge_signalee') }}</span>
                 </template>
                 <span
@@ -1346,11 +1345,11 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
                   <label
                     class="k"
                     for="wz-hors"
-                  >{{ t('preparation.cadrage.hors') }}</label><input
+                  >{{ t('preparation.cadrage.hors') }}</label><textarea
                     id="wz-hors"
                     v-model="hors"
-                    type="text"
-                  >
+                    rows="3"
+                  />
                 </div>
               </div>
               <div class="doc">

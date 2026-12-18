@@ -8,7 +8,6 @@ import PreparationPorte from '~/components/preparation/PreparationPorte.vue'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import BandeauProchaineEtape from '~/components/preparation/BandeauProchaineEtape.vue'
 import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
-import CarteACompleter from '~/components/fiches/CarteACompleter.vue'
 import CarteTags from '~/components/fiches/CarteTags.vue'
 import GesteDecision from '~/components/decision/GesteDecision.vue'
 import DifferentielArbitrage from '~/components/fiches/DifferentielArbitrage.vue'
@@ -133,12 +132,6 @@ const sansTitreRedondant = (corps: string): string => corps.replace(/^\s*#{1,6}\
       :version="fiche.empreinte"
       :criticite="typeof fiche.brut['criticite'] === 'string' ? fiche.brut['criticite'] : null"
       @noter="emit('ouvrir', `adequation-${$event}`)"
-    />
-    <CarteACompleter
-      v-if="!edition && fiche.type === 'initiative'"
-      :fiche="fiche"
-      @change="emit('change')"
-      @ouvrir="emit('ouvrir', $event)"
     />
     <AlertesRattachement
       v-if="!edition && fiche.type === 'initiative'"

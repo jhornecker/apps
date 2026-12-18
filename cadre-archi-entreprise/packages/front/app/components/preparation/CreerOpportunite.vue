@@ -655,13 +655,13 @@ const creer = async (): Promise<void> => {
                 class="deduit"
               >{{ t(DEDUITES[q]?.etape === 'pourquoi' ? 'preparation.creation.repondu_plus_loin' : 'preparation.creation.deja_repondu', { etape: t(`preparation.creation.etapes.${DEDUITES[q]?.etape}`), source: t(`preparation.creation.champ_deduit.${DEDUITES[q]?.champ}`) }) }}</span>
               <template v-else>
-                <input
+                <textarea
                   :id="`wz-q-${q}`"
                   v-model="reponses[q]"
-                  type="text"
+                  rows="3"
                   :placeholder="t('preparation.creation.reponse')"
                   :disabled="nsp[q]"
-                >
+                />
                 <label class="case"><input
                   v-model="nsp[q]"
                   type="checkbox"
