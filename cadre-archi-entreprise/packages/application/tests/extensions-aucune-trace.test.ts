@@ -146,6 +146,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   lireOrdreConstruction: (c) => c.lireOrdreConstruction(),
   lireRoadmapVues: (c) => c.lireRoadmapVues({}),
   lireValidation: (c) => c.lireValidation({ id: INI }),
+  lirePreparationPorte: (c) => c.lirePreparationPorte({ id: INI, porte: 'b' }),
   lireRevues: (c) => c.lireRevues({ id: INI }),
   lireDecisionRevue: 'décision de revue (UX-E21) : lue par id de décision liée à une revue ; sans champ d\'extension, couverte par revues-lecture.test.ts',
   lireGesteDecision: 'geste de décision (UX-E29) : lu par id de décision ; sans champ d\'extension, couvert par geste-decision-lecture.test.ts',

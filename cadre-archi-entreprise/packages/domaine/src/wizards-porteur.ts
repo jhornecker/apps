@@ -20,7 +20,7 @@ export type OrigineBuild = (typeof ORIGINES_BUILD)[number]
 /** Build servi : somme des budgets des lots actifs quand tous en ont un, sinon le build saisi (somme des sous-enveloppes ; nul si non chiffrée). */
 export type BuildServi = { readonly montant: number | null; readonly origine: OrigineBuild; readonly lotsSansBudget: number }
 
-const lotsActifs = <L extends { readonly statut: string }>(lots: readonly L[]): readonly L[] => lots.filter((l) => l.statut !== 'abandonne')
+export const lotsActifs = <L extends { readonly statut: string }>(lots: readonly L[]): readonly L[] => lots.filter((l) => l.statut !== 'abandonne')
 
 export const buildDeInitiative = (i: PorteuseDeBuild): BuildServi => {
   const actifs = lotsActifs(i.lots)

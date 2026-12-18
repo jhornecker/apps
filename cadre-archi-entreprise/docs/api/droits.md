@@ -234,6 +234,7 @@
 | POST | `/initiatives/:id/change-stage` | commande | changerEtapeInitiative | architecte |
 | POST | `/initiatives/:id/classify` | commande | classerInitiative | architecte |
 | POST | `/initiatives/:id/fill-in-value` | commande | renseignerValeur | architecte, porteur |
+| GET | `/initiatives/:id/gate-preparation` | lecture | lirePreparationPorte | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/initiatives/:id/link` | commande | lierInitiative | architecte |
 | POST | `/initiatives/:id/mark-delivered` | commande | marquerInitiativeLivree | architecte |
 | PATCH | `/initiatives/:id/opportunity` | commande | completerOpportunite | architecte, porteur |
