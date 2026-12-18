@@ -20,8 +20,10 @@ export const creerApiTechnologies = (t: TransportApi) => ({
     t.ecrire<{ id: string }>('commandes/creerTechnologie', 'POST', e),
   rattacherTechnologie: (e: { id: string; produitEndoflife: string | null; suiviEndoflife: 'manuel' | null }): Promise<void> =>
     t.ecrire<undefined>('commandes/rattacherTechnologie', 'POST', e),
-  enregistrerVersion: (e: { id: string; cycle: string; dates: Record<string, string | boolean | null>; motif: string | null } | { id: string; cycle: string; suivreSource: true }): Promise<void> =>
+  enregistrerVersion: (e: { id: string; cycle: string; ajout?: boolean; dates: Record<string, string | boolean | null>; motif: string | null } | { id: string; cycle: string; suivreSource: true }): Promise<void> =>
     t.ecrire<undefined>('commandes/enregistrerVersion', 'POST', e),
+  modifierTechnologie: (e: { id: string; titre?: string; categorie?: CategorieTechnologie }): Promise<void> =>
+    t.ecrire<undefined>('commandes/modifierTechnologie', 'POST', e),
   positionnerVersion: (e: { id: string; cycle: string; position: string | null }): Promise<void> =>
     t.ecrire<undefined>('commandes/positionnerVersion', 'POST', e),
   synchroniserTechnologies: (): Promise<{ produits: unknown[] }> =>

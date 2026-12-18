@@ -1337,7 +1337,7 @@ export const technologieNode: LectureTechnologieApi = {
           "titre": "Portail distributeurs"
         }
       ],
-      "niveauLibelle": "fin de support dans moins de 2 ans"
+      "niveauLibelle": "fin de support dans 4 mois"
     },
     {
       "cycle": "24",
@@ -1345,7 +1345,7 @@ export const technologieNode: LectureTechnologieApi = {
       "finAtteinte": false,
       "niveau": "moins_de_2_ans",
       "applications": [],
-      "niveauLibelle": "fin de support dans moins de 2 ans"
+      "niveauLibelle": "fin de support dans 16 mois"
     },
     {
       "cycle": "20",
@@ -1356,7 +1356,19 @@ export const technologieNode: LectureTechnologieApi = {
       "niveauLibelle": "hors support"
     }
   ],
-  "synchroniseeLe": null
+  "synchroniseeLe": null,
+  "applicationsImpactees": [
+    {
+      "id": "APP-002",
+      "titre": "Portail distributeurs",
+      "criticite": "haute",
+      "versions": [
+        "22"
+      ],
+      "raison": "moins_de_2_ans",
+      "finRetenue": "2027-04-30"
+    }
+  ]
 }
 
 export const ecranSeuils: EcranSeuilsApi = {

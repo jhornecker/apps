@@ -67787,13 +67787,69 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "applicationsImpactees": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "$ref": "#/components/schemas/S_b24c4783b479"
+                          },
+                          "titre": {
+                            "type": "string"
+                          },
+                          "criticite": {
+                            "type": "string",
+                            "enum": [
+                              "basse",
+                              "moyenne",
+                              "haute"
+                            ]
+                          },
+                          "versions": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/S_1537a42eca0a"
+                            }
+                          },
+                          "raison": {
+                            "type": "string",
+                            "enum": [
+                              "hors_support",
+                              "moins_de_2_ans",
+                              "a_decommissionner"
+                            ]
+                          },
+                          "finRetenue": {
+                            "anyOf": [
+                              {
+                                "$ref": "#/components/schemas/S_80543b2a5e88"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "titre",
+                          "criticite",
+                          "versions",
+                          "raison",
+                          "finRetenue"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
                     "technologie",
                     "produitPropose",
                     "versions",
-                    "synchroniseeLe"
+                    "synchroniseeLe",
+                    "applicationsImpactees"
                   ],
                   "additionalProperties": false
                 }
@@ -68048,6 +68104,9 @@
                     "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$"
                   },
                   "suivreSource": {
+                    "type": "boolean"
+                  },
+                  "ajout": {
                     "type": "boolean"
                   },
                   "dates": {

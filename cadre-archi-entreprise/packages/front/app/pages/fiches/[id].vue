@@ -56,6 +56,11 @@ onMounted(chargerExtensions)
 const charger = async (): Promise<void> => {
   const demande = id.value
   // Une idée n'a pas de fiche générique : son écran est /idees/<ID> (lien ancien, saisie à la main).
+  // Une technologie n'a pas de fiche : son panneau latéral est ouvert dans /technologies?tec=<ID> (UX technologies, 18 déc.).
+  if (demande.startsWith('TEC-')) {
+    await navigateTo(lienFiche(demande), { replace: true })
+    return
+  }
   if (demande.startsWith('IDE-')) {
     await navigateTo(lienFiche(demande), { replace: true })
     return

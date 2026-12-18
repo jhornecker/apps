@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  Application, catalogueTechnologies, datesCoherentes, DatesVersion, etatRevue, niveauVersion, SEUILS_NOTATION_PAR_DEFAUT, correspondancesStack, critereFinDeSupport, daterChangementsFin, detailTechnologie, enregistrerVersionDans, erreursLiens,
+  Application, applicationsImpactees, catalogueTechnologies, datesCoherentes, DatesVersion, etatRevue, niveauVersion, SEUILS_NOTATION_PAR_DEFAUT, correspondancesStack, critereFinDeSupport, daterChangementsFin, detailTechnologie, enregistrerVersionDans, erreursLiens,
   finAtteinteALaDate, finDeSupportApplication, finRetenue, noteProposee, Objet, positionnerVersionDans, proposerProduit, sansNotationVide, signauxReferentielTechno, Technologie,
   versionsInconnues, type Lien,
 } from '../src/index.ts'
@@ -213,6 +213,31 @@ describe('UX-E10-F04 : produit proposé, reprise de la stack, catalogue', () => 
     const d = detailTechnologie(WIN, [app('APP-006', [utilise('TEC-003', '2016')])], AUJ)
     expect(d).toEqual({ produitPropose: 'windows-server', versions: [{ cycle: '2016', finRetenue: '2027-01-12', finAtteinte: false, niveau: 'moins_de_2_ans', applications: [{ id: 'APP-006', titre: 'APP-006' }] }] })
     expect(detailTechnologie(NODE, [], AUJ).produitPropose).toBeNull()
+  })
+
+  it('applications impactées : hors support, moins de 2 ans, à décommissionner, tri gravité puis criticité, aucune', () => {
+    const vieille = tech('TEC-010', 'Ancien', [{ cycle: '1', finSecurite: '2024-08-01', source: 'endoflife' }, { cycle: '2', finSecurite: '2030-01-01', source: 'endoflife' }])
+    const apps = [
+      app('APP-001', [utilise('TEC-010', '2')], { criticite: 'basse' }),
+      app('APP-002', [utilise('TEC-010', '1')], { criticite: 'basse' }),
+      app('APP-003', [utilise('TEC-010', '1')], { criticite: 'haute' }),
+      app('APP-004', [utilise('TEC-010', '2')], { criticite: 'moyenne', statut: 'a_decommissionner' }),
+      app('APP-005', [utilise('TEC-003', '2016')]),
+      app('APP-006', [utilise('TEC-010', '1')], { statut: 'decommissionnee' }),
+    ]
+    expect(applicationsImpactees(vieille, apps, AUJ).map((a) => [a.id, a.raison])).toEqual([['APP-003', 'hors_support'], ['APP-002', 'hors_support'], ['APP-004', 'a_decommissionner']])
+    expect(applicationsImpactees(WIN, apps, AUJ).map((a) => [a.id, a.raison, a.finRetenue])).toEqual([['APP-005', 'moins_de_2_ans', '2027-01-12']])
+    expect(applicationsImpactees(NODE, [], AUJ)).toEqual([])
+    expect(applicationsImpactees(PG, apps, AUJ)).toEqual([])
+  })
+
+  it('ajout d’une version déjà au catalogue : refusé (cycle_en_double), la correction reste permise', () => {
+    const t1 = tech('TEC-020', 'Lib', [{ cycle: '1.0', source: 'manuelle' }])
+    const r = enregistrerVersionDans(t1, { cycle: '1.0', ajout: true, dates: {} })
+    expect(r.ok).toBe(false)
+    expect(r.ok ? '' : JSON.stringify(r.erreur)).toContain('cycle_en_double')
+    expect(enregistrerVersionDans(t1, { cycle: '1.0', dates: { sortie: '2026-01-01' } }).ok).toBe(true)
+    expect(enregistrerVersionDans(t1, { cycle: '2.0', ajout: true, dates: {} }).ok).toBe(true)
   })
 })
 
