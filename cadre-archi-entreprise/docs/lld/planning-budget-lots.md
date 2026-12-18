@@ -34,7 +34,7 @@ Pas d'ADR projet. Données fictives seulement.
 | § 4.2 calendrier saisi dans `enregistrerLots` | Retiré : le calendrier se déduit des lots (§ 3.2) |
 | § 4.3, § 4.5 `chiffrerInitiative` porte A : build, démarrage, durée | Écrit le budget et les dates **du lot par défaut** (une initiative à la porte A n'a en pratique que L1) |
 | § 2.4 `proposerPrevisions` | Gardée, simplifiée : plus de cas « lots sans budget, reste du build » (§ 3.5) |
-| C3 (11h01) : sous-enveloppes = build, run à part | **Contredit par RG-BUD-02** de la spec (« une année de run entre dans la demande », maquette : « build 150 + run 15 = 165 k€ »). Posé au porteur (Q1, § 9) ; le présent texte suit C3 en attendant |
+| C3 (11h01) : sous-enveloppes = build, run à part | **Remplacé (Q1 tranchée le 18 déc. 15h36, « la 1re année uniquement »)** : le demandé = build + la **première année** de run (§ 3.5). Le run reste un champ de l'initiative, hors des lots ; les années suivantes ne sont jamais demandées |
 
 Tout le reste de la LLD des wizards est inchangé (jours productifs uniques, aperçu de charge, attendus, directions, cadrage, « Je dépasse »).
 
@@ -113,7 +113,8 @@ Fonction pure `etendueDesLots(i): { debut, fin, duree } | null` (`lots-dates.ts`
 
 ### 3.5 Run et répartition (RG-BUD-02, 03)
 
-- **Run** porté par l'initiative (point 2 de la spec, tranché) : `RunInitiative` inchangé. Le début `livraison` devient explicitement **le trimestre qui suit la fin de l'étendue des lots** (`debutRun(i)`, servi). Ce qui entre dans la demande dépend de Q1.
+- **Run** porté par l'initiative (point 2 de la spec, tranché) : `RunInitiative` inchangé. Le début `livraison` devient explicitement **le trimestre qui suit la fin de l'étendue des lots** (`debutRun(i)`, servi).
+- **Première année de run dans la demande** (Q1, 18 déc. 15h36) : `runDemande(i) = max(0, run.annuel)` (un run négatif, décommissionnement, ne réduit pas la demande ; il reste affiché à côté). `coutTotalDemande = Σ sous-enveloppes + accompagnement + runDemande`, une seule fonction lue partout (campagnes, atterrissage, coût × valeur, demandes UX-E39) ; nature OPEX pour la ventilation CAPEX/OPEX. Placement : la première année de run occupe les 4 trimestres qui suivent la fin des lots (`debutRun`), à parts égales ; la part qui tombe dans l'exercice compte dans la part de l'année, le reste dans le report. Les années suivantes restent du run existant des exercices suivants (passage d'exercice inchangé). Ce n'est pas une sous-enveloppe et ce n'est rattaché à aucun lot. Conséquence : le demandé de chaque initiative avec run augmente ; les seeds, `jeu.json` et les tests de montants qui attendaient le build seul sont à revoir dans le lot A.
 - **Répartition proposée** (`proposerPrevisions`, `tbtg0b`) : chaque lot actif verse son budget (alloué au prorata si l'initiative est arbitrée, `facteurAlloue`) à parts égales sur ses trimestres ; la répartition de l'initiative est la somme ; arrondi à l'euro, reste sur le dernier trimestre de chaque lot, **total exact**. Servi par trimestre : `{ trimestre, lots: LotIniId[], prevu, consomme, ecart }`, plus le total par année civile.
 - **Modulation** (« Moduler la répartition ») : la modulation saisie (`modulerTrimestres`, UX-E36) reste au niveau de l'initiative et l'emporte sur la proposition ; elle est **invalidée** (servie `modulationPerimee: true`, jamais effacée sans clic) quand l'étendue des lots change. Trimestre relevé non modulable (inchangé).
 
@@ -123,7 +124,7 @@ Lecture `etatBudget(i)`, montants en euros, servis :
 
 | Case | Valeur | Sous-texte servi |
 | --- | --- | --- |
-| Demandé | `coutTotalDemande` | état de la demande (porte à préparer, demande en cours UX-E39) |
+| Demandé | `coutTotalDemande` (build + 1re année de run) | état de la demande ; détail « build 150 + run 15 » servi |
 | Retenu | `coutTotalAlloue` **si** l'initiative est retenue dans une campagne de l'exercice, sinon `null` | `null` → « pas encore dans une campagne » ; jamais le demandé à la place |
 | Consommé | Σ relevés (UX-E36) | « aucun relevé » à 0 |
 | Atterrissage | atterrissage UX-E36 (consommé + reste à faire) ; hors campagne, base = demandé, et le sous-texte le dit (« = demandé ») | écart à la base |
@@ -165,7 +166,7 @@ type OngletBudget = {
   buildParLot: { lot: LotIniId; titre: string; capex: number; opex: number; total: number; externe: number }[]
   build: { capex: number; opex: number; total: number; externe: number; accompagnement: number; tauxAccompagnementPct: number }
   unSeulLot: boolean
-  run: { annuel: number; debut: Trimestre | null; dansLaDemande: boolean } | null   // dansLaDemande selon Q1
+  run: { annuel: number; debut: Trimestre | null; premiereAnnee: number } | null   // premiereAnnee = part dans la demande (Q1)
   repartition: { trimestres: RepartitionTrimestre[]; parAnnee: { annee: number; montant: number }[]; modulee: boolean; modulationPerimee: boolean }
   charge: { lots: ChargeLot[]; joursProductifsTrimestre: number; alertes: AlerteChargeEquipe[] } | null
   gestes: { jeDepasse: boolean; modifierMontants: boolean; moduler: boolean; saisirReleve: boolean }
@@ -228,7 +229,7 @@ Inchangés : lire = qui lit l'initiative ; écrire lots, montants, répartition 
 
 ## 9. Questions au porteur (une à la fois)
 
-- **Q1 — Run dans la demande.** RG-BUD-02 et la maquette (« build 150 + run 15 = 165 k€ ») contredisent l'arbitrage C3 du 18 déc. 11h01 (run à part, sous-enveloppes = build). Recommandation : garder C3 (le demandé, la campagne, l'atterrissage et le CAPEX/OPEX ne changent pas) et afficher le run à côté ; l'autre option fait entrer une année de run dans `coutTotalDemande`, donc dans toutes les campagnes.
+- **Q1 — Run dans la demande : tranchée le 18 déc. 15h36** (« la 1re année uniquement ») : demandé = build + première année de run (§ 3.5), C3 remplacé.
 - **Q2 — Budget des initiatives qui ont déjà des lots**, à la migration : au prorata des durées des lots (recommandé), tout sur le premier lot, ou tout sur le dernier.
 - **Q3 — Données au-delà de 8 trimestres** : les garder lisibles avec une alerte « à redécouper » (recommandé), ou les couper à la migration.
 - **Q4 — Découpage** : le lot par défaut cède le budget du nouveau lot (maquette) ; doit-il aussi céder ses trimestres (raccourcir sa période) ? Recommandé : non, le porteur ajuste les dates, l'étendue suit.
