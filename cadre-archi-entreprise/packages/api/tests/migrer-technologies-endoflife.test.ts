@@ -10,7 +10,7 @@ const tec = (id: string, titre: string, surcharge: object = {}) =>
 const REDIS = [{ cycle: '7.2', releaseDate: '2023-08-15', eol: '2027-08-15' }, { cycle: '7.0', releaseDate: '2022-04-27', eol: '2026-04-27' }]
 
 const monde = async () => {
-  const depot = new DepotObjetsMemoire(new HorlogeFixe('2026-12-18', '2026-12-18T08:00:00.000Z'))
+  const depot = new DepotObjetsMemoire(new HorlogeFixe('2026-12-18T08:00:00.000Z'))
   for (const o of [
     tec('TEC-001', 'Redis', { versions: [
       { cycle: '7.2', source: 'manuelle', finSecurite: '2027-08-15' },
