@@ -13,7 +13,7 @@ Pas d'ADR projet : décisions dans `backlog/ux/UX-E40-wizards-porteur/EPIC.md`, 
 | C1 | Ordre de la création : spec § 3.1 (Quoi, Pourquoi, Combien et quand, Qualification) contre l'ordre revu le matin | **Tranché 10h57** : on garde Quoi, Que fait-on ? (l'ancienne Qualification), Pourquoi, Combien et quand, Récapitulatif |
 | C2 | Charge sans lot saisie en jours (spec § 3.5 étape 1) contre UX-E20-F07 (charge de l'initiative calculée depuis le budget, plus saisie) | **Tranché 10h59 et 11h01** : pas de saisie en jours ; sans lot, la « charge » de l'étape 1 est le **budget en k€** (le build), dont Cadre déduit les jours (UX-E20) |
 | C3 | Sous-enveloppes = build + une année de run (RG-PB-05 bis) contre le modèle actuel (sous-enveloppes = build seul, run à part, UX-E04-F21 et UX-E20 « le budget est le seul coût de build ») | **Tranché 11h01 : garder le run à part** (sous-enveloppes = build, run affiché à côté) |
-| C4 | Note de cadrage avec « Objectif mesurable » (spec, `porte-b.html`) contre « Enjeux visés » décidé à 7h17 | à poser |
+| C4 | Note de cadrage avec « Objectif mesurable » (spec, `porte-b.html`) contre « Enjeux visés » décidé à 7h17 | **Tranché 11h04 : Enjeux visés** |
 | C5 | Complexité « calculée sur trois réponses » (`porte-a.html`) contre Q5 « proposée par Cadre puis validée » (spec § 6) | à poser |
 
 Les sections touchées par une contradiction ouverte décrivent l'option recommandée et le disent ; elles seront reprises après l'arbitrage.
@@ -134,7 +134,7 @@ Q5 de la spec : « proposée par Cadre puis validée » (`proposerComplexite`, a
 
 ### 2.10 Note de cadrage (porte B) — C4
 
-`Initiative.noteCadrage: { perimetre (1-2000), objectifMesurable (0-300), horsPerimetre (0-1000), origine: personne | assistant, par, le } | null` (omise tant que nulle), suivant la spec et `porte-b.html`. Attendu `cadrage` : `fourni` si un document de cadrage est lié **ou** si la note a un périmètre et un objectif ; `partiel` si l'un des deux manque. Contradiction C4 : à 7h17, le porteur a remplacé « Objectif mesurable » par des puces « Enjeux visés » (liens `sert`, déjà en place dans le wizard). Selon l'arbitrage, `objectifMesurable` est gardé, remplacé par les enjeux visés (liens `sert`, rien de stocké dans la note), ou les deux.
+Tranché 11h04 (porteur : « Enjeux visés ») : `Initiative.noteCadrage: { perimetre (1-2000), horsPerimetre (0-1000), origine: personne | assistant, par, le } | null` (omise tant que nulle), **sans objectif mesurable**. Les enjeux visés sont les liens directs `sert` vers des enjeux opérationnels (déjà en place dans le wizard, `gererLien`) : rien n'est stocké dans la note. Attendu `cadrage` : `fourni` si un document de cadrage est lié **ou** si la note a un périmètre et qu'au moins un enjeu est servi en direct ; `partiel` si l'un des deux manque. Un enjeu servi seulement via un gap n'est pas coché et ne compte pas.
 
 ### 2.11 Attendus de la porte A sur la porte B (RG-PB-02)
 
@@ -227,7 +227,7 @@ Le chiffrage ne ressaisit plus démarrage ni durée : ils viennent de l'étape 1
 
 ### 4.7 Note de cadrage
 
-- `PATCH /initiatives/:id/scoping-note` — `redigerNoteCadrage { id, empreinte, perimetre, objectifMesurable?, horsPerimetre, enjeux?: { ajouter, retirer }, origine? }` (forme finale selon C4).
+- `PATCH /initiatives/:id/scoping-note` — `redigerNoteCadrage { id, empreinte, perimetre, horsPerimetre, enjeux?: { ajouter, retirer }, origine? }` : note et liens `sert` en une écriture (C4).
 - `POST /initiatives/:id/scoping-note/propose` — `proposerNoteCadrage { id, document? }`, **n'écrit rien**, usage d'assistant `note_cadrage` (niveau `simple`) ; entrée : fiche, qualification validée, enjeux opérationnels actifs, passages du document déposé ; sortie validée par schéma (chaque champ avec son extrait, vérifié littéralement par le code ; extrait introuvable = champ écarté) ; dégradé : `{ degrade: true }`. La proposition reste un **brouillon** à l'écran jusqu'à « Enregistrer et continuer ».
 
 ### 4.7 bis Documents de gouvernance : une étape (RG-PB-07)
@@ -282,7 +282,7 @@ Servie par la fiche initiative : `{ genre: 'completer_opportunite' | 'preparer' 
 | **W1 Domaine** | jours productifs unique (§ 2.1), `LotInitiative.budget`, `buildDeInitiative`, `alignerBuildSurLots`, `joursDuLot` et `chargeDesEquipes(joursTrimestre)`, `proposerPrevisions`, `etatQualification`, attendus `qualification` / `objectifs` et `attendusDeLaPreparation`, `limiteInscriptionSeance`, `coherenceCharge`, directions | « aucune constante de jours productifs » ; 90 + 220 = 310, retrait d'un lot ; prévisions 90 / 110 / 110 ; 160 + 65 sur 210 → 107 % ; qualification identique partout |
 | **W2 Lectures** | `lirePreparationPorte`, `previsualiserChargeEquipes`, `prochaineEtape`, `etatQualification` dans la fiche, `apercuCreation`, Roadmap branchée (§ 2.3) | même taux dans l'aperçu et dans la Roadmap ; charge des autres agrégée ; montants masqués |
 | **W3 Commandes** | `enregistrerLots`, `chiffrerInitiative`, `creerInitiative` étendue et `completerOpportunite`, `definirDirections`, `deposerDocumentGouvernance` | tout ou rien ; empreinte périmée refusée ; `build_depuis_lots`, `repartition_somme` |
-| **W4 Cadrage et transverse** | `redigerNoteCadrage`, `proposerNoteCadrage` (après C4) ; `definirChargeTransverse` (après Q7) | adaptateur factice : sortie invalide, extrait introuvable, dégradé |
+| **W4 Cadrage et transverse** | `redigerNoteCadrage`, `proposerNoteCadrage` ; `definirChargeTransverse` (après Q7) | adaptateur factice : sortie invalide, extrait introuvable, dégradé |
 | **W5 Front création et fiche** | création transposée (ordre C1), reprise, bandeau unique de la Synthèse (`fiche.html`) | création sans quitter le wizard ; reprise au premier manque |
 | **W6 Front portes A et B** | portes transposées, étapes servies, lots avec budget, encart de charge servi, prévisions avec phasage, documents en une étape | parcours Haiku porteur < 60 actions jusqu'à l'inscription A, puis B (scénario 4 sans porte A) |
 | **W7 Relecture Opus** | sécurité, droits, règles serveur, accessibilité, tests de concordance maquette ↔ serveur pour chaque lecture et commande | `pnpm lint && pnpm typecheck && pnpm test && pnpm depcruise` sur les paquets touchés |
@@ -294,10 +294,11 @@ Le front (W5, W6) peut démarrer dès W2 versée (lectures servies), en parallè
 
 - **O1** : validation définitive des choix de maquette Q1 à Q8, surtout **Q6** (inscription directe par le porteur si le geste est permis, sinon par la gouvernance ; recommandé : garder) et **Q7** (charge transverse : garder l'étape avec le défaut de l'exercice, ou retirer l'attendu ; recommandé : garder, elle suit le coût).
 - **O2** : seuils de routage de « Je dépasse » (recommandé : 10 % du coût accordé et dans l'exercice pour un simple ajustement ; retard selon RG-PB-01).
-- Contradictions C4 et C5 (tableau en tête), posées avant O1 et O2.
+- Contradiction C5 (tableau en tête), posées avant O1 et O2.
 
 ## 9. Après arbitrage
 
 - C2 (tranché) : sans lot, l'étape 1 saisit le build en k€ et l'encart de charge s'affiche tout de suite ; l'étape Chiffrage le montre en lecture seule avec un renvoi à l'étape 1, comme avec des lots.
 - C3 (tranché) : contrôle `Σ sous-enveloppes = build`, run annuel affiché à côté (§ 2.5) ; pas de nature `run`.
-- C4, C5 : § 2.10 et § 2.8.
+- C4 (tranché) : enjeux visés, pas d'objectif mesurable (§ 2.10).
+- C5 : § 2.8.

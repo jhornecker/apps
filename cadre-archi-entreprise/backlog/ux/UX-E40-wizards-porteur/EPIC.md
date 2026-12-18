@@ -72,7 +72,8 @@ Maquettes à valider par le porteur avant tout écran ; décisions Q1 à Q8 écr
 - **C1 (10h57)** : la création garde l'ordre revu le matin : Quoi, Que fait-on ? (l'ancienne Qualification), Pourquoi, Combien et quand, Récapitulatif (remplace le § 3.1 de la spec).
 - **C2 (10h59)** : pas de saisie de charge en jours ; la charge vient du budget (UX-E20). 11h01 : sans lot, la « charge » de l'étape Planning est le budget en k€ (le build) ; Cadre en déduit les jours.
 - C3 (11h01, porteur) : **garder le run à part** : les sous-enveloppes couvrent le build seul, contrôle Σ = build, run annuel affiché à côté. RG-PB-05 bis est lue ainsi.
-- C4 et C5 : posées une à la fois (« Objectif mesurable » ou « Enjeux visés » dans la note de cadrage ; complexité sur trois réponses ou proposée puis validée).
+- C4 (11h04, porteur) : la note de cadrage garde les **Enjeux visés** (liens sert vers les enjeux opérationnels), pas d'« Objectif mesurable ».
+- C5 : à poser (complexité sur trois réponses ou proposée puis validée).
 
 ## Volet serveur et développement (LLD `docs/lld/wizards-porteur-serveur.md`, version 2 du 18 décembre 2026)
 
