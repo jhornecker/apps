@@ -336,6 +336,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   synchroniserTechnologies: async (i, j) => application.synchroniserTechnologies({ ...(await avec(i, j, objets.technologie())), sourceCycleDeVie: new application.SourceCycleDeVieMemoire() })(),
   lireCatalogueTechnologies: async (i, j) => application.lireCatalogueTechnologies(await avec(i, j, objets.technologie()))(),
   lireTechnologie: async (i, j) => application.lireTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001' }),
+  rechercherTechnologiesApplication: async (i, j) => application.rechercherTechnologiesApplication(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001', q: 'a' }),
   lireCorrespondancesStack: async (i, j) => application.lireCorrespondancesStack(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001' }),
   lireSynchronisationTechnologies: async (i, j) => application.lireSynchronisationTechnologies(await base(i, j))(),
   lireEcranTechnologies: async (i, j) => application.lireEcranTechnologies(await avec(i, j, objets.technologie()))(),

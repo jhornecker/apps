@@ -37,7 +37,6 @@ const { t } = useI18n()
       <TechnologiesUtilisees
         :application="lu.application.id"
         :technologies="lu.technologies"
-        :ajoutables="lu.ajoutables"
         :apercu="vue.apercu"
         :fin-de-support="vue.finDeSupport"
         :geste="lu.gestes.technologies"

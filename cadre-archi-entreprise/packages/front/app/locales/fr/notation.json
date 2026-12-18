@@ -227,7 +227,12 @@
     "valider": "Ajouter",
     "aucune": "Aucune technologie liée.",
     "croix": "✕",
-    "aide": "Technologies actives du référentiel ; les versions se choisissent ici, sous la recherche.",
+    "aide": "Technologies actives du référentiel. Saisir un nom, avec ou sans version (« redis 6 ») ; les versions connues se cochent sous la technologie, y compris pour une technologie déjà liée.",
+    "champ": "Rechercher une technologie, par exemple « redis 6 »",
+    "choisir": "Choisir",
+    "deja_liee": "Déjà liée",
+    "enregistrer": "Enregistrer les versions",
+    "version_inconnue": "Version inconnue du référentiel : voici les versions les plus proches.",
     "versions_de": "Versions de {titre} utilisées",
     "sans_version": "Aucune version au catalogue : à compléter dans le référentiel des technologies."
   },
