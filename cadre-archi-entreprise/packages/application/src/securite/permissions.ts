@@ -275,6 +275,7 @@ export const PERMISSIONS = {
   rouvrirPorte: ARCHITECTE_DECIDEUR,
   lireRevues: TOUS,
   lirePreparationPorte: TOUS,
+  lireProchaineEtape: TOUS,
   lireDecisionRevue: TOUS,
   proposerComplexite: ARCHITECTE_PORTEUR,
   validerComplexite: ARCHITECTE_PORTEUR,

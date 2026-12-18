@@ -48,6 +48,7 @@ import { modifierRevue, preparerRevue, retirerRevue } from '../src/commandes/rev
 import { definirCriteresDecision, definirDocumentDecision, definirOptionsDecision } from '../src/commandes/revues-options.ts'
 import { lireDecisionRevue } from '../src/requetes/decision-revue.ts'
 import { lireRevues } from '../src/requetes/revues-vue.ts'
+import { lireProchaineEtape } from '../src/requetes/prochaine-etape.ts'
 import { lirePreparationPorte } from '../src/requetes/preparation-porte.ts'
 import { LecteurArchiveMemoire, RemplacementReferentielMemoire } from '../src/index.ts'
 
@@ -607,6 +608,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireAtterrissageInitiative: async (i, j) => lireAtterrissageInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI }),
   rouvrirPorte: async (i, j) => rouvrirPorte(await avec(i, j, iniTranchee(i), decisionTranchee()))({ decision: DEC_REVUE, motif: 'Fait nouveau' }),
   lirePreparationPorte: async (i, j) => lirePreparationPorte(await avec(i, j, iniRevue(i)))({ id: INI, porte: 'b' }),
+  lireProchaineEtape: async (i, j) => lireProchaineEtape(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),

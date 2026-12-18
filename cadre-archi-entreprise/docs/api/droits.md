@@ -238,6 +238,7 @@
 | GET | `/initiatives/:id/gate-preparation` | lecture | lirePreparationPorte | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/initiatives/:id/link` | commande | lierInitiative | architecte |
 | POST | `/initiatives/:id/mark-delivered` | commande | marquerInitiativeLivree | architecte |
+| GET | `/initiatives/:id/next-step` | lecture | lireProchaineEtape | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/initiatives/:id/opportunity` | commande | completerOpportunite | architecte, porteur |
 | PATCH | `/initiatives/:id/priority` | commande | definirPriorite | architecte, porteur |
 | POST | `/initiatives/:id/propose-complexity` | commande | proposerComplexite | architecte, porteur |

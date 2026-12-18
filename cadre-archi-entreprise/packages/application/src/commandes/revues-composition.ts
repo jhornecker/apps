@@ -1,6 +1,7 @@
 import { lireDecisionRevue } from '../requetes/decision-revue.ts'
 import type { DepsPortefeuilles } from '../requetes/portefeuilles.ts'
 import { lireRevues } from '../requetes/revues-vue.ts'
+import { lireProchaineEtape } from '../requetes/prochaine-etape.ts'
 import { lirePreparationPorte } from '../requetes/preparation-porte.ts'
 import { demanderAvisArchitectureRevue, forcerAttendu, renseignerAttenduRevue } from './revues-attendus.ts'
 import { proposerDecisionRevue, rendreDecisionRevue } from './revues-decision.ts'
@@ -28,6 +29,7 @@ export const composerRevues = (deps: DepsRevues & DepsPortefeuilles) => ({
   rendreDecisionRevue: rendreDecisionRevue(deps),
   lireRevues: lireRevues(deps),
   lirePreparationPorte: lirePreparationPorte(deps),
+  lireProchaineEtape: lireProchaineEtape(deps),
   lireDecisionRevue: lireDecisionRevue(deps),
 })
 
