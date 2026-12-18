@@ -83,6 +83,7 @@ describe('UX-E43 R4 : source changée', () => {
 describe('UX-E43 R6 : relecture', () => {
   it('seule une technologie suivie à la main peut être relue', () => {
     expect(marquerRelueDans(REDIS, AUJ).ok).toBe(false)
+    expect(marquerRelueDans(tech('TEC-011', 'Postgre', []), AUJ)).toMatchObject({ ok: false, erreur: { detail: 'technologie_non_rattachee' } })
     const manuelle = tech('TEC-010', 'Progiciel RH', [], { suiviEndoflife: 'manuel' })
     const r = marquerRelueDans(manuelle, AUJ)
     expect(r.ok && r.valeur.relueLe).toBe(AUJ)
@@ -132,6 +133,19 @@ describe('UX-E43 R5 : « À traiter »', () => {
     expect(aTraiterTechnologies({ ...rien, technologies: [retiree], applications: apps }).total).toBe(0)
     const relue = Technologie.parse({ ...MAISON, relueLe: '2026-06-01' })
     expect(aTraiterTechnologies({ ...rien, technologies: [relue], applications: apps }).total).toBe(0)
+  })
+  it('source injoignable (tous les produits indisponibles) : une seule entrée, pas une par technologie', () => {
+    const autre = tech('TEC-002', 'Redis', [], { produitEndoflife: 'redis' })
+    const r = aTraiterTechnologies({ ...rien, technologies: [NODE16, autre], applications: [], erreursProduits: new Map([['nodejs', 'indisponible'], ['redis', 'indisponible']]) })
+    expect(r.entrees.filter((e) => e.type === 'erreur_synchronisation')).toEqual([expect.objectContaining({ technologie: null, raison: { code: 'indisponible', parametres: {} } })])
+  })
+  it('raisons sans date vide : fin atteinte sans date, source qui change une autre date que la fin', () => {
+    const atteinte = tech('TEC-001', 'Node.js', [{ cycle: '12', source: 'endoflife', finAtteinte: true, position: 'decommission' }], { produitEndoflife: 'nodejs' })
+    expect(aTraiterTechnologies({ ...rien, technologies: [atteinte], applications: [app('APP-002', [utilise('TEC-001', '12')])] }).entrees[0]?.raison).toEqual({ code: 'fin_atteinte', parametres: {} })
+    const sortie = tech('TEC-005', 'Node.js', [{ cycle: '18', source: 'manuelle', motif: 'x', valeurSource: { sortie: '2022-04-20', finSecurite: '2026-12-31' }, sourceChangeeLe: AUJ, finSecurite: '2026-12-31', position: 'tolerate' }], { produitEndoflife: 'nodejs' })
+    expect(aTraiterTechnologies({ ...rien, technologies: [sortie], applications: [] }).entrees[0]?.raison).toEqual({ code: 'source_changee_autre', parametres: { depuis: AUJ } })
+    const fin = tech('TEC-005', 'Node.js', [{ cycle: '18', source: 'manuelle', motif: 'x', valeurSource: { finSecurite: '2025-05-30' }, sourceChangeeLe: AUJ, finSecurite: '2026-12-31', position: 'tolerate' }], { produitEndoflife: 'nodejs' })
+    expect(aTraiterTechnologies({ ...rien, technologies: [fin], applications: [] }).entrees[0]?.raison).toEqual({ code: 'source_changee', parametres: { fin: '2026-12-31', finSource: '2025-05-30', depuis: AUJ } })
   })
   it('journal illisible : une entrée sans technologie', () => {
     const r = aTraiterTechnologies({ ...rien, technologies: [], applications: [], journalInvalide: true })

@@ -21,7 +21,7 @@ export type EntreeEnregistrerVersion = {
  * Dates d'une version ajoutée avec `suivreSource` (UX-E43 R2) : le produit est lu **avant** le verrou (comme la synchronisation, N5-7). Cycle absent de la
  * source : refus `cycle_absent_source`. Source indisponible, désactivée ou technologie non rattachée : `null`, la version est ajoutée sans date.
  */
-const datesALaSource = async (deps: DepsEcriture & DepsCycleDeVie & DepsSeuilsNotation, entree: EntreeEnregistrerVersion): Promise<Result<DatesVersion | null, ErreurCommande>> => {
+const datesALaSource = async (deps: DepsEcriture & DepsCycleDeVie & DepsSeuilsNotation, entree: EntreeEnregistrerVersion): Promise<Result<{ produit: string; dates: DatesVersion } | null, ErreurCommande>> => {
   if (entree.suivreSource !== true) return ok(null)
   const lu = await charger(deps.depot, entree.id, 'technologie')
   if (!lu.ok) return lu
@@ -32,7 +32,7 @@ const datesALaSource = async (deps: DepsEcriture & DepsCycleDeVie & DepsSeuilsNo
   const cycles = await source.lireProduit(tech.produitEndoflife)
   if (!cycles.ok) return ok(null)
   const trouve = cycles.valeur.find((c) => c.cycle === entree.cycle)
-  return trouve === undefined ? err(validation('cycle', 'cycle_absent_source')) : ok(datesDeCycleSource(trouve))
+  return trouve === undefined ? err(validation('cycle', 'cycle_absent_source')) : ok({ produit: tech.produitEndoflife, dates: datesDeCycleSource(trouve) })
 }
 
 /**
@@ -51,7 +51,9 @@ export const enregistrerVersion =
       const lu = await charger(deps.depot, entree.id, 'technologie')
       if (!lu.ok) return lu
       if (lu.valeur.statut !== 'active') return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
-      const apres = enregistrerVersionDans(lu.valeur, { ...entree, datesSource: datesSource.valeur, jour })
+      // Dates lues avant le verrou : retenues seulement si la technologie suit toujours le même produit (sinon ajoutée sans date, le passage suivant complète).
+      const lues = datesSource.valeur !== null && datesSource.valeur.produit === lu.valeur.produitEndoflife ? datesSource.valeur.dates : null
+      const apres = enregistrerVersionDans(lu.valeur, { ...entree, datesSource: lues, jour })
       if (!apres.ok) return apres
       if (contenuStable(apres.valeur) === contenuStable(lu.valeur)) return ok(lu.valeur)
       const motif = apres.valeur.versions.find((v) => v.cycle === entree.cycle)?.motif ?? null

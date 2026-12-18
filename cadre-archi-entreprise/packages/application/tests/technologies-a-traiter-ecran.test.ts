@@ -53,6 +53,17 @@ describe('lireTechnologie : suivi, origine et gestes (UX-E43)', () => {
     expect(v20?.gestes.garderCorrection.permis).toBe(false)
     expect(r.valeur.suivi).toEqual({ mode: 'endoflife', produit: 'nodejs', aJourLe: '2026-11-28' })
   })
+  it('technologie retirée : aucun geste d\'écriture permis sur ses versions', async () => {
+    const m = monde()
+    await m.poser(tec('TEC-004', 'Node.js', {
+      statut: 'retiree', produitEndoflife: 'nodejs',
+      versions: [{ cycle: '18', source: 'manuelle', motif: 'contrat', finSecurite: '2026-12-31', valeurSource: { finSecurite: '2025-05-30' }, sourceChangeeLe: '2026-11-28' }],
+    }))
+    const r = await lireTechnologie(m.deps)({ id: 'TEC-004' })
+    expect(r.ok && r.valeur.versions[0]?.gestes).toEqual({
+      positionner: { permis: false, raison: 'sans_objet' }, revenirALaSource: { permis: false, raison: 'sans_objet' }, garderCorrection: { permis: false, raison: 'sans_objet' },
+    })
+  })
   it('suivie à la main et non rattachée', async () => {
     const m = monde()
     await m.poser(tec('TEC-002', 'Maison', { suiviEndoflife: 'manuel' }), tec('TEC-003', 'Autre'))

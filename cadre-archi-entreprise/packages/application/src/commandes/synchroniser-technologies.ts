@@ -49,6 +49,9 @@ const rattacherDOffice = async (deps: DepsEcriture & DepsCycleDeVie & DepsSeuils
       if (!relue.ok) return relue
       // Relue sous le verrou : une technologie rattachée ou retirée entre-temps n'est pas touchée.
       if (relue.valeur.statut !== 'active' || relue.valeur.produitEndoflife !== null || relue.valeur.suiviEndoflife !== null) return ok(null)
+      // Un produit posé entre-temps sur une autre technologie active (création, « Choisir… ») : le cas devient ambigu, rien d'office.
+      const autres = (await deps.depot.lister('technologie')).filter((o): o is Technologie => o.type === 'technologie')
+      if (autres.some((t) => t.id !== relue.valeur.id && t.statut === 'active' && t.produitEndoflife === r.produit)) return ok(null)
       const e = await enregistrer(deps, { ...relue.valeur, produitEndoflife: r.produit }, par, noteAction('rattachementAutomatique'))
       if (!e.ok) return e
       poses.push({ technologie: relue.valeur.id, produit: r.produit })

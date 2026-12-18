@@ -29,6 +29,12 @@ describe('creerTechnologie : rattachement automatique (UX-E43 R1)', () => {
     expect(await creerTechnologie(avec(m, source))({ titre: 'Redis', categorie: 'base_de_donnees', suiviEndoflife: 'manuel' })).toMatchObject({ ok: true, valeur: { produitEndoflife: null, suiviEndoflife: 'manuel' } })
     expect(await creerTechnologie(avec(m, new SourceCycleDeVieMemoire().produits(null)))({ titre: 'Redis', categorie: 'base_de_donnees' })).toMatchObject({ ok: true, valeur: { produitEndoflife: null } })
   })
+  it('deux créations simultanées du même nom : une seule est rattachée (décision prise sous le verrou)', async () => {
+    const m = monde()
+    const source = new SourceCycleDeVieMemoire().produits(['redis'])
+    const [a, b] = await Promise.all([1, 2].map(() => creerTechnologie(avec(m, source))({ titre: 'Redis', categorie: 'base_de_donnees' })))
+    expect([a, b].map((r) => r?.ok === true && r.valeur.produitEndoflife).toSorted()).toEqual([null, 'redis'])
+  })
 })
 
 describe('enregistrerVersion : ajout qui lit la source (UX-E43 R2, R3)', () => {
@@ -97,5 +103,7 @@ describe('garderCorrection et marquerRelue (UX-E43 R4, R6)', () => {
     await m.poser(tec('TEC-002', 'Maison', { suiviEndoflife: 'manuel' }), CORRIGEE())
     expect(await marquerRelue(m.deps)({ id: 'TEC-002' })).toMatchObject({ ok: true, valeur: { relueLe: '2026-11-29' } })
     expect(await marquerRelue(m.deps)({ id: 'TEC-003' })).toMatchObject({ ok: false })
+    await m.poser(tec('TEC-004', 'Postgre'))
+    expect(await marquerRelue(m.deps)({ id: 'TEC-004' })).toMatchObject({ ok: false, erreur: { detail: 'technologie_non_rattachee' } })
   })
 })

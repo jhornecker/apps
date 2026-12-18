@@ -239,9 +239,9 @@ export const garderCorrectionDans = (tech: Technologie, cycle: string): Result<T
   return ok({ ...tech, versions: tech.versions.map((x) => (x.cycle === cycle ? { ...x, sourceChangeeLe: null } : x)) })
 }
 
-/** « Relue » (UX-E43 R6) : date la relecture d'une technologie suivie à la main. */
+/** « Relue » (UX-E43 R6) : date la relecture d'une technologie suivie à la main (choix explicite `manuel` ; ni rattachée, ni « à trancher »). */
 export const marquerRelueDans = (tech: Technologie, jour: string): Result<Technologie, ErreurMetier> =>
-  tech.produitEndoflife !== null ? refus('id', 'technologie_suivie') : ok({ ...tech, relueLe: DateIso.parse(jour) })
+  tech.produitEndoflife !== null ? refus('id', 'technologie_suivie') : tech.suiviEndoflife !== 'manuel' ? refus('id', 'technologie_non_rattachee') : ok({ ...tech, relueLe: DateIso.parse(jour) })
 
 /** Applications (ID) qui utilisent une version. */
 export const applicationsDeVersion = (applications: readonly (AvecLiens & { readonly id: string })[], technologie: string, cycle: string): string[] =>

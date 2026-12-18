@@ -4,7 +4,7 @@ import { CycleTechnologie, etatRattachement, type Technologie, type VersionTechn
 import { Criticite } from './objets/application.ts'
 import { ajouterMois } from './notation.ts'
 import { PropositionProduit } from './rattachement.ts'
-import { applicationsDeVersion, niveauVersion } from './technologies.ts'
+import { applicationsDeVersion, finRetenue, niveauVersion } from './technologies.ts'
 
 // Bloc « À traiter » de l'écran des technologies (UX-E43 R5, R6 ; LLD docs/lld/technologies-suivi-automatique.md). Fonction pure : la source travaille,
 // l'architecte ne traite que les exceptions. Les libellés restent au front (codes neutres), les gestes sont habilités par la couche application.
@@ -83,17 +83,27 @@ export const aTraiterTechnologies = (entree: EntreesATraiter): ATraiter => {
     type, technologie: t === null ? null : (t.id as TecId), titre: t?.titre ?? '', cycle: v === null ? null : v.cycle, raison, applications: t === null ? [] : apps(t, v, entree.applications), proposition, gestes,
   })
   if (entree.journalInvalide) entrees.push(base('erreur_synchronisation', null, null, { code: 'journal_invalide', parametres: {} }, []))
+  // Source injoignable (tous les produits en erreur) : une seule entrée, pas une par technologie (LLD § 8).
+  if ([...entree.erreursProduits.values()].includes('indisponible')) entrees.push(base('erreur_synchronisation', null, null, { code: 'indisponible', parametres: {} }, []))
   for (const t of entree.technologies.filter((x) => x.statut === 'active')) {
     const code = t.produitEndoflife === null ? undefined : entree.erreursProduits.get(t.produitEndoflife)
-    if (code !== undefined) entrees.push(base('erreur_synchronisation', t, null, { code, parametres: { produit: t.produitEndoflife } }, code === 'produit_inconnu' ? ['choisirProduit'] : []))
+    if (code !== undefined && code !== 'indisponible') entrees.push(base('erreur_synchronisation', t, null, { code, parametres: { produit: t.produitEndoflife } }, code === 'produit_inconnu' ? ['choisirProduit'] : []))
     if (t.versions.length >= entree.maxVersions) entrees.push(base('erreur_synchronisation', t, null, { code: 'catalogue_versions_plein', parametres: {} }, []))
     for (const v of t.versions) {
       const utilisee = apps(t, v, entree.applications)
       if (utilisee.length > 0 && niveauVersion(v, aujourdhui) === 'hors_support') {
-        entrees.push(base('hors_support', t, v, { code: 'hors_support', parametres: { fin: v.finSecurite } }, ['ouvrir']))
+        // Fin atteinte sans date connue (source `eol: true`) : pas de « depuis » vide.
+        const fin = finRetenue(v)
+        entrees.push(base('hors_support', t, v, fin === null ? { code: 'fin_atteinte', parametres: {} } : { code: 'hors_support', parametres: { fin } }, ['ouvrir']))
       }
       if (v.source === 'manuelle' && v.valeurSource !== null && v.sourceChangeeLe !== null) {
-        entrees.push(base('source_changee', t, v, { code: 'source_changee', parametres: { fin: v.finSecurite, finSource: v.valeurSource.finSecurite, depuis: v.sourceChangeeLe } }, ['revenirALaSource', 'garderCorrection']))
+        // La fin retenue des deux côtés quand elles diffèrent ; sinon (la source a changé une autre date, ou une fin manque) la date du constat.
+        const fin = finRetenue(v)
+        const finSource = finRetenue(v.valeurSource)
+        const raison: RaisonATraiter = fin !== null && finSource !== null && fin !== finSource
+          ? { code: 'source_changee', parametres: { fin, finSource, depuis: v.sourceChangeeLe } }
+          : { code: 'source_changee_autre', parametres: { depuis: v.sourceChangeeLe } }
+        entrees.push(base('source_changee', t, v, raison, ['revenirALaSource', 'garderCorrection']))
       }
       if (utilisee.length > 0 && v.position !== null && v.positionAConfirmer) {
         entrees.push(base('position_a_confirmer', t, v, { code: 'position_a_confirmer', parametres: { position: v.position } }, ['positionner']))

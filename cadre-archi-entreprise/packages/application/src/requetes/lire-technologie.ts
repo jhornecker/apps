@@ -45,15 +45,18 @@ export const lireTechnologie =
     const synchroniseeLe = technologie.versions.reduce<DateIso | null>((d, v) => (v.synchroniseeLe !== null && (d === null || v.synchroniseeLe > d) ? v.synchroniseeLe : d), null)
     const detail = detailTechnologie(technologie, applications, deps.horloge.aujourdhui())
     const journal = (await deps.journalSynchronisation?.lire()) ?? { dernier: null, erreur: null }
+    // Technologie retirée : aucune écriture n'est permise (le use case la refuse, `etat_incompatible`) ; les gestes le disent.
+    const active = technologie.statut === 'active'
+    const SANS_OBJET = { permis: false, raison: 'sans_objet' as const }
     const versions = detail.versions.map((v) => {
       const stockee = technologie.versions.find((x) => x.cycle === v.cycle)
       const origine = stockee === undefined ? 'manuelle' : origineVersion(stockee)
       return {
         ...v, niveauLibelle: libelleNiveauFinSupport(v.niveau), origine, positionAConfirmer: stockee?.positionAConfirmer ?? false, sourceChangeeLe: stockee?.sourceChangeeLe ?? null,
         gestes: {
-          positionner: geste(acces.valeur, 'positionnerVersion'),
-          revenirALaSource: origine === 'corrigee' ? geste(acces.valeur, 'enregistrerVersion') : { permis: false, raison: 'sans_objet' as const },
-          garderCorrection: stockee?.sourceChangeeLe == null ? { permis: false, raison: 'sans_objet' as const } : geste(acces.valeur, 'garderCorrection'),
+          positionner: active ? geste(acces.valeur, 'positionnerVersion') : SANS_OBJET,
+          revenirALaSource: active && origine === 'corrigee' ? geste(acces.valeur, 'enregistrerVersion') : SANS_OBJET,
+          garderCorrection: !active || stockee?.sourceChangeeLe == null ? SANS_OBJET : geste(acces.valeur, 'garderCorrection'),
         },
       }
     })

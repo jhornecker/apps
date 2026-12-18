@@ -44,10 +44,12 @@ export const creerTechnologie =
       produit = valide.valeur
     }
     // Rattachement d'office (UX-E43 R1) : sans produit ni `manuel`, un nom exactement dans la liste officielle (jamais un proche, jamais en cas d'ambiguïté).
-    let rattachementAuto = false
-    if (produitBrut === null && suivi === null) {
-      const liste = await listeProduits(deps)()
-      if (liste.etat === 'verifiee') {
+    // La liste est lue avant le verrou (appel sortant, en cache) ; les technologies existantes sont relues sous le verrou, pour qu'une création
+    // ou un rattachement concurrent du même produit ne donne pas deux technologies rattachées au même produit.
+    const liste = produitBrut === null && suivi === null ? await listeProduits(deps)() : null
+    return enEcriture(async () => {
+      let rattachementAuto = false
+      if (liste?.etat === 'verifiee') {
         const existantes = (await deps.depot.lister('technologie')).filter((o): o is Technologie => o.type === 'technologie')
         const nouvelle = rattachementsAutomatiques([...existantes, { id: 'NOUVELLE', titre, statut: 'active', produitEndoflife: null, suiviEndoflife: null }], liste.produits).find((r) => r.technologie === 'NOUVELLE')
         if (nouvelle !== undefined) {
@@ -55,8 +57,6 @@ export const creerTechnologie =
           rattachementAuto = true
         }
       }
-    }
-    return enEcriture(async () => {
       const id = await prochainId(deps.depot, 'technologie')
       const jour = deps.horloge.aujourdhui()
       const ecrit = await enregistrer(
