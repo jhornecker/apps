@@ -107,7 +107,9 @@
     }
   },
   "complexite": {
-    "aide": "Trois questions : Cadre en déduit le niveau de complexité.",
+    "aide": "Cadre propose le niveau de complexité d'après la qualification, les lots et les applications touchées ; vous le validez.",
+    "proposer": "Demander la proposition de Cadre",
+    "aucune": "Aucune proposition pour l'instant.",
     "applis": "Applications touchées",
     "une": "Une",
     "deux_trois": "2 ou 3",
@@ -176,7 +178,6 @@
     "personnes": "{n} personne | {n} personnes",
     "pas_surcharge": "Pas de surcharge.",
     "surcharge": "Surcharge : au-delà de 100 % sur au moins un trimestre.",
-    "simule": "(Simulé : {jours} jours par personne et par trimestre, TJM {tjm} €.)",
     "au_demarrage": "au démarrage",
     "aide_planning": "Fixez le démarrage et la durée de l'initiative, puis ses lots et ses équipes. Le chiffrage répartira le build sur ces trimestres.",
     "depasse": "Les lots finissent {n} trimestre après la fin de l'initiative : allongez la durée ou raccourcissez les lots. | Les lots finissent {n} trimestres après la fin de l'initiative : allongez la durée ou raccourcissez les lots.",
@@ -401,7 +402,7 @@
     "inscriptions": "Inscriptions jusqu'au {date}",
     "demandes": "Demandes jusqu'au {date}",
     "sujets": "{n} sujet inscrit | {n} sujets inscrits",
-    "simule": "(date limite simulée)"
+    "hors_delai": "hors délai"
   },
   "documents_b": {
     "aide": "Donnez le lien de chaque document. Ceux qui manquent pourront être ajoutés plus tard.",

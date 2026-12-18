@@ -9,6 +9,7 @@ import { useApiParametrage } from '~/api/parametrage'
 import { useApiRevues } from '~/api/revues'
 import { useApiRoadmap } from '~/api/roadmap'
 import { useApiTjm } from '~/api/tjm'
+import { useApiWizards } from '~/api/wizards'
 import type { RevueApi, RevuesApi } from '~/api/revues.types'
 import type { LotInitApi } from '~/api/roadmap.types'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
@@ -16,7 +17,6 @@ import { useEnvoi } from '~/composables/useEnvoi'
 import { useModeEdition } from '~/composables/useModeEdition'
 import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { prochaineRevue } from '~/utils/a-completer'
-import { corpsLienEnjeu } from '~/utils/enjeux-servis'
 import { libelleTrimestre } from '~/utils/edition-rubriques'
 import { lireMontantK } from '~/utils/fiches/atterrissage'
 import type { FicheVue } from '~/utils/fiches/types'
@@ -36,7 +36,10 @@ const { date } = useFormat()
 const objets = useApiObjets()
 const revuesApi = useApiRevues()
 const budget = useApiBudget()
+/** Empreinte courante pour une commande hors budget (note de cadrage) : celle de l'atterrissage si l'extension est active, sinon celle de la fiche. */
+const empreinteCourante = async (id: string): Promise<string> => { try { return await empreinteBudget(id) } catch { return props.fiche.empreinte ?? '' } }
 /** Les commandes du budget reprennent l'empreinte courante de l'initiative (conflit refusé, jamais écrasé) : relue avant chaque commande, car la précédente la change. */
+const wizards = useApiWizards()
 const empreinteBudget = async (id: string): Promise<string> => (await budget.lireAtterrissage({ id })).empreinte
 const mep = useApiMep()
 const roadmap = useApiRoadmap()
@@ -55,8 +58,16 @@ const chargee = ref(false)
 const rang = ref(0)
 const inscritLe = ref<string | null>(null)
 const etapes = ref<readonly Etape[]>([])
+type LimiteSeance = { id: string; limiteInscription: string; inscriptionsCloses: boolean }
+const limites = ref<Record<string, LimiteSeance>>({})
 const charger = async (): Promise<void> => {
   try { vue.value = await revuesApi.lireRevues({ id: props.fiche.id }) } catch { vue.value = null }
+  // Dates limites d'inscription : calculées par le serveur (même lecture que les wizards, `gate-preparation`).
+  try {
+    const p = await wizards.lirePreparationPorte({ id: props.fiche.id, porte: vue.value === null ? (props.porte ?? 'a') : (revue.value?.type === 'b' ? 'b' : (props.porte ?? 'a')) })
+    const seances = (p['seances'] ?? {}) as { porte?: readonly LimiteSeance[]; avis?: readonly LimiteSeance[] }
+    limites.value = Object.fromEntries([...(seances.porte ?? []), ...(seances.avis ?? [])].map((x) => [x.id, x]))
+  } catch { limites.value = {} }
   chargee.value = true
 }
 const revue = computed<RevueApi | undefined>(() => revueAPreparer(vue.value?.revues ?? [], props.porte, prochaineRevue(vue.value ?? undefined)))
@@ -94,13 +105,12 @@ const groupe = computed(() => {
   return porteB.value ? t(`preparation.groupe.${e === undefined ? 'inscription' : (GROUPE_DE[e.genre] ?? 'rappel')}`) : ''
 })
 const manquants = computed(() => (revue.value?.attendus ?? []).filter((a) => a.statut !== 'fourni'))
-/** Sous-ligne d'une séance (maquettes) : date limite = 7 jours avant la séance (simulé, le serveur ne la sert pas) et sujets déjà inscrits (charge servie). */
-const sousLigneSeance = (sc: { date: string; charge?: { points: number } }, cle: 'inscriptions' | 'demandes'): string => {
-  const d = new Date(`${sc.date.slice(0, 10)}T12:00:00`)
-  d.setDate(d.getDate() - 7)
-  const limite = t(`preparation.seance.${cle}`, { date: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
+/** Sous-ligne d'une séance : date limite d'inscription servie par le serveur (hors délai : permis, signalé) et sujets déjà inscrits (charge servie). */
+const sousLigneSeance = (sc: { id?: string; date: string; charge?: { points: number } }, cle: 'inscriptions' | 'demandes'): string => {
+  const lim = sc.id === undefined ? undefined : limites.value[sc.id]
+  const limite = lim === undefined ? '' : t(`preparation.seance.${cle}`, { date: new Date(`${lim.limiteInscription.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) })
   const n = sc.charge?.points
-  return [limite, typeof n === 'number' ? t('preparation.seance.sujets', { n }, n) : ''].filter((x) => x !== '').join(' · ') + ` ${t('preparation.seance.simule')}`
+  return [limite, lim?.inscriptionsCloses === true ? t('preparation.seance.hors_delai') : '', typeof n === 'number' ? t('preparation.seance.sujets', { n }, n) : ''].filter((x) => x !== '').join(' · ')
 }
 const dateLongue = (d: string): string => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 /** Inscription porte B (maquette porte-b.html) : les huit étapes rangées par temps, puis le rappel de ce qui vient de la porte A (valeur déclarée, complexité). */
@@ -133,7 +143,7 @@ const origine = ref('')
 const origines = ref<readonly string[]>([])
 const nomPortefeuille = ref('')
 const proposee = ref<string | null>(null)
-const reponsesComplexite = ref<{ applis: string; sante: string; nouvelle: string }>({ applis: 'deux_trois', sante: 'oui', nouvelle: 'non' })
+const justificationComplexite = ref('')
 const texteArchi = ref('')
 const nouveau = ref('marche')
 const aideArchitecte = ref(false)
@@ -209,42 +219,33 @@ const chargerTjm = async (): Promise<void> => {
     tjm.value = l.portefeuilles.find((p) => p.code === props.fiche.brut['portefeuille'])?.resolu.interne.valeur ?? l.globalResolu.interne.valeur
   } catch { tjm.value = null }
 }
-/** Jours ouvrés d'une personne sur un trimestre : simulé (le serveur calcule la charge des équipes dans la Roadmap). */
-const JOURS_TRIMESTRE = 60
-/** Charge des lots (maquette porte-b.html) : le build réparti sur les lots au prorata de leur durée, converti en jours au TJM, rapporté aux personnes de l'équipe, trimestre par trimestre. Simulé et signalé. */
+/** Des équipes portent des lots alors que le budget n'a pas de part interne : incohérence signalée. */
 const sousEnvInterneK = computed(() => (etapeCourante.value?.genre === 'chiffrage' && sousEnv.value.length > 0
   ? sousEnv.value.filter((x) => x.source === 'interne').reduce((a, x) => a + kNombre(x.k), 0)
   : (((props.fiche.brut['sousEnveloppes'] ?? []) as readonly { montant?: number; source?: string }[]).filter((x) => x.source === 'interne').reduce((a, x) => a + (x.montant ?? 0), 0) / 1000)))
-/** Des équipes portent des lots alors que le budget n'a pas de part interne : incohérence signalée. */
 const sansBudgetInterne = computed(() => lotsALister.value.some((l) => l.equipe !== '') && sousEnvInterneK.value <= 0 && buildK.value <= 0)
+/** Charge des équipes : calculée par le serveur (même calcul que la Roadmap capacitaire, toutes les initiatives de l'équipe), sur la saisie en cours. Rien n'est écrit. */
+type CelluleCharge = { trimestre: string; taux: number | null; niveau: string | null }
+type ApercuCharge = { surcharge: boolean; equipes: readonly { libelle: string; personnes: number; trimestres: readonly CelluleCharge[] }[] }
+const apercuCharge = ref<ApercuCharge | null>(null)
 const chargeLots = computed<{ surcharge: boolean; texte: string } | null>(() => {
-  // Les équipes portent la part interne du build (sous-enveloppes « interne ») ; à défaut, tout le build.
-  const interneK = sousEnvInterneK.value > 0 ? sousEnvInterneK.value : buildK.value
-  if (tjm.value === null || interneK <= 0) return null
-  const totalDuree = lotsALister.value.reduce((a, l) => a + l.duree, 0)
-  if (totalDuree === 0) return null
-  const taux = new Map<string, Map<string, number>>()
-  lotsALister.value.forEach((l, i) => {
-    let q = debutLot(i)
-    if (l.equipe === '' || q === '') return
-    const jhTrimestre = interneK * 1000 * l.duree / totalDuree / (tjm.value as number) / l.duree
-    const m = taux.get(l.equipe) ?? new Map<string, number>()
-    for (let k = 0; k < l.duree; k++) { m.set(q, (m.get(q) ?? 0) + jhTrimestre); q = trimestreSuivant(q) }
-    taux.set(l.equipe, m)
-  })
-  let surcharge = false
-  const parties = [...taux.entries()].map(([code, m]) => {
-    const q = equipes.value.find((x) => x.id === code)
-    const n = q?.personnes ?? 0
-    const nom = q === undefined ? code : aLibelleEquipe(q)
-    if (n <= 0) return null
-    const tr = [...m.entries()].map(([tri, jh]) => { const p = Math.round(jh / (n * JOURS_TRIMESTRE) * 100); if (p > 100) surcharge = true; return t('preparation.lots.taux', { pct: p, trimestre: libelleTrimestre(tri) }) })
-    return `${t('preparation.lots.equipe_a', { nom })} ${tr.join(', ')} (${t('preparation.lots.personnes', { n }, n)})`
-  })
-  const calculees = parties.filter((x): x is string => x !== null)
-  if (calculees.length === 0) return null
-  return { surcharge, texte: `${t('preparation.lots.charge', { detail: calculees.join(' ; ') })} ${t(surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')} ${t('preparation.lots.simule', { jours: JOURS_TRIMESTRE, tjm: tjm.value })}` }
+  const a = apercuCharge.value
+  if (a === null || a.equipes.length === 0) return null
+  const parties = a.equipes.map((q) => `${t('preparation.lots.equipe_a', { nom: q.libelle })} ${q.trimestres.filter((c) => c.taux !== null && c.taux > 0).map((c) => t('preparation.lots.taux', { pct: c.taux, trimestre: libelleTrimestre(c.trimestre) })).join(', ')} (${t('preparation.lots.personnes', { n: q.personnes }, q.personnes)})`)
+  return { surcharge: a.surcharge, texte: `${t('preparation.lots.charge', { detail: parties.join(' ; ') })} ${t(a.surcharge ? 'preparation.lots.surcharge' : 'preparation.lots.pas_surcharge')}` }
 })
+const rafraichirCharge = async (): Promise<void> => {
+  if (lotsALister.value.length === 0 && demarrage.value === '') { apercuCharge.value = null; return }
+  try {
+    apercuCharge.value = await wizards.previsualiserChargeEquipes({
+      id: props.fiche.id, avecLots: lotsALister.value.length > 0, demarrage: demarrage.value === '' ? null : demarrage.value, dureeTrimestres: duree.value,
+      lots: lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({ ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), debut: l.demarrage === '' ? 'a_la_suite' : l.demarrage, dureeTrimestres: l.duree, equipe: l.equipe === '' ? null : l.equipe, budget: null })),
+    }) as unknown as ApercuCharge
+  } catch { apercuCharge.value = null }
+}
+let pauseCharge: ReturnType<typeof setTimeout> | undefined
+watch([lotsALister, demarrage, duree], () => { clearTimeout(pauseCharge); pauseCharge = setTimeout(() => { void rafraichirCharge() }, 300) }, { deep: true })
+onBeforeUnmount(() => { clearTimeout(pauseCharge) })
 const equipes = ref<readonly { id: string; libelle?: string; nom?: string; portefeuille?: string | null; personnes?: number }[]>([])
 const url = ref('')
 /** Documents de gouvernance (HLD, sécurité, conformité) : un lien par document, écrit par `definirDocumentGouvernance`. */
@@ -424,25 +425,21 @@ const enregistrer = async (quitter = false): Promise<void> => {
         return
       }
       case 'charge': {
-        // Simulé dans la maquette : la charge transverse se règle par fonction transverse (definirTransversesInitiative) ; ici on la note sur la fiche.
-        const txt = [pct.value.trim() && `${pct.value.trim()} ${t('preparation.charge.unite_pct')}`, jours.value.trim() && `${jours.value.trim()} ${t('preparation.charge.unite_jh')}`].filter(Boolean).join(' · ')
-        if (txt !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.charge')} : ${txt}` })
+        // Charge transverse : un total en pourcentage, réparti par le serveur au prorata des fonctions de l'exercice.
+        const p = Number(pct.value.replace(',', '.'))
+        if (Number.isFinite(p) && pct.value.trim() !== '') await wizards.definirChargeTransverse({ id, empreinte: await empreinteBudget(id), pourcentage: Math.round(p) })
         return
       }
       case 'lots': {
-        // Lots déjà créés : modifiés en place (jamais recréés) ; nouveaux : créés avec un début calculé. Puis le calendrier choisi, en dernier,
-        // pour que la durée de l'initiative soit celle saisie et pas celle que l'ajout des lots aurait étirée.
-        for (const lot of lotsRetires.value) await roadmap.supprimerLot({ lot })
-        for (const [i, l] of lotsALister.value.entries()) {
-          if (l.titre.trim() === '') continue
-          if (l.id !== undefined) {
-            if (signatureLot(l) !== l.depart) await roadmap.modifierLot({ lot: l.id, titre: l.titre.trim(), dureeTrimestres: l.duree, demarrage: l.demarrage === '' ? null : l.demarrage, equipe: l.equipe === '' ? null : l.equipe })
-            continue
-          }
-          const debut = debutLot(i)
-          await roadmap.ajouterLot({ initiative: id, titre: l.titre.trim(), dureeTrimestres: l.duree, ...(debut === '' ? {} : { demarrage: debut }), ...(l.equipe === '' ? {} : { equipe: l.equipe }) })
-        }
-        if (demarrage.value !== '') await budget.definirDemarrage({ id, demarrage: demarrage.value, dureeTrimestres: duree.value })
+        // Planning, lots et équipes : une écriture atomique (`enregistrerLots`) ; un lot absent de la liste est retiré par le serveur, jamais recréé.
+        await wizards.enregistrerLots({
+          id, avecLots: lotsALister.value.some((l) => l.titre.trim() !== ''),
+          ...(demarrage.value === '' ? {} : { calendrier: { debut: demarrage.value, duree: duree.value } }),
+          lots: lotsALister.value.filter((l) => l.titre.trim() !== '').map((l) => ({
+            ...(l.id === undefined ? {} : { id: l.id }), titre: l.titre.trim(), dureeTrimestres: l.duree,
+            ...(l.demarrage === '' ? {} : { demarrage: l.demarrage }), ...(l.equipe === '' ? {} : { equipe: l.equipe }),
+          })),
+        })
         return
       }
       case 'documents':
@@ -456,12 +453,12 @@ const enregistrer = async (quitter = false): Promise<void> => {
       case 'document': {
         const type = DOCUMENT_DE_ATTENDU[e.code]
         if (type !== undefined && url.value.trim() !== '') await mep.definirDocumentGouvernance({ initiative: id, type, url: url.value.trim(), libelle: libelleDoc.value })
-        if (e.genre === 'cadrage') {
-          for (const enj of enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'ajouter'))
-          for (const enj of enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x))) await objets.gererLien(corpsLienEnjeu(id, enj, 'retirer'))
-          const codes = enjeuxArbre.value.filter((o) => enjeuxVises.value.includes(o.id)).map((o) => `${o.code} · ${o.titre}`).join(' ; ')
-          const corps = [perimetre.value && `${t('preparation.cadrage.perimetre')} : ${perimetre.value}`, codes && `${t('preparation.cadrage.enjeux')} : ${codes}`, hors.value && `${t('preparation.cadrage.hors')} : ${hors.value}`].filter(Boolean).join('\n')
-          if (corps !== '') await objets.ajouterCommentaire({ id, texte: `${t('preparation.etape.cadrage')}\n${corps}` })
+        if (e.genre === 'cadrage' && perimetre.value.trim() !== '') {
+          // Note de cadrage : périmètre, hors périmètre et enjeux visés (liens `sert`) en une écriture.
+          await wizards.redigerNoteCadrage({
+            id, empreinte: await empreinteCourante(id), perimetre: perimetre.value.trim(), horsPerimetre: hors.value.trim(),
+            enjeux: { ajouter: enjeuxVises.value.filter((x) => !enjeuxDeDepart.value.includes(x)), retirer: enjeuxDeDepart.value.filter((x) => !enjeuxVises.value.includes(x)) },
+          })
         }
         return
       }
@@ -474,15 +471,10 @@ const enregistrer = async (quitter = false): Promise<void> => {
   if (ok && quitter) { await charger(); emit('change'); preparation.fermer(); return }
   if (ok) await avance()
 }
-/** Complexité déduite des trois réponses (maquette porte-a.html). Le serveur n'a pas cette règle (sa proposition passe par l'assistant) : simulée et signalée. */
-const complexiteDeduite = computed(() => {
-  const r = reponsesComplexite.value
-  const score = (r.applis === 'plus' ? 2 : r.applis === 'deux_trois' ? 1 : 0) + (r.sante === 'oui' ? 2 : r.sante === 'nsp' ? 1 : 0) + (r.nouvelle === 'oui' ? 2 : r.nouvelle === 'nsp' ? 1 : 0)
-  return score <= 1 ? 'simple' : score <= 3 ? 'moyenne' : 'complexe'
-})
-const niveauComplexite = computed(() => proposee.value ?? complexiteDeduite.value)
+/** Complexité (C5) : proposée par Cadre à partir de la qualification, des lots et des applications, puis validée par la personne ; aucune règle de calcul dans l'écran. */
+const niveauComplexite = computed(() => proposee.value ?? (typeof brut.value['complexiteProposee'] === 'string' ? brut.value['complexiteProposee'] : ''))
 const calculer = async (): Promise<void> => {
-  await executer(async () => { proposee.value = (await objets.proposerComplexite({ id: props.fiche.id })).propose })
+  await executer(async () => { const r = await objets.proposerComplexite({ id: props.fiche.id }); proposee.value = r.propose; justificationComplexite.value = r.justification ?? '' })
 }
 const passer = (): void => { rang.value += 1 }
 /** Frise cliquable : on va directement à une étape sans refaire tout le parcours (rien n'est enregistré en route). */
@@ -963,60 +955,22 @@ const aLibelleEquipe = (q: { id: string; libelle?: string; nom?: string }): stri
               >
                 {{ t('preparation.complexite.aide') }}
               </p>
-              <div class="trois">
-                <div>
-                  <span class="k">{{ t('preparation.complexite.applis') }}</span>
-                  <div class="radios">
-                    <button
-                      v-for="o in ['une', 'deux_trois', 'plus']"
-                      :key="o"
-                      type="button"
-                      class="puce"
-                      :aria-pressed="reponsesComplexite.applis === o"
-                      @click="reponsesComplexite.applis = o"
-                    >
-                      {{ t(`preparation.complexite.${o}`) }}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <span class="k">{{ t('preparation.complexite.sante') }}</span>
-                  <div class="radios">
-                    <button
-                      v-for="o in ['oui', 'non', 'nsp']"
-                      :key="o"
-                      type="button"
-                      class="puce"
-                      :aria-pressed="reponsesComplexite.sante === o"
-                      @click="reponsesComplexite.sante = o"
-                    >
-                      {{ t(`preparation.complexite.${o}`) }}
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <span class="k">{{ t('preparation.complexite.nouvelle') }}</span>
-                  <div class="radios">
-                    <button
-                      v-for="o in ['oui', 'non', 'nsp']"
-                      :key="o"
-                      type="button"
-                      class="puce"
-                      :aria-pressed="reponsesComplexite.nouvelle === o"
-                      @click="reponsesComplexite.nouvelle = o"
-                    >
-                      {{ t(`preparation.complexite.${o}`) }}
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <button
+                type="button"
+                class="btn"
+                data-testid="proposer-complexite"
+                :disabled="envoi"
+                @click="calculer"
+              >
+                {{ t('preparation.complexite.proposer') }}
+              </button>
               <div class="encart">
                 <span
                   class="k"
                   style="margin: 0"
                 >{{ t('preparation.complexite.calculee') }}</span>
                 <span class="gros">{{ te(`validation.complexite.niveau.${niveauComplexite}`) ? t(`validation.complexite.niveau.${niveauComplexite}`) : niveauComplexite }}</span>
-                <span class="petit m">{{ reponsesComplexite.sante === 'oui' && reponsesComplexite.applis !== 'une' ? t('preparation.complexite.avis_requis') : '' }} {{ proposee === null ? t('preparation.complexite.simule') : '' }}</span>
+                <span class="petit m">{{ justificationComplexite !== '' ? justificationComplexite : (niveauComplexite === '' ? t('preparation.complexite.aucune') : '') }}</span>
               </div>
             </template>
 
