@@ -110,6 +110,7 @@ export const CHEMINS_COMMANDES: Readonly<Record<string, readonly ['POST' | 'PUT'
   exporterSlideBudget: ['POST', 'slides/budget/export'],
   exporterSlideCapacites: ['POST', 'slides/capabilities/export'],
   exporterSlideCoutEquipes: ['POST', 'slides/team-costs/export'],
+  exporterSlideDecision: ['POST', 'decisions/adr/{id}/export-slide'],
   exporterSlideDecisions: ['POST', 'slides/decisions/export'],
   exporterSlideEnjeux: ['POST', 'slides/stakes/export'],
   exporterSlideEquipes: ['POST', 'slides/teams/export'],

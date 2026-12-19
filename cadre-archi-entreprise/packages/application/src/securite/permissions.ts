@@ -316,6 +316,7 @@ export const PERMISSIONS = {
   proposerArbitrage: ARCHITECTE,
   // Sorties pptx (sans IA)
   genererSlideDecision: ARCHITECTE,
+  exporterSlideDecision: TOUS,
   genererPackRevue: ARCHITECTE,
   // Schémas C1 et C2 (L2-E04) : l'assistant propose la structure, l'architecte génère et régénère ; la lecture est ouverte
   genererSchema: ARCHITECTE,

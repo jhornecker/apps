@@ -78,7 +78,7 @@ type Cas = ReturnType<typeof composerUseCases>
 type Lanceur = (c: Cas) => Promise<Result<unknown, unknown>> | Result<unknown, unknown>
 
 /** Verbes des use cases de lecture : tout le reste de la composition doit être un verbe d'écriture connu (voir le garde). */
-const LECTURE = /^(lire|valoriser|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$|ideesProchesDuTexte$|rapprochementIdee$|doublonsInitiatives$)/
+const LECTURE = /^(lire|valoriser|decrire|lister|comparer|preparer(?!Revue)|previsualiser|chercher|rechercher|consulter|obtenir|exporter(Capacite|Roadmap|SlideCoutEquipes|SlideBudget|SlideGaps|SlideApplications|SlideReglesEcart|SlideTime|SlideInstance|SlideEnjeux|SlideEquipes|SlideCapacites|SlideLots|SlideDecisions|SlideDecision|SlideGantt|Referentiel|NotationParc|SchemaApplication|Liste)$|enjeuxServis$|parcTags$|telecharger|alertes|apercu|flash$|flashProfil$|matrice|carte|decisionsEnAttente$|enjeuxPourIdees$|piocherIdees$|mesMatchs$|ideesProchesDuTexte$|rapprochementIdee$|doublonsInitiatives$)/
 const ECRITURE = /^(rediger|chiffrer|completer|relever|moduler|heriter|forcer|rendre|preparerRevue|creer|analyserJeuDonnees|chargerJeuDonnees|cloturer|positionner|synchroniser|definir|ajouter|retirer|retenir|modifier|changer|supprimer|rattacher|lier|evaluer|classer|renseigner|repondre|envoyer|joindre|decider|desinscrire|inscrire|requalifier|soumettre|remplacer|proposer|planifier|valider|clore|gerer|redi?ger|accepter|ouvrir|lever|mettre|importer|extraire|arbitrer|corriger|fusionner|rejeter|configurer|generer|regenerer|qualifier|enregistrer|placer|prendre|restaurer|reviser|rouvrir|reprendre|acter|appliquer|reindexer|abandonner|reactiver|affecter|declarer|noter|demander|marquer|annuler|refuser|arreter|confirmer|deposer|supprimer|lancer|trancher|ecarter|transformer|soutenir|passer|commenter|incorporer|remettre|archiver|expirer|separer|reconstruire|demarrer|regler|replanifier|reporter|comprendre|reinitialiser|deprecier|retablir|garder)/
 
 /**
@@ -251,6 +251,7 @@ const ENTREES = (photo: string, libre: string): Record<string, Lanceur | string>
   exporterSlideReglesEcart: 'pptx (octets) : non JSON ; ses faits viennent des non-conformités en cours, couvert',
   exporterSlideTime: 'pptx (octets) : non JSON ; ses faits viennent de lireCarteTime, couvert',
   exporterSlideGantt: 'pptx (octets) : non JSON ; ses faits viennent de calculerVuesRoadmap, couvert',
+  exporterSlideDecision: 'pptx (octets) : non JSON ; la slide d\'un ADR, rien n\'est écrit, couvert',
   exporterSlideDecisions: 'pptx (octets) : non JSON ; ses faits viennent de decisionsEnAttente, couvert',
   exporterSlideLots: 'pptx (octets) : non JSON ; ses faits viennent de lireOrdreConstruction, couvert',
   exporterSlideCapacites: 'pptx (octets) : non JSON ; ses faits viennent de carteCapacites, couvert',
