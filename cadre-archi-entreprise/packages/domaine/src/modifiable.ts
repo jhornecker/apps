@@ -60,7 +60,8 @@ export const STATUTS_MODIFIABLES = {
   // Une décision décidée reste modifiable pour son texte seulement (voir `CHAMPS_APRES_DECISION` ; RG-DEC-01, hypothèse de l'ADR projet) : la trace est l'historique.
   decision: ['brouillon', 'soumise', 'acceptee', 'rejetee', 'remplacee', 'depreciee'],
   gap: ['ouvert', 'couvert'],
-  enjeu: ['propose', 'valide'],
+  // UX-E42-F06 : un enjeu déprécié reste modifiable, comme avant (RG-DEP-09 : on rattache un opérationnel déprécié avant de le rétablir).
+  enjeu: ['propose', 'valide', 'deprecie'],
   capacite: ['active'],
   nc: ['ouverte', 'en_remediation'],
   instance: ['planifiee', 'ordre_du_jour_valide'],

@@ -51,7 +51,10 @@ export type FicheApi = {
   gestesEnjeu?: GestesEnjeuApi | null
   /** Règle seulement : applications qui la notent (rejeu 19/12, B3). */
   notations?: readonly { application: string; titre: string; niveau: string }[] | null
+  /** UX-E42-F06, enjeu déprécié seulement : données de l'état (date, auteur, motif) pour le bandeau ; `null` sinon. */
+  depreciation?: DepreciationFicheApi | null
 }
+export type DepreciationFicheApi = { le: string; par: string; motif: string }
 export type AlerteLienApi = { lien: string; cible: string; titre: string; code: string | null; depreciele: string; motif: string }
 export type GestesEnjeuApi = { deprecier: boolean; retablir: boolean; supprimer: boolean }
 /** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
@@ -119,4 +122,5 @@ export type FicheVue = {
   gestesEnjeu?: GestesEnjeuApi | null
   /** Règle seulement : applications qui la notent (rejeu 19/12, B3). */
   notations?: readonly { application: string; titre: string; niveau: string }[] | null
+  depreciation?: DepreciationFicheApi | null
 }

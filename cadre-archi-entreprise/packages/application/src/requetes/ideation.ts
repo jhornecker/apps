@@ -1,4 +1,4 @@
-import {
+import { estActif,
   affinite, annulableJusquau, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, expirationAnnoncee, fusionAnnulable, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
   type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type Result, type StatutIdee,
 } from '@cadre/domaine'
@@ -70,7 +70,7 @@ const sansAccent = (t: string): string => t.normalize('NFD').replaceAll(/\p{M}/g
 
 /** Enjeux non abandonnés, par ID (titre et niveau) : ce que le dépôt propose, et ce qu'une fiche affiche pour les enjeux visés. */
 export const enjeuxParId = async (deps: DepsIdeation): Promise<ReadonlyMap<string, EnjeuIdee & { readonly abandonne: boolean }>> =>
-  new Map((await tous(deps.index, 'enjeu')).map((e) => [e.id as string, { id: e.id, titre: e.titre, niveau: e.niveau, abandonne: e.depreciation !== null }]))
+  new Map((await tous(deps.index, 'enjeu')).map((e) => [e.id as string, { id: e.id, titre: e.titre, niveau: e.niveau, abandonne: !estActif(e) }]))
 
 export const enjeuxDe = (idee: Idee, parId: ReadonlyMap<string, EnjeuIdee>): readonly EnjeuIdee[] =>
   enjeuxDeIdee(idee).flatMap((id) => { const e = parId.get(id); return e === undefined ? [] : [{ id: e.id, titre: e.titre, niveau: e.niveau }] })

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { Initiative, LotInitiative, statutLotImplicite, Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, MAX_RESULTATS_CLES, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Nc, type Objet } from '@cadre/domaine'
+import { Initiative, LotInitiative, statutLotImplicite, Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, MAX_RESULTATS_CLES, resultatsActifs, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -696,7 +696,7 @@ const traiterEnjeu = (ctx: ContexteMigration): Traitement => async (id, { texte,
   // Contrôlé avant toute écriture, et aussi à blanc : le journal à blanc annonce exactement ce que fera la migration réelle.
   const valide = Enjeu.safeParse(candidatEnjeu(enjeu, idKr))
   // RG-ENJ-04 : 5 résultats clés actifs au plus (UX-E42 : le schéma en garde davantage, dépréciés compris).
-  if (!valide.success || valide.data.resultatsCles.filter((r) => r.depreciation === null).length > MAX_RESULTATS_CLES) {
+  if (!valide.success || resultatsActifs(valide.data).length > MAX_RESULTATS_CLES) {
     entrees.push(erreur(etape, id, 'schema_invalide'))
     return
   }
@@ -749,6 +749,50 @@ export const etapeDepreciationEnjeux: EtapeMigration = {
   appliquer: async (ctx) => {
     const dossier = dossierOuRefus(ctx.racine, 'enjeux')
     return parcourir('depreciation_enjeux', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterDepreciation(ctx))
+  },
+}
+
+/** Un enjeu (en-tête brut, clés du fichier) qui tient encore sa dépréciation dans un champ à côté du statut (avant UX-E42-F06). */
+const deprecieHorsStatut = (brut: Record<string, unknown>): boolean => {
+  const porte = (o: unknown): boolean => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['depreciation'] != null
+  const krs = Array.isArray(brut['resultats_cles']) ? brut['resultats_cles'] : []
+  return (porte(brut) && brut['statut'] !== 'deprecie') || krs.some((r) => porte(r) && (r as Record<string, unknown>)['statut'] !== 'deprecie')
+}
+
+const traiterDeprecieStatut = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'deprecie_statut'
+  const kr = (r: unknown): boolean => r !== null && typeof r === 'object' && (r as Record<string, unknown>)['depreciation'] != null
+  const portee = brut['depreciation'] != null || brut['statut'] === 'deprecie' || (Array.isArray(brut['resultats_cles']) && brut['resultats_cles'].some(kr))
+  // Un fichier sans dépréciation n'est ni écrit ni journalisé.
+  if (!portee) return
+  if (!deprecieHorsStatut(brut)) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+    return
+  }
+  // La lecture tolérante (`deprecieEnStatut`) rend l'objet au modèle courant ; le contrôle du schéma (invariant compris) passe avant toute écriture, à blanc aussi.
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'enjeu') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: 'statut_deprecie' })
+}
+
+/**
+ * UX-E42-F06 (LLD depreciation § 9.4) : « déprécié » devient un statut. Un enjeu dont la dépréciation est tenue à côté du statut est réécrit
+ * `statut: deprecie` (`depreciation.avant` = l'ancien statut) ; un résultat clé déprécié, `statut: deprecie`. La conversion est celle de la lecture
+ * tolérante. Idempotente (`ignore` / `deja_migre`), à blanc possible ; un fichier sans dépréciation n'est ni écrit ni journalisé.
+ */
+export const etapeDeprecieStatut: EtapeMigration = {
+  code: 'deprecie_statut',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'enjeux')
+    return parcourir('deprecie_statut', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterDeprecieStatut(ctx))
   },
 }
 
@@ -1213,8 +1257,8 @@ export const etapeLotParDefaut: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la dépréciation des enjeux `depreciation_enjeux` (UX-E42), la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeDepreciationEnjeux, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires, etapeLotParDefaut]
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la dépréciation des enjeux `depreciation_enjeux` (UX-E42) puis, en fin de liste, « déprécié » en statut `deprecie_statut` (UX-E42-F06), la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeDepreciationEnjeux, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires, etapeLotParDefaut, etapeDeprecieStatut]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

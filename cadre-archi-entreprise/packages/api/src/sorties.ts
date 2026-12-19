@@ -47,6 +47,7 @@ export const SortieFiche = z.object({
   alertesLiens: z.array(z.object({ lien: z.string(), cible: z.string(), titre: z.string(), code: z.string().nullable(), depreciele: DateIso, motif: z.string() })),
   notations: z.array(z.object({ application: z.string(), titre: z.string(), niveau: z.string() })).nullable(),
   gestesEnjeu: z.object({ deprecier: z.boolean(), retablir: z.boolean(), supprimer: z.boolean() }).nullable(),
+  depreciation: z.object({ le: DateIso, par: z.string(), motif: z.string() }).nullable(),
 }) satisfies z.ZodType<Fiche>
 
 /** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
@@ -347,13 +348,13 @@ export const SortieMatriceAdherences = z.object({
   }),
 }) satisfies z.ZodType<MatriceAdherences>
 
-/** UX-E42 : quand, par qui, pourquoi ; `cascade` : enjeu dont la dépréciation l'a emporté. */
-const SortieDepreciation = z.object({ le: DateIso, par: z.string(), motif: z.string(), cascade: z.string().nullable() })
+/** UX-E42 : données de l'état déprécié : quand, par qui, pourquoi ; `cascade` : enjeu dont la dépréciation l'a emporté ; `avant` (enjeu) : statut rendu par « Rétablir ». */
+const SortieDepreciation = z.object({ le: DateIso, par: z.string(), motif: z.string(), cascade: z.string().nullable(), avant: z.enum(['propose', 'valide']).optional() })
 const ResultatCleApi = z.object({
   id: z.string(), code: z.string(), libelle: z.string(), mode: ModeMesure, unite: UniteResultat,
   depart: z.number().nullable(), actuel: z.number().nullable(), cible: z.number().nullable(), echeance: DateIso.nullable(),
   calcul: CodeCalcul.nullable(), progression: z.number().int().min(0).max(100).nullable(), misAJourLe: DateIso.nullable(),
-  depreciation: SortieDepreciation.nullable(), alertes: z.array(z.enum(['cible_egale_depart', 'valeur_negative'])),
+  statut: z.enum(['actif', 'deprecie']), depreciation: SortieDepreciation.nullable(), alertes: z.array(z.enum(['cible_egale_depart', 'valeur_negative'])),
 })
 const AlerteEnjeu = z.enum(['non_rattache', 'sans_resultat_cle', 'resultat_sans_valeur', 'sans_gap'])
 const EnjeuOperationnel = z.object({

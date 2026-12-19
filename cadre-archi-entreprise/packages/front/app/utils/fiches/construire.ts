@@ -120,5 +120,6 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     finDeSupport: fiche.finDeSupport ?? null,
     gestesEnjeu: fiche.gestesEnjeu ?? null,
     notations: fiche.notations ?? null,
+    depreciation: fiche.depreciation ?? null,
   }
 }

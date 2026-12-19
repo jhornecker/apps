@@ -56,6 +56,8 @@ export type ErreurMetier =
   | { readonly code: 'non_authentifie' }
   | { readonly code: 'non_autorise'; readonly usecase: string }
   | { readonly code: 'transition_interdite'; readonly type: TypeObjet; readonly de: string; readonly vers: string }
+  /** UX-E42-F06 : transition réservée à une commande dédiée (`deprecierEnjeu`, `retablirEnjeu`) ; `changerStatut` la refuse. */
+  | { readonly code: 'transition_par_commande_dediee'; readonly type: TypeObjet; readonly de: string; readonly vers: string; readonly commande: string }
   /** Lot d'initiative : transition refusée par son cycle de vie (`a_planifier → planifie → en_cours → livre`, `abandonne`). */
   | { readonly code: 'transition_lot_interdite'; readonly lot: string; readonly de: string; readonly vers: string }
   | { readonly code: 'lot_incoherent'; readonly initiative: IniId; readonly detail: string }

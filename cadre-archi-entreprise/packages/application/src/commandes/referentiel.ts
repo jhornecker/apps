@@ -1,4 +1,4 @@
-import { numeroFinal,
+import { estActif, numeroFinal,
   erreurParent,
   MAX_STRATEGIQUES_DEFAUT,
   err,
@@ -155,7 +155,7 @@ export const creerGap =
 /** RG-ENJ-01 : refuse un nouvel enjeu stratégique quand le plafond du client (non dépréciés, UX-E42) est atteint. Création directe et import. */
 export const plafondStrategiques = async (deps: DepsEcriture): Promise<Result<null, ErreurCommande>> => {
   const max = (await deps.parametrageEnjeux?.lire())?.parametrage.maxStrategiques ?? MAX_STRATEGIQUES_DEFAUT
-  const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && o.depreciation === null)
+  const actifs = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.niveau === 'strategique' && estActif(o))
   return actifs.length >= max ? err({ code: 'maximum_strategiques_atteint', max }) : ok(null)
 }
 

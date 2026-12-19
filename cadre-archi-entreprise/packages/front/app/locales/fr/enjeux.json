@@ -203,6 +203,8 @@
     "message_retabli": "« {titre} » est rétabli.",
     "message_supprime": "L'enjeu est supprimé.",
     "pastille": "Déprécié",
+    "bandeau_titre": "Enjeu déprécié",
+    "bandeau_aide": "Rétablissez-le depuis « Autres actions » : il retrouve son statut d’avant.",
     "afficher": "Afficher les dépréciés ({n})",
     "masquer": "Masquer les dépréciés",
     "liste_titre": "Enjeux dépréciés",

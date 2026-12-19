@@ -43,7 +43,7 @@ describe('import des enjeux servis et des tags', () => {
   it('refuse à l’intégration un enjeu abandonné (RG-IEJ-03) et un enjeu déjà servi par un gap visé (RG-IEJ-04), sans bloquer un gap abandonné', async () => {
     const m = monde()
     await m.poser(
-      objets.enjeu({ id: 'ENJ-02', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné' } }), objets.enjeu({ id: 'ENJ-03' }), objets.enjeu({ id: 'ENJ-04' }),
+      objets.enjeu({ id: 'ENJ-02', statut: 'deprecie', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné', avant: 'valide' } }), objets.enjeu({ id: 'ENJ-03' }), objets.enjeu({ id: 'ENJ-04' }),
       objets.gap({ id: 'G-03', liens: [{ type: 'sert', cible: 'ENJ-03', couverture: null }] }),
       objets.gap({ id: 'G-04', statut: 'abandonne', liens: [{ type: 'sert', cible: 'ENJ-04', couverture: null }] }),
     )
