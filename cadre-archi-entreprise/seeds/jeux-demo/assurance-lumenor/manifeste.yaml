@@ -575,8 +575,8 @@ fichiers:
     taille: 762
     sha256: 2c652a8e9861ad2837175462fc2931f3c0be9892b271e72771a4ee9f0d29a5e4
   - chemin: enjeux/ENJ-16.md
-    taille: 996
-    sha256: 5e4c572422e43d2ac8c57fd712e4bb9a821f089184f67fc93a39cdcecb72be62
+    taille: 1003
+    sha256: 62b6ceeab933e2c49f2ebe71c8c4461c856c667d0f1f1dd08cbfddbb8d0e1524
   - chemin: exercices/EXE-2027.md
     taille: 1356
     sha256: 17bdfa23860b48c756ac7b7c917d56f75675b73a3195ded26e35bf0a9db67e6b

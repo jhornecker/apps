@@ -22393,13 +22393,13 @@
                     "modifiable": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_523be0d4f3a3"
+                        "$ref": "#/components/schemas/S_8f7ecd1153d9"
                       }
                     },
                     "creation": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_523be0d4f3a3"
+                        "$ref": "#/components/schemas/S_8f7ecd1153d9"
                       }
                     }
                   },
@@ -82836,166 +82836,6 @@
         ],
         "additionalProperties": false
       },
-      "S_523be0d4f3a3": {
-        "type": "object",
-        "properties": {
-          "champ": {
-            "type": "string"
-          },
-          "libelle": {
-            "type": "string"
-          },
-          "genre": {
-            "type": "string",
-            "enum": [
-              "texte",
-              "texte_long",
-              "code",
-              "code_parametre",
-              "nombre",
-              "montant",
-              "trimestre",
-              "date",
-              "liste_textes",
-              "sous_enveloppes",
-              "run",
-              "lots",
-              "note_valeur",
-              "note_taille",
-              "statut",
-              "reference",
-              "pourcentages",
-              "repartition"
-            ]
-          },
-          "valeurs": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "libelle": {
-                      "type": "string"
-                    },
-                    "synonymes": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "libelle",
-                    "synonymes"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "unite": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "euros",
-                  "euros_par_an",
-                  "trimestre",
-                  "trimestres",
-                  "note_1_5",
-                  "note_fibonacci"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ambiguites": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string",
-                  "enum": [
-                    "source_sous_enveloppe",
-                    "nature_sous_enveloppe",
-                    "ajout_ou_remplacement",
-                    "opex_projet_ou_run",
-                    "perimetre_budget"
-                  ]
-                },
-                "question": {
-                  "type": "string"
-                },
-                "choix": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "code": {
-                        "type": "string"
-                      },
-                      "libelle": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "code",
-                      "libelle"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": [
-                "code",
-                "question",
-                "choix"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "creation": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "obligatoire": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "obligatoire"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "champ",
-          "libelle",
-          "genre",
-          "valeurs",
-          "unite",
-          "ambiguites",
-          "creation"
-        ],
-        "additionalProperties": false
-      },
       "S_52430ca6d7b8": {
         "type": "object",
         "properties": {
@@ -90459,6 +90299,168 @@
             "$ref": "#/components/schemas/S_c3946fc76756"
           }
         }
+      },
+      "S_8f7ecd1153d9": {
+        "type": "object",
+        "properties": {
+          "champ": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "genre": {
+            "type": "string",
+            "enum": [
+              "texte",
+              "texte_long",
+              "code",
+              "code_parametre",
+              "nombre",
+              "montant",
+              "trimestre",
+              "date",
+              "liste_textes",
+              "sous_enveloppes",
+              "run",
+              "lots",
+              "note_valeur",
+              "note_taille",
+              "statut",
+              "reference",
+              "pourcentages",
+              "repartition"
+            ]
+          },
+          "valeurs": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "libelle": {
+                      "type": "string"
+                    },
+                    "synonymes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "libelle",
+                    "synonymes"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "euros",
+                  "euros_par_an",
+                  "trimestre",
+                  "trimestres",
+                  "note_1_5",
+                  "note_fibonacci"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ambiguites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "source_sous_enveloppe",
+                    "nature_sous_enveloppe",
+                    "ajout_ou_remplacement",
+                    "opex_projet_ou_run",
+                    "note_faible",
+                    "note_forte",
+                    "perimetre_budget"
+                  ]
+                },
+                "question": {
+                  "type": "string"
+                },
+                "choix": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "libelle": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "libelle"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "code",
+                "question",
+                "choix"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "creation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "obligatoire": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "obligatoire"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "champ",
+          "libelle",
+          "genre",
+          "valeurs",
+          "unite",
+          "ambiguites",
+          "creation"
+        ],
+        "additionalProperties": false
       },
       "S_8f98a4a34afd": {
         "type": "object",
