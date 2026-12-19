@@ -426,6 +426,8 @@
     "charge_interne": "Charge interne en {annee}",
     "charge_interne_valeur": "{jh} j/h · {etp} ETP",
     "charge_transverse": "Charge transverse (architecture, sécurité, production)",
+    "transverses_en_plus": "Transverses et architecture en plus du coût saisi",
+    "transverses_en_plus_aide": "Décoché : déjà inclus dans le coût saisi. Coché : leur coût (Σ % × coût saisi accompagnement compris) s'ajoute au budget, au demandé et à l'arbitrage.",
     "charge_transverse_valeur": "{jh} j/h",
     "detail_transverse": "Détail de la charge transverse",
     "transverse_voir": "voir et régler",

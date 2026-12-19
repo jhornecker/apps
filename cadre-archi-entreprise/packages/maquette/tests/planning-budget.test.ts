@@ -23,6 +23,20 @@ describe('faux serveur : lecture Planning et Budget par lot (UX-E40)', () => {
   })
 })
 
+describe('faux serveur : transverses en plus du coût saisi (RG-BUD-23)', () => {
+  it('cocher la case ajoute les transverses au build et au demandé, la décocher revient au chiffre d\'avant', async () => {
+    const s = creerFauxServeur()
+    const lire = (): Promise<Vue & { build: { total: number; transverses: number } }> => s.fetcher('/api/budget/initiatives/INI-004/planning-budget')
+    const avant = await lire()
+    expect(avant.build.transverses).toBe(0)
+    await s.fetcher('/api/commandes/definirTransversesInitiative', { method: 'POST', body: { id: 'INI-004', exercice: 'EXE-2027', enPlus: true } })
+    const apres = await lire()
+    expect(apres.build.transverses).toBeGreaterThan(0)
+    expect(apres.build.total).toBe(avant.build.total + apres.build.transverses)
+    expect(apres.etat.demande).toBe(avant.etat.demande + apres.build.transverses)
+  })
+})
+
 describe('faux serveur : « Je dépasse » (UX-E40, W8)', () => {
   type Dep = { decision: 'direct' | 'comite'; appliquee: boolean; demande: string | null; accorde: number; controle: { ecart: number; bloquant: string | null }; apres: { demande: number } }
   const declarer = (s: ReturnType<typeof creerFauxServeur>, delta: number, simuler?: boolean, ini = 'INI-004') =>

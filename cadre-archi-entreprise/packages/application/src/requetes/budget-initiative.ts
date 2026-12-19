@@ -1,6 +1,7 @@
 import {
   agregatsCapexOpex, tjmInterne, type OrigineTjm, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
   type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type ExerciceCalcul, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
+  transversesEnPlusPct,
 } from '@cadre/domaine'
 import { libelleValeur } from '../chat/modele/libelles-modele.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -122,11 +123,12 @@ const FINALS_BUDGET: readonly string[] = ['cloturee', 'abandonnee']
 const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul, m: MontantsInitiative, utilisateur: Utilisateur, avecEtp: boolean, aujourdhui: string, rallonge: RallongeLue | null): ComplementsInitiative => {
   const ctx = contexteMontants(exercice, initiative.portefeuille, initiative.equipe)
   const taux = ctx.accompagnementExternePct
-  const alloue = coutTotalAlloue(initiative, taux)
-  const ratios = ratiosComposition(initiative, taux)
+  const tr = transversesEnPlusPct(initiative, ctx)
+  const alloue = coutTotalAlloue(initiative, taux, tr)
+  const ratios = ratiosComposition(initiative, taux, tr)
   const charge = chargeInterne(alloue, ratios.chargeInterneEuros, ctx.tj, ctx.joursProductifsTrimestre)
   const base = alloue
-  const comp = compositionAllouee(initiative, taux)
+  const comp = compositionAllouee(initiative, taux, tr)
   const partDeLExercice = alloue > 0 ? m.buildExercice / alloue : 0
   const transverses = ctx.transverses.map((f) => {
     const c = chargeTransverse(base, f, initiative.transversesPct, ctx.tjTransverse, ctx.joursProductifsTrimestre)
@@ -282,8 +284,9 @@ export const lireTotauxInitiative =
     if (initiative?.type !== 'initiative') return err({ code: 'objet_introuvable', id: entree.id })
     const ctx = contexteMontants(await exerciceCalcul(deps, exercice), initiative.portefeuille, initiative.equipe)
     const m = montantsInitiative(initiative, ctx)
-    const alloue = coutTotalAlloue(initiative, ctx.accompagnementExternePct)
-    const comp = compositionAllouee(initiative, ctx.accompagnementExternePct)
+    const tr = transversesEnPlusPct(initiative, ctx)
+    const alloue = coutTotalAlloue(initiative, ctx.accompagnementExternePct, tr)
+    const comp = compositionAllouee(initiative, ctx.accompagnementExternePct, tr)
     return ok({
       unite: 'EUR',
       initiative: initiative.id,

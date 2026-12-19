@@ -123,7 +123,7 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   }), SortieApercuResteAFaire, (c, e) => c.previsualiserResteAFaire({ id: e.id, exercice: e.exercice, campagne: e.campagne, resteAFaire: e.resteAFaire, dureeRestante: e.duree }))
   lecture(serveur, deps, '/budget/initiatives/:id/arbitration-sheet', z.object({ id: IniId, exercice: ExerciceId, campagne: optionnel(CampagneId) }), SortieFicheArbitrage, (c, e) => c.lireFicheArbitrage(e))
   commande(serveur, deps, 'definirStatutBudget', strict({ id: IniId, empreinte, statut: StatutBudget.nullable() }), SortieStatutBudget, (c, e) => c.definirStatutBudget(e))
-  commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), transversesPct: z.record(CodeParametre, Pourcentage) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
+  commande(serveur, deps, 'definirTransversesInitiative', strict({ id: IniId, empreinte, exercice: optionnel(ExerciceId), transversesPct: optionnel(z.record(CodeParametre, Pourcentage)), enPlus: optionnel(z.boolean()) }), sortieInitiative, (c, e) => c.definirTransversesInitiative(e))
 
   // Campagnes de l'exercice (F11) et retenue par campagne (F12). La restauration d'un snapshot est retirée (RV33).
   const portefeuilles = z.array(CodeParametre).max(100)

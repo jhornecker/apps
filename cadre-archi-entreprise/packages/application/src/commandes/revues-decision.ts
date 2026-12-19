@@ -2,6 +2,7 @@ import {
   appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, personneDesignee, refusAccorde,
   refusBudgetRevue, refusFranchissementRevue, refusIssue, refusPerimetre, refusRevue, retenirOption, retranchable, revueTranchee, RevueIniId, scoreRevue, verifierTransition,
   type ContexteMontants, type Decision, type Objet, type Initiative, type Lien, type LigneVolet, type Result, type RevueEngagement,
+  transversesEnPlusPct,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif } from '../extensions.ts'
@@ -67,7 +68,7 @@ const corpsRevue = (i: Initiative, revue: RevueEngagement, libelle: string, issu
 /** Le montant de l'issue (accordé, ou budget total d'une suspension) est contrôlé par la règle d'ajustement (RG-AJU-01) : jamais découvert à l'acceptation. */
 const refusMontantIssue = (i: Initiative, contexte: ContexteMontants | null, revue: string, issue: IssueRevue, montant: number | null) => {
   if (contexte === null || montant === null) return null
-  if (issue === 'suspendu') return refusBudgetRevue(i, contexte, revue, montant - coutTotalAlloue(i, contexte.accompagnementExternePct))
+  if (issue === 'suspendu') return refusBudgetRevue(i, contexte, revue, montant - coutTotalAlloue(i, contexte.accompagnementExternePct, transversesEnPlusPct(i, contexte)))
   return ECRIVANTES.includes(issue) ? refusBudgetRevue(i, contexte, revue, montant) : null
 }
 

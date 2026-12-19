@@ -21,6 +21,8 @@ export type InitiativeMontants = Pick<
   Initiative,
   'id' | 'sousEnveloppes' | 'coutTotalAlloue' | 'run' | 'demarrage' | 'etalement' | 'statutBudget' | 'transversesPct' | 'dateSouhaitee' | 'dureeTrimestres' | 'validation' | 'revues'
 > & {
+  /** RG-BUD-23 : transverses en plus du coût saisi ; absent = déjà inclus. */
+  readonly transversesEnPlus?: true | undefined
   /** Revue du reste à faire (F14) ; absente ou nulle : le phasage de F02. */
   readonly resteAFaire?: ResteAFaire | null
 }
@@ -157,29 +159,52 @@ export const montantExterne = (sousEnveloppes: readonly SousEnveloppe[]): number
 /** RG-BUD-02 : accompagnement interne de l'externe = taux × externes saisis (calculé, jamais saisi). */
 export const accompagnement = (sousEnveloppes: readonly SousEnveloppe[], tauxAccompagnementPct: number): number => (montantExterne(sousEnveloppes) * tauxAccompagnementPct) / 100
 
-/** RG-BUD-02 : coût total demandé = Σ sous-enveloppes saisies + accompagnement ; 0 si l'initiative n'est pas chiffrée. */
-export const coutTotalDemande = (i: Pick<InitiativeMontants, 'sousEnveloppes'>, tauxAccompagnementPct: number): number =>
-  coutSaisi(i.sousEnveloppes) + accompagnement(i.sousEnveloppes, tauxAccompagnementPct)
+/**
+ * RG-BUD-23 : supplément des fonctions transverses (architecture comprise) quand la case « en plus » est cochée :
+ * Σ % × (coût saisi + accompagnement), sans cascade. Nul si la case n'est pas cochée ou sans exercice (`transversesPct` = 0).
+ */
+export const supplementTransverses = (
+  i: Pick<InitiativeMontants, 'sousEnveloppes'> & { readonly transversesEnPlus?: true | undefined },
+  tauxAccompagnementPct: number,
+  sommeTransversesPct = 0,
+): number =>
+  i.transversesEnPlus === true && sommeTransversesPct > 0
+    ? ((coutSaisi(i.sousEnveloppes) + accompagnement(i.sousEnveloppes, tauxAccompagnementPct)) * sommeTransversesPct) / 100
+    : 0
+
+/** Σ des % des fonctions transverses actives pour une initiative (surcharge sinon % de l'exercice). */
+export const sommePourcentagesTransverses = (
+  transverses: readonly Pick<FonctionTransverse, 'code' | 'pourcentage'>[],
+  surcharge: Readonly<Record<string, number>>,
+): number => somme(transverses.map((f) => pourcentageTransverse(f, surcharge)))
+
+/** RG-BUD-02 : coût total demandé = Σ sous-enveloppes saisies + accompagnement (+ transverses « en plus », RG-BUD-23) ; 0 si non chiffrée. */
+export const coutTotalDemande = (
+  i: Pick<InitiativeMontants, 'sousEnveloppes'> & { readonly transversesEnPlus?: true | undefined },
+  tauxAccompagnementPct: number,
+  sommeTransversesPct = 0,
+): number =>
+  coutSaisi(i.sousEnveloppes) + accompagnement(i.sousEnveloppes, tauxAccompagnementPct) + supplementTransverses(i, tauxAccompagnementPct, sommeTransversesPct)
 
 /** RG-BUD-03 (modifiée, RG-AJU-10) : coût total alloué = `alloué ?? demandé`, sans plafond : un arbitrage peut dépasser le demandé. */
-export const coutTotalAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number =>
-  i.coutTotalAlloue ?? coutTotalDemande(i, tauxAccompagnementPct)
+export const coutTotalAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'> & { readonly transversesEnPlus?: true | undefined }, tauxAccompagnementPct: number, transversesPct = 0): number =>
+  i.coutTotalAlloue ?? coutTotalDemande(i, tauxAccompagnementPct, transversesPct)
 
-export const reduction = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number =>
-  coutTotalDemande(i, tauxAccompagnementPct) - coutTotalAlloue(i, tauxAccompagnementPct)
+export const reduction = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'> & { readonly transversesEnPlus?: true | undefined }, tauxAccompagnementPct: number, transversesPct = 0): number =>
+  coutTotalDemande(i, tauxAccompagnementPct, transversesPct) - coutTotalAlloue(i, tauxAccompagnementPct, transversesPct)
 
 /** Facteur de prorata `alloué / demandé` (1 si rien n'est demandé) ; supérieur à 1 après une hausse. */
-export const facteurAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): number => {
-  const demande = coutTotalDemande(i, tauxAccompagnementPct)
-  return demande > 0 ? coutTotalAlloue(i, tauxAccompagnementPct) / demande : 1
+export const facteurAlloue = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'> & { readonly transversesEnPlus?: true | undefined }, tauxAccompagnementPct: number, transversesPct = 0): number => {
+  const demande = coutTotalDemande(i, tauxAccompagnementPct, transversesPct)
+  return demande > 0 ? coutTotalAlloue(i, tauxAccompagnementPct, transversesPct) / demande : 1
 }
 
 /**
  * RG-BUD-04 : sous-enveloppes **saisies** réduites au prorata, arrondies à l'euro par la méthode du plus fort reste : leur somme vaut
  * exactement `round(Σ saisies × k)` (`repartirAuPlusFortReste`). `k` peut dépasser 1 après une hausse (RG-AJU-10). L'accompagnement alloué suit les externes allouées (`accompagnementAlloue`).
  */
-export const sousEnveloppesAllouees = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): SousEnveloppe[] => {
-  const k = facteurAlloue(i, tauxAccompagnementPct)
+export const sousEnveloppesAllouees = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'> & { readonly transversesEnPlus?: true | undefined }, tauxAccompagnementPct: number, transversesPct = 0): SousEnveloppe[] => {
+  const k = facteurAlloue(i, tauxAccompagnementPct, transversesPct)
   const montants = repartirAuPlusFortReste(i.sousEnveloppes.map((s) => s.montant * k), 1)
   return i.sousEnveloppes.map((s, rang) => ({ ...s, montant: montants[rang] ?? 0 }))
 }
@@ -191,17 +216,19 @@ export const accompagnementAlloue = (alloues: readonly SousEnveloppe[], tauxAcco
  * RG-BUD-05 : composition d'une liste de sous-enveloppes saisies. L'accompagnement s'ajoute (interne, capex) ;
  * `interne + externe + accompagnement = capex + opex = coût total` ; `chargeInterneEuros = interne + accompagnement`.
  */
-export const composition = (sousEnveloppes: readonly SousEnveloppe[], tauxAccompagnementPct: number): CompositionMontants => {
+export const composition = (sousEnveloppes: readonly SousEnveloppe[], tauxAccompagnementPct: number, transversesPct = 0): CompositionMontants => {
   const interne = somme(sousEnveloppes.filter((s) => s.source === 'interne').map((s) => s.montant))
   const externe = montantExterne(sousEnveloppes)
   const acc = (externe * tauxAccompagnementPct) / 100
+  /** RG-BUD-23 : supplément transverse (interne, capex), compté avec l'accompagnement ; `transversesPct` nul si la case est décochée. */
+  const trans = transversesPct > 0 ? ((somme(sousEnveloppes.map((s) => s.montant)) + acc) * transversesPct) / 100 : 0
   return {
-    interne,
+    interne: interne + trans,
     externe,
     accompagnement: acc,
-    capex: somme(sousEnveloppes.filter((s) => s.nature === 'capex').map((s) => s.montant)) + acc,
+    capex: somme(sousEnveloppes.filter((s) => s.nature === 'capex').map((s) => s.montant)) + acc + trans,
     opex: somme(sousEnveloppes.filter((s) => s.nature === 'opex').map((s) => s.montant)),
-    chargeInterneEuros: interne + acc,
+    chargeInterneEuros: interne + acc + trans,
   }
 }
 
@@ -209,14 +236,15 @@ export const composition = (sousEnveloppes: readonly SousEnveloppe[], tauxAccomp
  * RG-BUD-06 : chaque grandeur de la composition ÷ coût total demandé, accompagnement compris. Les proportions sont les mêmes pour
  * l'alloué (le prorata les conserve) : la composition d'une part (trimestre, exercice) se calcule au prorata, jamais saisie.
  */
-export const ratiosComposition = (i: Pick<InitiativeMontants, 'sousEnveloppes'>, tauxAccompagnementPct: number): CompositionMontants => {
-  const demande = coutTotalDemande(i, tauxAccompagnementPct)
-  return demande > 0 ? echelle(composition(i.sousEnveloppes, tauxAccompagnementPct), 1 / demande) : compositionNulle()
+export const ratiosComposition = (i: Pick<InitiativeMontants, 'sousEnveloppes'> & { readonly transversesEnPlus?: true | undefined }, tauxAccompagnementPct: number, transversesPct = 0): CompositionMontants => {
+  const demande = coutTotalDemande(i, tauxAccompagnementPct, transversesPct)
+  const pct = i.transversesEnPlus === true ? transversesPct : 0
+  return demande > 0 ? echelle(composition(i.sousEnveloppes, tauxAccompagnementPct, pct), 1 / demande) : compositionNulle()
 }
 
 /** CompositionMontants du coût **alloué** (la composition demandée × le facteur de prorata). */
-export const compositionAllouee = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'>, tauxAccompagnementPct: number): CompositionMontants =>
-  echelle(composition(i.sousEnveloppes, tauxAccompagnementPct), facteurAlloue(i, tauxAccompagnementPct))
+export const compositionAllouee = (i: Pick<InitiativeMontants, 'sousEnveloppes' | 'coutTotalAlloue'> & { readonly transversesEnPlus?: true | undefined }, tauxAccompagnementPct: number, transversesPct = 0): CompositionMontants =>
+  echelle(composition(i.sousEnveloppes, tauxAccompagnementPct, i.transversesEnPlus === true ? transversesPct : 0), facteurAlloue(i, tauxAccompagnementPct, transversesPct))
 
 // --- Début, durée, phasage ---
 
@@ -591,10 +619,11 @@ const debutRunDansExercice = (i: InitiativeMontants, debut: Trimestre | null, fi
 /** RG-BUD-16 : assemble les règles en `MontantsInitiative` pour un exercice. Une initiative non chiffrée vaut zéro partout. */
 export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants): MontantsInitiative => {
   const taux = ctx.accompagnementExternePct
+  const tr = sommePourcentagesTransverses(ctx.transverses, i.transversesPct)
   const chiffree = i.sousEnveloppes.length > 0
-  const demande = coutTotalDemande(i, taux)
-  const alloue = coutTotalAlloue(i, taux)
-  const alloues = sousEnveloppesAllouees(i, taux)
+  const demande = coutTotalDemande(i, taux, tr)
+  const alloue = coutTotalAlloue(i, taux, tr)
+  const alloues = sousEnveloppesAllouees(i, taux, tr)
   const debut = debutEffectif(i)
   const duree = dureeReference(i)
   const revue = i.resteAFaire ?? null
@@ -608,7 +637,7 @@ export const montantsInitiative = (i: InitiativeMontants, ctx: ContexteMontants)
   const fin = calculable ? finEffectiveBuild(debut, dureeEff) : null
   const debutDuRun = calculable ? debutRunDansExercice(i, debut, fin, ctx) : null
   const run = calculable ? runExercice(i.run, debutDuRun, ctx.trimestres) : 0
-  const ratios = ratiosComposition(i, taux)
+  const ratios = ratiosComposition(i, taux, tr)
   const dansExercice = new Map(ph.map((l) => [l.trimestre, l.build]))
 
   const surcharges = i.transversesPct
@@ -722,3 +751,9 @@ export const agregatsCapexOpex = (lignes: readonly LigneMontants[], parPortefeui
   for (const code of codes) sortie.push(agregat(code, comptees.filter((l) => l.portefeuille === code)))
   return sortie
 }
+
+/** RG-BUD-23 : Σ % transverses à ajouter au coût de l'initiative (0 si la case « en plus » est décochée). */
+export const transversesEnPlusPct = (
+  i: Pick<InitiativeMontants, 'transversesPct'> & { readonly transversesEnPlus?: true | undefined },
+  ctx: Pick<ContexteMontants, 'transverses'>,
+): number => (i.transversesEnPlus === true ? sommePourcentagesTransverses(ctx.transverses, i.transversesPct) : 0)

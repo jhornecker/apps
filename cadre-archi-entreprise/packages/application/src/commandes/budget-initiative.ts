@@ -29,7 +29,7 @@ const EntreeSousEnveloppes = z.strictObject({ id: IniId, empreinte: Empreinte, e
 const EntreeRun = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, run: RunInitiative.nullable() })
 const EntreeDemarrage = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, demarrage: Trimestre.nullable(), dureeTrimestres: DureeTrimestres.optional() })
 const EntreeStatut = z.strictObject({ id: IniId, empreinte: Empreinte, statut: StatutBudget.nullable() })
-const EntreeTransverses = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, transversesPct: z.record(CodeParametre, Pourcentage) })
+const EntreeTransverses = z.strictObject({ id: IniId, empreinte: Empreinte, exercice: Exercice, transversesPct: z.record(CodeParametre, Pourcentage).optional(), enPlus: z.boolean().optional() })
 
 export type EntreeDefinirSousEnveloppes = Omit<z.input<typeof EntreeSousEnveloppes>, 'id'> & { id: IniId }
 export type EntreeDefinirRunInitiative = Omit<z.input<typeof EntreeRun>, 'id'> & { id: IniId }
@@ -278,7 +278,7 @@ export const definirStatutBudget =
     return ok({ initiative: i, alertes: i.statutBudget !== null && !statutBudgetCoherent(i) ? [{ code: 'statut_budget_incoherent', statut: i.statutBudget }] : [] })
   }
 
-/** Surcharge du % des fonctions transverses (code → %) ; `{}` : pourcentages de l'exercice. Remplace la table. */
+/** Surcharge du % des fonctions transverses (code → %) ; `{}` : pourcentages de l'exercice. Remplace la table. `enPlus` (RG-BUD-23) : les transverses s'ajoutent au coût saisi. */
 export const definirTransversesInitiative =
   (deps: DepsEcriture) =>
   async (entree: EntreeDefinirTransversesInitiative): Promise<Result<Initiative, ErreurCommande>> => {
@@ -286,7 +286,10 @@ export const definirTransversesInitiative =
     return modifierInitiative(deps, 'definirTransversesInitiative', entree.id, lu.success ? lu.data.empreinte : undefined, SIENNES, async (i) => {
       if (!lu.success) return err(invalide(lu.error))
       const ouvert = await exerciceModifiable(deps, lu.data.exercice)
-      return ouvert.ok ? ok({ ...i, transversesPct: lu.data.transversesPct }) : ouvert
+      if (!ouvert.ok) return ouvert
+      const { transversesEnPlus: _avant, ...reste } = i
+      const enPlus = lu.data.enPlus ?? _avant === true
+      return ok({ ...reste, transversesPct: lu.data.transversesPct ?? i.transversesPct, ...(enPlus ? { transversesEnPlus: true as const } : {}) })
     })
   }
 

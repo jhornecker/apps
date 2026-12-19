@@ -41,6 +41,8 @@ export type LotPlanningBudget = {
   readonly interne: number
   /** Accompagnement interne de l'externe du lot, déjà compris dans `total`, `capex` et `interne`. */
   readonly accompagnement: number
+  /** RG-BUD-23 : transverses (architecture comprise) en plus du coût saisi, déjà compris dans `total`, `capex` et `interne` ; 0 si la case est décochée. */
+  readonly transverses: number
 }
 
 /** RG-CHG-01 : charge indicative d'un lot (jamais une affectation) : budget interne ÷ TJ résolu, répartie sur la durée du lot. */
@@ -60,7 +62,7 @@ export type ContexteCharge = { readonly tjm: TjmDesNiveaux; readonly joursTrimes
 export type VuePlanningBudget = {
   readonly periode: { readonly debut: Trimestre; readonly fin: Trimestre; readonly duree: number } | null
   readonly lots: readonly LotPlanningBudget[]
-  readonly build: { readonly capex: number; readonly opex: number; readonly total: number; readonly externe: number; readonly accompagnement: number }
+  readonly build: { readonly capex: number; readonly opex: number; readonly total: number; readonly externe: number; readonly accompagnement: number; readonly transverses: number }
   readonly run: { readonly annuel: number; readonly debut: Trimestre | null } | null
   /** RG-BUD-02 : build + première année de run. */
   readonly demande: number
@@ -81,7 +83,7 @@ export const repartirEnParts = (montant: number, n: number): number[] => {
 
 const anneeDe = (t: Trimestre): string => t.slice(0, 4)
 
-export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct: number, duree_max?: number, contexte?: ContexteCharge): VuePlanningBudget => {
+export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct: number, duree_max?: number, contexte?: ContexteCharge, transversesPct = 0): VuePlanningBudget => {
   const datee = { id: i.id as never, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, lots: i.lots }
   const placements = placementsDeInitiative(datee)
   const avant = lotsAvantDemarrage(datee)
@@ -91,11 +93,13 @@ export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct
     const b = budgetDuLot(i.sousEnveloppes, l)
     // RG-BUD-02 et 05 : l'accompagnement interne de l'externe (taux de l'exercice × externe du lot) s'ajoute au build du lot, en interne et en capex.
     const acc = Math.round((b.externe * accompagnementPct) / 100)
+    // RG-BUD-23 : transverses « en plus » = Σ % × (coût saisi du lot + accompagnement), interne et capex.
+    const tr = Math.round(((b.total + acc) * transversesPct) / 100)
     return {
       id: l.id, titre: l.titre, parDefaut: l.parDefaut === true, statut: l.statut, equipe: l.equipe,
       debut: p?.debut ?? null, fin: p === undefined ? null : trimestreDe(indexDe(p.debut) + p.duree - 1), duree: p?.duree ?? l.dureeTrimestres ?? 1,
       dependDe: l.liens.filter((x) => x.type === 'depend_de').map((x) => x.cible),
-      avantDemarrage: avant.has(l.id), capex: b.capex + acc, opex: b.opex, total: b.total + acc, externe: b.externe, interne: b.interne + acc, accompagnement: acc,
+      avantDemarrage: avant.has(l.id), capex: b.capex + acc + tr, opex: b.opex, total: b.total + acc + tr, externe: b.externe, interne: b.interne + acc + tr, accompagnement: acc, transverses: tr,
     }
   })
   const compte = lots.filter((l) => l.statut !== 'abandonne')
@@ -103,6 +107,7 @@ export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct
     capex: compte.reduce((t, l) => t + l.capex, 0), opex: compte.reduce((t, l) => t + l.opex, 0),
     total: compte.reduce((t, l) => t + l.total, 0), externe: compte.reduce((t, l) => t + l.externe, 0),
     accompagnement: compte.reduce((t, l) => t + l.accompagnement, 0),
+    transverses: compte.reduce((t, l) => t + l.transverses, 0),
   }
   const etendue = calendrierDepuisLots(datee)
   const places = Object.values(placements)
