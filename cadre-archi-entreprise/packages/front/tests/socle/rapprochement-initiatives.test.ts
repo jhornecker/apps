@@ -110,7 +110,7 @@ describe('bandeau des doublons d’initiatives', () => {
     session(['architecte'])
     const w = mount(BandeauDoublonsInitiatives, { global })
     await flushPromises()
-    expect(w.find('.bandeau').text()).toContain('2 couples d\'initiatives semblent être la même')
+    expect(w.find('.bandeau').text()).toContain('2 paires d\'initiatives se ressemblent : doublons possibles')
   })
   it('sur un refus 403, rien n’est montré', async () => {
     vi.stubGlobal('useApi', () => transportMemoire({ 'initiatives/duplicates': () => { throw Object.assign(new Error('x'), { statusCode: 403 }) } }))

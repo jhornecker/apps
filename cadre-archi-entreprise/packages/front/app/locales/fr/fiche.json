@@ -375,6 +375,7 @@
     "aucun": "Sans portefeuille"
   },
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
+  "calendrier_valeur_unique": "{plage} · {n} trimestre | {plage} · {n} trimestres",
   "planning_budget": {
     "calendrier": "Calendrier",
     "provisoire": "Provisoire",

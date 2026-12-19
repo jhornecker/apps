@@ -12,7 +12,7 @@
     "question_simple": "Quand livre-t-on ?",
     "question_detaillee": "Que contient chaque initiative ?",
     "question_dependances": "Qu'est-ce qui bloque ?",
-    "question_capacitaire": "A-t-on le monde ?",
+    "question_capacitaire": "Les équipes suffisent-elles ?",
     "aide_simple": "une barre par initiative, par portefeuille (vue par défaut)",
     "aide_detaillee": "une barre par lot",
     "aide_dependances": "les flèches de dépendance",

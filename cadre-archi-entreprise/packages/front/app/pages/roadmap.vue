@@ -109,11 +109,13 @@ const choisirAnnee = (a: number): void => { annee.value = a; void charger() }
 const basculerNonRetenues = (afficher: boolean): void => { nonRetenues.value = afficher; void charger() }
 
 /** Export pptx de la vision simple : la même lecture que l'écran (exercice ou année, non retenues), rendue par le service ; rien n'est écrit. */
+const exportDemarre = ref(0)
 const exporter = async (): Promise<void> => {
   if (occupe.value || lecture.value === undefined) return
   occupe.value = true
   erreur.value = ''
   info.value = ''
+  exportDemarre.value += 1
   try {
     const corps = lecture.value.budget === null ? { annee: lecture.value.fenetre.annee } : { exercice: lecture.value.budget.exercice, nonRetenues: lecture.value.budget.nonRetenues }
     const f = await api.exporterRoadmap(corps)
@@ -157,6 +159,8 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
           :precision="t('roadmap.frise_court')"
           :corps="lecture.budget === null ? { annee: lecture.fenetre.annee } : { exercice: lecture.budget.exercice, nonRetenues: lecture.budget.nonRetenues }"
           testid="exporter-slide-gantt"
+          :reinitialiser="exportDemarre"
+          @debut="info = ''"
         />
       </template>
     </EnteteRoadmap>
