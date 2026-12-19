@@ -35,8 +35,14 @@ Aucune ligne de la refonte avant que les parcours stables soient figés en Playw
 - Ampleur : l'adaptateur `fichiers` (≈ 4 500 lignes) sert une quinzaine de ports (`DepotObjets`, `DepotConversations`, `DepotLots`, `DepotDocumentsFiges`, les huit `Parametrage*`, `Journal*`, `ReactionsIdees`, `ExportReferentiel`…). Grâce à l'hexagonal, **ce sont des adaptateurs à remplacer, pas une réécriture** : domaine et use cases ne lisent jamais un fichier.
 
 ### Cible
-- **Une base relationnelle, source de vérité, derrière les mêmes ports.** Proposition : **PostgreSQL** (plusieurs instances d'API, écritures concurrentes, sauvegardes standard, JSONB). SQLite source de vérité reste possible pour une seule instance (à trancher, question 5).
-- **Un objet = une ligne** : `objets(id, type, statut, version, data jsonb, maj, auteur)`, `data` validé par le schéma zod à l'écriture comme à la lecture ; les liens dans `liens(source, cible, type, data)` ; plus d'index dérivé à reconstruire.
+- **SQLite, source de vérité, derrière les mêmes ports (décision du porteur, 19/12).** SQLite cesse d'être un index dérivé : c'est la base. PostgreSQL reste possible plus tard, comme un adaptateur de plus derrière les mêmes ports : SQL standard, aucune fonction propre à SQLite hors de l'adaptateur.
+  - **Mode WAL**, `busy_timeout` réglé : les lectures ne sont jamais bloquées par une écriture ; les écritures passent une à une (un seul écrivain), courtes.
+  - **Une base par client** (un fichier), jamais une base commune à plusieurs clients.
+  - **Disque local obligatoire** : jamais de partage réseau (NFS, SMB, Azure Files), où le verrouillage n'est pas fiable. **Une seule instance de l'API** par base (pas de répartition de charge).
+  - **Écritures longues découpées** : une mise à jour en masse écrit par paquets (déjà 100 lignes), chaque paquet dans sa transaction, pour ne pas tenir le verrou.
+  - **Sauvegarde** : copie à chaud planifiée (`VACUUM INTO` ou API de sauvegarde), rétention réglable ; réplication continue (Litestream vers un stockage objet) en option de déploiement.
+  - **Évolutions de schéma** : migrations SQL numérotées, jouées au démarrage, dans une transaction ; les objets restant en JSON validé par zod, une évolution de champ ne touche pas au schéma SQL.
+- **Un objet = une ligne** : `objets(id, type, statut, version, data, maj, auteur)` (`data` en JSONB SQLite), `data` validé par le schéma zod à l'écriture comme à la lecture ; les liens dans `liens(source, cible, type, data)` ; plus d'index dérivé à reconstruire.
 - **Historique** : table `versions(id, version, data, auteur, le, note)` écrite dans la même transaction ; les notes d'écriture (`canal`, `saisie`, `source`) deviennent des colonnes.
 - **Concurrence optimiste** : chaque écriture porte la `version` lue ; un écart refuse avec `conflit_modification` (corrige H8 : la seconde saisie n'est plus perdue en silence, elle est refusée avec un message).
 - **Transaction = unité de travail** : la cascade d'une commande (section « Application ») s'écrit dans une transaction ; plus de retour arrière à la main.
@@ -53,7 +59,7 @@ Aucune ligne de la refonte avant que les parcours stables soient figés en Playw
 - **Migration** : un import unique du répertoire `.md` (format courant, étapes de migration existantes rejouées avant) vers la base, à blanc d'abord, avec un rapport ; les seeds fictifs deviennent un script de chargement.
 
 ### Conventions à réécrire
-`stockage.md` (entièrement), `securite.md` (accès base, secrets de connexion par le port `Configuration`), `architecture.md` (ports et adaptateurs), `CLAUDE.md` (stack, commandes), `docker-compose` (service base, volume).
+`stockage.md` (entièrement : SQLite source de vérité, contraintes de déploiement ci-dessus), `securite.md` (fichier de base hors de toute racine web, droits du volume, sauvegardes), `architecture.md` (ports et adaptateurs), `CLAUDE.md` (stack, commandes), `docker-compose` (volume local de la base, aucun service de base).
 
 ## Le modèle technique
 
@@ -157,7 +163,7 @@ Livrable par objet : le tableau de tri (dans la fiche de l'objet), puis la machi
 | --- | --- | --- | --- |
 | TECH-E03-P01 | Socle Playwright (config, session de test, chargement du jeu, CI) et parcours stables | — | L-1 |
 | TECH-E03-P02 | Parcours redevenus stables après correctifs (campagne, conformité, budget et équipes) | P01, correctifs de la passe | L-1 (au fil de l'eau) |
-| TECH-E03-S01 | Choix de la base, schéma, LLD du stockage (ports inchangés, concurrence optimiste, transaction) | décision porteur (question 5) | L0 |
+| TECH-E03-S01 | LLD du stockage SQLite source de vérité : schéma, WAL, concurrence optimiste, transaction, migrations SQL, sauvegarde (ports inchangés) | — (base tranchée le 19/12) | L0 |
 | TECH-E03-S02 | Adaptateur base pour `DepotObjets` et l'index (liens, listes, recherche), historique en table | S01 | L1 |
 | TECH-E03-S03 | Adaptateurs base pour le paramétrage, les conversations, les journaux et les réactions | S01 | L1 (parallèle) |
 | TECH-E03-S04 | Migration `.md` → base (à blanc, rapport), export `.md` depuis la base, jeux de données en fichiers (`jdd:charger`, `jdd:sauver`, `jdd:reinitialiser`), `docker-compose` | S02, S03 | L2 |
@@ -166,7 +172,7 @@ Livrable par objet : le tableau de tri (dans la fiche de l'objet), puis la machi
 | TECH-E03-F02 | Socle application : bus interne, abonnés, unité de travail sur transaction, aperçu | F01, S05 | L3 |
 | TECH-E03-F03 | Anti-cycles (chaîne de causes, profondeur, graphe statique) et carte générée | F02 | L4 |
 | TECH-E03-F04 | Inventaire : rangement de l'extraction des règles par objet selon la grille | — (parallèle) | L4 |
-| TECH-E03-F05 | Rodage sur l'enjeu : dépréciation, alerte sur les liens, place libérée sous le plafond | F03, F04 | L5 |
+| TECH-E03-F05 | Rodage sur l'enjeu : dépréciation en statut (reprend UX-E42-F06 s'il n'est pas livré), alerte sur les liens, place libérée sous le plafond | F03, F04 | L5 |
 | TECH-E03-F06 | Initiative et lots : lot par défaut, calendrier déduit des lots, démarrage avancé (H2), cumul du build | F05 | L6 |
 | TECH-E03-F07 | Budget : exercice et campagnes, abonnés aux événements d'initiative, décision d'arbitrage en réaction | F06 | L7 |
 | TECH-E03-F08 | Objets moyens : NC, application (notation, conformité), technologie (versions, hors support) | F05 | L8 |
@@ -190,12 +196,17 @@ Pour chaque objet migré :
 
 Pour l'epic : plus aucun objet ni paramétrage écrit en fichier (sauf pièces jointes et export) ; toute commande écrit dans une transaction ; deux saisies concurrentes sur un même objet donnent un conflit lisible, jamais une perte ; graphe d'abonnements sans cycle non déclaré.
 
-## Questions ouvertes
+## Questions tranchées (porteur, 19/12)
 
-1. Profondeur maximale d'une cascade : 8 ?
-2. Journaliser les événements (historique métier lisible) dès cet epic, ou plus tard ?
-3. Où vit la machine d'un objet imbriqué (lot) : dans le fichier de l'initiative, ou à part avec un lien de contenance ?
-4. Règles « non branchées » découvertes au tri : rebranchées dans l'epic (avec accord au cas par cas) ou listées pour un epic fonctionnel ?
-5. **Base cible** : PostgreSQL (proposé : passage à l'échelle, plusieurs instances, écritures concurrentes) ou SQLite source de vérité (une seule instance, déploiement plus simple) ? Décidé le 18/12 : le stockage change, et il change d'abord.
-6. **Historique** : toutes les versions gardées sans limite (comme aujourd'hui), ou une durée de rétention ?
-7. **Données des clients déjà déployés** : y en a-t-il, ou seulement des jeux fictifs ? (dimensionne S04)
+1. Profondeur maximale d'une cascade : **8** (`PROFONDEUR_MAX_CASCADE`, paramètre).
+2. Journal des événements : **plus tard** ; la chaîne de causes est seulement gardée dans la trace technique de la commande.
+3. Machine d'un objet imbriqué (lot) : **dans l'initiative** (le lot reste embarqué ; sa machine est appelée par celle de l'initiative, ses événements portent l'ID du lot).
+4. Règles « non branchées » découvertes au tri : **listées** dans le tableau de tri, pas rebranchées ; le porteur décide ensuite au cas par cas.
+5. **Base cible : SQLite source de vérité** (voir « Cible ») ; PostgreSQL seulement si un client exige plusieurs instances ou un stockage sans disque local.
+6. Historique : **toutes les versions gardées, sans limite** (comme aujourd'hui) ; une rétention pourra se poser plus tard.
+7. Données des clients : **jeux fictifs seulement** ; S04 migre le répertoire `.md` des jeux et du poste de développement, sans reprise de client.
+
+## Lien avec les correctifs en cours
+
+- **UX-E42-F06** (« déprécié est un statut, pas un champ », `backlog/ux/UX-E42-deprecier-jamais-supprimer/UX-E42-F06-deprecie-est-un-statut.md`) applique dès maintenant la règle de cet epic à l'enjeu. S'il est livré avant F05, le rodage part d'un enjeu déjà sain ; sinon F05 le reprend. Dans les deux cas, ses critères d'acceptation entrent dans ceux de F05.
+- Règle générale tirée de ce cas, valable pour tous les objets : **un objet a un seul état, son statut ; aucun état dans un champ à côté** (dépréciation, « à revoir », état d'une release, situation retenue ou projetée : chacun est un statut de sa machine, ou une valeur calculée qui ne se lit jamais comme un état).
