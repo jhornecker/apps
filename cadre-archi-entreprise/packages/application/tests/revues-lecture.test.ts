@@ -21,6 +21,20 @@ const lire = async (m: Awaited<ReturnType<typeof mondeRevues>>, roles: readonly 
   return r.valeur
 }
 
+describe('lireRevues : séances proposées pour l\'avis DA', () => {
+  it('liste les séances à venir de l\'instance de l\'avis, dont celles à ordre du jour validé', async () => {
+    const m = await mondeRevues()
+    await m.poser(
+      objets.revue({ id: 'INS-31', typeInstance: 'revue_architecture', organe: null, date: '2027-02-10', titre: 'DSI', statut: 'ordre_du_jour_valide' }),
+      objets.revue({ id: 'INS-32', typeInstance: 'revue_architecture', organe: null, date: '2027-03-10', titre: 'DSI 2' }),
+      objets.revue({ id: 'INS-33', typeInstance: 'revue_architecture', organe: null, date: '2026-01-10', titre: 'DSI passé' }),
+    )
+    await preparerRevue(m.deps)({ id: INI, type: 'b' })
+    const v = await lire(m, ['architecte'], 'a.durand')
+    expect(v.revues[0]?.avisPrealable.seancesPossibles.map((s) => s.id)).toEqual(['INS-31', 'INS-32'])
+  })
+})
+
 describe('lireRevues', () => {
   it('sans revue : frise vide, situation de l\'initiative, aucune prochaine action, geste « demander une revue » selon le rôle', async () => {
     const m = await mondeRevues()
@@ -52,7 +66,7 @@ describe('lireRevues', () => {
     await preparerRevue(m.deps)({ id: INI, type: 'b', seance: SEANCE, budgetPropose: { ecart: { dureeTrimestres: 2 } } })
     const [revue] = (await lire(m)).revues
     expect(revue).toMatchObject({
-      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 9 },
+      id: 'INI-001-E1', type: 'b', libelle: 'Porte B · Lancement', etat: 'prevue', nature: 'initiale', regularisation: false, instance: 'comite_investissement', score: { fournis: 1, total: 12 },
       avisPrealable: { etat: 'a_demander', position: null, seance: null }, perimetre: { portee: 'initiative', lots: [] }, decision: null, issue: null,
     })
     expect(revue?.seancesPossibles.map((s) => s.id)).toEqual(['INS-01', 'INS-02'])

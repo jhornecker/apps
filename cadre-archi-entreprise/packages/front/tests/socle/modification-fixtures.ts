@@ -865,7 +865,11 @@ export const CHAMPS_SAISIE: Record<string, readonly string[]> = {
     "sousEnveloppes",
     "run",
     "demarrage",
+    "build",
+    "lots",
     "statutBudget",
+    "transversesPct",
+    "modulation",
     "statut"
   ],
   "lot": [

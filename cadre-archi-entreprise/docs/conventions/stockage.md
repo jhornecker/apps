@@ -190,6 +190,12 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Dans les fichiers : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu omis tant qu'il est vide.
 - `parametrage/enjeux.yaml` (`max_strategiques`) est relu à chaque lecture ; absent : le défaut (4) ; invalide : le dernier paramétrage valide reste servi.
 
+## « Déprécié » est un statut (étape `deprecie_statut`, UX-E42-F06)
+
+- Un enjeu déprécié s'écrit `statut: deprecie` avec le bloc `depreciation` (`le`, `par`, `motif`, `cascade`, `avant`) ; un résultat clé déprécié porte `statut: deprecie` et son bloc `depreciation` (sans `avant`). `statut: actif` d'un résultat clé et `depreciation: null` sont omis du fichier. Un fichier qui contredit l'invariant (statut `deprecie` sans bloc, ou l'inverse) est refusé à l'écriture et illisible à la lecture (`fichier_invalide`).
+- **Lecture tolérante** (`format.ts`, `deprecieEnStatut`) : un fichier d'avant (bloc `depreciation` à côté d'un statut `propose` ou `valide`) se lit `statut: deprecie`, `avant` = l'ancien statut ; un résultat clé qui porte un bloc se lit `deprecie`. Un ancien `abandonne` se lit `deprecie`, `avant: valide`.
+- Étape **`deprecie_statut`** (en fin d'`ETAPES_MIGRATION`), idempotente, à blanc possible : `modifie` / `statut_deprecie` ; `ignore` / `deja_migre`. Un fichier sans dépréciation n'est ni écrit ni journalisé. La note d'écriture `deprecierEnjeu` / `retablirEnjeu` ne change pas ; l'historique montre aussi le changement de statut.
+
 ## Capacité staffée par les équipes (étape `capacite_equipes`)
 
 - Une ligne de `portefeuilles` d'un exercice ne porte plus `capacite_etp` : la capacité en ETP d'un portefeuille se déduit, trimestre par trimestre, des `personnes` de ses équipes actives dans `parametrage/portefeuilles.yaml` (section `equipes`). Les fonctions `transverses` gardent leur `capacite_etp`.
@@ -236,3 +242,16 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 
 - Aucune migration. Clés de l'initiative `revues` et `compteur_revues`, **omises du fichier tant qu'elles sont vides** (`sansRevuesVides`) : un fichier d'avant se relit et se réécrit à l'identique. Une revue posée s'écrit en entier (clés nulles comprises) ; sa compaction viendra avec la réécriture des seeds (R3).
 - `parametrage/portefeuilles.yaml` gagne `revues.intermediaire` (absente : valeurs par défaut) ; les instances par défaut des portes A et B et de la revue intermédiaire sont le comité d'investissement.
+
+## Séance du comité de mise en production (UX-E37)
+
+- Aucune migration. `parametrage/checklist-mep.yaml` (`version`, `points`) : modèle du client, relu à chaque lecture, écrit de façon atomique par l'adaptateur ; absent, c'est le modèle Cadre (`MODELE_CADRE`), invalide, le dernier modèle valide reste servi. Les seeds fictifs en portent une copie (`generer-seeds.ts`).
+- Les clés `reponses`, `ajouts` et `figee` du passage sont omises tant qu'elles sont vides ; un fichier d'avant se relit et se réécrit à l'identique. `figee` est écrite une fois au verdict (ou à la clôture qui reporte les versions sans verdict).
+- Le verdict sous réserve écrit l'instance (actions) puis l'initiative, avec retour arrière de l'instance si la seconde écriture échoue.
+
+## Wizards du porteur (UX-E40, 18 décembre 2026)
+
+- Aucune migration. Clé `budget` d'un lot (euros entiers), **omise tant qu'elle est nulle**, masquée avec l'extension Budget. `limite_inscription` d'une instance, `note_cadrage` de l'initiative et `piece` d'un document de gouvernance : omises tant que nulles.
+- `parametrage/directions.yaml` (`directions: [{ code, libelle, active }]`) : absent = liste vide ; invalide = dernière liste valide servie, erreur neutre, jamais écrasé ; écrit par `definirDirections` (admin), fichier temporaire puis `rename`, sans historique de version.
+- `parametrage/depassement.yaml` (`seuilAjustementPct`, entier 0 à 100) : absent = 10 ; invalide = dernière valeur valide servie, erreur neutre, jamais écrasé ; écrit par `definirSeuilDepassement` (admin), fichier temporaire puis `rename`.
+- `joursProductifsEtpAn` : défaut 210 pour un nouvel exercice ; un exercice écrit garde sa valeur. `parametres_caf.jours_productifs_trimestre` : ignorée à la lecture, plus écrite.

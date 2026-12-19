@@ -273,6 +273,14 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - Plafond d'enjeux stratégiques par client : `parametrage/enjeux.yaml` (`max_strategiques`, de 1 à 6, 4 par défaut), contrôlé à la création (`maximum_strategiques_atteint`, 409). Abandonner un stratégique qui a des opérationnels actifs est refusé (`strategique_avec_operationnels`, 409).
 - `Gap.echeance` : date facultative, nulle par défaut. L'ancien `indicateur` de l'enjeu n'est plus modifiable ; il est lu et ignoré jusqu'à la migration.
 - Codes d'affichage (`S1`, `O1.2`, `KR-1`) : calculés par `lireArbreEnjeux` (`GET /enjeux/arbre`), jamais stockés ni acceptés en entrée.
+- **Un seul état, le statut (UX-E42-F06)** : `StatutEnjeu` = `propose | valide | deprecie` ; le résultat clé a `statut: actif | deprecie`. Voir la section UX-E42 ci-dessous.
+
+## Dépréciation des enjeux (UX-E42, LLD `docs/lld/depreciation.md` § 9)
+
+- Règle générale : **un objet a un seul état, et c'est son statut** ; un état ne vit jamais dans un champ à côté du statut (EPIC technique E03, machines à états, appliquée d'abord aux enjeux).
+- `deprecie` est une valeur de `StatutEnjeu` ; `StatutResultatCle` = `actif | deprecie` (défaut `actif`). `depreciation` est la **donnée de l'état** : `Depreciation` `{ le, par, motif, cascade, avant }` sur l'enjeu (`avant` : `StatutAvantDepreciation`, le statut que « Rétablir » rend), `DepreciationResultat` `{ le, par, motif, cascade }` sur le résultat clé. Invariant zod (`superRefine`, chemin `depreciation`, message `etat_incoherent`) : non nulle si et seulement si le statut vaut `deprecie`.
+- Transitions de l'enjeu : `propose → valide | deprecie`, `valide → deprecie`, `deprecie → propose | valide` (vers `avant` seulement). `deprecie` ne se pose et ne se quitte que par `deprecierEnjeu` / `retablirEnjeu` (`STATUTS_PAR_COMMANDE`, `commandeDediee`) : `statutsDirects` ne le propose jamais et `changerStatut` répond `transition_par_commande_dediee` (`{ type, de, vers, commande }`, 409). Un enjeu déprécié reste modifiable (`STATUTS_MODIFIABLES`).
+- Un seul prédicat lit l'état : `estActif(enjeu)` et `estResultatActif(resultat)` (`domaine/src/enjeux-okr.ts`). Une comparaison de `depreciation` à `null` est interdite hors du schéma, de l'adaptateur fichiers et de la migration (garde `garde-etat-deprecie.test.ts`). Le nom `depreciation` est gardé (LLD § 9.8).
 
 ## Lien direct initiative → enjeu, tags et export de la liste (LLD `docs/lld/initiative-enjeu-tags.md`)
 
@@ -310,3 +318,20 @@ UX-E16 : l'initiative gagne `documentsGouvernance`, `releases` et `compteurRelea
 - Refus des règles de revue : un seul code d'erreur `revue_refusee` avec une `raison` neutre (`RaisonRefusRevue`, une par règle : `chiffre_manquant`, `perimetre_lots_porte_a`, `partiel_sans_ecart`…), statut HTTP 422.
 - Règles pures (jamais d'horloge ni de fichier) : `revues-lecture.ts` (`revueA`, `revueB`, `lotsCouverts`, `maturiteChiffrageRevues`, `etatRevueEngagement`, `porteNonPassee`), `revues-regles.ts` (RG-REV-01 à 05, 25, 26, 27, alertes), `revues-attendus.ts` (attendus dérivés, forçage), `revues-options.ts` (RG-REV-33, 34), `revues-volet.ts` (`voletBudget`, RG-REV-39, choix vers issue), `revues-effets.ts` (`appliquerIssueRevue`, qui écrit le budget par la règle d'ajustement de `budget-arbitrage-gestes.ts`).
 - Lien `franchit` : un seul objet, désignant une porte (`porte`) ou une revue (`revue`, avec `issue`, `montant` et `dureeTrimestres` facultatifs) ; `avis_sur` gagne `revue` (facultatif). `ParametrageValidation` gagne `revues.intermediaire` ; l'issue `go_partiel` est ajoutée à la porte B à la lecture d'un fichier client qui ne la liste pas ; `trimestresFermes` n'est plus lu par les revues.
+
+## Séance du comité de mise en production (UX-E37, LLD `docs/lld/seance-mep.md`)
+
+- `Passage` (embarqué dans la release) porte `reponses` (`ReponsePoint` : clé du point, ou `<point>.<document>` pour une ligne de document), `ajouts` (`aj_<n>`, 20 au plus, ajoutés à ce passage seulement) et `figee` (`ChecklistFigee`, posée au verdict, jamais recalculée ensuite).
+- Codes neutres : `EtatPoint` `fait | manque | na` ; `RubriqueMep` ; décisions `validee | validee_sous_reserve | reportee | rejetee`. Les lignes (`LigneChecklist`) et compteurs sont **calculés** par `ficheDePassage` (domaine pur) ; le front n'affiche que `LigneVue.marquable` et `FicheVue.gestes`, servis par le même `peutMarquer` que le contrôle des commandes.
+- `ReserveVerdict` (libellé, responsable `PersonneDesignee`, échéance ISO, 20 au plus) devient une action de la séance (instance) liée à la release.
+
+## Wizards du porteur (UX-E40, LLD `docs/lld/wizards-porteur-serveur.md`, 18 décembre 2026)
+
+- **Jours productifs : un seul paramètre**, `Exercice.joursProductifsEtpAn` (défaut **210**), lu par `joursProductifsTrimestre` (52,5 j). `JOURS_PRODUCTIFS_TRIMESTRE` (domaine), la constante du wizard et `ParametresCaf.joursProductifsTrimestre` sont retirés ; `chargeDesEquipes` reçoit les jours du trimestre en paramètre.
+- **Budget du lot** : `LotInitiative.budget` (`MontantEuros`, nullable, montant simple sans nature ni source), clé de l'extension Budget (`CLES_BUDGET_LOT`). **Build servi** (`buildDeInitiative`) : `Σ budgets` des lots actifs quand tous en ont un (`origine: lots`), sinon le build saisi (`origine: saisi`, `lotsSansBudget`). Une écriture qui change les lots réaligne le build dans la même version. Sans lot, le budget saisi à l'étape Planning est le build (aucune saisie de charge en jours).
+- **Charge des équipes** (une seule fonction, Roadmap et wizard) : jours d'un lot = `chargeJh` saisi, sinon charge interne de son budget (`chargeInterne`), sinon part de la charge budgétaire de l'initiative, sinon 1 ETP ; sans lot : charge interne du build. Capacité = `personnes × joursProductifsTrimestre`.
+- **Prévisions par trimestre** proposées (`proposerPrevisions`), jamais stockées : la modulation reste la seule saisie (UX-E36).
+- **Qualification** : `etatQualification` (`repondues`, `total`, `manquantes`, `deduites`), seule source du « n sur 10 » ; une réponse déduite ne compte que si son champ est renseigné.
+- **Attendus dérivés** `qualification` et `objectifs` (porte B) ; sans porte A franchie, `attendusDeLaPreparation` ajoute en tête les attendus de la demande d'opportunité et de la porte A (`qualification`, `valeur`, `objectifs`, `complexite`, `macro_chiffrage`). `reference.genre` du chiffrage : `porte_a | estimation_initiale`.
+- **Directions** : `parametrage/directions.yaml` (`{ code, libelle, active }`, 60 au plus) ; `Initiative.sponsor` reste un texte (une valeur hors liste est signalée, `sponsor_hors_liste`).
+- **Séances** : `delaiInscriptionJours` par type d'instance (défaut 7), `Instance.limiteInscription` (surcharge, nullable) ; `SeancePossibleVue.limiteInscription` et `inscriptionsCloses` servis.

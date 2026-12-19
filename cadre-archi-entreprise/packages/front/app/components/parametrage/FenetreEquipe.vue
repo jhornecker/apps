@@ -12,7 +12,7 @@ import type { EnveloppeEquipe } from '~/api/parametrage'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import ChampsTjm from './ChampsTjm.vue'
 import { useLectureTjm } from '~/composables/useLectureTjm'
-import { heriteDuPortefeuille, texteTjm, tjmDeSaisie } from '~/utils/tjm'
+import { heriteDuPortefeuille, NATURES_TJM, texteTjm, tjmDeSaisie } from '~/utils/tjm'
 
 /**
  * Fenêtre de création ou de modification d'une équipe (architecte). Sans `equipe`, elle crée (le code est dérivé du nom par le serveur) ; avec, elle
@@ -43,6 +43,22 @@ const tjmInterne = ref(texteTjm(props.equipe?.tjmInterne))
 const tjmExterne = ref(texteTjm(props.equipe?.tjmExterne))
 const tjmModifiable = computed(() => lectureTjm.value?.modifiable === true)
 const tjmHerite = computed(() => heriteDuPortefeuille(lectureTjm.value, portefeuille.value === '' ? null : portefeuille.value))
+const nomEquipe = computed(() => (libelle.value.trim() === '' ? t('tjm.equipe.sans_nom') : libelle.value.trim()))
+const nomPortefeuille = computed(() => props.portefeuilles.find((p) => p.code === portefeuille.value)?.libelle ?? portefeuille.value)
+/** Une ligne par TJM sans valeur propre : la valeur héritée et le niveau dont elle vient, tels que le serveur les a résolus. */
+const lignesHerite = computed(() => {
+  const h = tjmHerite.value
+  if (h === undefined) return []
+  return NATURES_TJM.flatMap((nature) => {
+    const propre = nature === 'interne' ? tjmInterne.value : tjmExterne.value
+    if (propre.trim() !== '') return []
+    const r = h[nature]
+    const nat = t(`tjm.${nature}`)
+    if (r === null) return [{ nature, texte: t('tjm.equipe.herite_aucun', { nature: nat }) }]
+    const origine = r.origine === 'portefeuille' ? t('tjm.equipe.herite_portefeuille', { nom: nomPortefeuille.value }) : t(`tjm.equipe.herite_${r.origine}`)
+    return [{ nature, texte: t('tjm.equipe.herite_ligne', { nature: nat, origine, valeur: r.valeur }) }]
+  })
+})
 /** Code de l'équipe créée dont le TJM a été refusé : le nouvel envoi la modifie au lieu de la recréer. */
 const codeCree = ref<string | null>(null)
 const fin = ref(props.equipe?.fin ?? '')
@@ -138,40 +154,40 @@ const valider = async (): Promise<void> => {
 <template>
   <Dialogue
     ref="dialogue"
-    :titre="modification ? t('equipes.fenetre.titre_modification') : t('equipes.fenetre.titre_creation')"
+    :titre="modification ? t('equipes.fenetre.titre_modification', { nom: props.equipe?.libelle ?? '' }) : t('equipes.fenetre.titre_creation')"
     variante="simple"
     soumettre
     @ferme="emit('ferme')"
     @soumet="valider"
   >
     <div class="champ">
-      <label for="eq-libelle">{{ t('equipes.fenetre.libelle') }}</label>
-      <input
-        id="eq-libelle"
-        v-model="libelle"
-        type="text"
-        maxlength="120"
-        autofocus
+      <label for="eq-portefeuille">{{ t('equipes.fenetre.portefeuille') }}</label>
+      <select
+        id="eq-portefeuille"
+        v-model="portefeuille"
       >
+        <option value="">
+          {{ t('equipes.fenetre.transverse') }}
+        </option>
+        <option
+          v-for="p in portefeuilles"
+          :key="p.code"
+          :value="p.code"
+        >
+          {{ p.libelle }}
+        </option>
+      </select>
     </div>
     <div class="deux">
       <div class="champ">
-        <label for="eq-portefeuille">{{ t('equipes.fenetre.portefeuille') }}</label>
-        <select
-          id="eq-portefeuille"
-          v-model="portefeuille"
+        <label for="eq-libelle">{{ t('equipes.fenetre.libelle') }}</label>
+        <input
+          id="eq-libelle"
+          v-model="libelle"
+          type="text"
+          maxlength="120"
+          autofocus
         >
-          <option value="">
-            {{ t('equipes.fenetre.transverse') }}
-          </option>
-          <option
-            v-for="p in portefeuilles"
-            :key="p.code"
-            :value="p.code"
-          >
-            {{ p.libelle }}
-          </option>
-        </select>
       </div>
       <div class="champ">
         <label for="eq-personnes">{{ t('equipes.fenetre.personnes') }}</label>
@@ -287,6 +303,17 @@ const valider = async (): Promise<void> => {
       <p class="aide">
         {{ t('tjm.equipe.aide') }}
       </p>
+      <p
+        class="rappel"
+        data-testid="rappel-tjm"
+      >
+        <strong>{{ t('tjm.equipe.rappel_equipe', { nom: nomEquipe }) }}</strong>
+        <span
+          v-for="l in lignesHerite"
+          :key="l.nature"
+          :data-testid="`herite-${l.nature}`"
+        >{{ l.texte }}</span>
+      </p>
       <ChampsTjm
         v-model:interne="tjmInterne"
         v-model:externe="tjmExterne"
@@ -338,7 +365,10 @@ const valider = async (): Promise<void> => {
 <style scoped>
 .bloc-tjm { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); padding: 0.6rem 0.8rem; margin: 0 0 0.9rem; }
 .bloc-tjm legend { font-weight: 600; font-size: 0.9rem; }
+.rappel { display: grid; gap: 0.15rem; margin: 0 0 0.6rem; font-size: 0.875rem; }
+.rappel span { color: var(--texte-secondaire); }
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 label { font-weight: 600; font-size: 0.9rem; }
 input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .bloc { margin: 0 0 0.9rem; padding: 0.4rem 0.9rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
@@ -346,6 +376,7 @@ input, select { font: inherit; min-width: 0; padding: 0.45rem 0.65rem; color: va
 .facultative { margin-left: 0.3rem; padding: 0 0.45rem; font-weight: 500; font-size: 0.75rem; color: var(--texte-secondaire); background: var(--surface-douce); border-radius: 99px; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
 .calcule { display: grid; gap: 0.15rem; margin: 0.2rem 0 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-conforme) 12%, var(--surface)); }
+@media (max-width: 56.25rem) { .calcule { grid-template-columns: minmax(0, 1fr); } }
 .calcule strong { font-size: 1.1rem; }
 .calcule.vide { background: var(--surface-douce); }
 .case label { display: flex; gap: 0.5rem; align-items: center; }

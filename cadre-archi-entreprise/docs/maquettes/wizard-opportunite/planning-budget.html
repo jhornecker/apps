@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning et Budget, lot par lot · maquette</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;
+ --ok:#176f3d;--ok-f:#dcf3e5;--att:#8a5600;--att-f:#fdf0d8;--ko:#a3242c;--ko-f:#fbe3e4}
+@media (prefers-color-scheme:dark){:root{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--ko:#f19aa0;--ko-f:#3a1a1d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem}
+h1{font-size:1.3rem;margin:.2rem 0}h2{font-size:1.05rem;margin:0}h3{font-size:.95rem;margin:0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:.88rem;border:0;background:none;color:var(--texte);padding:.45rem .85rem;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--doux);color:var(--accent);font-weight:600}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
+.carte>header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1.1rem 1.2rem;display:grid;gap:1rem}
+.pied{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+label.k{cursor:pointer}
+input[type=text],select,textarea{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--bordure);border-radius:8px;background:var(--surface);color:var(--texte)}
+textarea{min-height:4.5rem;resize:vertical}
+.aide{font-size:.8rem;color:var(--texte2);margin-top:.25rem}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:44rem){.deux{grid-template-columns:1fr}}
+.btn{font:inherit;font-size:.9rem;padding:.5rem 1rem;border-radius:8px;border:1px solid var(--bordure);background:var(--surface);color:var(--texte);cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.l{border:0;background:none;color:var(--accent);padding:.5rem .3rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.etapes{display:flex;gap:0;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.etapes li{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--texte2);padding:.2rem .7rem .2rem 0}
+.etapes li b{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:99px;border:1px solid var(--bordure);font-size:.78rem}
+.etapes li[aria-current=step]{color:var(--accent);font-weight:600}.etapes li[aria-current=step] b{background:var(--accent);border-color:var(--accent);color:#fff}
+.etapes li.fait b{background:var(--ok-f);border-color:var(--ok-f);color:var(--ok)}
+.etapes li+li::before{content:"";width:1.2rem;height:1px;background:var(--bordure);margin-right:.5rem}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2);white-space:nowrap}
+.pill.ok{background:var(--ok-f);color:var(--ok)}.pill.att{background:var(--att-f);color:var(--att)}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem}
+.puce{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .7rem;border:1px solid var(--bordure);border-radius:99px;font-size:.85rem;cursor:pointer;background:var(--surface);color:var(--texte);font-family:inherit}
+.puce[aria-pressed=true]{border-color:var(--accent);background:var(--doux);color:var(--accent);font-weight:600}
+.tailles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+@media (max-width:44rem){.tailles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.taille{font:inherit;text-align:left;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);color:var(--texte);padding:.6rem .7rem;cursor:pointer;display:grid;gap:.15rem}
+.taille b{font-size:1.15rem}.taille span{font-size:.78rem;color:var(--texte2)}
+.taille[aria-pressed=true]{border-color:var(--accent);background:var(--doux)}.taille[aria-pressed=true] b{color:var(--accent)}
+.axe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem 1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--bordure)}
+.axe:first-of-type{border-top:0}.axe small{grid-column:1/-1;color:var(--texte2);font-size:.8rem}
+.notes{display:inline-flex;gap:.25rem}
+.notes button{font:inherit;width:2rem;height:2rem;border:1px solid var(--bordure);border-radius:7px;background:var(--surface);color:var(--texte);cursor:pointer}
+.notes button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.encart{background:var(--doux);border-radius:10px;padding:.8rem 1rem;display:grid;gap:.3rem}
+.encart .gros{font-size:1.3rem;font-weight:700}
+.q{display:grid;gap:.3rem;padding:.7rem 0;border-top:1px solid var(--bordure)}.q:first-of-type{border-top:0}
+.q .ligne{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.q .ligne input{flex:1;min-width:14rem}
+.case{display:inline-flex;gap:.35rem;align-items:center;font-size:.82rem;color:var(--texte2);white-space:nowrap}
+.deduit{font-size:.78rem;color:var(--ok)}
+.avalider{border:1px dashed #d9a441;background:#fffaf0;color:#5c4510;border-radius:10px;padding:.7rem .95rem;font-size:.86rem}
+@media (prefers-color-scheme:dark){.avalider{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}}
+.manque{list-style:none;margin:0;padding:0}.manque li{display:flex;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--bordure)}
+.manque li:first-child{border-top:0}.manque li span{flex:1}
+table{border-collapse:collapse;width:100%;font-size:.88rem}td{padding:.4rem .5rem;border-bottom:1px solid var(--bordure);vertical-align:top}
+td:first-child{color:var(--texte2);width:11rem}
+.depot{border:1px dashed var(--bordure);border-radius:10px;padding:1rem;text-align:center;color:var(--texte2);font-size:.88rem}
+.ecran{display:none}.ecran.on{display:grid;gap:1rem}
+.erreur{color:var(--ko);font-size:.82rem}
+svg text{font-family:inherit}
+
+.fiche-tete{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;background:var(--doux);padding:.05rem .4rem;border-radius:5px}
+.prochaine{border:1px solid var(--accent);background:var(--doux);border-radius:12px;padding:.9rem 1.1rem;display:flex;gap:.6rem 1.2rem;align-items:center;flex-wrap:wrap}
+.prochaine .t{flex:1;min-width:16rem;display:grid;gap:.15rem}
+.jauge{height:.45rem;background:var(--surface);border-radius:99px;overflow:hidden;min-width:10rem}.jauge i{display:block;height:100%;background:var(--accent)}
+.attendus{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.attendus li{display:flex;gap:.6rem;align-items:center;font-size:.9rem}
+.attendus li .pill{flex:0 0 auto}
+.fourni{color:var(--texte2)}
+.choix-seance{display:grid;gap:.5rem}
+.seance{display:flex;gap:.8rem;align-items:center;border:1px solid var(--bordure);border-radius:10px;padding:.6rem .8rem;cursor:pointer}
+.seance:has(input:checked){border-color:var(--accent);background:var(--doux)}
+.seance .d{flex:1}
+.nombre{display:flex;align-items:center;gap:.4rem}.nombre input{width:8rem;text-align:right}
+.calc-cadre{font-size:.82rem;color:var(--ok)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+@media (max-width:44rem){.trois{grid-template-columns:1fr}}
+.radios{display:flex;gap:.4rem;flex-wrap:wrap}
+.frise{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.85rem}
+.frise span,.frise button{display:inline-flex;align-items:center;gap:.35rem;color:var(--texte2)}
+.frise b{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:99px;border:1px solid var(--bordure);font-size:.75rem}
+.frise .on{color:var(--accent);font-weight:600}.frise .on b{background:var(--accent);border-color:var(--accent);color:#fff}
+.frise .ok b{background:var(--ok-f);border-color:var(--ok-f);color:var(--ok)}
+.frise .cible b{border-color:var(--accent);color:var(--accent)}
+.frise i{flex:1;min-width:1rem;height:1px;background:var(--bordure)}
+.frise button{font:inherit;border:0;background:none;cursor:pointer;padding:0;text-decoration:underline dotted}
+.onglets{display:flex;gap:1.2rem;border-bottom:1px solid var(--bordure);flex-wrap:wrap}
+.onglets button{font:inherit;font-size:.9rem;border:0;background:none;color:var(--texte2);padding:.5rem 0;cursor:pointer;border-bottom:2px solid transparent}
+.onglets button[aria-selected=true]{color:var(--texte);font-weight:600;border-bottom-color:var(--accent)}
+.onglets button:disabled{cursor:default;opacity:.6}
+.chiffres{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+@media (max-width:44rem){.chiffres{grid-template-columns:1fr 1fr}}
+.chiffre{background:var(--surface);border:1px solid var(--bordure);border-radius:10px;padding:.6rem .8rem;display:grid;gap:.1rem}
+.chiffre b{font-size:1.1rem}
+.wiz{border-top:1px solid var(--bordure);padding-top:1rem;display:grid;gap:1rem}
+.ligne-att{display:grid;grid-template-columns:9rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--bordure);font-size:.9rem}
+.ligne-att:first-child{border-top:0}
+.hist{border-left:3px solid var(--ok);padding:.4rem .8rem;display:grid;gap:.2rem;background:var(--ok-f)}
+details.passe{border:1px solid var(--bordure);border-radius:12px;background:var(--surface)}
+details.passe>summary{list-style:none;cursor:pointer;padding:.7rem 1rem;display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap}
+details.passe>summary::-webkit-details-marker{display:none}
+details.passe>summary::before{content:'▸';color:var(--texte2)}
+details.passe[open]>summary::before{content:'▾'}
+details.passe>div{padding:0 1rem 1rem;display:grid;gap:.7rem}
+.titre-bloc{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);margin:.4rem 0 -.3rem}
+
+.tab{display:none}.tab.on{display:grid;gap:1rem}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t th{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--texte2);text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--bordure)}
+table.t th.num{text-align:right}
+table.t td:first-child{width:auto;color:var(--texte)}
+table.t tr.tot td{font-weight:700;border-top:2px solid var(--bordure)}
+table.t tr.sous td{color:var(--texte2);font-size:.82rem}
+.gantt{display:grid;grid-template-columns:12rem repeat(8,minmax(0,1fr));font-size:.8rem;border:1px solid var(--bordure);border-radius:10px;overflow:hidden}
+.gantt>div{padding:.35rem .4rem;border-bottom:1px solid var(--bordure);min-height:2rem;display:flex;align-items:center}
+.gantt .h{background:var(--doux);font-weight:600;color:var(--texte2);justify-content:center}
+.gantt .n{font-weight:600}
+.gantt .b{background:var(--accent);color:#fff;border-radius:6px;margin:.2rem 0;font-weight:600;justify-content:center;min-height:1.5rem}
+.gantt .b.i{background:var(--doux);color:var(--accent);border:1px solid var(--accent)}
+.gantt .b.w{background:var(--att-f);color:var(--att);border:1px dashed var(--att)}
+.avert{border-left:4px solid var(--att);background:var(--att-f);color:var(--att);border-radius:8px;padding:.6rem .9rem;font-size:.88rem}
+.etat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--bordure);border-radius:10px;overflow:hidden}
+.etat>div{padding:.6rem .8rem;border-left:1px solid var(--bordure);display:grid;gap:.1rem}.etat>div:first-child{border-left:0}
+.etat b{font-size:1.1rem}
+@media (max-width:44rem){.etat{grid-template-columns:1fr 1fr}.gantt{grid-template-columns:7rem repeat(8,minmax(0,1fr))}}
+.note{font-size:.8rem;color:var(--texte2)}
+.origine{font-size:.76rem;color:var(--texte2)}
+.mono{display:none}body.un .multi{display:none}body.un .mono{display:revert}
+</style></head>
+<body>
+<main>
+<nav class="seg" aria-label="Maquettes du wizard" style="justify-self:start"><a href="index.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">1 · Créer une opportunité</a><a href="porte-a.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">2 · Préparer la porte A</a><a href="porte-b.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">3 · Préparer la porte B</a><a href="fiche.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">4 · La fiche du porteur</a><a href="je-depasse.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">5 · Je dépasse</a><a href="planning-budget.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;background:var(--doux);color:var(--accent);font-weight:600" aria-current=page>6 · Planning et Budget</a></nav>
+
+<div><span class="m petit">Maquette · fiche initiative, onglets Planning et Budget · données fictives (INI-020) · 18 décembre 2026</span>
+<h1>Planning et Budget, lot par lot</h1>
+<p class="m" style="margin:.2rem 0 0">L'onglet « Planning et budget » est coupé en <b>deux onglets</b>. Toute initiative a <b>au moins un lot</b> (un lot de réalisation créé avec elle) : le build est le cumul des lots, la période est l'étendue des lots. Avec un seul lot, l'écran ne montre pas le découpage.</p></div>
+
+<div class="seg" role="group" aria-label="Situation de la maquette">
+ <button data-cas="multi" aria-pressed="true">1 · Trois lots</button>
+ <button data-cas="un" aria-pressed="false">2 · Lot par défaut seul</button>
+ <button data-cas="avant" aria-pressed="false">3 · Ajout d'un lot avant le démarrage</button>
+</div>
+
+<section class="carte">
+ <div class="corps">
+  <header class="fiche-tete"><span class="m petit">Initiative</span><span class="id">INI-020</span><h2>TEST-HAIKU-9 Signalétique numérique des services</h2><span class="pill">En qualification</span><span class="pill">P3</span></header>
+  <div class="chiffres">
+   <div class="chiffre"><span class="k">Build</span><b>150 k€</b><span class="note multi">cumul des 3 lots</span><span class="note mono">lot de réalisation</span></div>
+   <div class="chiffre"><span class="k">Part 2027</span><b>75 k€</b><span class="note">report 75 k€ sur 2028</span></div>
+   <div class="chiffre"><span class="k">Run</span><b>15 k€/an</b><span class="note">dès T3 2028 (après le dernier lot)</span></div>
+   <div class="chiffre"><span class="k">Période</span><b id="per">T3 2027 → T2 2028</b><span class="note">déduite des lots · 4 trimestres</span></div>
+  </div>
+  <div class="onglets" role="tablist" aria-label="Onglets de la fiche">
+   <button disabled>Synthèse</button><button disabled>Réalisation</button>
+   <button role="tab" data-t="planning" aria-selected="true">Planning</button>
+   <button role="tab" data-t="budget" aria-selected="false">Budget</button>
+   <button disabled>Portes et décisions</button><button disabled>Architecture</button><button disabled>Qualification et valeur</button>
+  </div>
+
+  <!-- PLANNING -->
+  <div class="tab on" id="t-planning">
+   <div class="encart"><span class="k">Calendrier</span>
+    <div><b id="cal">Début T3 2027 · Fin T2 2028 · 4 trimestres</b> <span class="pill ok">déduit des lots</span></div>
+    <span class="note">On ne saisit plus le calendrier de l'initiative : il suit le premier et le dernier lot. Un lot placé avant le démarrage l'avance (avec un avertissement).</span></div>
+
+   <div class="avert" id="avert" hidden><b>Ce lot démarre avant le chantier :</b> le démarrage du chantier sera avancé au <b>T1 2027</b> (au lieu de T3 2027). La période passe à <b>T1 2027 → T2 2028</b>, 6 trimestres. <div style="margin-top:.5rem;display:flex;gap:.5rem"><button class="btn p">Ajouter le lot et avancer le démarrage</button><button class="btn">Annuler</button></div></div>
+
+   <div class="gantt" id="gantt" aria-label="Lots dans le temps"></div>
+
+   <table class="t multi"><thead><tr><th>Lot</th><th>Période</th><th>Équipe</th><th>Dépend de</th><th class="num">Budget</th></tr></thead><tbody id="lots"></tbody></table>
+   <table class="t mono"><thead><tr><th>Lot</th><th>Période</th><th>Équipe</th><th>Dépend de</th><th class="num">Budget</th></tr></thead><tbody>
+    <tr><td>L1 · Réalisation <span class="pill">par défaut</span></td><td>T3 2027 → T2 2028</td><td>Gestion et paie</td><td>INI-014</td><td class="num">150 k€</td></tr></tbody></table>
+   <div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn" id="ajout">+ Ajouter un lot</button><button class="btn">+ Dépendance</button><span class="note mono" style="align-self:center">Découper en plusieurs lots : le lot par défaut garde le reste du budget et de la période.</span></div>
+  </div>
+
+  <!-- BUDGET -->
+  <div class="tab" id="t-budget">
+   <section class="carte"><header><h3>Le budget change ?</h3></header><div class="corps">
+    <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap"><button class="btn p">Je dépasse / je réduis</button><span class="note">Une hausse ou une baisse passe au comité d'investissement ; accordée, elle change le build des lots concernés.</span></div>
+   </div></section>
+   <div class="etat" aria-label="Où en est le budget">
+    <div><span class="k">Demandé</span><b>150 k€</b><span class="note">porte B à préparer</span></div>
+    <div><span class="k">Retenu</span><b>—</b><span class="note">pas encore dans une campagne</span></div>
+    <div><span class="k">Consommé</span><b>0 k€</b><span class="note">aucun relevé</span></div>
+    <div><span class="k">Atterrissage</span><b>150 k€</b><span class="note">= demandé</span></div>
+   </div>
+
+   <section class="carte"><header><h3>Build par lot</h3><span class="note">le build de l'initiative est leur cumul</span></header><div class="corps">
+    <table class="t multi"><thead><tr><th>Lot</th><th class="num">Capex</th><th class="num">Opex</th><th class="num">Total</th><th class="num">dont externe</th></tr></thead><tbody>
+     <tr><td>L1 · Bornes d'accueil</td><td class="num">40</td><td class="num">0</td><td class="num">40</td><td class="num">0</td></tr>
+     <tr><td>L2 · Écrans des services</td><td class="num">60</td><td class="num">10</td><td class="num">70</td><td class="num">20</td></tr>
+     <tr><td>L3 · Pilotage centralisé</td><td class="num">40</td><td class="num">0</td><td class="num">40</td><td class="num">0</td></tr>
+     <tr class="tot"><td>Build</td><td class="num">140</td><td class="num">10</td><td class="num">150 k€</td><td class="num">20</td></tr>
+     <tr class="sous"><td>dont accompagnement (15 % de l'externe)</td><td></td><td></td><td class="num">3</td><td></td></tr></tbody></table>
+    <table class="t mono"><tbody><tr><td>L1 · Réalisation</td><td class="num">capex 140 · opex 10</td><td class="num"><b>150 k€</b></td></tr></tbody></table>
+    <div><button class="btn">✎ Modifier les montants</button></div>
+   </div></section>
+
+   <section class="carte"><header><h3>Run</h3></header><div class="corps">
+    <div><b>15 k€ par an</b>, à partir de <b>T3 2028</b> (le trimestre qui suit le dernier lot). <span class="note">Une année de run entre dans la demande (sous-enveloppes : build 150 + run 15 = 165 k€).</span></div>
+   </div></section>
+
+   <section class="carte"><header><h3>Répartition par trimestre</h3><span class="note">suit les lots, modulable</span></header><div class="corps">
+    <table class="t"><thead><tr><th>Trimestre</th><th class="multi">Lots</th><th class="num">Prévu</th><th class="num">Consommé</th><th class="num">Écart</th></tr></thead><tbody>
+     <tr><td>T3 2027</td><td class="multi">L1</td><td class="num">40</td><td class="num">—</td><td class="num">—</td></tr>
+     <tr><td>T4 2027</td><td class="multi">L2</td><td class="num">35</td><td class="num">—</td><td class="num">—</td></tr>
+     <tr><td>T1 2028</td><td class="multi">L2</td><td class="num">35</td><td class="num">—</td><td class="num">—</td></tr>
+     <tr><td>T2 2028</td><td class="multi">L3</td><td class="num">40</td><td class="num">—</td><td class="num">—</td></tr>
+     <tr class="tot"><td>Total</td><td class="multi"></td><td class="num">150</td><td class="num">0</td><td class="num"></td></tr></tbody></table>
+    <span class="note">2027 : 75 k€ · 2028 : 75 k€. <span class="mono">Un seul lot : 37,5 k€ par trimestre (arrondi à l'euro, total exact).</span></span>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="btn">Moduler la répartition</button><button class="btn">Saisir un relevé du consommé</button></div>
+   </div></section>
+
+   <section class="carte"><header><h3>Équipes et charge</h3><span class="note">qui fait quoi · le budget reste maître</span></header><div class="corps">
+    <table class="t"><thead><tr><th>Lot</th><th>Équipe</th><th>TJ utilisé</th><th class="num">Charge</th></tr></thead><tbody class="multi">
+     <tr><td>L1</td><td>Gestion et paie</td><td>600 € <span class="origine">hérité du portefeuille Support et pilotage</span></td><td class="num">67 j/h · 1,3 ETP sur T3 2027</td></tr>
+     <tr><td>L2</td><td>TEST-C07 Équipe signalétique</td><td>900 € <span class="origine">TJM de l'équipe</span></td><td class="num">56 j/h · 0,5 ETP sur 2 trim. (50 k€ interne)</td></tr>
+     <tr><td>L3</td><td>Gestion et paie</td><td>600 € <span class="origine">hérité du portefeuille</span></td><td class="num">67 j/h · 1,3 ETP sur T2 2028</td></tr></tbody>
+     <tbody class="mono"><tr><td>L1</td><td>Gestion et paie</td><td>600 € <span class="origine">hérité du portefeuille</span></td><td class="num">217 j/h · 1,0 ETP sur 4 trim. (130 k€ interne)</td></tr></tbody></table>
+    <span class="note">Charge = budget interne du lot ÷ TJ, répartie sur la durée du lot à 52,5 j par ETP et par trimestre (210 j/an). Affecter une équipe n'immobilise pas sa capacité : Cadre signale seulement si sa charge cumulée, tous projets, dépasse sa capacité.</span>
+    <div class="avert multi">Gestion et paie : charge cumulée de <b>112 %</b> au T3 2027 (tous projets). À arbitrer en Roadmap capacitaire, rien n'est bloqué.</div>
+   </div></section>
+
+  </div>
+ </div>
+</section>
+
+<section class="carte"><header><h3>Ce qui change par rapport à l'écran actuel</h3></header><div class="corps"><ul style="margin:0;padding-left:1.1rem;display:grid;gap:.3rem" class="petit">
+ <li><b>Deux onglets</b> au lieu d'une longue page : Planning (quand, qui dépend de qui) et Budget (combien, qui fait, où on en est).</li>
+ <li><b>Toujours au moins un lot</b> : le build est toujours le cumul des lots, la période toujours leur étendue ; plus de calendrier saisi à part ni de « durée = somme des lots ».</li>
+ <li><b>Un lot avant le démarrage</b> : avertissement avant l'envoi, puis le démarrage est avancé (cas 3).</li>
+ <li><b>Une seule ligne d'état</b> : Demandé → Retenu → Consommé → Atterrissage, au lieu de « coût demandé » présenté comme « prévu ».</li>
+ <li><b>Répartition par trimestre</b> qui suit les lots au lieu d'une moyenne linéaire.</li>
+ <li><b>Charge par lot et par équipe</b>, avec le TJ utilisé et son origine (équipe, portefeuille, global, ou photo de l'exercice s'il est figé), et la formule écrite.</li>
+ <li><b>« Je dépasse / je réduis »</b> remplace « Demander un budget ».</li>
+</ul></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const Q=['T1 2027','T2 2027','T3 2027','T4 2027','T1 2028','T2 2028','T3 2028','T4 2028'];
+const LOTS=[{id:'L1',t:"Bornes d'accueil",d:2,n:1,e:'Gestion et paie',dep:'INI-014',b:40},{id:'L2',t:'Écrans des services',d:3,n:2,e:'TEST-C07 Équipe signalétique',dep:'L1',b:70},{id:'L3',t:'Pilotage centralisé',d:5,n:1,e:'Gestion et paie',dep:'L2',b:40}];
+let cas='multi';
+function gantt(){
+ const g=$('#gantt');let h='<div class="h"></div>'+Q.map(q=>'<div class="h">'+q.replace(' 20',' ')+'</div>').join('');
+ const lots=cas==='un'?[{id:'L1',t:'Réalisation',d:2,n:4}]:LOTS.slice();
+ if(cas==='avant')lots.unshift({id:'L4',t:'Étude préalable',d:0,n:2,w:1});
+ const deb=Math.min(...lots.map(l=>l.d)),fin=Math.max(...lots.map(l=>l.d+l.n));
+ h+='<div class="n">Initiative</div>'+cell(deb,fin-deb,'Initiative · '+(fin-deb)+' trim.','i');
+ for(const l of lots)h+='<div>'+l.id+' · '+l.t+'</div>'+cell(l.d,l.n,l.id,l.w?'w':'');
+ g.innerHTML=h;
+ $('#per').textContent=Q[deb]+' → '+Q[fin-1];
+ $('#cal').textContent='Début '+Q[deb]+' · Fin '+Q[fin-1]+' · '+(fin-deb)+' trimestres';
+}
+function cell(d,n,txt,c){let s='';for(let i=0;i<8;i++){if(i===d){s+='<div class="b '+c+'" style="grid-column:span '+n+'">'+txt+'</div>';i+=n-1}else s+='<div></div>'}return s}
+function lotsTable(){$('#lots').innerHTML=LOTS.map(l=>'<tr><td>'+l.id+' · '+l.t+'</td><td>'+Q[l.d]+(l.n>1?' → '+Q[l.d+l.n-1]:'')+'</td><td>'+l.e+'</td><td>'+l.dep+'</td><td class="num">'+l.b+' k€</td></tr>').join('')+'<tr class="tot"><td>Build</td><td></td><td></td><td></td><td class="num">150 k€</td></tr>'}
+$$('[data-cas]').forEach(b=>b.onclick=()=>{cas=b.dataset.cas;$$('[data-cas]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.classList.toggle('un',cas==='un');$('#avert').hidden=cas!=='avant';onglet('planning');gantt()});
+function onglet(t){$$('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));$$('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t))}
+$$('[role=tab]').forEach(b=>b.onclick=()=>onglet(b.dataset.t));
+$('#ajout').onclick=()=>$('[data-cas=avant]').click();
+lotsTable();gantt();
+</script>
+</body></html>

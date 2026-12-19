@@ -48,7 +48,9 @@ const { etat, lots, deps, erreur, charger, horsFenetre, nbNonTenues, lienDepuis,
         <PlanningActions />
       </template>
       <PlanningAide />
-      <PlanningGrille />
+      <GrapheEnGrand :titre="t('socle.graphe.titres.planning')">
+        <PlanningGrille />
+      </GrapheEnGrand>
       <p
         v-if="horsFenetre > 0"
         class="note"
@@ -91,6 +93,7 @@ const { etat, lots, deps, erreur, charger, horsFenetre, nbNonTenues, lienDepuis,
 
 <style scoped>
 .planning { display: grid; gap: 1.1rem; }
+@media (max-width: 56.25rem) { .planning { grid-template-columns: minmax(0, 1fr); } }
 .note { margin: 0.6rem 0 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: inherit; background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }
 </style>

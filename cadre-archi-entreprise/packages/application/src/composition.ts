@@ -2,7 +2,7 @@ import { ajouterCommentaire } from './commandes/ajouter-commentaire.ts'
 import {
   changerEtapeInitiative, classerInitiative, creerInitiative, evaluerRegle, lierInitiative, renseignerValeur, repondreQualification,
 } from './commandes/initiatives.ts'
-import { deciderAdr, desinscrireAdr, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
+import { deciderAdr, desinscrireAdr, desinscrireDecision, inscrireAdrARevue, soumettreDecision, redigerBrouillonDecision, remplacerAdr } from './commandes/decisions.ts'
 import { demarrerSeance, reglerPointSeance } from './commandes/seances.ts'
 import { inscrireDecision } from './commandes/inscrire-decision.ts'
 import { replanifierPoint } from './commandes/replanifier-point.ts'
@@ -11,6 +11,7 @@ import { telechargerDossierPresente } from './requetes/dossier-presente.ts'
 import { rouvrirPorte } from './commandes/rouvrir-porte.ts'
 import { rouvrirDecision } from './commandes/rouvrir-decision.ts'
 import { proposerScenariosDossier } from './commandes/proposer-scenarios-dossier.ts'
+import { proposerNoteCadrage } from './commandes/proposer-note-cadrage.ts'
 import { rendreDecision } from './commandes/rendre-decision.ts'
 import { comprendreOptionDecision, proposerOptionsDecision, proposerSuitesDecision, lireActionDecision } from './commandes/assistant-geste.ts'
 import { cloreRevue, gererActionRevue, planifierRevue, redigerCompteRendu, proposerOrdreDuJour, validerOrdreDuJour } from './commandes/seances.ts'
@@ -39,8 +40,15 @@ import { exporterSlideGantt } from './requetes/exporter-slide-gantt.ts'
 import { exporterSlideCoutEquipes } from './requetes/exporter-slide-cout-equipes.ts'
 import { modifierPortefeuille } from './commandes/modifier-portefeuille.ts'
 import { ajouterLot, changerStatutLot, modifierLot, supprimerLot } from './commandes/lots.ts'
-import { ajouterRelease, definirDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
+import { enregistrerLots } from './commandes/lots-wizard.ts'
+import { chiffrerInitiative } from './commandes/chiffrage-wizard.ts'
+import { completerOpportunite } from './commandes/opportunite-wizard.ts'
+import { ajouterRelease, definirDocumentGouvernance, deposerDocumentGouvernance, deciderRelease, inscrireRelease, leverNcComite, modifierRelease, ouvrirNcComite, requalifierNc, retirerInscription, retirerRelease } from './commandes/mises-en-production.ts'
+import { ajouterEntreePassage, marquerPointPassage, retirerEntreePassage } from './commandes/fiche-passage.ts'
 import { lireComiteMep, lireMisesEnProduction } from './requetes/mises-en-production.ts'
+import { lireChecklistMep } from './requetes/checklist-mep.ts'
+import { modifierChecklistMep } from './commandes/modifier-checklist-mep.ts'
+import { reinitialiserChecklistMep } from './commandes/reinitialiser-checklist-mep.ts'
 import { lireRoadmapVues } from './requetes/roadmap-vues.ts'
 import { exporterReferentiel } from './commandes/exporter-referentiel.ts'
 import { analyserJeuDonnees } from './commandes/jeu-donnees/analyser-jeu-donnees.ts'
@@ -61,9 +69,15 @@ import { definirEtalement } from './commandes/etalement.ts'
 import { retenirInitiative } from './commandes/retention.ts'
 import { acterAjustement } from './commandes/ajustement.ts'
 import { previsualiserArbitrage } from './requetes/apercu-arbitrage.ts'
+import { redigerNoteCadrage, definirChargeTransverse } from './commandes/cadrage-wizard.ts'
+import { previsualiserChargeEquipes } from './requetes/apercu-charge-equipes.ts'
+import { previsualiserCreation } from './requetes/apercu-creation.ts'
 import { reviserResteAFaire } from './commandes/reste-a-faire.ts'
 import { modulerTrimestres, releverConsomme } from './commandes/consomme.ts'
-import { demanderRallonge, retirerRallonge } from './commandes/rallonge.ts'
+import { declarerDepassement } from './commandes/depassement.ts'
+import { demanderRallonge, retirerDemande } from './commandes/rallonge.ts'
+import { demanderBudget, reporterPoint } from './commandes/demandes-budgetaires.ts'
+import { apercuDemande, lireDemandesAInscrire, lireDemandesInitiative, lireDemandesSeance } from './requetes/demandes-budgetaires.ts'
 import { previsualiserResteAFaire } from './requetes/reste-a-faire.ts'
 import { listerSynthesesCampagnes, lireSyntheseCampagne } from './requetes/synthese-campagnes.ts'
 import { lireFicheArbitrage } from './requetes/fiche-arbitrage.ts'
@@ -112,6 +126,11 @@ import { flash } from './requetes/flash.ts'
 import { lireFlashProfil } from './requetes/flash-profil.ts'
 import { lirePerimetres } from './requetes/perimetres.ts'
 import { definirPerimetre } from './commandes/perimetres.ts'
+import { lireDirections } from './requetes/directions.ts'
+import { definirDirections } from './commandes/directions.ts'
+import { lirePlanning } from './requetes/planning.ts'
+import { lirePlanningBudgetInitiative } from './requetes/planning-budget.ts'
+import { definirPlanning } from './commandes/planning.ts'
 import { noterVisite } from './commandes/noter-visite.ts'
 import { archiverIdees, expirerIdees, lireParametrageIdees, modifierParametrageIdees, restaurerIdee, supprimerIdee } from './commandes/ideation-menage.ts'
 import { commenterIdee, deposerIdee, ecarterIdee, incorporerIdee, joindreDocumentIdee, modifierIdee, passerIdee, remettreALEtude, soutenirIdee } from './commandes/ideation.ts'
@@ -128,7 +147,9 @@ import { transformerTags } from './commandes/transformer-tags.ts'
 import { carteCapacites } from './requetes/carte-capacites.ts'
 import { matriceTime } from './requetes/matrice-time.ts'
 import { matriceGaps } from './requetes/matrice-gaps.ts'
-import { ajouterResultatCle, modifierResultatCle, retirerResultatCle } from './commandes/resultats-cles.ts'
+import { ajouterResultatCle, modifierResultatCle } from './commandes/resultats-cles.ts'
+import { deprecierEnjeu, deprecierResultatCle, retablirEnjeu, retablirResultatCle, supprimerEnjeu } from './commandes/depreciation-enjeux.ts'
+import { apercuDepreciationEnjeu } from './requetes/depreciation-enjeux.ts'
 import { lireArbreEnjeux } from './requetes/arbre-enjeux.ts'
 import { rechercher } from './requetes/rechercher.ts'
 import { chercherReferences } from './requetes/references.ts'
@@ -145,7 +166,7 @@ import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/impo
 import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
 } from './commandes/notifications.ts'
-import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
+import { exporterSlideDecision, genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, proposerQualification, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
@@ -200,6 +221,7 @@ import { creerTechnologie } from './commandes/creer-technologie.ts'
 import { creerDonneeMaitre } from './commandes/creer-donnee-maitre.ts'
 import { modifierDonneeMaitre } from './commandes/modifier-donnee-maitre.ts'
 import { enregistrerCirculation, retirerCibleCirculation } from './commandes/enregistrer-circulation.ts'
+import { enregistrerStructure } from './commandes/enregistrer-structure.ts'
 import { proposerMiseEnPageCirculation } from './commandes/proposer-mise-en-page-circulation.ts'
 import { reconstruireCirculationDepuisFichier } from './commandes/reconstruire-circulation.ts'
 import { restaurerDonneeMaitre, retirerDonneeMaitre } from './commandes/retirer-donnee-maitre.ts'
@@ -209,6 +231,9 @@ import { rattacherTechnologie } from './commandes/rattacher-technologie.ts'
 import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
 import { enregistrerVersion } from './commandes/enregistrer-version.ts'
 import { positionnerVersion } from './commandes/positionner-version.ts'
+import { garderCorrection } from './commandes/garder-correction.ts'
+import { marquerRelue } from './commandes/marquer-relue.ts'
+import { lireCyclesSource } from './requetes/lire-cycles-source.ts'
 import { retirerVersion } from './commandes/retirer-version.ts'
 import { synchroniserTechnologies } from './commandes/synchroniser-technologies.ts'
 import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
@@ -219,7 +244,7 @@ import { appliquerImportNotation, exporterNotationParc, previsualiserImportNotat
 import { lireCarteTime, lireNotationParc } from './requetes/notation-parc.ts'
 import { apercuAdequationFonctionnelle, apercuAdequationTechnique, lireAdequationFonctionnelle, lireAdequationTechnique, lireSyntheseAdequation } from './requetes/adequation.ts'
 import { apercuNotation, lireOngletNotation, lireSyntheseNotation } from './requetes/onglet-notation.ts'
-import { lireCorrespondancesStack } from './requetes/correspondances-stack.ts'
+import { lireCorrespondancesStack, rechercherTechnologiesApplication } from './requetes/correspondances-stack.ts'
 import { lireSynchronisationTechnologies } from './requetes/synchronisation-technologies.ts'
 import { lireEcranTechnologies } from './requetes/ecran-technologies.ts'
 import { composerLots } from './composition-lots.ts'
@@ -363,6 +388,10 @@ const composerBase = (deps: DepsApplication) => {
     definirEtalement: definirEtalement(deps),
     acterAjustement: acterAjustement(deps),
     previsualiserArbitrage: previsualiserArbitrage(deps),
+    previsualiserChargeEquipes: previsualiserChargeEquipes(deps),
+    redigerNoteCadrage: redigerNoteCadrage(deps),
+    definirChargeTransverse: definirChargeTransverse(deps),
+    previsualiserCreation: previsualiserCreation(deps),
     lireFicheArbitrage: lireFicheArbitrage(deps),
     definirAnnotationArbitrage: definirAnnotationArbitrage(deps),
     // Reste à faire (UX-E04-F14)
@@ -370,7 +399,14 @@ const composerBase = (deps: DepsApplication) => {
     releverConsomme: releverConsomme(deps),
     modulerTrimestres: modulerTrimestres(deps),
     demanderRallonge: demanderRallonge(deps),
-    retirerRallonge: retirerRallonge(deps),
+    declarerDepassement: declarerDepassement(deps),
+    retirerDemande: retirerDemande(deps),
+    demanderBudget: demanderBudget(deps),
+    reporterPoint: reporterPoint(deps),
+    lireDemandesSeance: lireDemandesSeance(deps),
+    lireDemandesAInscrire: lireDemandesAInscrire(deps),
+    lireDemandesInitiative: lireDemandesInitiative(deps),
+    apercuDemande: apercuDemande(deps),
     previsualiserResteAFaire: previsualiserResteAFaire(deps),
     // Synthèses de campagne et atterrissage (UX-E04-F13)
     listerSynthesesCampagnes: listerSynthesesCampagnes(deps),
@@ -415,18 +451,28 @@ const composerBase = (deps: DepsApplication) => {
     modifierLot: modifierLot(deps),
     changerStatutLot: changerStatutLot(deps),
     supprimerLot: supprimerLot(deps),
+    enregistrerLots: enregistrerLots(deps),
+    chiffrerInitiative: chiffrerInitiative(deps),
+    completerOpportunite: completerOpportunite(deps),
     listerLots: listerLots(deps),
     lireLotsInitiative: lireLotsInitiative(deps),
     // Mises en production et comité de mise en production (UX-E16)
     lireMisesEnProduction: lireMisesEnProduction(deps),
     lireComiteMep: lireComiteMep(deps),
+    lireChecklistMep: lireChecklistMep(deps),
+    modifierChecklistMep: modifierChecklistMep(deps),
+    reinitialiserChecklistMep: reinitialiserChecklistMep(deps),
     definirDocumentGouvernance: definirDocumentGouvernance(deps),
+    deposerDocumentGouvernance: deposerDocumentGouvernance(documents),
     ajouterRelease: ajouterRelease(deps),
     modifierRelease: modifierRelease(deps),
     retirerRelease: retirerRelease(deps),
     inscrireRelease: inscrireRelease(deps),
     retirerInscription: retirerInscription(deps),
     deciderRelease: deciderRelease(deps),
+    marquerPointPassage: marquerPointPassage(deps),
+    ajouterEntreePassage: ajouterEntreePassage(deps),
+    retirerEntreePassage: retirerEntreePassage(deps),
     requalifierNc: requalifierNc(deps),
     ouvrirNcComite: ouvrirNcComite(deps),
     leverNcComite: leverNcComite(deps),
@@ -487,6 +533,7 @@ const composerBase = (deps: DepsApplication) => {
     soumettreDecision: soumettreDecision(deps),
     inscrireAdrARevue: inscrireAdrARevue(deps),
     desinscrireAdr: desinscrireAdr(deps),
+    desinscrireDecision: desinscrireDecision(deps),
     deciderAdr: deciderAdr(deps),
     remplacerAdr: remplacerAdr(deps),
     proposerArbitrage: proposerArbitrage(deps),
@@ -509,7 +556,11 @@ const composerBase = (deps: DepsApplication) => {
     creerEnjeu: creerEnjeu(deps),
     ajouterResultatCle: ajouterResultatCle(deps),
     modifierResultatCle: modifierResultatCle(deps),
-    retirerResultatCle: retirerResultatCle(deps),
+    deprecierEnjeu: deprecierEnjeu(deps),
+    retablirEnjeu: retablirEnjeu(deps),
+    supprimerEnjeu: supprimerEnjeu(deps),
+    deprecierResultatCle: deprecierResultatCle(deps),
+    retablirResultatCle: retablirResultatCle(deps),
     creerCapacite: creerCapacite(deps),
     supprimerCapacite: supprimerCapacite(deps),
     rattacherCapacite: rattacherCapacite(deps),
@@ -555,10 +606,14 @@ const composerBase = (deps: DepsApplication) => {
     rechercherProduitsEndoflife: rechercherProduitsEndoflife(deps),
     enregistrerVersion: enregistrerVersion(deps),
     positionnerVersion: positionnerVersion(deps),
+    garderCorrection: garderCorrection(deps),
+    marquerRelue: marquerRelue(deps),
+    lireCyclesSource: lireCyclesSource(deps),
     retirerVersion: retirerVersion(deps),
     lireCatalogueTechnologies: lireCatalogueTechnologies(deps),
     lireTechnologie: lireTechnologie(deps),
     lireCorrespondancesStack: lireCorrespondancesStack(deps),
+    rechercherTechnologiesApplication: rechercherTechnologiesApplication(deps),
     synchroniserTechnologies: synchroniserTechnologies(deps),
     lireSynchronisationTechnologies: lireSynchronisationTechnologies(deps),
     lireEcranTechnologies: lireEcranTechnologies(deps),
@@ -583,6 +638,11 @@ const composerBase = (deps: DepsApplication) => {
     flashProfil: lireFlashProfil(deps),
     lirePerimetres: lirePerimetres(deps),
     definirPerimetre: definirPerimetre(deps),
+    lireDirections: lireDirections(deps),
+    definirDirections: definirDirections(deps),
+    lirePlanning: lirePlanning(deps),
+    lirePlanningBudgetInitiative: lirePlanningBudgetInitiative(deps),
+    definirPlanning: definirPlanning(deps),
     noterVisite: noterVisite(deps),
     // Idéation (UX-E17) : le pot commun des idées, ouvert à toute personne connectée (LLD docs/lld/ideation.md)
     listerIdees: listerIdees(ideation),
@@ -620,6 +680,7 @@ const composerBase = (deps: DepsApplication) => {
     modifierParametrageIdees: modifierParametrageIdees(ideation),
     matriceGaps: matriceGaps(deps),
     lireArbreEnjeux: lireArbreEnjeux(deps),
+    apercuDepreciationEnjeu: apercuDepreciationEnjeu(deps),
     carteCapacites: carteCapacites(deps),
     matriceTime: matriceTime(deps),
     decisionsEnAttente: decisionsEnAttente(deps),
@@ -643,6 +704,7 @@ const composerBase = (deps: DepsApplication) => {
     creerDonneeMaitre: creerDonneeMaitre(deps),
     modifierDonneeMaitre: modifierDonneeMaitre(deps),
     enregistrerCirculation: enregistrerCirculation(deps),
+    enregistrerStructure: enregistrerStructure(deps),
     retirerCibleCirculation: retirerCibleCirculation(deps),
     proposerMiseEnPageCirculation: proposerMiseEnPageCirculation(deps),
     reconstruireCirculationDepuisFichier: reconstruireCirculationDepuisFichier(deps),
@@ -656,6 +718,7 @@ const composerBase = (deps: DepsApplication) => {
     definirPreferencesNotifications: definirPreferencesNotifications(deps),
     // Sorties pptx
     genererSlideDecision: genererSlideDecision(deps),
+    exporterSlideDecision: exporterSlideDecision(deps),
     genererPackRevue: genererPackRevue(deps),
     // Schémas C1 et C2
     genererSchema: genererSchema(deps),
@@ -679,6 +742,7 @@ const composerBase = (deps: DepsApplication) => {
     deposerDossierPresente: deposerDossierPresente(documents),
     telechargerDossierPresente: telechargerDossierPresente(deps),
     proposerScenariosDossier: proposerScenariosDossier(deps),
+    proposerNoteCadrage: proposerNoteCadrage(deps),
     rouvrirPorte: rouvrirPorte(deps),
     rouvrirDecision: rouvrirDecision(deps),
     rendreDecision: rendreDecision(deps),

@@ -9,6 +9,7 @@ import GestesDecisionUnique from './GestesDecisionUnique.vue'
 import AvancementDecision from './AvancementDecision.vue'
 import InitialiserDecision from './InitialiserDecision.vue'
 import ElementsARecueillir from './ElementsARecueillir.vue'
+import EtapeDecision from './EtapeDecision.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useApiRevues } from '~/api/revues'
 import type { CritereDecisionApi, EntreeOptionApi, SaisieCritereApi } from '~/api/revues.types'
@@ -26,7 +27,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  * document, puis « Rendre la décision » avec ses suites. Tout est calculé par le serveur (`GET decisions/:id/geste`) : options, effets, calendrier, dossier, droit de rendre.
  */
 const props = defineProps<{ fiche: FicheVue }>()
-const emit = defineEmits<{ change: []; choisie: [boolean] }>()
+const emit = defineEmits<{ change: []; choisie: [boolean]; nbOptions: [number] }>()
 const { t, te } = useI18n()
 const api = useApiInstances()
 const apiObjets = useApiObjets()
@@ -50,10 +51,20 @@ const abandons = (o: { effet: { code: string } | null }): boolean => o.effet?.co
 const listes = computed(() => ({ principales: toutes.value.filter((o) => !abandons(o)), autres: toutes.value.filter(abandons) }))
 const aRendre = computed(() => props.fiche.statut === 'brouillon' || props.fiche.statut === 'soumise')
 const choisie = ref<string | null>(null)
-const choisirParDefaut = (): void => { choisie.value = geste.value?.optionRetenue ?? listes.value.principales.find((o) => o.recommandee)?.id ?? null }
-watch(() => geste.value?.id, choisirParDefaut)
-watch(choisie, (c) => emit('choisie', c !== null), { immediate: true })
 const option = computed(() => toutes.value.find((o) => o.id === choisie.value) ?? null)
+/** L'option cliquée est gardée dans l'onglet (par décision) : un rechargement la retrouve au lieu de revenir à la recommandée (M7). Rien n'est écrit sur le serveur. */
+const cleChoix = (): string => `cadre_option_choisie_${props.fiche.id}`
+const choixGarde = (): string | null => { try { return globalThis.window.sessionStorage.getItem(cleChoix()) } catch { return null } }
+const garderChoix = (id: string): void => { try { globalThis.window.sessionStorage.setItem(cleChoix(), id) } catch { /* stockage bloqué : le choix reste à l'écran seulement */ } }
+const choisirParDefaut = (): void => {
+  const gardee = choixGarde()
+  const connue = gardee !== null && toutes.value.some((o) => o.id === gardee) ? gardee : null
+  choisie.value = geste.value?.optionRetenue ?? connue ?? listes.value.principales.find((o) => o.recommandee)?.id ?? null
+}
+const choisir = (id: string): void => { choisie.value = id; garderChoix(id) }
+watch(() => geste.value?.id, choisirParDefaut)
+// Le bouton de l'en-tête et celui du bas lisent la même chose : une option qui existe vraiment dans la décision.
+watch(() => option.value !== null, (c) => emit('choisie', c), { immediate: true })
 
 const liens = computed(() => (Array.isArray(props.fiche.brut['liens']) ? (props.fiche.brut['liens'] as { type?: string; cible?: string }[]) : []))
 const seance = computed(() => liens.value.find((l) => l.type === 'inscrit_a')?.cible)
@@ -145,6 +156,35 @@ const reprendreDescription = async (): Promise<void> => {
 }
 const ajoutOuvert = ref(false)
 const nouvelleOption = ref('')
+const premiere = ref('')
+const seconde = ref('')
+const ajouterDeux = async (): Promise<void> => {
+  const nouvelles = [premiere.value, seconde.value].map((x) => x.trim()).filter((x) => x !== '')
+  if (nouvelles.length === 0) return
+  if (await ecrireOptions([...toutes.value.map(entree), ...nouvelles.map((titre) => ({ titre, origine: 'personne' as const }))])) { premiere.value = ''; seconde.value = ''; retiree.value = null }
+}
+// --- E28 : quatre étapes, une seule ouverte. Rien n'est calculé : l'état se lit sur les options, la séance et le statut. ---
+const nbOptions = computed(() => toutes.value.length)
+watch(nbOptions, (n) => emit('nbOptions', n), { immediate: true })
+const proposee = computed(() => props.fiche.statut === 'soumise')
+const comparee = ref(false)
+const preparee = ref(false)
+const faite1 = computed(() => nbOptions.value >= 2)
+const faite2 = computed(() => faite1.value && (comparee.value || proposee.value))
+const faite3 = computed(() => faite2.value && (preparee.value || proposee.value))
+const courante = computed(() => (!faite1.value ? 1 : !faite2.value ? 2 : !faite3.value ? 3 : 4))
+const forcee = ref<number | null>(null)
+watch(courante, () => { forcee.value = null })
+const ouverte = computed(() => forcee.value ?? courante.value)
+const etat = (n: number): 'ouverte' | 'faite' | 'a_venir' => (!aRendre.value && n > 1 ? 'ouverte' : ouverte.value === n ? 'ouverte' : n < courante.value ? 'faite' : 'a_venir')
+const ouvrirEtape = (n: number): void => { forcee.value = n }
+const recommandee = computed(() => listes.value.principales.find((o) => o.recommandee)?.titre)
+const resume1 = computed(() => t('geste_decision.etapes.resume_options', { n: nbOptions.value, liste: toutes.value.map((o) => o.titre).join(' · ') }))
+const resume2 = computed(() => [t('geste_decision.etapes.resume_comparee', { n: nbOptions.value }), ...(recommandee.value === undefined ? [] : [t('geste_decision.etapes.resume_recommandee', { option: recommandee.value })])].join(' · '))
+const resume3 = computed(() => (seance.value === undefined ? t('geste_decision.etapes.resume_sans_seance') : t('geste_decision.etapes.resume_seance', { date: dates[seance.value] ?? seance.value })))
+const continuer2 = (): void => { comparee.value = true; forcee.value = null }
+const continuer3 = (): void => { preparee.value = true; forcee.value = null }
+const ajouterUne = (): void => { ajoutOuvert.value = true; forcee.value = 1 }
 const ajouterOption = async (): Promise<void> => {
   const titre = nouvelleOption.value.trim()
   if (titre === '') return
@@ -165,19 +205,7 @@ const ajouterOption = async (): Promise<void> => {
       :instance="instance"
       :animateur="animateur"
     />
-    <AvancementDecision
-      :dossier="geste?.dossier ?? null"
-      :figee="!aRendre"
-    />
-    <InitialiserDecision
-      v-if="aRendre"
-      :decision="fiche.id"
-      :options="toutes"
-      :criteres="criteres"
-      :peut-proposer="avecCriteres"
-      @saisir="ajoutOuvert = true"
-      @change="recharger().then(() => emit('change'))"
-    />
+    <!-- La description de la décision vient tout en haut, juste sous le cartouche (17 déc.). -->
     <Carte
       v-if="fiche.corps"
       :titre="t('fiche.synthese.corps')"
@@ -185,65 +213,125 @@ const ajouterOption = async (): Promise<void> => {
     >
       <Markdown :source="fiche.corps.replace(/^\s*#{1,6}\s*Description\s*\n+/i, '')" />
     </Carte>
-    <p
-      v-if="optionsDecrites.length > 0"
-      class="carte reprise"
-      data-testid="reprendre-options"
-    >
-      <span>{{ t('geste_decision.options.reprendre_texte', { n: optionsDecrites.length }) }} <em>{{ optionsDecrites.join(' · ') }}</em></span>
-      <button
-        type="button"
-        data-testid="reprendre-options-bouton"
-        @click="reprendreDescription"
-      >
-        {{ t('geste_decision.options.reprendre', { n: optionsDecrites.length }) }}
-      </button>
-    </p>
-    <OptionsCoteACote
-      :options="listes.principales"
-      :autres="listes.autres"
-      :choisie="choisie"
-      :aujourdhui="aujourdhui"
+    <AvancementDecision
+      :dossier="geste?.dossier ?? null"
       :figee="!aRendre"
-      modifiable
-      :adr="adr"
-      :criteres="criteres"
-      :avec-criteres="avecCriteres"
-      :max-criteres="geste?.gestes.definirCriteres.max"
-      @definir-criteres="definirCriteres"
-      @choisir="choisie = $event"
-      @retirer="demanderRetrait"
-      @recommander="recommander"
-      @ajouter="ajoutOuvert = true"
     />
-    <form
-      v-if="ajoutOuvert && aRendre"
-      class="carte ajout"
-      data-testid="ajout-option"
-      @submit.prevent="ajouterOption"
+    <EtapeDecision
+      v-if="aRendre"
+      :numero="1"
+      :titre="t('geste_decision.etapes.e1')"
+      :etat="etat(1)"
+      :resume="resume1"
+      @ouvrir="ouvrirEtape(1)"
     >
-      <label>
-        <span class="aide">{{ t('geste_decision.options.nouvelle') }}</span>
-        <input
-          v-model="nouvelleOption"
-          type="text"
-          class="champ"
-          data-testid="nouvelle-option"
+      <p
+        v-if="optionsDecrites.length > 0"
+        class="reprise"
+        data-testid="reprendre-options"
+      >
+        <span>{{ t('geste_decision.etapes.repere', { n: optionsDecrites.length, liste: optionsDecrites.join(' · ') }, optionsDecrites.length) }}</span>
+        <button
+          type="button"
+          data-testid="reprendre-options-bouton"
+          @click="reprendreDescription"
         >
-      </label>
-      <button
-        type="submit"
-        :disabled="nouvelleOption.trim() === ''"
+          {{ t('geste_decision.options.reprendre', { n: optionsDecrites.length }) }}
+        </button>
+      </p>
+      <ul
+        v-if="toutes.length > 0"
+        class="liste-options"
       >
-        {{ t('geste_decision.options.ajouter_bouton') }}
-      </button>
-      <button
-        type="button"
-        @click="ajoutOuvert = false"
+        <li
+          v-for="o in toutes"
+          :key="o.id"
+        >
+          <span>{{ o.titre }}</span>
+          <button
+            v-if="toutes.length > 2"
+            type="button"
+            class="lien"
+            :data-testid="`retirer-option-${o.id}`"
+            :aria-label="t('geste_decision.options.retirer', { option: o.titre })"
+            @click="demanderRetrait(o.id)"
+          >
+            {{ t('geste_decision.etapes.retirer_croix') }}
+          </button>
+        </li>
+      </ul>
+      <form
+        v-if="nbOptions < 2"
+        class="deux-champs"
+        data-testid="deux-options"
+        @submit.prevent="ajouterDeux"
       >
-        {{ t('geste_decision.options.annuler') }}
-      </button>
-    </form>
+        <label>
+          <span class="aide">{{ t('geste_decision.etapes.option_a') }}</span>
+          <input
+            v-model="premiere"
+            type="text"
+            class="champ"
+            :placeholder="t('geste_decision.etapes.option_phrase')"
+            data-testid="option-a"
+          >
+        </label>
+        <label>
+          <span class="aide">{{ t('geste_decision.etapes.option_b') }}</span>
+          <input
+            v-model="seconde"
+            type="text"
+            class="champ"
+            :placeholder="t('geste_decision.etapes.option_phrase')"
+            data-testid="option-b"
+          >
+        </label>
+        <button
+          type="submit"
+          :disabled="premiere.trim() === '' && seconde.trim() === ''"
+          data-testid="ajouter-deux-options"
+        >
+          {{ t('geste_decision.etapes.ajouter_deux') }}
+        </button>
+      </form>
+      <InitialiserDecision
+        :decision="fiche.id"
+        :options="toutes"
+        :criteres="criteres"
+        :peut-proposer="avecCriteres"
+        liens
+        @saisir="ajoutOuvert = true"
+        @change="recharger().then(() => emit('change'))"
+      />
+      <form
+        v-if="ajoutOuvert"
+        class="ajout"
+        data-testid="ajout-option"
+        @submit.prevent="ajouterOption"
+      >
+        <label>
+          <span class="aide">{{ t('geste_decision.options.nouvelle') }}</span>
+          <input
+            v-model="nouvelleOption"
+            type="text"
+            class="champ"
+            data-testid="nouvelle-option"
+          >
+        </label>
+        <button
+          type="submit"
+          :disabled="nouvelleOption.trim() === ''"
+        >
+          {{ t('geste_decision.options.ajouter_bouton') }}
+        </button>
+        <button
+          type="button"
+          @click="ajoutOuvert = false"
+        >
+          {{ t('geste_decision.options.annuler') }}
+        </button>
+      </form>
+    </EtapeDecision>
     <ConfirmerRetraitOption
       v-if="aConfirmer"
       :option="aConfirmer.titre"
@@ -266,11 +354,31 @@ const ajouterOption = async (): Promise<void> => {
       </button>
     </p>
     <MessageErreur :message="erreurOptions" />
-    <div class="deux">
-      <ElementsARecueillir
-        :dossier="geste?.dossier ?? null"
-        :n-options="toutes.length"
-        :avec-document="geste?.document != null"
+    <EtapeDecision
+      :numero="2"
+      :titre="t('geste_decision.etapes.e2')"
+      :etat="etat(2)"
+      :resume="resume2"
+      :quand="t('geste_decision.etapes.quand_e2')"
+      :plat="!aRendre"
+      @ouvrir="ouvrirEtape(2)"
+    >
+      <OptionsCoteACote
+        :options="listes.principales"
+        :autres="listes.autres"
+        :choisie="choisie"
+        :aujourdhui="aujourdhui"
+        :figee="!aRendre"
+        modifiable
+        :adr="adr"
+        :criteres="criteres"
+        :avec-criteres="avecCriteres"
+        :max-criteres="geste?.gestes.definirCriteres.max"
+        @definir-criteres="definirCriteres"
+        @choisir="choisir"
+        @retirer="demanderRetrait"
+        @recommander="recommander"
+        @ajouter="ajouterUne"
       />
       <section
         v-if="option?.effet"
@@ -286,31 +394,72 @@ const ajouterOption = async (): Promise<void> => {
           {{ t('geste_decision.frise.aide') }}
         </p>
       </section>
-      <section class="carte">
-        <h2>{{ t('geste_decision.avis.titre') }}</h2>
-        <p
-          v-if="avis.length === 0"
-          class="aide"
-        >
-          {{ t('geste_decision.avis.aucun') }}
-        </p>
-        <p
-          v-for="(c, i) in avis"
-          :key="i"
-          class="aide"
-        >
-          {{ c.texte }}
-        </p>
+      <section
+        v-if="comparable"
+        class="savoir"
+        data-testid="comparable"
+      >
+        <h2>{{ t('geste_decision.comparable.titre') }}</h2>
+        <p>{{ t('geste_decision.comparable.texte', { titre: comparable.titre, option: comparable.titreOption ?? t('geste_decision.comparable.sans_option') }) }}</p>
       </section>
-    </div>
-    <section
-      v-if="comparable"
-      class="savoir"
-      data-testid="comparable"
+      <div
+        v-if="aRendre"
+        class="suite"
+      >
+        <button
+          type="button"
+          data-testid="etape-2-continuer"
+          @click="continuer2"
+        >
+          {{ t('geste_decision.etapes.continuer') }}
+        </button>
+      </div>
+    </EtapeDecision>
+    <EtapeDecision
+      :numero="3"
+      :titre="t('geste_decision.etapes.e3')"
+      :etat="etat(3)"
+      :resume="resume3"
+      :quand="t('geste_decision.etapes.quand_e3')"
+      :plat="!aRendre"
+      @ouvrir="ouvrirEtape(3)"
     >
-      <h2>{{ t('geste_decision.comparable.titre') }}</h2>
-      <p>{{ t('geste_decision.comparable.texte', { titre: comparable.titre, option: comparable.titreOption ?? t('geste_decision.comparable.sans_option') }) }}</p>
-    </section>
+      <div class="deux">
+        <ElementsARecueillir
+          :dossier="geste?.dossier ?? null"
+          :n-options="toutes.length"
+          :avec-document="geste?.document != null"
+        />
+        <section class="carte">
+          <h2>{{ t('geste_decision.avis.titre') }}</h2>
+          <p
+            v-if="avis.length === 0"
+            class="aide"
+          >
+            {{ t('geste_decision.avis.aucun') }}
+          </p>
+          <p
+            v-for="(c, i) in avis"
+            :key="i"
+            class="aide"
+          >
+            {{ c.texte }}
+          </p>
+        </section>
+      </div>
+      <div
+        v-if="aRendre"
+        class="suite"
+      >
+        <button
+          type="button"
+          data-testid="etape-3-continuer"
+          @click="continuer3"
+        >
+          {{ t('geste_decision.etapes.continuer') }}
+        </button>
+      </div>
+    </EtapeDecision>
     <p
       v-if="erreurLecture"
       class="aide"
@@ -318,26 +467,47 @@ const ajouterOption = async (): Promise<void> => {
     >
       {{ t('geste_decision.erreur_lecture') }}
     </p>
-    <GestesDecisionUnique
-      v-if="geste !== null"
-      :decision="fiche.id"
-      :gestes="geste.gestes"
-      @change="recharger().then(() => emit('change'))"
-    />
-    <RendreDecision
-      v-if="aRendre"
-      :fiche="fiche"
-      :option="option"
-      :peut-rendre="peutRendre"
-      :au-nom-du-decideur="auNomDuDecideur"
-      :dossier="geste?.dossier ?? null"
-      :empreintes="geste?.empreintes ?? {}"
-      :seance="seance"
-      :seance-validee="seanceValidee"
-      :adr="adr"
-      @rendue="rendue"
-      @retiree="emit('change')"
-    />
+    <EtapeDecision
+      v-if="aRendre || geste !== null"
+      :numero="4"
+      :titre="t('geste_decision.etapes.e4')"
+      :etat="etat(4)"
+      :quand="t('geste_decision.etapes.quand_e4')"
+      :plat="!aRendre"
+    >
+      <GestesDecisionUnique
+        v-if="geste !== null"
+        :decision="fiche.id"
+        :gestes="geste.gestes"
+        @change="recharger().then(() => emit('change'))"
+      />
+      <!-- Rappel, en lecture seule, des options comparées à l'étape 2 : on rend la décision sans quitter le tableau de critères (17 déc.). -->
+      <OptionsCoteACote
+        v-if="aRendre"
+        :options="listes.principales"
+        :autres="listes.autres"
+        :choisie="choisie"
+        :aujourdhui="aujourdhui"
+        figee
+        :adr="adr"
+        :criteres="criteres"
+        data-testid="rappel-options"
+      />
+      <RendreDecision
+        v-if="aRendre"
+        :fiche="fiche"
+        :option="option"
+        :peut-rendre="peutRendre"
+        :au-nom-du-decideur="auNomDuDecideur"
+        :dossier="geste?.dossier ?? null"
+        :empreintes="geste?.empreintes ?? {}"
+        :seance="seance"
+        :seance-validee="seanceValidee"
+        :adr="adr"
+        @rendue="rendue"
+        @retiree="emit('change')"
+      />
+    </EtapeDecision>
     <section
       v-if="savoir"
       class="carte"
@@ -352,19 +522,27 @@ const ajouterOption = async (): Promise<void> => {
 </template>
 
 <style scoped>
-.geste { display: grid; gap: 1rem; }
+.geste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (max-width: 56.25rem) { .geste { grid-template-columns: minmax(0, 1fr); } }
 .savoir { padding: 0.7rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 .plain { margin: 0; }
 .ajout { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
 .ajout label { flex: 1 1 20rem; display: grid; gap: 0.2rem; }
+@media (max-width: 56.25rem) { .ajout label { grid-template-columns: minmax(0, 1fr); } }
 .champ { display: block; width: 100%; padding: 0.4rem 0.6rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); font: inherit; color: var(--texte); }
 .lien { all: unset; cursor: pointer; color: var(--couleur-accent); }
 button { font: inherit; padding: 0.35rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }
 .savoir h2 { margin: 0 0 0.3rem; font-size: 1rem; }
 .savoir p { margin: 0; }
-.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .carte { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
 h2 { margin: 0 0 0.6rem; font-size: 1rem; }
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0.4rem 0 0; }
+.reprise { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--geste-assistant) 10%, var(--surface)); }
+.liste-options { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.liste-options li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.deux-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; align-items: end; }
+.deux-champs label { display: grid; gap: 0.2rem; }
+.suite { display: flex; justify-content: end; }
 .simule { margin: 0; padding: 0.5rem 0.8rem; font-size: 0.8125rem; color: var(--texte-secondaire); background: color-mix(in srgb, var(--texte-secondaire) 8%, var(--surface)); border-radius: var(--rayon-petit); }
 </style>

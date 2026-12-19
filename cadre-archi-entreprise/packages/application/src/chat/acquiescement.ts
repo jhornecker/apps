@@ -6,7 +6,7 @@ import type { Conversation, Proposition } from '@cadre/domaine'
  * message va au modèle comme n'importe quel autre.
  */
 const ACQUIESCEMENTS: ReadonlySet<string> = new Set([
-  'oui', 'ok', 'd accord', 'je confirme', 'confirme', 'c est bon', 'vas y', 'va y', 'oui quand meme', 'oui vas y', 'oui va y', 'oui merci', 'valide', 'yes',
+  'oui', 'ok', 'd accord', 'je confirme', 'confirme', 'c est bon', 'vas y', 'va y', 'oui quand meme', 'oui vas y', 'oui va y', 'oui merci', 'valide', 'yes', 'enregistre', 'oui enregistre', 'oui valide',
 ])
 
 const normaliser = (texte: string): string =>

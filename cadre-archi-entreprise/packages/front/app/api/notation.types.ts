@@ -62,6 +62,14 @@ export type TechnologieUtilisee = {
   versions: { cycle: string; fin: string | null; atteinte: boolean; niveau: NiveauFin | null }[]
   niveau: NiveauFin | null
 }
+/** Technologie trouvée par la fenêtre d'ajout : toutes ses versions, celles qui répondent à la saisie en tête (`correspond`), pré-cochées (`coche`). */
+export type TechnologieRechercheeApi = {
+  technologie: string
+  titre: string
+  dejaLiee: boolean
+  versions: { cycle: string; correspond: boolean; coche: boolean }[]
+  versionInconnue: boolean
+}
 export type OngletNotationApi = {
   application: { id: string; titre: string; criticite: Criticite }
   notation: NotationApplication
@@ -162,12 +170,15 @@ export type PointCarte = {
   marques: Marques
 }
 export type Ref = { application: string; titre: string }
+export type MotifDifficulte = 'fin_support_atteinte' | 'fin_support_proche' | 'eliminer' | 'migrer_critique' | 'refonte_haute'
 export type CarteTimeApi = {
   compteurs: { applications: number; placees: number; nonPlacees: number; ecarts: number; aRevoir: number }
   points: PointCarte[]
   priorites: (Ref & { utilisateurs: number | null; adequation: number; priorite: Priorite; propose: CodeTime | null })[]
   nonPlacees: (Ref & { manques: { axe: Axe; proposee: number | null; assistant: number | null }[]; decide: CodeTime | null })[]
   aRevoir: (Ref & { motif: SignalEcran })[]
+  /** Applications en difficulté, motifs calculés par le serveur (scan du 17 déc.). */
+  enDifficulte: (Ref & { criticite: Criticite; motifs: MotifDifficulte[] })[]
   ecarts: (Ref & { propose: CodeTime; decide: CodeTime; justification: string | null })[]
   legende: { tailles: { utilisateurs: number; rayon: number }[]; tranches: { code: Tranche; de: number | null; a: number | null }[] }
   filtres: { domaines: string[]; domaine: string | null; criticite: Criticite | null }

@@ -191,6 +191,7 @@ export const EXERCICE = {
   id: 'EXE-2027',
   type: 'exercice',
   titre: 'Budget 2027',
+  joursProductifsEtpAn: 200, // exercice déjà écrit : il garde sa valeur (le défaut d'un nouvel exercice est 210)
   statut: 'ouvert',
   annee: 2027,
   enveloppe: 7_200_000,

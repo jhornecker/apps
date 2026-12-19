@@ -1,8 +1,8 @@
 import type { ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  ajouterResultatCle, changerStatut, creerEnjeu, creerGap, fusionnerObjetImporte, gererLien, importerDocuments, LecteurClasseurMemoire, lireArbreEnjeux, modifierObjet, modifierResultatCle,
-  ParametrageEnjeuxMemoire, retirerResultatCle, validerObjetImporte,
+  ajouterResultatCle, creerEnjeu, creerGap, fusionnerObjetImporte, gererLien, importerDocuments, LecteurClasseurMemoire, lireArbreEnjeux, modifierObjet, modifierResultatCle,
+  ParametrageEnjeuxMemoire, deprecierEnjeu, deprecierResultatCle, validerObjetImporte,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
@@ -17,11 +17,11 @@ describe('enjeux stratégiques', () => {
     expect(r.ok && r.valeur).toMatchObject({ id: 'ENJ-01', niveau: 'strategique', statut: 'valide', origine: 'sdsi' })
   })
 
-  it('RG-ENJ-01 : refuse au-delà du plafond du client, un abandonné ne compte pas', async () => {
+  it('RG-ENJ-01 : refuse au-delà du plafond du client, un déprécié ne compte pas (UX-E42)', async () => {
     const m = monde()
     await stratege(m, 'A'); await stratege(m, 'B')
     expect(await stratege(m, 'C')).toEqual({ ok: false, erreur: { code: 'maximum_strategiques_atteint', max: 2 } })
-    expect((await changerStatut(m.deps)({ id: 'ENJ-02' as ObjetId, vers: 'abandonne' })).ok).toBe(true)
+    expect((await deprecierEnjeu(m.deps)({ id: 'ENJ-02' as never, motif: 'Fusionné' })).ok).toBe(true)
     expect((await stratege(m, 'C')).ok).toBe(true)
   })
 
@@ -60,15 +60,6 @@ describe('rattachement (repond_a)', () => {
     await stratege(m)
     expect(await creerGap(m.deps)({ titre: 'g', priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01' as never })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'gap_sur_strategique' } })
   })
-
-  it('RG-ENJ-06 : un stratégique avec opérationnels actifs ne s’abandonne pas', async () => {
-    const m = monde()
-    await stratege(m)
-    await creerEnjeu(m.deps)({ titre: 'O', strategique: 'ENJ-01' as never })
-    expect(await changerStatut(m.deps)({ id: 'ENJ-01' as ObjetId, vers: 'abandonne' })).toEqual({ ok: false, erreur: { code: 'strategique_avec_operationnels', id: 'ENJ-01', operationnels: ['ENJ-02'] } })
-    await changerStatut(m.deps)({ id: 'ENJ-02' as ObjetId, vers: 'abandonne' })
-    expect((await changerStatut(m.deps)({ id: 'ENJ-01' as ObjetId, vers: 'abandonne' })).ok).toBe(true)
-  })
 })
 
 describe('résultats clés', () => {
@@ -78,23 +69,23 @@ describe('résultats clés', () => {
     return m
   }
 
-  it('ajoute, modifie (date de mise à jour) et retire', async () => {
+  it('ajoute, modifie (date de mise à jour) et déprécie (UX-E42 : plus de retrait)', async () => {
     const m = await scene()
     const a = await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR })
     expect(a.ok && a.valeur.resultatsCles).toMatchObject([{ id: 'KR-1', libelle: 'Précision du stock', actuel: 91, misAJourLe: '2026-12-01' }].map((x) => ({ ...x, misAJourLe: expect.any(String) })))
     await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', libelle: 'Jalon', mode: 'jalon', cible: 4, actuel: 1 })
     const modif = await modifierResultatCle(m.deps)({ enjeu: 'ENJ-05', resultat: 'KR-1', actuel: 95 })
     expect(modif.ok && modif.valeur.resultatsCles[0]).toMatchObject({ actuel: 95, cible: 97, depart: 85 })
-    const retire = await retirerResultatCle(m.deps)({ enjeu: 'ENJ-05', resultat: 'KR-1' })
-    expect(retire.ok && retire.valeur.resultatsCles.map((r) => r.id)).toEqual(['KR-2'])
+    const deprecie = await deprecierResultatCle(m.deps)({ enjeu: 'ENJ-05' as never, resultat: 'KR-1', motif: 'Mesure abandonnée' })
+    expect(deprecie.ok && deprecie.valeur.resultatsCles.map((r) => [r.id, r.depreciation?.motif ?? null])).toEqual([['KR-1', 'Mesure abandonnée'], ['KR-2', null]])
     const suite = await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR })
-    expect(suite.ok && suite.valeur.resultatsCles.map((r) => r.id)).toEqual(['KR-2', 'KR-3'])
+    expect(suite.ok && suite.valeur.resultatsCles.map((r) => r.id)).toEqual(['KR-1', 'KR-2', 'KR-3'])
   })
 
   it('RG-ENJ-04 : refuse un sixième résultat, un stratégique, un mode calculé sans calcul', async () => {
     const m = await scene()
     for (let i = 0; i < 5; i++) await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR })
-    expect(await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
+    expect(await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'maximum_resultats_cles' } })
     const s = monde()
     await stratege(s)
     expect(await ajouterResultatCle(s.deps)({ enjeu: 'ENJ-01', ...KR })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'resultat_sur_strategique' } })
@@ -160,11 +151,11 @@ describe('relecture : règles complémentaires', () => {
     expect(await gererLien(m.deps)({ id: 'G-01' as ObjetId, action: 'ajouter', lien: { type: 'sert', cible: 'ENJ-01' } } as never)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'gap_sur_strategique' } })
   })
 
-  it('droits : un lecteur ne modifie ni ne retire un résultat clé, ne rattache pas', async () => {
+  it('droits : un lecteur ne modifie ni ne déprécie un résultat clé, ne rattache pas', async () => {
     const m = monde(['lecteur'])
     await m.poser(objets.enjeu({ id: 'ENJ-05', resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 3 }] }))
     expect(await modifierResultatCle(m.deps)({ enjeu: 'ENJ-05', resultat: 'KR-1', actuel: 2 })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
-    expect(await retirerResultatCle(m.deps)({ enjeu: 'ENJ-05', resultat: 'KR-1' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
+    expect(await deprecierResultatCle(m.deps)({ enjeu: 'ENJ-05' as never, resultat: 'KR-1', motif: 'x' })).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
     expect(await gererLien(m.deps)({ id: 'ENJ-05' as ObjetId, action: 'ajouter', lien: { type: 'repond_a', cible: 'ENJ-01' } } as never)).toMatchObject({ ok: false, erreur: { code: 'non_autorise' } })
   })
 
@@ -176,7 +167,7 @@ describe('relecture : règles complémentaires', () => {
     expect(await ajouterResultatCle(m.deps)({ enjeu: 'ENJ-05', ...KR, actuel: Number.NaN })).toMatchObject({ ok: false, erreur: { code: 'validation' } })
   })
 
-  it('RG-ENJ-08 et 09 : opérationnels d’un stratégique abandonné non rattachés, résultat sans valeur signalé, codes suivis', async () => {
+  it('RG-ENJ-08 et 09 : stratégique déprécié hors de la carte, résultat sans valeur signalé, codes suivis', async () => {
     const m = monde()
     await stratege(m, 'A'); await stratege(m, 'B')
     await creerEnjeu(m.deps)({ titre: 'O', strategique: 'ENJ-02' as never })
@@ -186,7 +177,7 @@ describe('relecture : règles complémentaires', () => {
     expect(r.valeur.strategiques.map((s) => s.code)).toEqual(['S1', 'S2'])
     expect(r.valeur.strategiques[1]?.operationnels[0]).toMatchObject({ code: 'O2.1', alertes: ['resultat_sans_valeur', 'sans_gap'] })
     expect(r.valeur.strategiques[1]?.operationnels[0]?.resultatsCles[0]).toMatchObject({ progression: null })
-    await changerStatut(m.deps)({ id: 'ENJ-01' as ObjetId, vers: 'abandonne' })
+    await deprecierEnjeu(m.deps)({ id: 'ENJ-01' as never, motif: 'Plus porté' })
     const apres = await lireArbreEnjeux(m.deps)()
     expect(apres.ok && apres.valeur.strategiques.map((s) => [s.code, s.id])).toEqual([['S1', 'ENJ-02']])
   })

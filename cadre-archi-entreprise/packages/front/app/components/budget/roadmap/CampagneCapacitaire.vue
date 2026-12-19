@@ -88,29 +88,31 @@ const lecture = computed(() => donnees.value?.lecture)
           @modifie="emit('modifie')"
         />
       </div>
-      <BarresEmpilees
-        :colonnes="colonnes"
-        :reperes="reperes"
-        :legende="legende"
-        :titre="t('budget.roadmap.graphe_capacite')"
-        :formater="etp"
-        detail="panneau"
-        :initiale="initiale"
-        :libelle-detail="t('budget.roadmap.panneau_capacite')"
-        :texte-vide="t('budget.roadmap.panneau_vide')"
-      >
-        <template #infobulle="{ colonne, index }">
-          <PanneauCapacite
-            v-if="colonne"
-            :donnees="donnees"
-            :index="index"
-            :libelle-trimestre="colonne.libelle"
-            :nom="nom"
-            :lecture-seule="lectureSeule"
-            @ouvrir="(id) => emit('ouvrir', id)"
-          />
-        </template>
-      </BarresEmpilees>
+      <GrapheEnGrand :titre="t('budget.roadmap.graphe_capacite')">
+        <BarresEmpilees
+          :colonnes="colonnes"
+          :reperes="reperes"
+          :legende="legende"
+          :titre="t('budget.roadmap.graphe_capacite')"
+          :formater="etp"
+          detail="panneau"
+          :initiale="initiale"
+          :libelle-detail="t('budget.roadmap.panneau_capacite')"
+          :texte-vide="t('budget.roadmap.panneau_vide')"
+        >
+          <template #infobulle="{ colonne, index }">
+            <PanneauCapacite
+              v-if="colonne"
+              :donnees="donnees"
+              :index="index"
+              :libelle-trimestre="colonne.libelle"
+              :nom="nom"
+              :lecture-seule="lectureSeule"
+              @ouvrir="(id) => emit('ouvrir', id)"
+            />
+          </template>
+        </BarresEmpilees>
+      </GrapheEnGrand>
       <p
         class="lecture"
         data-testid="lecture-capacite"
@@ -132,6 +134,7 @@ const lecture = computed(() => donnees.value?.lecture)
 
 <style scoped>
 .vue-capacitaire { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .vue-capacitaire { grid-template-columns: minmax(0, 1fr); } }
 .outils { display: flex; justify-content: flex-end; }
 .lecture { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .lecture b { color: var(--texte); }

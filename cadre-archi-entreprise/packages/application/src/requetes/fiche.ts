@@ -1,5 +1,5 @@
-import {
-  avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
+import { estActif,
+  liensBloquantSuppression, avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
   type CalendrierInitiative, type Exercice, type Initiative, type MaturiteChiffrage, type TailleMacro, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -11,11 +11,14 @@ import { budgetActif, capaciteActive, champsSansBudgetInactive, champsSansCapaci
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { voitArchivee } from './visibilite-idees.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
 import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
 import { auteursCites, idsAnnuaireDes, nomsDes, type NomsAffiches } from './noms.ts'
+import { alertesLiensDeprecies, contexteEnjeux, type AlerteLienDeprecie } from './depreciation-enjeux.ts'
+import { PERMISSIONS, type Action } from '../securite/permissions.ts'
 
 type AppTouchee = Extract<Objet, { type: 'application' }>
 
@@ -67,9 +70,30 @@ export type Fiche = {
   finDeSupport: FinSupportLigne | null
   /** UX-E32 : état de chaque champ suivi (calculé, proposé, saisi), calculé par le serveur ; le front ne le déduit plus. Initiative : `qualification` ; application : avis et critères ; séance : compte rendu. */
   etats: Record<string, unknown> | null
+  /** UX-E42 : liens de l'objet (actif) vers un enjeu déprécié, « à remplacer ou retirer » ; non bloquant. Vide sinon. */
+  alertesLiens: readonly AlerteLienDeprecie[]
+  /** Règle seulement (rejeu 19/12, B3) : les applications qui la notent, avec leur verdict (les verdicts ne sont pas des liens). `null` pour un autre type. */
+  notations: readonly { application: string; titre: string; niveau: string }[] | null
+  /** UX-E42, enjeu seulement : gestes permis à cet utilisateur dans l'état de l'enjeu (la commande revalide). `null` pour un autre type. */
+  gestesEnjeu: { deprecier: boolean; retablir: boolean; supprimer: boolean } | null
+  /** UX-E42-F06, enjeu déprécié seulement : données de l'état (date, auteur dont le nom est dans `noms`, motif) pour le bandeau de la fiche. `null` sinon. */
+  depreciation: { le: string; par: string; motif: string } | null
 }
 
-export type CalculesInitiative = { chargeInterneJh?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
+const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((r) => (PERMISSIONS[action] as readonly string[]).includes(r))
+
+/** Gestes de dépréciation d'un enjeu (RG-DEP-01, 02, 11) : déprécier s'il est actif, rétablir s'il est déprécié, supprimer s'il n'est rattaché à rien. */
+const gestesEnjeuDe = (objet: Objet, u: Utilisateur, entrants: Fiche['entrants'] | readonly { source: { id: string }; lien: { type: string } }[]): Fiche['gestesEnjeu'] => {
+  if (objet.type !== 'enjeu') return null
+  const bloquants = liensBloquantSuppression(objet, entrants.map((e) => ({ type: e.lien.type, id: e.source.id })))
+  return {
+    deprecier: estActif(objet) && permis(u, 'deprecierEnjeu'),
+    retablir: !estActif(objet) && permis(u, 'retablirEnjeu'),
+    supprimer: bloquants.length === 0 && permis(u, 'supprimerEnjeu'),
+  }
+}
+
+export type CalculesInitiative = { chargeInterneJh?: number | undefined; chargeTransverseJh?: number | undefined; coutDemande?: number | undefined; taille?: TailleMacro | undefined; accompagnementPct?: number | undefined }
 
 /** Identifiants de personne que la fiche montre (déjà lisibles : ils viennent de l'objet que l'appelant a le droit de lire). */
 const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
@@ -92,6 +116,13 @@ const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
   ),
 ]
 
+/** Applications visibles qui portent un verdict sur la règle (B3) : lecture des verdicts, triée par identifiant. */
+const notationsDeLaRegle = async (deps: DepsRequete, regle: string): Promise<{ application: string; titre: string; niveau: string }[]> =>
+  (await tousVisibles(deps, 'application')).flatMap((a) => {
+    const v = a.conformite.verdicts.find((x) => x.regle === regle)
+    return v === undefined ? [] : [{ application: a.id, titre: a.titre, niveau: v.niveau }]
+  }).toSorted((a, b) => a.application.localeCompare(b.application))
+
 /** Exercice que la fiche lit par défaut : le plus récent ouvert, à défaut le plus récent. */
 const exerciceParDefaut = async (deps: DepsRequete): Promise<Exercice | undefined> => {
   const exercices = [...(await tousVisibles(deps, 'exercice'))].sort((a, b) => b.annee - a.annee)
@@ -103,11 +134,13 @@ const calculesDe = async (deps: DepsFiche, i: Initiative, utilisateur: Utilisate
   if (!budgetActif(deps)) return {}
   const exercice = await exerciceParDefaut(deps)
   if (exercice === undefined) return {}
-  const { complements } = lectureMontants(deps, i, await exerciceCalcul(deps, exercice), utilisateur)
+  const { complements, montants } = lectureMontants(deps, i, await exerciceCalcul(deps, exercice), utilisateur)
   const chargeInterneJh = complements.chargeInterne.jh
   const tailles = capaciteActive(deps) ? (await deps.portefeuilles?.lire())?.parametrage.parametresCaf.taillesJh : undefined
   const taille = tailles === undefined ? null : tailleDepuisCharge(chargeInterneJh, tailles)
-  return { chargeInterneJh, accompagnementPct: complements.accompagnementPct, ...(taille === null ? {} : { taille }) }
+  // Charge transverse (porte B, « Charge transverse estimée ») : somme des fonctions servies par la lecture des montants, pas la charge interne.
+  const chargeTransverseJh = complements.transverses.reduce((s, x) => s + x.jh, 0)
+  return { chargeInterneJh, chargeTransverseJh, coutDemande: montants.coutTotalDemande, accompagnementPct: complements.accompagnementPct, ...(taille === null ? {} : { taille }) }
 }
 
 /** UX-E12-L4 (RG-RPR-04) : la priorité (P1 à P3) s'ajoute aux champs modifiables d'une initiative quand `definirPriorite` est permise, avec ou sans Budget. */
@@ -167,6 +200,8 @@ export const lireFiche =
     const extensions = extensionsActives(deps)
     const visibleAvecExtensions = (o: Objet): boolean => objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)
     if (!visibleAvecExtensions(objet)) return err({ code: 'objet_introuvable', id: entree.id })
+    // Idée archivée : introuvable pour qui n'est ni l'architecte ni le demandeur (LLD idéation § 5 bis.1).
+    if (objet.type === 'idee' && objet.statut === 'archivee' && !voitArchivee(acces.valeur, objet)) return err({ code: 'objet_introuvable', id: entree.id })
     const sortants = await voisinsSortants(deps, objet, acces.valeur, visibleAvecExtensions)
     const entrants = await voisinsEntrants(deps, entree.id, acces.valeur, visibleAvecExtensions)
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
@@ -181,6 +216,10 @@ export const lireFiche =
       maturiteChiffrage: initiative === null ? null : maturiteChiffrageRevues(initiative),
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
       finDeSupport: objet.type === 'application' ? finSupportDe(objet, await tous(deps.index, 'technologie'), deps.horloge.aujourdhui()) : null,
+      alertesLiens: await (async () => { const c = await contexteEnjeux(deps); return alertesLiensDeprecies(objet, c.enjeux, c.codes) })(),
+      notations: objet.type === 'regle' ? await notationsDeLaRegle(deps, objet.id) : null,
+      depreciation: objet.type === 'enjeu' && !estActif(objet) && objet.depreciation ? { le: objet.depreciation.le, par: objet.depreciation.par, motif: objet.depreciation.motif } : null,
+      gestesEnjeu: objet.type === 'enjeu' ? gestesEnjeuDe(objet, acces.valeur, (await deps.index.liensEntrants(objet.id)).map((e) => ({ source: { id: e.source as string }, lien: { type: e.lien.type } }))) : null,
       etats: initiative !== null ? { qualification: etatsInitiative(initiative) } : objet.type === 'application' ? etatsApplication(objet) : objet.type === 'instance' ? etatsSeance(objet, null) : null,
     })
   }

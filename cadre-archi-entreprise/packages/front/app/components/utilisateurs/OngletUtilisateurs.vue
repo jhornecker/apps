@@ -95,5 +95,6 @@ const ouvrirInvitation = (): void => {
 
 <style scoped>
 .utilisateurs { display: grid; gap: 1rem; padding-top: 0.25rem; }
+@media (max-width: 56.25rem) { .utilisateurs { grid-template-columns: minmax(0, 1fr); } }
 .intro { margin: 0; color: var(--texte-secondaire); }
 </style>

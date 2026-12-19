@@ -18,6 +18,7 @@ const titreSection = (cle: string): string => (te(`fiche.section.${cle}`) ? t(`f
 const pastilles = computed<readonly PastilleDepliable[]>(() =>
   props.fiche.sections.map((s) => ({ cle: s.cle, libelle: t('fiche.touche_lien.pastille', { titre: titreSection(s.cle), n: s.lignes.length }), vide: s.lignes.length === 0 && s.gerable === undefined })),
 )
+const OUVERTE_PAR_DEFAUT: Readonly<Record<string, string>> = { capacite: 'entrant_sert_application', enjeu: 'entrant_sert_initiative' }
 const section = (cle: string) => props.fiche.sections.find((s) => s.cle === cle)
 </script>
 
@@ -25,6 +26,7 @@ const section = (cle: string) => props.fiche.sections.find((s) => s.cle === cle)
   <PastillesDepliables
     :titre="t(`fiche.touche_lien.titre.${fiche.type}`)"
     :pastilles="pastilles"
+    :ouverte-par-defaut="OUVERTE_PAR_DEFAUT[fiche.type]"
   >
     <template #liste="{ cle }">
       <SectionLiens

@@ -4,6 +4,9 @@ import type { BarreCalendrierApi, CelluleEffetApi, OptionGesteApi, ValeursCellul
  * Le geste de décision (UX-E29) : MISE EN FORME seulement. Le serveur calcule les options, leurs effets, le calendrier, le dossier et les droits
  * (`GET decisions/:id/geste`) ; ici on met en mots (i18n) et en géométrie ce qu'il a servi. Aucune règle de gestion.
  */
+/** Clé de la colonne « Aujourd'hui » dans les valeurs d'un critère (même clé que le serveur) et longueur maximale d'une valeur. */
+export const CLE_AUJOURDHUI = 'AUJ'
+export const VALEUR_CRITERE_MAX = 600
 export const LIGNES_EFFET = ['calendrier_a', 'calendrier_b', 'budget', 'portefeuille', 'equipe', 'dependance', 'accepte'] as const
 export type LigneEffet = (typeof LIGNES_EFFET)[number]
 export type TonEffet = 'neutre' | 'bien' | 'mal'

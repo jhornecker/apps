@@ -48,13 +48,14 @@ const ids = (g: GrilleCampagne, bloc = 0) => g.blocs[bloc]?.groupes.map((x) => [
 const ligne = (g: GrilleCampagne, id: string) => g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).find((l) => l.initiative === id)
 
 describe('lireGrilleCampagne', () => {
-  it('C1 : une initiative chiffrée sans statut budget n\'est ni « sans budget » ni dans une grille : elle est listée hors campagne, avec la raison', async () => {
+  it('C1 : une initiative chiffrée sans statut budget entre d\'office dans la grille, non retenue, à classer ; elle n\'est ni « sans budget » ni hors campagne', async () => {
     const m = await monter(['lecteur'])
     for (const campagne of ['EXE-2027-A', 'EXE-2027-T1'] as const) {
       const g = ok(await lireGrilleCampagne(deps(m))({ campagne }))
-      expect(g.horsCampagne).toEqual([{ id: 'INI-004', titre: 'Chiffrée, pas instruite', raison: 'pas_encore_instruite' }])
+      expect(g.horsCampagne).toEqual([])
       expect(g.sansBudget.map((x) => x.id)).not.toContain('INI-004')
-      expect(g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).map((l) => l.initiative)).not.toContain('INI-004')
+      expect(g.sansBudget.map((x) => x.id)).toContain('INI-031')
+      expect(g.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).map((l) => l.initiative)).toContain('INI-004')
     }
   })
 
@@ -66,7 +67,7 @@ describe('lireGrilleCampagne', () => {
       ['engagees_avant', []],
       ['retenues', ['INI-001', 'INI-006', 'INI-012', 'INI-015', 'INI-018']],
       ['a_arbitrer_dabord', ['INI-021']],
-      ['autres', ['INI-020']],
+      ['autres', ['INI-004', 'INI-020']],
     ])
     const b = g.blocs[0]
     expect(b?.groupes[1]?.lignes.map((l) => [l.cumul, l.partPeriode, l.auDela])).toEqual([
@@ -135,7 +136,7 @@ describe('lireGrilleCampagne', () => {
     expect(g.blocs[0]?.ligneBase?.reste).toBe(b?.etat === 'depasse' ? -(b.total ?? 0) : b?.total)
   })
 
-  it('annuelle : le serveur sert les statuts de la pastille (TECH-E02-F08) ; une période n’en sert aucun', async () => {
+  it('annuelle : le serveur sert les statuts de la pastille (TECH-E02-F08) ; une période sert la même pastille (T2 aligné sur l’annuelle)', async () => {
     const m = await monter()
     const g = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-A' }))
     // Planifiée en T1 : seulement repasser en non retenue.
@@ -152,7 +153,13 @@ describe('lireGrilleCampagne', () => {
     expect(s1?.indisponible).toBe(l?.portefeuille === 'fin' ? null : 'hors_portefeuille')
     expect(choix.filter((c) => c.statut === 'planifiee' && c.indisponible === 'campagne_a_ouvrir').every((c) => c.campagne !== 'EXE-2027-T1' && c.campagne !== 'EXE-2027-S1')).toBe(true)
     const t = ok(await lireGrilleCampagne(deps(m))({ campagne: 'EXE-2027-T1' }))
-    expect(t.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes)).every((x) => x.choixRetention.length === 0)).toBe(true)
+    const lignesT1 = t.blocs.flatMap((b) => b.groupes.flatMap((x) => x.lignes))
+    // Même pastille en période : une planifiée de la campagne n'offre que « non retenue » ; toute ligne a ses statuts et le droit suit `modifiable.retention`.
+    expect(lignesT1.every((x) => x.choixRetention.length > 0)).toBe(true)
+    expect(ligne(t, 'INI-001')?.choixRetention).toEqual([
+      { statut: 'planifiee', campagne: 'EXE-2027-T1', courant: true, indisponible: null }, { statut: 'non_retenue', campagne: null, courant: false, indisponible: null },
+    ])
+    expect(lignesT1.filter((x) => x.choix.campagne === null).every((x) => x.choixRetention.slice(0, 2).map((c) => c.statut).join() === 'non_retenue,retenue')).toBe(true)
   })
 
   it('campagne absente : objet_introuvable ; identifiant invalide : validation ; extension inactive', async () => {
@@ -166,7 +173,7 @@ describe('lireGrilleCampagne', () => {
 describe('bandeau de période (lireSyntheseCampagne, F17)', () => {
   it('T1 : 3 mois, sans formule, 3 initiatives qui consomment, écart +9,38 % ; annuelle : 12 mois', async () => {
     const m = await monter()
-    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null,
+    expect(ok(await lireSyntheseCampagne(deps(m))({ campagne: 'EXE-2027-T1' })).bandeau).toEqual({ mois: 3, moisRestants: null, passe: null, initiatives: 3, ecartPart: 0.0938, clotureEnFinExercice: false, ventilation: null, enveloppesPortefeuilles: null,
       // V5 : mêmes totaux que la synthèse (1 600 de base, 1 750 retenus, +150) ; option de ventilation désactivée, donc ni CAPEX ni OPEX
       ventilationPeriode: { base: { total: 1_600_000, capex: null, opex: null }, retenu: { total: 1_750_000, capex: null, opex: null }, ecart: { etat: 'depasse', total: 150_000, capex: null, opex: null } },
     })
@@ -182,12 +189,14 @@ describe('fiche latérale (F20)', () => {
   it('cases retenue et projetée, droits, atterrissage, revue du reste à faire', async () => {
     const m = await monter()
     const f = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-001', exercice: EXE, campagne: 'EXE-2027-T1' }))
-    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, atterrissage: { total: 10_400 * K, ecart: 400 * K } })
+    expect(f.campagne).toEqual({ retenueDans: 'EXE-2027-T1', projetee: false, droits: { retenir: true, projeter: false }, raisons: { retenir: null, projeter: 'retenue_dans_campagne' }, choixRetention: [{ statut: 'planifiee', campagne: 'EXE-2027-T1', courant: true, indisponible: null }, { statut: 'non_retenue', campagne: null, courant: false, indisponible: null }], atterrissage: { total: 10_400 * K, ecart: 400 * K } })
     expect(f.droits.resteAFaire).toBe(true)
     const p = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE, campagne: 'EXE-2027-T1' }))
     expect(p.campagne).toMatchObject({ retenueDans: null, projetee: true, droits: { retenir: true, projeter: true } })
     // Sans campagne désignée, on ne peut pas retenir ; un lecteur ne peut rien.
-    expect(ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE })).campagne.droits.retenir).toBe(false)
+    const refusee = ok(await lireFicheArbitrage(deps(m))({ id: 'INI-021', exercice: EXE })).campagne
+    expect(refusee.droits.retenir).toBe(false)
+    expect(refusee.raisons.retenir).not.toBeNull()
     const l = ok(await lireFicheArbitrage(deps(await monter(['lecteur'])))({ id: 'INI-001', exercice: EXE, campagne: 'EXE-2027-T1' }))
     expect([l.campagne.droits, l.droits.resteAFaire]).toEqual([{ retenir: false, projeter: false }, false])
   })
@@ -208,5 +217,15 @@ describe('fiche latérale (F20)', () => {
       expect((de('interne')?.[c] ?? 0) + (de('externe')?.[c] ?? 0)).toBe(de('total_realisation')?.[c])
     }
     expect(ok(await lireMontantsInitiative(deps(m))({ id: 'INI-031' as IniId, exercice: EXE })).complements.tableau).toEqual([])
+  })
+})
+
+describe('E5 : ce que les enveloppes de portefeuille totalisent face au budget de l\'exercice', () => {
+  it('somme des enveloppes saisies et écart du budget à cette somme (positif : non réparti, négatif : au-delà)', async () => {
+    const { enveloppesDesPortefeuilles } = await import('../src/requetes/synthese-campagnes.ts')
+    expect(enveloppesDesPortefeuilles([1_900_000, 1_530_000, null], 3_498_000)).toEqual({ somme: 3_430_000, ecart: 68_000 })
+    expect(enveloppesDesPortefeuilles([3_600_000], 3_498_000)).toEqual({ somme: 3_600_000, ecart: -102_000 })
+    expect(enveloppesDesPortefeuilles([null], 3_498_000)).toBeNull()
+    expect(enveloppesDesPortefeuilles([1_000], null)).toBeNull()
   })
 })

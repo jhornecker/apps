@@ -66,6 +66,7 @@ const notice = (): string[] => [t('roadmap.capacitaire.notice.case'), t(extensio
 
 <style scoped>
 .capacitaire { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .capacitaire { grid-template-columns: minmax(0, 1fr); } }
 .entete { position: relative; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 /* La bulle s'aligne sur l'en-tête (et non sur le bouton) : elle ne dépasse jamais de la carte, même sur un écran étroit. */
 .entete :deep(.infobulle) { position: static; }

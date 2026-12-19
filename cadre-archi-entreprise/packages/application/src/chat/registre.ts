@@ -101,9 +101,24 @@ const nomsDesDesignes = (f: Fiche): Record<string, unknown> => {
 }
 
 /** Fiche allégée : l'essentiel de l'objet, ses liens avec le titre de leur cible, jamais les pièces jointes ni les jetons. */
+/**
+ * L'assistant lit les libellés des documents de gouvernance et de la fiche de passage figée, jamais leurs URL (LLD mises-en-production § 3, seance-mep § 3) :
+ * le document reste externe et une URL ne sert pas au modèle.
+ */
+const sansUrlsMep = (objet: Fiche['objet']): Record<string, unknown> => {
+  if (objet.type !== 'initiative') return {}
+  const documentsGouvernance = Object.fromEntries(Object.entries(objet.documentsGouvernance).map(([type, d]) => [type, d === null ? null : { libelle: d.libelle, par: d.par, le: d.le }]))
+  const releases = objet.releases.map((r) => ({
+    ...r,
+    passages: r.passages.map((p) => (p.figee === null ? p : { ...p, figee: { ...p.figee, lignes: p.figee.lignes.map((l) => ({ ...l, lien: l.lien === null ? null : { libelle: l.lien.libelle } })) } })),
+  }))
+  return { documentsGouvernance, releases }
+}
+
 const projeterFiche = (f: Fiche): unknown => ({
   objet: {
     ...f.objet,
+    ...sansUrlsMep(f.objet),
     ...nomsDesDesignes(f),
     corps: coupe(f.objet.corps, 4000),
     commentaires: f.objet.commentaires.slice(-5).map((c) => ({ auteur: c.auteur, date: c.date, texte: coupe(c.texte, 500) })),

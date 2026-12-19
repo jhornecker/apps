@@ -1,8 +1,11 @@
 import type { ParametragePerimetres } from './ports/parametrage-perimetres.ts'
+import type { ParametrageDirections } from './ports/parametrage-directions.ts'
+import type { ParametragePlanning } from './ports/parametrage-planning.ts'
 import type { JournalVisites } from './ports/journal-visites.ts'
 import type { DepotReactionsIdees } from './ports/reactions-idees.ts'
 import type { DepotPairesRapprochement } from './ports/paires-rapprochement.ts'
 import type { ParametrageIdees } from './ports/parametrage-idees.ts'
+import type { ParametrageChecklistMep } from './ports/parametrage-checklist-mep.ts'
 import type { NomsPersonnes } from './ports/noms-personnes.ts'
 import type { CorrespondancePersonnes } from './ports/correspondance-personnes.ts'
 import type { DepsIdeation } from './ideation/commun.ts'
@@ -40,6 +43,10 @@ import type { DepsEcriture } from './commandes/commun.ts'
 /** Idéation (UX-E17) et noms des personnes. */
 export type DepsIdeesApplication = {
   perimetres?: ParametragePerimetres | undefined
+  /** Directions proposées au champ sponsor (UX-E40) ; absent : aucune liste (saisie libre). */
+  directions?: ParametrageDirections | undefined
+  /** Borne de durée d'un lot et d'une initiative (UX-E40, RG-LOT-04) ; absent : 8 trimestres. */
+  planning?: ParametragePlanning | undefined
   visites?: JournalVisites | undefined
   reactions?: DepotReactionsIdees | undefined
   /** Paires décidées du rapprochement (UX-E24) ; absent : le rapprochement est inactif. */
@@ -52,6 +59,8 @@ export type DepsIdeesApplication = {
 
 /** Paramétrage des portefeuilles et des équipes, clichés d'exercice. */
 export type DepsPortefeuillesApplication = {
+  /** Modèle de checklist du comité de mise en production (UX-E37) ; absent : les commandes répondent `parametrage_indisponible`. */
+  parametrageChecklistMep?: ParametrageChecklistMep | undefined
   portefeuilles?: LecteurParametragePortefeuilles | undefined
   ecrivainPortefeuilles?: EcrivainParametragePortefeuilles | undefined
   ecrivainEquipes?: EcrivainEquipes | undefined

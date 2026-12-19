@@ -1,4 +1,4 @@
-import { err, ok, IniId, type Enjeu, type Initiative, type Gap, type Result } from '@cadre/domaine'
+import { estActif, err, ok, IniId, type Enjeu, type Initiative, type Gap, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -27,7 +27,7 @@ const parId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -
  * rattachés (`repond_a` vers un stratégique actif) sont `O<i>.<j>` dans l'ordre des ID. Les autres n'ont pas de code.
  */
 export const codesDesEnjeux = (enjeux: readonly Enjeu[]): ReadonlyMap<string, string> => {
-  const actifs = enjeux.filter((e) => e.statut !== 'abandonne')
+  const actifs = enjeux.filter(estActif)
   const strategiques = actifs.filter((e) => e.niveau === 'strategique').toSorted(parId)
   const ids = new Set<string>(strategiques.map((s) => s.id))
   const operationnels = actifs.filter((e) => e.niveau === 'operationnel').toSorted(parId)

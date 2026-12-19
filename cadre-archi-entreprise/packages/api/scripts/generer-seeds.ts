@@ -8,9 +8,9 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
+import { DepotDocumentsFigesFichiers, DOSSIER_PAR_TYPE, convertirLotParDefaut, ParametrageChecklistMepFichiers, ParametragePortefeuillesFichiers, serialiser } from '@cadre/adaptateur-fichiers'
 import { calculerLignes, DepotObjetsMemoire, HorlogeFixe, IdentiteMemoire, IndexMemoire, JournalAccesMemoire } from '@cadre/application'
-import { avecCompletude, Cliche, type ClicheId, erreursCoherence, instantane, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type EffetRevue, type Initiative, type RevueEngagement } from '@cadre/domaine'
+import { avecCompletude, Cliche, MODELE_CADRE, type ClicheId, erreursCoherence, Initiative, instantane, Objet, photographierBudget, QUESTIONS_QUALIFICATION, validationDepuisStatut, type Decision, type EffetRevue, type RevueEngagement } from '@cadre/domaine'
 
 // `CADRE_SEEDS_SORTIE` : dossier de sortie alternatif (le test de non-dérive régénère ailleurs que dans le dépôt).
 const SORTIE = process.env['CADRE_SEEDS_SORTIE'] ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../seeds/referentiel')
@@ -774,7 +774,10 @@ const avecInstantanes = (ini: Initiative): Initiative => {
 const objets = brut.map((o) => {
   const lu = Objet.safeParse(o.type === 'initiative' ? avecCompletude(Objet.parse(o) as never) : o)
   if (!lu.success) throw new Error(`${String(o['id'])} invalide : ${JSON.stringify(lu.error.issues[0])}`)
-  return lu.data.type === 'initiative' ? avecInstantanes(lu.data) : lu.data
+  if (lu.data.type !== 'initiative') return lu.data
+  // RG-LOT-01 / RG-BUD-01 : mêmes règles que l'étape de migration `lot_par_defaut`.
+  const converti = convertirLotParDefaut(lu.data)
+  return avecInstantanes(converti === null ? lu.data : Initiative.parse(converti.candidat))
 })
 const ids = new Set(objets.map((o) => o.id))
 if (ids.size !== objets.length) throw new Error('identifiants en double')
@@ -881,3 +884,6 @@ utilisateurs:
     portefeuilles: []
     directions: [Direction commerciale]
 `)
+
+// Checklist du comité de mise en production (UX-E37, LLD seance-mep § 2.1) : le modèle Cadre, écrit par l'adaptateur (même format que `modifierChecklistMep`).
+await new ParametrageChecklistMepFichiers(SORTIE).ecrire(MODELE_CADRE)

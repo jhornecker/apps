@@ -20,6 +20,7 @@ import gesteComprendreFr from '../prompts/fr/geste_comprendre.md'
 import gesteOptionsFr from '../prompts/fr/geste_options.md'
 import gesteSuitesFr from '../prompts/fr/geste_suites.md'
 import dossierScenariosFr from '../prompts/fr/dossier_scenarios.md'
+import noteCadrageFr from '../prompts/fr/note_cadrage.md'
 import noterApplicationFr from '../prompts/fr/noter_application.md'
 import evaluerReglesFr from '../prompts/fr/evaluer_regles.md'
 import remplirSourceFr from '../prompts/fr/remplir_source.md'
@@ -32,7 +33,7 @@ import schemaDepuisImageFr from '../prompts/fr/schema_depuis_image.md'
 
 /** Les fichiers de prompts sont embarqués à la compilation (importés comme texte) : l'image de l'API n'en lit aucun sur disque. */
 const PROMPTS: Readonly<Record<string, Readonly<Record<UsageAssistant, string>>>> = {
-  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, deck_porte_b: deckPorteBFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lecture_ordre: lectureOrdreFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr, colonnes_source: colonnesSourceFr, tableau_plan: tableauPlanFr, tableau_lignes: tableauLignesFr, schema_mise_en_page: schemaMiseEnPageFr, schema_depuis_image: schemaDepuisImageFr, geste_comprendre: gesteComprendreFr, geste_options: gesteOptionsFr, geste_suites: gesteSuitesFr, dossier_scenarios: dossierScenariosFr },
+  fr: { qualification: qualificationFr, brouillon_adr: brouillonAdrFr, rediger_arbitrage: redigerArbitrageFr, complexite: complexiteFr, dossier_porte: dossierPorteFr, deck_porte_b: deckPorteBFr, extraction: extractionFr, schema: schemaFr, dossier: dossierFr, transcription: transcriptionFr, jurisprudence: jurisprudenceFr, conversation: conversationFr, qualifier_adherence: qualifierAdherenceFr, lecture_ordre: lectureOrdreFr, lissage_campagne: lissageCampagneFr, noter_application: noterApplicationFr, evaluer_regles: evaluerReglesFr, remplir_source: remplirSourceFr, valeur_qualification: valeurQualificationFr, colonnes_source: colonnesSourceFr, tableau_plan: tableauPlanFr, tableau_lignes: tableauLignesFr, schema_mise_en_page: schemaMiseEnPageFr, schema_depuis_image: schemaDepuisImageFr, geste_comprendre: gesteComprendreFr, geste_options: gesteOptionsFr, geste_suites: gesteSuitesFr, dossier_scenarios: dossierScenariosFr, note_cadrage: noteCadrageFr },
 }
 
 export type Prompt = { readonly version: string; readonly texte: string }

@@ -13,7 +13,7 @@ export type GesteDonneeMaitreApi = { permis: boolean; raison: 'role' | 'plafond'
 export type MaitreDonneeApi = { application: string | null; titre: string | null }
 
 export type LigneDonneeMaitreApi = {
-  id: string; titre: string; resume: string; domaine: string; statut: StatutDonneeMaitreApi; etat: EtatMaitreApi; maitres: MaitreDonneeApi[]; applications: number
+  id: string; titre: string; resume: string; domaine: string; statut: StatutDonneeMaitreApi; etat: EtatMaitreApi; maitres: MaitreDonneeApi[]; applications: number; valueObjects: number
 }
 export type ListeDonneesMaitresApi = {
   lignes: LigneDonneeMaitreApi[]; total: number; max: number; domaines: string[]; gestes: { creer: GesteDonneeMaitreApi }
@@ -31,10 +31,27 @@ export type FicheDonneeMaitreApi = {
   id: string; titre: string; description: string; resume: string; domaine: string; statut: StatutDonneeMaitreApi
   etat: EtatMaitreApi; maitres: MaitreDonneeApi[]; comptes: Record<RoleFluxApi, number>; applications: number
   circulation: VueCirculationApi
+  structure: StructureApi
   cible: VueCirculationApi | null
   ecart: EcartApi | null
   derniereVersion: { le: string; par: string }
-  gestes: { modifier: GesteDonneeMaitreApi; enregistrer: GesteDonneeMaitreApi; proposerMiseEnPage: GesteDonneeMaitreApi; retirer: GesteDonneeMaitreApi; restaurer: GesteDonneeMaitreApi }
+  gestes: { modifier: GesteDonneeMaitreApi; enregistrer: GesteDonneeMaitreApi; enregistrerStructure: GesteDonneeMaitreApi; proposerMiseEnPage: GesteDonneeMaitreApi; retirer: GesteDonneeMaitreApi; restaurer: GesteDonneeMaitreApi }
+}
+
+export type CardinaliteApi = 'un' | 'un_n' | 'zero_n'
+/** Donnée citée par une structure : titre et statut `null` si la donnée a disparu. */
+export type RefDonneeApi = { id: string; titre: string | null; statut: StatutDonneeMaitreApi | null }
+/** Structure servie (UX-E38) : références résolues, `referenceePar` calculé par le serveur (lecture seule). */
+export type StructureApi = {
+  revision: number; attributs: string[]
+  valueObjects: { cle: string; nom: string; cardinalite: CardinaliteApi; attributs: string[] }[]
+  references: RefDonneeApi[]
+  referenceePar: { id: string; titre: string; statut: StatutDonneeMaitreApi }[]
+}
+export type EntreeEnregistrerStructureApi = {
+  id: string; revision: number; attributs: string[]
+  valueObjects: { cle: string; nom: string; cardinalite: CardinaliteApi; attributs: string[] }[]
+  references: string[]
 }
 
 export type EntreeCreerDonneeMaitreApi = { titre: string; domaine: string; description?: string; resume?: string }

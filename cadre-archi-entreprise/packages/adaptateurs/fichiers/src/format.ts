@@ -24,7 +24,12 @@ const sansVideGeste = (o: Record<string, unknown>, objet: Objet): Record<string,
     const arbitrage = objet.arbitrage === null ? null : sans(objet.arbitrage, (k, v) => k === 'options' && Array.isArray(v) && v.length === 0)
     return { ...sans(o, (k, v) => (k === 'application' && v === null) || (k === 'criteres' && Array.isArray(v) && v.length === 0) || (k === 'compteurCriteres' && v === 0)), options, trace, arbitrage }
   }
-  if (objet.type === 'instance') return sans(o, (k, v) => ((k === 'demarreeLe' || k === 'animateur') && v === null) || ((k === 'presents' || k === 'excuses') && Array.isArray(v) && v.length === 0))
+  if (objet.type === 'instance') {
+    const compact = sans(o, (k, v) => ((k === 'demarreeLe' || k === 'animateur') && v === null) || ((k === 'presents' || k === 'excuses') && Array.isArray(v) && v.length === 0))
+    // UX-E37 : `release` d'une action de séance, omis tant que nul.
+    if (Array.isArray(compact['actions'])) compact['actions'] = compact['actions'].map((a: unknown) => (a !== null && typeof a === 'object' ? sans(a, (k, v) => k === 'release' && v === null) : a))
+    return compact
+  }
   if (objet.type === 'initiative') {
     const lots = Array.isArray(o['lots']) ? o['lots'].map((l: unknown) => (l !== null && typeof l === 'object' ? { ...l, liens: sansAssumee((l as { liens?: unknown }).liens) } : l)) : o['lots']
     return { ...o, liens: sansAssumee(o['liens']), lots }
@@ -38,7 +43,13 @@ const enteteDeBase = (objet: Objet): Record<string, unknown> => {
   // LLD enjeux-okr : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu tant qu'il est vide (aucune migration).
   if (objet.type === 'initiative') return { ...sansCorps, valeur: sans(objet.valeur, (k, v) => k === 'cout' && v === null) }
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
-  if (objet.type === 'enjeu') return sans(sansCorps, (k, v) => k === 'resultatsCles' && Array.isArray(v) && v.length === 0)
+  if (objet.type === 'enjeu') {
+    // UX-E42 : `depreciation` omise tant qu'elle est nulle, sur l'enjeu et sur chaque résultat clé, et `statut: actif` d'un résultat clé (défaut, UX-E42-F06) :
+    // un fichier d'avant se réécrit à l'identique.
+    const compact = sans(sansCorps, (k, v) => (k === 'resultatsCles' && Array.isArray(v) && v.length === 0) || (k === 'depreciation' && v === null))
+    if (objet.resultatsCles.length > 0) compact['resultatsCles'] = objet.resultatsCles.map((r) => sans(r, (k, v) => (k === 'depreciation' && v === null) || (k === 'statut' && v === 'actif')))
+    return compact
+  }
   if (objet.type === 'decision') {
     if (objet.arbitrageBudgetaire === null) return sansCorps
     return { ...sansCorps, arbitrageBudgetaire: sans(objet.arbitrageBudgetaire, (k, v) => (k === 'campagne' || k === 'ecartAtterrissage') && v === null) }
@@ -174,11 +185,76 @@ const tjmFigeDepuisAnciennesCles = (entete: Record<string, unknown>): Record<str
   return { ...nettoye, tjmFige: { global: { interne: typeof tjInterne === 'number' ? tjInterne : 700, externe: null }, portefeuilles: surcharges, equipes: {}, le: `${modifieLe}T00:00:00.000Z`, raison: 'conversion' } }
 }
 
+/**
+ * UX-E39 (LLD demandes-budgetaires § 4) : la rallonge (UX-E36) devient un cas de la demande budgétaire. Une décision d'avant (clé `rallonge`, effet d'option `rallonge`) est lue
+ * au modèle courant : bloc `demandeBudgetaire` (motif `rallonge`, hausse, exercice à saisir), effet `accorder`, montant accordé = celui de l'option retenue quand la décision est
+ * acceptée. L'exercice n'est pas deviné ici : l'étape de migration `demandes_budgetaires` le pose (ou le journalise « à saisir »).
+ */
+export const demandeDepuisRallonge = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'decision') return entete
+  const options = Array.isArray(entete['options']) ? (entete['options'] as unknown[]) : []
+  const effetDe = (o: unknown): Record<string, unknown> | null => (o !== null && typeof o === 'object' && !Array.isArray(o) && typeof (o as Record<string, unknown>)['effet'] === 'object' ? ((o as Record<string, unknown>)['effet'] as Record<string, unknown> | null) : null)
+  const aOptionAncienne = options.some((o) => effetDe(o)?.['code'] === 'rallonge')
+  const r = entete['rallonge']
+  const aBloc = r !== null && r !== undefined && typeof r === 'object' && !Array.isArray(r)
+  if (!aBloc && !aOptionAncienne && !('rallonge' in entete)) return entete
+  const reste = Object.fromEntries(Object.entries(entete).filter(([cle]) => cle !== 'rallonge'))
+  const nouvelles = options.map((o) => (effetDe(o)?.['code'] === 'rallonge' ? { ...(o as Record<string, unknown>), effet: { ...effetDe(o), code: 'accorder' } } : o))
+  if (!aBloc) return { ...reste, ...(options.length > 0 ? { options: nouvelles } : {}) }
+  const b = r as Record<string, unknown>
+  const retenue = options.find((o) => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['id'] === entete['optionRetenue'])
+  const accordee = entete['statut'] === 'acceptee' && effetDe(retenue)?.['code'] === 'rallonge'
+  const demande = {
+    motif: 'rallonge', sens: 'hausse', initiative: b['initiative'], exercice: null, montant: b['montant'], capex: b['capex'], opex: b['opex'], justification: b['justification'],
+    situation: { budget: b['budget'], atterrissage: b['atterrissage'], ecart: b['ecart'] }, demandeLe: b['demandeLe'], demandePar: b['demandePar'],
+    accorde: accordee ? { montant: b['montant'], capex: b['capex'], opex: b['opex'] } : null,
+  }
+  return { ...reste, ...(options.length > 0 ? { options: nouvelles } : {}), demandeBudgetaire: demande }
+}
+
+/** Motif posé par la conversion d'un ancien enjeu abandonné (UX-E42, étape `depreciation_enjeux`). */
+export const MOTIF_ABANDON_CONVERTI = 'Abandonné avant le 18 décembre 2026'
+
+/**
+ * UX-E42 : `abandonne` n'est plus un statut d'enjeu. Un ancien enjeu abandonné se lit déprécié, rétabli en validé (date et auteur de sa dernière
+ * modification, motif fixe), ses résultats clés actifs emportés avec lui (`deprecieEnStatut` en fait ensuite le statut, UX-E42-F06). Le fichier est réécrit par la migration ou par toute écriture suivante.
+ */
+export const depreciationDepuisAbandon = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'enjeu' || entete['statut'] !== 'abandonne') return entete
+  const d = { le: entete['modifieLe'], par: entete['modifiePar'], motif: MOTIF_ABANDON_CONVERTI, cascade: null }
+  const krs = Array.isArray(entete['resultatsCles']) ? entete['resultatsCles'] : []
+  return {
+    ...entete,
+    statut: 'valide',
+    depreciation: d,
+    resultatsCles: krs.map((r: unknown) => (r !== null && typeof r === 'object' && !('depreciation' in r && (r as { depreciation: unknown }).depreciation != null) ? { ...r, depreciation: { ...d, cascade: entete['id'] } } : r)),
+  }
+}
+
+const estUnObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+/**
+ * UX-E42-F06 (LLD depreciation § 9.4) : « déprécié » est un statut. Un fichier d'avant (dépréciation tenue dans un champ à côté du statut) se lit
+ * `statut: deprecie`, `depreciation.avant` = l'ancien statut ; un résultat clé qui porte une dépréciation se lit `statut: deprecie`. Un fichier déjà
+ * au modèle courant est rendu tel quel. Rejouée par l'étape `deprecie_statut`, qui réécrit le fichier.
+ */
+export const deprecieEnStatut = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'enjeu') return entete
+  const d = entete['depreciation']
+  const statut = entete['statut']
+  const enjeu = estUnObjet(d) && (statut === 'propose' || statut === 'valide') ? { ...entete, statut: 'deprecie', depreciation: { ...d, avant: statut } } : entete
+  if (!Array.isArray(enjeu['resultatsCles'])) return enjeu
+  const krs: unknown[] = enjeu['resultatsCles']
+  if (!krs.some((r) => estUnObjet(r) && estUnObjet(r['depreciation']) && r['statut'] !== 'deprecie')) return enjeu
+  return { ...enjeu, resultatsCles: krs.map((r) => (estUnObjet(r) && estUnObjet(r['depreciation']) ? { ...r, statut: 'deprecie' } : r)) }
+}
+
 const tolerer = (entete: Record<string, unknown>, avecCout = false): Record<string, unknown> => {
+  if (entete['type'] === 'enjeu') return deprecieEnStatut(depreciationDepuisAbandon(entete))
   const courant = decisionOuInstanceDuMvp(entete)
   // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
-  if (courant !== entete) return courant['type'] === 'decision' ? sansDerogation(courant) : courant
-  if (entete['type'] === 'decision') return sansDerogation(entete)
+  if (courant !== entete) return courant['type'] === 'decision' ? demandeDepuisRallonge(sansDerogation(courant)) : courant
+  if (entete['type'] === 'decision') return demandeDepuisRallonge(sansDerogation(entete))
   if (entete['type'] === 'exercice') return sansCadence(tjmFigeDepuisAnciennesCles(entete))
   if (entete['type'] !== 'initiative') return entete
   // UX-E20 : `echeance`, `taille`, `charge_jh` et `accompagnement_pct` de l'initiative sont retirés, le coût de valeur est repris dans le budget (migration `calendrier_initiative`).

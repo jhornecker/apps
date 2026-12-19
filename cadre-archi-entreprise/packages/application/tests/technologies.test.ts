@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Objet, type ObjetId, type Technologie } from '@cadre/domaine'
 import {
-  creerTechnologie, enregistrerVersion, gererLien, IdentiteMemoire, JournalSynchronisationMemoire, lireCatalogueTechnologies, lireCorrespondancesStack, lireNotationApplication,
+  creerTechnologie, enregistrerVersion, gererLien, IdentiteMemoire, JournalSynchronisationMemoire, lireCatalogueTechnologies, lireCorrespondancesStack, rechercherTechnologiesApplication, lireNotationApplication,
   lireSynchronisationTechnologies, lireTechnologie, modifierSeuilsNotation, modifierTechnologie, ParametrageNotationMemoire, positionnerVersion, retenirNotes, retirerVersion, SourceCycleDeVieMemoire, synchroniserTechnologies,
 } from '../src/index.ts'
 import { contratJournalSynchronisation, contratSourceCycleDeVie } from '../src/contrats/index.ts'
@@ -175,7 +175,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
       { technologie: 'TEC-001', cycle: '22', champ: 'finSupportActif', avant: '2025-10-21', apres: '2025-10-20', surValeurSource: false, signal: true, applications: ['APP-002', 'APP-009'] },
       { technologie: 'TEC-002', cycle: '17', champ: 'derniereVersion', avant: '17.1', apres: '17.2', surValeurSource: false, signal: false, applications: [] },
     ])
-    expect(r.valeur).toMatchObject({ par: 'a.durand', le: '2026-11-29T10:00:00.000Z', nouvellesVersions: [] })
+    expect(r.valeur).toMatchObject({ par: 'a.durand', le: '2026-11-29T10:00:00.000Z', rattachements: [] })
     expect(journaux.journaux).toHaveLength(1)
     expect(await derniereNote(m, 'TEC-001')).toMatchObject({ action: 'synchroniserTechnologies' })
     const n = await lireNotationApplication(m.deps)({ id: 'APP-009' })
@@ -210,10 +210,10 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     expect(source.appels).toEqual([])
     expect((await enregistrerVersion(m.deps)({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } })).ok).toBe(true)
     const etat = await lireSynchronisationTechnologies({ ...m.deps, sourceCycleDeVie: source })()
-    expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', verrouille: true, reglage: true, frequenceJours: 7, derniere: null, erreur: null } })
+    expect(etat).toEqual({ ok: true, valeur: { etat: 'inactif', verrouille: true, reglage: true, frequenceJours: 7, derniere: null, aJourLe: null, erreur: null } })
   })
 
-  it('une réponse mal formée met ce produit en erreur, les autres sont traités ; nouvelle version signalée, jamais ajoutée ; un produit lu une fois', async () => {
+  it('une réponse mal formée met ce produit en erreur, les autres sont traités ; aucune version ajoutée par la source ; un produit lu une fois', async () => {
     const m = monde()
     await m.poser(technologie('TEC-001', 'Node.js', [{ cycle: '22', sortie: '2024-04-24', source: 'endoflife' }], { produitEndoflife: 'nodejs' }), PG, technologie('TEC-004', 'Postgres (doublon)', [], { produitEndoflife: 'postgresql' }))
     const source = new SourceCycleDeVieMemoire({ nodejs: [{ cycle: '22', eol: '2027-13-40' }], postgresql: [{ cycle: '18', releaseDate: '2025-09-25', eol: '2030-11-14' }, ...PG_SOURCE] })
@@ -221,7 +221,7 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
     const r = await synchroniserTechnologies(avecSource(m, source, journaux))()
     if (!r.ok) throw new Error('refus')
     expect(r.valeur.produits).toEqual([{ produit: 'nodejs', statut: 'erreur', code: 'reponse_invalide' }, { produit: 'postgresql', statut: 'lu', code: null }])
-    expect(r.valeur.nouvellesVersions).toEqual([{ technologie: 'TEC-002', produit: 'postgresql', cycle: '18' }, { technologie: 'TEC-004', produit: 'postgresql', cycle: '18' }])
+    expect(r.valeur.nouvellesVersions).toBeUndefined()
     expect((await lireTec(m, 'TEC-002')).versions.map((v) => v.cycle)).toEqual(['15', '17'])
     expect(source.appels).toEqual(['nodejs', 'postgresql'])
     const etat = await lireSynchronisationTechnologies({ ...m.deps, sourceCycleDeVie: source, journalSynchronisation: journaux })()
@@ -273,3 +273,76 @@ describe('UX-E10-F05 : synchroniserTechnologies', () => {
 
 contratSourceCycleDeVie('mémoire', (reponses, produits) => new SourceCycleDeVieMemoire(reponses).produits(produits))
 contratJournalSynchronisation('mémoire', () => Promise.resolve({ journal: new JournalSynchronisationMemoire() }))
+
+describe('Ajout de technologie : recherche « nom + version » et modification des versions du lien', () => {
+  const REDIS = technologie('TEC-009', 'Redis', [{ cycle: '6.0', finSecurite: '2025-01-01' }, { cycle: '6.2', finSecurite: '2026-06-01' }, { cycle: '7.2', finSecurite: '2028-01-01' }], { categorie: 'base_de_donnees' })
+  const chercher = async (m: ReturnType<typeof monde>, q?: string) => {
+    const r = await rechercherTechnologiesApplication(m.deps)({ id: 'APP-015', ...(q === undefined ? {} : { q }) })
+    if (!r.ok) throw new Error('refus')
+    return r.valeur
+  }
+  const premier = <T,>(l: readonly T[]): T => { const x = l[0]; if (x === undefined) throw new Error('vide'); return x }
+  const cycles = (r: Awaited<ReturnType<typeof chercher>>[number]) => r.versions.map((v) => v.cycle)
+  const cochees = (r: Awaited<ReturnType<typeof chercher>>[number]) => r.versions.filter((v) => v.coche).map((v) => v.cycle)
+
+  it('« redis » : toutes les versions, celles du lien actuel cochées, technologie déjà liée', async () => {
+    const m = monde()
+    await m.poser(NODE, REDIS, app('APP-015', [utilise('TEC-009', '7.2')]))
+    const r = await chercher(m, 'Redis')
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ technologie: 'TEC-009', dejaLiee: true, versionInconnue: false })
+    expect(cycles(premier(r))).toEqual(['6.0', '6.2', '7.2'])
+    expect(cochees(premier(r))).toEqual(['7.2'])
+    // Sans saisie : tout le catalogue actif, rangé par titre.
+    expect((await chercher(m)).map((x) => x.titre)).toEqual(['Node.js', 'Redis'])
+  })
+
+  it('« redis 6 » : versions en 6 en tête, plusieurs correspondances → rien de nouveau coché ; « redis 6.2 » → une seule, cochée d\'avance', async () => {
+    const m = monde()
+    await m.poser(REDIS, app('APP-015', [utilise('TEC-009', '7.2')]))
+    const six = premier(await chercher(m, 'redis 6'))
+    expect(six.versions.map((v) => [v.cycle, v.correspond])).toEqual([['6.0', true], ['6.2', true], ['7.2', false]])
+    expect(cochees(six)).toEqual(['7.2'])
+    const sixDeux = premier(await chercher(m, 'redis 6.2'))
+    expect(cochees(sixDeux)).toEqual(['6.2'])
+    // Technologie non liée : une seule correspondance la coche aussi ; sans version saisie, rien.
+    const libre = monde()
+    await libre.poser(REDIS, app('APP-015', []))
+    expect(cochees(premier(await chercher(libre, 'redis 7')))).toEqual(['7.2'])
+    expect(cochees(premier(await chercher(libre, 'redis')))).toEqual([])
+  })
+
+  it('« redis 6.5 » : version inconnue, versions rangées de la plus proche à la plus éloignée', async () => {
+    const m = monde()
+    await m.poser(REDIS, app('APP-015', [utilise('TEC-009', '7.2')]))
+    const r = premier(await chercher(m, 'redis 6.5'))
+    expect(r.versionInconnue).toBe(true)
+    expect(cycles(r)).toEqual(['6.2', '6.0', '7.2'])
+    expect(r.versions.some((v) => v.correspond)).toBe(false)
+    expect(await chercher(m, 'inexistant')).toEqual([])
+  })
+
+  it('gererLien « modifier » : 7.2 → 6.2 ; version inconnue, aucune version et lien absent refusés ; les autres liens restent', async () => {
+    const m = monde()
+    await m.poser(NODE, REDIS, app('APP-015', [utilise('TEC-001', '22'), utilise('TEC-009', '7.2')]))
+    const modifier = (versions: string[], cible = 'TEC-009') => gererLien(m.deps)({ id: 'APP-015' as ObjetId, action: 'modifier', lien: { type: 'utilise', cible, versions } as never })
+    expect(await modifier(['6.2'])).toMatchObject({ ok: true })
+    const lu = await m.depot.lire('APP-015' as ObjetId)
+    expect(lu.ok && lu.valeur.liens).toEqual([utilise('TEC-001', '22'), utilise('TEC-009', '6.2')])
+    expect(await modifier(['6.5'])).toMatchObject({ ok: false, erreur: { detail: 'version_inconnue' } })
+    expect(await modifier([])).toMatchObject({ ok: false })
+    expect(await modifier(['22'], 'TEC-003')).toMatchObject({ ok: false })
+    const sans = monde()
+    await sans.poser(REDIS, app('APP-015', []))
+    expect(await gererLien(sans.deps)({ id: 'APP-015' as ObjetId, action: 'modifier', lien: { type: 'utilise', cible: 'TEC-009', versions: ['6.2'] } as never })).toMatchObject({ ok: false, erreur: { detail: 'lien_introuvable' } })
+  })
+
+  it('la fin de support se relit après modification', async () => {
+    const m = monde()
+    await m.poser(REDIS, app('APP-015', [utilise('TEC-009', '7.2')], { santeTechnique: 3, revueNotationLe: '2026-11-15' }))
+    const avant = await lireNotationApplication(m.deps)({ id: 'APP-015' })
+    await gererLien(m.deps)({ id: 'APP-015' as ObjetId, action: 'modifier', lien: { type: 'utilise', cible: 'TEC-009', versions: ['6.0'] } as never })
+    const apres = await lireNotationApplication(m.deps)({ id: 'APP-015' })
+    expect(avant.ok && apres.ok && JSON.stringify(avant.valeur) !== JSON.stringify(apres.valeur)).toBe(true)
+  })
+})

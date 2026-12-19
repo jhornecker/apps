@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { AdequationTechniqueApi } from '~/api/adequation.types'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 import SchemaApplicationEditeur from '~/components/notation/SchemaApplicationEditeur.vue'
+import GrapheEnGrand from '~/components/socle/GrapheEnGrand.vue'
 import VueSchema from '~/components/schemas/VueSchema.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useSchemaApplication } from '~/composables/useSchemaApplication'
@@ -34,7 +35,6 @@ const schema = useSchemaApplication(props.id, () => props.nom ?? '', () => props
 const disposition = schema.disposition
 const edition = ref(false)
 const traits = computed(() => (schema.modifie.value ? null : props.graphe.traits[niveau.value]))
-const grand = ref(false)
 const info = ref('')
 
 const contradictions = computed(() => props.graphe.graphe.contradictions)
@@ -65,14 +65,6 @@ const exporter = async (): Promise<void> => {
           :etiquette="t('adequation.schemas.etiquette')"
         />
         <button
-          type="button"
-          class="bouton petit"
-          :disabled="!disposition"
-          @click="grand = true"
-        >
-          {{ t('adequation.symbole.agrandir') }} {{ t('adequation.schemas.grand') }}
-        </button>
-        <button
           v-if="gestes.schema.permis"
           type="button"
           class="bouton petit principal"
@@ -97,12 +89,20 @@ const exporter = async (): Promise<void> => {
       v-if="disposition"
       class="dessin"
     >
-      <VueSchema
-        :disposition="disposition"
-        :titre="t(`adequation.schemas.${niveau}`)"
-        :systeme="nom ?? ''"
-        :traits="traits"
-      />
+      <GrapheEnGrand
+        :titre="`${t('adequation.schemas.titre')} · ${t(`adequation.schemas.${niveau}`)}`"
+        :zoom="false"
+      >
+        <template #default="{ grand }">
+          <VueSchema
+            :disposition="disposition"
+            :titre="t(`adequation.schemas.${niveau}`)"
+            :systeme="nom ?? ''"
+            :traits="traits"
+            :plein="grand"
+          />
+        </template>
+      </GrapheEnGrand>
     </div>
     <EtatVide
       v-else
@@ -202,33 +202,6 @@ const exporter = async (): Promise<void> => {
       @niveau="niveau = $event"
       @fermer="edition = false"
     />
-    <Dialogue
-      v-if="grand && disposition"
-      :titre="`${t('adequation.schemas.titre')} · ${t(`adequation.schemas.${niveau}`)}`"
-      variante="simple"
-      largeur="plein"
-      croix
-      @ferme="grand = false"
-    >
-      <div class="dessin grand">
-        <VueSchema
-          :disposition="disposition"
-          :titre="t(`adequation.schemas.${niveau}`)"
-          :systeme="nom ?? ''"
-          :traits="traits"
-          plein
-        />
-      </div>
-      <template #pied>
-        <button
-          type="button"
-          class="bouton"
-          @click="grand = false"
-        >
-          {{ t('adequation.schemas.fermer') }}
-        </button>
-      </template>
-    </Dialogue>
   </Carte>
 </template>
 
@@ -236,10 +209,11 @@ const exporter = async (): Promise<void> => {
 .actions { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .discret { margin: 0 0 0.6rem; color: var(--texte-secondaire); font-size: 0.82rem; }
 .dessin { max-width: 100%; margin-bottom: 0.7rem; }
-.dessin.grand { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }
 .etat { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
 .contradictions { list-style: none; margin: 0 0 0.7rem; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
+@media (max-width: 56.25rem) { .contradictions { grid-template-columns: minmax(0, 1fr); } }
 .contradictions li { display: grid; gap: 0.4rem; padding: 0.45rem 0.7rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
+@media (max-width: 56.25rem) { .contradictions li { grid-template-columns: minmax(0, 1fr); } }
 .absents { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.7rem; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); font-size: 0.85rem; }
 .versions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 </style>

@@ -19,7 +19,7 @@ const SAUF_LECTEUR: readonly Role[] = ['architecte', 'decideur', 'porteur']
 const DECIDEUR: readonly Role[] = ['decideur']
 const ARCHITECTE_DECIDEUR: readonly Role[] = ['architecte', 'decideur']
 const ARCHITECTE_RESP_PROD: readonly Role[] = ['architecte', 'responsable_production']
-const RESP_PROD: readonly Role[] = ['responsable_production']
+const ARCHITECTE_PORTEUR_RESP_PROD: readonly Role[] = ['architecte', 'porteur', 'responsable_production']
 
 /**
  * Matrice action → rôles (spec, Navigation générale › Rôles). Une action = un use case.
@@ -155,6 +155,7 @@ export const PERMISSIONS = {
   lireSynthesePortefeuilles: TOUS,
   listerMontantsExercice: TOUS,
   definirSousEnveloppes: ARCHITECTE_PORTEUR,
+  declarerDepassement: ARCHITECTE_PORTEUR,
   definirRunInitiative: ARCHITECTE_PORTEUR,
   definirDemarrage: ARCHITECTE_PORTEUR,
   // Calendrier de l'initiative (UX-E20-F06) : mêmes droits que `definirDemarrage` ; l'aperçu est une lecture de la fiche
@@ -168,6 +169,10 @@ export const PERMISSIONS = {
   definirEtalement: ARCHITECTE_DECIDEUR,
   acterAjustement: ARCHITECTE_DECIDEUR,
   previsualiserArbitrage: TOUS,
+  previsualiserChargeEquipes: ARCHITECTE_PORTEUR,
+  redigerNoteCadrage: ARCHITECTE_PORTEUR,
+  definirChargeTransverse: ARCHITECTE_PORTEUR,
+  previsualiserCreation: ARCHITECTE_PORTEUR,
   lireFicheArbitrage: TOUS,
   definirAnnotationArbitrage: SAUF_LECTEUR,
   // Reste à faire (UX-E04-F14, V14-10) : tout rôle sauf lecteur (le porteur sur ses initiatives seulement, vérifié dans le use case) ; l'aperçu est une lecture.
@@ -178,7 +183,13 @@ export const PERMISSIONS = {
   releverConsomme: SAUF_LECTEUR,
   modulerTrimestres: SAUF_LECTEUR,
   demanderRallonge: SAUF_LECTEUR,
-  retirerRallonge: SAUF_LECTEUR,
+  // Demandes budgétaires du comité d'investissement (UX-E39) : le porteur demande pour SON initiative (contrôlé dans le use case), l'architecte et le décideur pour toute initiative.
+  demanderBudget: SAUF_LECTEUR,
+  retirerDemande: SAUF_LECTEUR,
+  lireDemandesSeance: TOUS,
+  lireDemandesAInscrire: TOUS,
+  lireDemandesInitiative: TOUS,
+  apercuDemande: TOUS,
   previsualiserResteAFaire: TOUS,
   listerSynthesesCampagnes: TOUS,
   lireSyntheseExercice: TOUS,
@@ -221,6 +232,9 @@ export const PERMISSIONS = {
   reprendreEngagees: ARCHITECTE_DECIDEUR,
   ajouterLot: ARCHITECTE_PORTEUR,
   modifierLot: ARCHITECTE_PORTEUR,
+  enregistrerLots: ARCHITECTE_PORTEUR,
+  chiffrerInitiative: ARCHITECTE_PORTEUR,
+  completerOpportunite: ARCHITECTE_PORTEUR,
   changerStatutLot: ARCHITECTE_PORTEUR,
   supprimerLot: ARCHITECTE_PORTEUR,
   listerLots: TOUS,
@@ -261,6 +275,8 @@ export const PERMISSIONS = {
   // UX-E35 § 4.7 : rouvrir une porte tranchée crée seulement une décision en brouillon ; la décision en vigueur ne change qu'au rendu de la nouvelle.
   rouvrirPorte: ARCHITECTE_DECIDEUR,
   lireRevues: TOUS,
+  lirePreparationPorte: TOUS,
+  lireProchaineEtape: TOUS,
   lireDecisionRevue: TOUS,
   proposerComplexite: ARCHITECTE_PORTEUR,
   validerComplexite: ARCHITECTE_PORTEUR,
@@ -272,6 +288,8 @@ export const PERMISSIONS = {
   soumettreDecision: ARCHITECTE_PORTEUR,
   inscrireAdrARevue: ARCHITECTE,
   desinscrireAdr: ARCHITECTE,
+  desinscrireDecision: ARCHITECTE,
+  reporterPoint: ARCHITECTE,
   deciderAdr: DECIDEUR,
   // UX-E29 : le décideur rend ; l'animateur de la séance (architecte) rend au nom du décideur, en séance seulement (contrôlé dans le use case).
   rendreDecision: ARCHITECTE_DECIDEUR,
@@ -289,6 +307,7 @@ export const PERMISSIONS = {
   telechargerDossierPresente: TOUS,
   // UX-E35 : l'assistant propose des scénarios (rien n'est écrit) ; porteur sur SON initiative, contrôlé dans le use case.
   proposerScenariosDossier: ARCHITECTE_PORTEUR,
+  proposerNoteCadrage: ARCHITECTE_PORTEUR,
   // Gestes de l'écran de décision (UX-E08-F02, RG-VPB-06) : lecture ouverte, le geste dit le rôle
   lireGestesDecision: TOUS,
   lireGesteDecision: TOUS,
@@ -297,6 +316,7 @@ export const PERMISSIONS = {
   proposerArbitrage: ARCHITECTE,
   // Sorties pptx (sans IA)
   genererSlideDecision: ARCHITECTE,
+  exporterSlideDecision: TOUS,
   genererPackRevue: ARCHITECTE,
   // Schémas C1 et C2 (L2-E04) : l'assistant propose la structure, l'architecte génère et régénère ; la lecture est ouverte
   genererSchema: ARCHITECTE,
@@ -322,8 +342,15 @@ export const PERMISSIONS = {
   // Enjeux en OKR : écriture réservée à l'architecte, lecture de l'arbre ouverte (LLD enjeux-okr § 2.9)
   ajouterResultatCle: ARCHITECTE,
   modifierResultatCle: ARCHITECTE,
-  retirerResultatCle: ARCHITECTE,
+  // UX-E42 : déprécier, rétablir, supprimer un enjeu isolé ; déprécier, rétablir un résultat clé (architecte = administrateur)
+  deprecierEnjeu: ARCHITECTE,
+  retablirEnjeu: ARCHITECTE,
+  supprimerEnjeu: ARCHITECTE,
+  deprecierResultatCle: ARCHITECTE,
+  retablirResultatCle: ARCHITECTE,
   lireArbreEnjeux: TOUS,
+  // UX-E42 : aperçu de la fenêtre « Déprécier » / « Supprimer » d'un enjeu (lecture ; le geste est revalidé par la commande)
+  apercuDepreciationEnjeu: TOUS,
   creerCapacite: ARCHITECTE,
   // Capacités orphelines (ADR projet) : suppression sans cascade, rattachement d'une orpheline
   supprimerCapacite: ARCHITECTE,
@@ -375,10 +402,15 @@ export const PERMISSIONS = {
   rechercherProduitsEndoflife: TOUS,
   enregistrerVersion: ARCHITECTE,
   positionnerVersion: ARCHITECTE,
+  // UX-E43 : suivi automatique, versions de la source, gestes de « À traiter » (architecte)
+  garderCorrection: ARCHITECTE,
+  marquerRelue: ARCHITECTE,
+  lireCyclesSource: ARCHITECTE,
   retirerVersion: ARCHITECTE,
   lireCatalogueTechnologies: TOUS,
   lireTechnologie: TOUS,
   lireCorrespondancesStack: TOUS,
+  rechercherTechnologiesApplication: TOUS,
   synchroniserTechnologies: ARCHITECTE,
   lireSynchronisationTechnologies: TOUS,
   // Écrans du lot UX-E10-L5 (F10, F11, seuils) : lectures ; les gestes d'écriture sont annoncés par rôle.
@@ -485,15 +517,16 @@ export const PERMISSIONS = {
   lireMisesEnProduction: TOUS,
   lireComiteMep: TOUS,
   definirDocumentGouvernance: ARCHITECTE_PORTEUR,
+  deposerDocumentGouvernance: ARCHITECTE_PORTEUR,
   ajouterRelease: ARCHITECTE_PORTEUR,
   modifierRelease: ARCHITECTE_PORTEUR,
   retirerRelease: ARCHITECTE_PORTEUR,
   inscrireRelease: ARCHITECTE_RESP_PROD,
   retirerInscription: ARCHITECTE_RESP_PROD,
-  deciderRelease: RESP_PROD,
-  requalifierNc: RESP_PROD,
-  ouvrirNcComite: RESP_PROD,
-  leverNcComite: RESP_PROD,
+  deciderRelease: ARCHITECTE_RESP_PROD,
+  requalifierNc: ARCHITECTE_RESP_PROD,
+  ouvrirNcComite: ARCHITECTE_RESP_PROD,
+  leverNcComite: ARCHITECTE_RESP_PROD,
   // Note d'architecture et évaluation datée (UX-E10-L3) : l'architecte écrit, tout rôle lit
   // Assistant et import xlsx de la notation (UX-E10-L6) : à la demande, architecte ; l'export suit les droits de lecture
   demanderPropositionsNotation: ARCHITECTE,
@@ -511,6 +544,11 @@ export const PERMISSIONS = {
   flashProfil: TOUS,
   // Périmètres déclarés du Flash (LLD flash-profil 2.3) : lus et écrits par l'architecte seulement (V1 sans écran)
   lirePerimetres: ARCHITECTE,
+  lireDirections: TOUS,
+  definirDirections: ARCHITECTE,
+  lirePlanning: TOUS,
+  lirePlanningBudgetInitiative: TOUS,
+  definirPlanning: ARCHITECTE,
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,
@@ -566,12 +604,22 @@ export const PERMISSIONS = {
   creerDonneeMaitre: ARCHITECTE,
   modifierDonneeMaitre: ARCHITECTE,
   enregistrerCirculation: ARCHITECTE,
+  // Structure (UX-E38) : écriture par l'architecte seulement ; la lecture passe par la fiche.
+  enregistrerStructure: ARCHITECTE,
   retirerCibleCirculation: ARCHITECTE,
   proposerMiseEnPageCirculation: ARCHITECTE,
   // Refaire la circulation depuis une image ou une diapositive : propose un graphe, n'écrit rien
   reconstruireCirculationDepuisFichier: ARCHITECTE,
   retirerDonneeMaitre: ARCHITECTE,
   restaurerDonneeMaitre: ARCHITECTE,
+  // Checklist du comité de mise en production (UX-E37, Q2) : lecture ouverte, modèle réglé par l'architecte ou le responsable de la production
+  lireChecklistMep: TOUS,
+  modifierChecklistMep: ARCHITECTE_RESP_PROD,
+  reinitialiserChecklistMep: ARCHITECTE_RESP_PROD,
+  // Fiche de passage du comité (UX-E37, Q2) : le rôle ouvre la porte, le droit fin (porteur avant la séance, animateur en séance) est celui de `peutMarquer`, contrôlé dans le use case
+  marquerPointPassage: ARCHITECTE_PORTEUR_RESP_PROD,
+  ajouterEntreePassage: ARCHITECTE_PORTEUR_RESP_PROD,
+  retirerEntreePassage: ARCHITECTE_PORTEUR_RESP_PROD,
 } as const satisfies Readonly<Record<string, readonly Role[]>>
 
 export type Action = keyof typeof PERMISSIONS

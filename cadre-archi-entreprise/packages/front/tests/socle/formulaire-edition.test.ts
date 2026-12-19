@@ -61,6 +61,15 @@ describe('FormulaireEdition', () => {
     w.unmount()
   })
 
+  it('saisie non enregistrée : le rechargement est signalé au navigateur ; sans modification, non (rejeu 19/12, D2)', async () => {
+    const w = monter(fiche())
+    const evt = (): Event => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e }
+    expect(evt().defaultPrevented).toBe(false)
+    await w.find('#e-titre').setValue('Portail v2')
+    expect(evt().defaultPrevented).toBe(true)
+    w.unmount()
+    expect(evt().defaultPrevented).toBe(false)
+  })
   it('rien de changé : message, aucun appel d\'écriture', async () => {
     const w = monter(fiche())
     await w.find('form').trigger('submit')

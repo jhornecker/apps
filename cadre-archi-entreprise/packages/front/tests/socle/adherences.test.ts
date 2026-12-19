@@ -118,24 +118,25 @@ describe('MatriceAdherences', () => {
     expect(w.find('td.non-tenue').attributes('title')).toBe('Dépendance non tenue dans les périodes')
     expect(w.find('button[aria-label*="INI-003 vers INI-001"]').attributes('aria-label')).toContain('dépendance obligatoire, non tenue dans les périodes actuelles')
   })
-  it('symboles : anneau souhaitable, disque obligatoire avec puce côte à côte, cercle gris qualifié, conflit de priorité rosé avec infobulle', () => {
+  it('un seul signe par case : dépendance (disque, anneau) avant la puce, rien pour une qualifiée, conflit de priorité en rouge sur fond rosé', () => {
     const base = matrice()
     const m = matrice({
       initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
       adherences: [adh({ a: 'INI-001', b: 'INI-002', score: 10, eleve: true }), adh({ a: 'INI-002', b: 'INI-003', etat: 'qualifiee', qualification: 'doublon' })],
       dependances: [
-        { source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: true },
-        { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: null, cibleInitiative: 'INI-002', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false },
-        { source: 'INI-002', sourceInitiative: 'INI-002', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false },
+        { source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: true, justification: null, livrableAttendu: null, aConfirmer: false },
+        { source: 'INI-001', sourceInitiative: 'INI-001', cible: 'INI-002', cibleResolue: null, cibleInitiative: 'INI-002', criticite: 'bloquante', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false },
+        { source: 'INI-002', sourceInitiative: 'INI-002', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false },
       ],
     })
     const w = rendre(m)
     const case_ = (a: string, b: string) => w.find(`button[data-ligne="${a}"][data-colonne="${b}"]`)
     expect(case_('INI-001', 'INI-002').find('.disque').exists()).toBe(true)
-    expect(case_('INI-001', 'INI-002').find('.puce.forte').text()).toBe('10')
+    expect(case_('INI-001', 'INI-002').find('.puce').exists()).toBe(false)
     expect(case_('INI-002', 'INI-001').find('.anneau').exists()).toBe(true)
-    expect(case_('INI-002', 'INI-003').find('.cercle').exists()).toBe(true)
+    expect(case_('INI-002', 'INI-003').find('.cercle').exists()).toBe(false)
     expect(case_('INI-002', 'INI-003').find('.puce').exists()).toBe(false)
+    expect(case_('INI-003', 'INI-001').find('.disque.rouge').exists()).toBe(true)
     const conflit = case_('INI-003', 'INI-001').element.closest('td')
     expect(conflit?.classList.contains('conflit-priorite')).toBe(true)
     expect(conflit?.getAttribute('title')).toBe('Prérequis obligatoire moins prioritaire que le projet')
@@ -144,7 +145,7 @@ describe('MatriceAdherences', () => {
     const base = matrice()
     const m = matrice({
       initiatives: base.initiatives.map((i) => (i.id === 'INI-003' ? { ...i, priorite: 'p1' as const } : i)),
-      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false }],
+      dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: null, cibleInitiative: 'INI-001', criticite: 'souhaitable', nature: 'fin_debut', etat: 'tenue', nonTenue: false, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false }],
     })
     const w = rendre(m)
     const td = w.find('button[data-ligne="INI-003"][data-colonne="INI-001"]').element.closest('td')
@@ -227,11 +228,13 @@ describe('BandeauAdherences et FiltresAdherences', () => {
     await w.findAll('button.bouton')[1]?.trigger('click')
     expect(w.emitted('update:filtresOuverts')?.[0]).toEqual([true])
   })
-  it('légende sur une ligne : cinq entrées', () => {
+  it('légende : quatre signes, puis l\'explication du score et du conflit', () => {
     const w = monter(LegendeAdherences, {})
     expect(w.findAll('li').map((x) => x.text())).toEqual([
-      'prérequis obligatoire', 'prérequis souhaitable', 'prérequis moins prioritaire que le projet (conflit)', '10 dépendance à traiter (score)', 'dépendance qualifiée ou ignorée',
+      'dépendance bloquante', 'dépendance non bloquante', 'fond rose : à traiter (prérequis trop tard ou moins prioritaire)', '10 suggestion de Cadre, sans dépendance posée (score)',
     ])
+    expect(w.find('.explications').text()).toContain('score')
+    expect(w.find('.explications').text()).toContain('conflit de priorité')
   })
   it('bloc rosé des conflits de priorité : chaque couple cité avec ses priorités ; absent sans conflit', () => {
     const w = monter(ConflitsPriorite, { conflits: [{ source: 'INI-003', cible: 'INI-001', prioriteSource: 'p1', prioriteCible: 'p3' }] })
@@ -284,7 +287,7 @@ describe('page Adhérences', () => {
     expect(w.find('.carte-titre').text()).toBe('Dépendances')
     expect(w.findAll('[data-test="bandeau"]')).toHaveLength(1)
     expect(w.find('table').exists()).toBe(true)
-    expect(w.findAll('ul.legende li')).toHaveLength(5)
+    expect(w.findAll('ul.legende li')).toHaveLength(4)
     expect(w.find('aside').exists()).toBe(false)
     expect(w.text()).not.toContain('Lecture')
   })
@@ -508,11 +511,13 @@ describe('priorités', () => {
 })
 
 describe('intensité de la puce de score', () => {
-  it('deux intensités selon le `eleve` servi : pâle, foncée ; cercle gris pour une qualifiée', () => {
+  it('deux intensités selon le `eleve` servi : pâle, foncée ; rien pour une qualifiée, rien si une dépendance est posée', () => {
     const c = (score: number, eleve: boolean, symbole: 'proposee' | 'doublon') => affichageCellule({ fleche: null, adherence: { symbole, score, eleve, paire: adh() } }).adherence
     expect(c(9, false, 'proposee')).toEqual({ type: 'puce', score: 9, forte: false })
     expect(c(10, true, 'proposee')).toEqual({ type: 'puce', score: 10, forte: true })
-    expect(c(10, true, 'doublon')).toEqual({ type: 'cercle' })
+    expect(c(10, true, 'doublon')).toBeNull()
+    expect(affichageCellule({ fleche: null, adherence: { symbole: 'doublon', score: 10, eleve: true, paire: adh() } }, true).adherence).toEqual({ type: 'cercle' })
+    expect(affichageCellule({ fleche: { criticite: 'bloquante', nonTenue: false, conflitPriorite: false }, adherence: { symbole: 'proposee', score: 9, eleve: false, paire: adh() } }).adherence).toBeNull()
   })
 })
 

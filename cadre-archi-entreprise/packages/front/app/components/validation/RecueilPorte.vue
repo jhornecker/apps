@@ -1,15 +1,17 @@
 <script lang="ts">
 /** Chiffres que la ligne « Macro chiffrage » et « Charge transverse » rappellent (lus sur la fiche : calendrier et charge calculés par le serveur). */
-export type ChiffragePorte = { debut: string | null; fin: string | null; jh: number | null }
+export type ChiffragePorte = { debut: string | null; fin: string | null; jh: number | null; montant?: number | null }
 </script>
 
 <script setup lang="ts">
+import { usePreparationPorte } from '~/composables/usePreparationPorte'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AttenduRevueApi, RevueApi } from '~/api/revues.types'
 import type { DocumentApi } from '~/api/mep.types'
 import { useFormatBudget } from '~/composables/useFormatBudget'
 import DetailValeurDeclaree from '~/components/validation/DetailValeurDeclaree.vue'
+import { indexTrimestre, estTrimestre } from '~/utils/trimestres'
 import type { ValeurDeclareeApi } from '~/utils/valeur'
 
 /**
@@ -75,16 +77,26 @@ const avisLigne = (a: AttenduRevueApi): Pick<Ligne, 'etat' | 'texte' | 'action' 
 
 const macroTexte = (): string => {
   const total = props.revue.demandeProposee?.total ?? null
-  if (total === null || total.montant === null) return t('recueil.macro_chiffrage.fait')
-  const duree = total.dureeTrimestres === null ? '' : t('revue.budget.trimestres', { n: total.dureeTrimestres }, total.dureeTrimestres)
+  // Sans demande proposée (porte A), le montant est le coût demandé lu sur la fiche (servi par le serveur) et la durée celle du calendrier.
+  const montant = total?.montant ?? props.chiffrage?.montant ?? null
+  if (montant === null || montant === 0) return t('recueil.macro_chiffrage.fait')
+  const n = total?.dureeTrimestres ?? dureeDuCalendrier()
+  const duree = n === null ? '' : t('revue.budget.trimestres', { n }, n)
   const p = periode(props.chiffrage?.debut ?? null, props.chiffrage?.fin ?? null)
-  return [formaterMontantK(total.montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
+  return [formaterMontantK(montant), duree === '' ? '' : t('recueil.macro_chiffrage.sur', { duree })].filter((x) => x !== '').join(' ') + (p === '' ? '' : ` (${p})`)
 }
 /** Dit ce qui manque au chiffrage : le montant, la durée, ou les deux. */
+/** Durée déjà posée par le calendrier de la fiche (début et fin saisis) : elle compte même si la demande n'en porte pas (M4). */
+const dureeDuCalendrier = (): number | null => {
+  const d = props.chiffrage?.debut ?? null
+  const f = props.chiffrage?.fin ?? null
+  return d !== null && f !== null && estTrimestre(d) && estTrimestre(f) && indexTrimestre(f) >= indexTrimestre(d) ? indexTrimestre(f) - indexTrimestre(d) + 1 : null
+}
 const manqueMacro = (): string => {
   const total = props.revue.demandeProposee?.total ?? null
   const montant = total !== null && total.montant !== null
-  const duree = total !== null && total.dureeTrimestres !== null
+  const duree = (total !== null && total.dureeTrimestres !== null) || dureeDuCalendrier() !== null
+  if (montant && duree) return t('recueil.macro_chiffrage.manque')
   return montant ? t('recueil.macro_chiffrage.manque_duree') : duree ? t('recueil.macro_chiffrage.manque_montant') : t('recueil.macro_chiffrage.manque')
 }
 const chargeTexte = (): string => (props.chiffrage?.jh == null ? t('recueil.charge_transverse.fait') : t('recueil.charge_transverse.jh', { n: nombre(Math.round(props.chiffrage.jh)) }))
@@ -138,6 +150,10 @@ const ligneDe = (a: AttenduRevueApi): Ligne => {
   }
 }
 const lignes = computed(() => props.revue.attendus.map(ligneDe))
+const preparation = usePreparationPorte()
+/** Les lignes dont l'attendu a un genre d'étape connu ouvrent le parcours à leur étape (UX-E40) ; les autres gardent leur renvoi vers l'onglet de la fiche. */
+const GENRES_PARCOURS = ['valeur', 'valeur_declaree', 'portefeuille_origine', 'complexite', 'macro_chiffrage', 'chiffrage_ferme', 'charge_transverse']
+const enParcours = (l: Ligne): boolean => l.etat !== 'fait' && GENRES_PARCOURS.includes(l.code)
 
 const defiler = (id: string): void => { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 const agir = (a: Action, l: Ligne): void => {
@@ -197,7 +213,20 @@ const forcer = (code: string): void => {
       </span>
       <span class="action">
         <NuxtLink
-          v-if="l.action?.onglet"
+          v-if="l.action?.onglet && enParcours(l)"
+          class="bouton-ligne"
+          :class="{ completer: l.code === 'valeur_declaree' }"
+          :to="preparation.lien(revue.type === 'b' ? 'b' : 'a', l.code)"
+          data-testid="ligne-vers-parcours"
+        >{{ l.action.libelle }}</NuxtLink>
+        <NuxtLink
+          v-else-if="l.action?.defiler !== undefined"
+          class="bouton-ligne"
+          :to="preparation.lien(revue.type === 'b' ? 'b' : 'a', l.code)"
+          data-testid="ligne-vers-parcours"
+        >{{ l.action.libelle }}</NuxtLink>
+        <NuxtLink
+          v-else-if="l.action?.onglet"
           class="bouton-ligne"
           :class="{ completer: l.code === 'valeur_declaree' }"
           :to="{ query: { onglet: l.action.onglet } }"
@@ -246,6 +275,7 @@ const forcer = (code: string): void => {
 
 <style scoped>
 .recueil { list-style: none; margin: 0; padding: 0; display: grid; }
+@media (max-width: 56.25rem) { .recueil { grid-template-columns: minmax(0, 1fr); } }
 .ligne { display: grid; grid-template-columns: 1.6rem minmax(7rem, 11rem) minmax(0, 1fr) auto; gap: 0.2rem 0.9rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--bordure); }
 .ligne:last-child { border-bottom: 0; }
 .nom { font-weight: 600; }

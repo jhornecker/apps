@@ -55,7 +55,7 @@ describe('faux serveur : écrans Initiatives et Lots', () => {
   it('écrit par les vrais use cases : lot, dépendance, valeur, commentaire, statut, rattachement', async () => {
     const s = creerFauxServeur()
     await ecrire(s, 'ajouterLot', { initiative: 'INI-006', titre: 'Lot de test', livrables: null, dureeTrimestres: 1, demarrage: '2028-T3', equipe: null })
-    expect((await s.fetcher<{ objet: { lots: unknown[] } }>('/api/objets/INI-006')).objet.lots).toHaveLength(2)
+    expect((await s.fetcher<{ objet: { lots: unknown[] } }>('/api/objets/INI-006')).objet.lots).toHaveLength(3)
     await expect(ecrire(s, 'declarerDependance', { source: 'INI-001-L1', cible: 'INI-001-L1' })).rejects.toMatchObject({ statusCode: 422 })
     await ecrire(s, 'rattacherInitiative', { id: 'INI-008', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T4' })
     expect((await s.fetcher<{ objet: { portefeuille: string } }>('/api/objets/INI-008')).objet.portefeuille).toBe('digital')

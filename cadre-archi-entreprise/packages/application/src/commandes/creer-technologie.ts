@@ -1,4 +1,4 @@
-import { CategorieTechnologie, err, ok, SuiviEndoflife, type Result, type Technologie } from '@cadre/domaine'
+import { CategorieTechnologie, err, ok, rattachementsAutomatiques, SuiviEndoflife, type Result, type Technologie } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { DepsSeuilsNotation } from '../requetes/notation.ts'
 import { enEcriture, enregistrer, noteAction, prochainId, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -16,6 +16,7 @@ export type EntreeCreerTechnologie = {
 
 /**
  * Crée une technologie du catalogue (UX-E10-F04, RG-TEC-01, 11) : architecte ; active, sans version ; le produit posé vaut confirmation (LLD N4-4).
+ * UX-E43 R1 : sans produit ni `manuel`, un nom exactement dans la liste est rattaché d'office (note `rattachementAutomatique`).
  * UX-E10-F15 : le produit est validé contre la liste officielle quand elle est disponible (N15-4) ; une création sans produit ni `manuel` reste acceptée (N15-6).
  */
 export const creerTechnologie =
@@ -42,7 +43,20 @@ export const creerTechnologie =
       if (!valide.ok) return valide
       produit = valide.valeur
     }
+    // Rattachement d'office (UX-E43 R1) : sans produit ni `manuel`, un nom exactement dans la liste officielle (jamais un proche, jamais en cas d'ambiguïté).
+    // La liste est lue avant le verrou (appel sortant, en cache) ; les technologies existantes sont relues sous le verrou, pour qu'une création
+    // ou un rattachement concurrent du même produit ne donne pas deux technologies rattachées au même produit.
+    const liste = produitBrut === null && suivi === null ? await listeProduits(deps)() : null
     return enEcriture(async () => {
+      let rattachementAuto = false
+      if (liste?.etat === 'verifiee') {
+        const existantes = (await deps.depot.lister('technologie')).filter((o): o is Technologie => o.type === 'technologie')
+        const nouvelle = rattachementsAutomatiques([...existantes, { id: 'NOUVELLE', titre, statut: 'active', produitEndoflife: null, suiviEndoflife: null }], liste.produits).find((r) => r.technologie === 'NOUVELLE')
+        if (nouvelle !== undefined) {
+          produit = nouvelle.produit
+          rattachementAuto = true
+        }
+      }
       const id = await prochainId(deps.depot, 'technologie')
       const jour = deps.horloge.aujourdhui()
       const ecrit = await enregistrer(
@@ -52,7 +66,7 @@ export const creerTechnologie =
           corps: entree.corps ?? '', creeLe: jour, creePar: auteur,
         },
         auteur,
-        noteAction('creerTechnologie'),
+        noteAction(rattachementAuto ? 'rattachementAutomatique' : 'creerTechnologie'),
       )
       return ecrit.ok ? ok(ecrit.valeur as Technologie) : ecrit
     })

@@ -1,7 +1,8 @@
-import {
+import { estActif,
   affinite, annulableJusquau, comparerMatchs, comparerPile, contexteAffinite, enjeuxDeIdee, err, expirationAnnoncee, fusionAnnulable, ligneDeCarte, ok, CategorieInitiative, MotifEcart,
   type DateIso, type GainsIdee, type Idee, type IdeId, type IniId, type LienDocumentIdee, type Result, type StatutIdee,
 } from '@cadre/domaine'
+import { voitArchivee } from './visibilite-idees.ts'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
 import { gestesDe, gouvernePartout, personnesDe, portefeuillesDuPerimetre, reactionsOu, reglagesIdees, type DepsIdeation, type EnjeuIdee, type GestesIdee } from '../ideation/commun.ts'
 import type { PersonneAffichee } from '../ports/noms-personnes.ts'
@@ -70,7 +71,7 @@ const sansAccent = (t: string): string => t.normalize('NFD').replaceAll(/\p{M}/g
 
 /** Enjeux non abandonnés, par ID (titre et niveau) : ce que le dépôt propose, et ce qu'une fiche affiche pour les enjeux visés. */
 export const enjeuxParId = async (deps: DepsIdeation): Promise<ReadonlyMap<string, EnjeuIdee & { readonly abandonne: boolean }>> =>
-  new Map((await tous(deps.index, 'enjeu')).map((e) => [e.id as string, { id: e.id, titre: e.titre, niveau: e.niveau, abandonne: e.statut === 'abandonne' }]))
+  new Map((await tous(deps.index, 'enjeu')).map((e) => [e.id as string, { id: e.id, titre: e.titre, niveau: e.niveau, abandonne: !estActif(e) }]))
 
 export const enjeuxDe = (idee: Idee, parId: ReadonlyMap<string, EnjeuIdee>): readonly EnjeuIdee[] =>
   enjeuxDeIdee(idee).flatMap((id) => { const e = parId.get(id); return e === undefined ? [] : [{ id: e.id, titre: e.titre, niveau: e.niveau }] })
@@ -95,8 +96,7 @@ const ligneDe = (idee: Idee, soutien: { votes: number; aVote: boolean }, enjeux:
   expiration, archive: idee.archive,
 })
 
-/** Une idée archivée n'est vue que de l'architecte et du demandeur (LLD § 5 bis.1) ; ailleurs, elle n'existe pas. */
-export const voitArchivee = (u: Utilisateur, idee: Pick<Idee, 'creePar'>): boolean => u.roles.includes('architecte') || idee.creePar === u.id
+export { voitArchivee }
 /** Titre d'une idée cible (rattachement d'une idée écartée) : rien si elle est archivée et que la personne ne la voit pas (architecte ou demandeur). */
 export const titreIdeeVisible = (u: Utilisateur, cible: { titre: string; statut: string; creePar: string } | undefined): string | null =>
   cible === undefined || (cible.statut === 'archivee' && !voitArchivee(u, cible)) ? null : cible.titre

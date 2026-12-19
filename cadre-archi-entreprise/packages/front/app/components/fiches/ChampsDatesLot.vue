@@ -99,6 +99,7 @@ const libelle = (q: string): string => t('lots.dates.trimestre_valeur', { trimes
 
 <style scoped>
 .champs { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 label { color: var(--texte-secondaire); font-size: 0.8125rem; }
 select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); width: 100%; }
 .non-reconnue { margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; font-size: 0.8125rem; color: var(--texte-secondaire); }

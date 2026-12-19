@@ -60,9 +60,15 @@ export type ActionConfig = {
   /** Valeurs imposées (chemins pointés) : jamais saisies. */
   constantes?: Readonly<Record<string, unknown>>
   /** Chemin qui reçoit l'ID de l'objet de la fiche (défaut `id`). */
-  champId?: string
+  champId?: string | null
   /** Message propre à un code d'erreur du serveur : code → clé i18n (p. ex. `objet_deja_existant` pour un exercice dont l'année est prise). */
   erreurs?: Readonly<Record<string, string>>
+  /** Types d'objets dont le titre doit rester unique : le formulaire refuse un titre déjà pris (comparaison sans casse) avant d'envoyer. */
+  titreUniqueParmi?: readonly TypeObjet[]
+  /** Seconde commande envoyée juste après la première (p. ex. créer un écart puis le rattacher à la non-conformité) : elle reçoit le résultat de la première. */
+  /** La commande renvoie un fichier (nom, type, contenuBase64) : on le télécharge sans rien enregistrer. */
+  telecharge?: boolean
+  puis?: (resultat: unknown, idObjet: string | undefined) => { commande: string; corps: Record<string, unknown> } | undefined
   /** Action réservée à une extension : masquée tant qu'elle est inactive. */
   extension?: 'architecture'
   visible?: (objet: ObjetApi) => boolean
@@ -80,7 +86,7 @@ const ARCH: readonly Role[] = ['architecte']
 const TYPES_DECISION = ['arbitrage', 'porte', 'avis_architecture', 'adr'] as const
 const TYPES_DECISION_ARCHITECTURE = ['adr'] as const
 // `arbitrage_budgetaire` (extension Budget) n'est volontairement pas proposé ici : une décision de ce type n'est créée que par l'acte d'un snapshot (F04).
-const TYPES_INSTANCE = ['comite_portefeuille', 'comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement'] as const
+const TYPES_INSTANCE = ['comite_dsi', 'revue_architecture', 'comite_mep', 'comite_investissement'] as const
 const TYPES_INSTANCE_ARCHITECTURE = ['revue_architecture'] as const
 export const EXTENSIONS_TOUTES: readonly string[] = ['architecture']
 const ARCH_PORTEUR: readonly Role[] = ['architecte', 'porteur']
@@ -106,9 +112,11 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     // Décision : par la configuration commune (`utils/decision.ts`), en séance depuis l'ordre du jour ou hors séance depuis la fiche.
     { ...configDecision(), champs: [{ cle: 'revue', kind: 'reference', types: ['instance'], statuts: ['ordre_du_jour_valide'] }, ...configDecision().champs.map((c) => (c.cle === 'issue' ? { ...c, options: ['accepte', 'refuse', 'reporte', 'complement_demande'] } : c))], visible: (o) => o.statut === 'soumise' || o.statut === 'acceptee' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
+    { cle: 'telecharger_slide', commande: 'exporterSlideDecision', roles: ARCH, champs: [], telecharge: true },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['decision'] })], visible: (o) => o.statut === 'acceptee' },
   ],
   nc: [
+    { cle: 'creer_gap_nc', commande: 'creerGap', roles: ARCH, champId: null, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' })], puis: (r, nc) => { const gap = (r as { id?: unknown } | null)?.id; return typeof gap === 'string' && nc !== undefined ? { commande: 'rattacherNcAGap', corps: { nc, gap } } : undefined }, visible: (o) => o.statut !== 'levee' },
     { cle: 'rattacher_gap', commande: 'rattacherNcAGap', roles: ARCH, champId: 'nc', champs: [requis({ cle: 'gap', kind: 'reference', types: ['gap'] })], visible: (o) => o.statut !== 'levee' },
     { cle: 'accepter_par_adr', commande: 'accepterNcParAdr', roles: ['decideur'], champId: 'nc', champs: [requis({ cle: 'adr', kind: 'reference', types: ['decision'] }), { cle: 'dateRevue', kind: 'date' }], visible: (o) => o.statut === 'ouverte' },
   ],
@@ -117,7 +125,10 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
   application: [
   ],
   enjeu: [],
-  capacite: [],
+  capacite: [
+    // Créer l'écart depuis la capacité : il est créé, puis rattaché (lien « porte sur ») à cette capacité.
+    { cle: 'creer_gap_capacite', commande: 'creerGap', roles: ARCH, champId: null, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' })], puis: (r, capacite) => { const gap = (r as { id?: unknown } | null)?.id; return typeof gap === 'string' && capacite !== undefined ? { commande: 'gererLien', corps: { id: gap, action: 'ajouter', lien: { type: 'porte_sur', cible: capacite } } } : undefined }, visible: (o) => o.statut === 'active' },
+  ],
   gap: [],
   // Aucune action en L1 : les écrans de l'exercice viennent après la maquette (UX-E04).
   exercice: [],
@@ -135,12 +146,12 @@ export const CREATIONS: Readonly<Record<string, ActionConfig>> = {
   initiative: { cle: 'creer_initiative', commande: 'creerInitiative', roles: ARCH_PORTEUR, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('categorie', 'categorie', ['nouveau_produit', 'evolution', 'remplacement', 'tactique'])] },
   decision: { cle: 'creer_decision', commande: 'redigerBrouillonDecision', roles: ARCH, champs: [{ ...choix('typeDecision', 'type_decision', TYPES_DECISION), reservees: TYPES_DECISION_ARCHITECTURE }, requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'decideur', kind: 'personne' }), { cle: 'corps', kind: 'long' }] },
   nc: { cle: 'creer_nc', commande: 'ouvrirNc', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), requis({ cle: 'regle', kind: 'reference', types: ['regle'] }), requis({ cle: 'concerne', kind: 'reference', types: ['initiative', 'application'] }), choix('gravite', 'gravite', ['mineure', 'moyenne', 'majeure']), choix('source', 'source', ['instruction', 'audit']), { cle: 'responsable', kind: 'texte' }, { cle: 'echeance', kind: 'date' }] },
-  regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
+  regle: { cle: 'creer_regle', commande: 'creerRegle', roles: ARCH, titreUniqueParmi: ['regle'], champs: [choix('famille', 'famille', ['donnees', 'integration', 'build', 'saas', 'code', 'securite']), requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau', ['principe', 'urbanisme', 'standard_technique']), choix('force', 'force', ['obligatoire', 'recommandee']), choix('verification', 'verification', ['code', 'flux', 'entretien']), requis({ cle: 'critere', kind: 'long' })] },
   enjeu: { cle: 'creer_enjeu', commande: 'creerEnjeu', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('origine', 'origine_enjeu', ['sdsi', 'initiative']), { cle: 'porteur', kind: 'texte' }, { cle: 'horizon', kind: 'nombre' }] },
   capacite: { cle: 'creer_capacite', commande: 'creerCapacite', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('niveau', 'niveau_capacite', NIVEAUX), { cle: 'parent', kind: 'reference', requis: true, types: ['capacite'], statuts: ['active'], visibleSi: { cle: 'niveau', valeurs: NIVEAUX_AVEC_PARENT }, niveauParent: { cle: 'niveau', parNiveau: PARENT_PAR_NIVEAU } }, { cle: 'responsableMetier', kind: 'texte' }] },
   gap: { cle: 'creer_gap', commande: 'creerGap', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), choix('priorite', 'priorite', ['basse', 'moyenne', 'haute']), requis({ cle: 'etatActuel', kind: 'long' }), requis({ cle: 'etatCible', kind: 'long' }), { cle: 'enjeu', kind: 'reference', types: ['enjeu'] }] },
-  application: { cle: 'creer_application', commande: 'creerApplication', roles: ARCH, champs: [requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }, { cle: 'editeur', kind: 'texte' }, choix('statut', 'statut_application', ['actuelle', 'cible'], false), choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), choix('criticite', 'criticite', ['basse', 'moyenne', 'haute']), { cle: 'utilisateurs', kind: 'nombre' }] },
-  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), requis({ cle: 'date', kind: 'date' }), { cle: 'heure', kind: 'heure' }, requis({ cle: 'dureeMin', kind: 'nombre' })] },
+  application: { cle: 'creer_application', commande: 'creerApplication', roles: ARCH, titreUniqueParmi: ['application'], champs: [requis({ cle: 'titre', kind: 'texte' }), { cle: 'domaine', kind: 'texte' }, { cle: 'editeur', kind: 'texte' }, choix('statut', 'statut_application', ['actuelle', 'cible'], false), choix('nature', 'nature_application', ['developpement', 'progiciel', 'saas']), choix('hebergement', 'hebergement', ['on_premise', 'cloud', 'saas']), choix('criticite', 'criticite', ['basse', 'moyenne', 'haute']), { cle: 'utilisateurs', kind: 'nombre' }] },
+  instance: { cle: 'planifier_revue', commande: 'planifierRevue', roles: ARCH, champs: [{ ...choix('typeInstance', 'type_instance', TYPES_INSTANCE), reservees: TYPES_INSTANCE_ARCHITECTURE }, { ...choix('organe', 'instance', ['design_authority', 'comite_architecture', 'revue_technique'], false), visibleSi: { cle: 'typeInstance', valeurs: ['revue_architecture'] } }, requis({ cle: 'date', kind: 'date' }), { cle: 'heure', kind: 'heure' }, requis({ cle: 'dureeMin', kind: 'nombre' })] },
 }
 
 export type Saisie = Readonly<Record<string, string | boolean | undefined>>
@@ -204,7 +215,7 @@ export const construireCorps = (action: ActionConfig, saisie: Saisie, idObjet?: 
     if (champVisible(c, saisie)) poserChamp(c, saisie[c.cle], corps, erreurs)
   }
   for (const [cle, valeur] of Object.entries(action.constantes ?? {})) poser(corps, cle, valeur)
-  if (idObjet !== undefined) poser(corps, action.champId ?? 'id', idObjet)
+  if (idObjet !== undefined && action.champId !== null) poser(corps, action.champId ?? 'id', idObjet)
   return { corps: action.transformer ? action.transformer(corps) : corps, erreurs }
 }
 

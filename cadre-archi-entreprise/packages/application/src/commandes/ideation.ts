@@ -1,4 +1,4 @@
-import {
+import { estActif,
   BORNES_IDEE, enjeuxDeIdee, err, IdeId as SchemaIdeId, IniId as SchemaIniId, ok, Valeur,
   type Commentaire, type EnjId, type GainsIdee, type Idee, type IdeId, type Initiative, type IniId, type LienDocumentIdee, type MotifEcart,
   type PieceJointe, type Result, type TYPES_VISUEL_IDEE,
@@ -17,7 +17,7 @@ export type FichierRecu = { readonly nom: string; readonly contenu: Uint8Array }
 export type ChampsIdee = {
   corps?: string | undefined
   gains?: GainsIdee | null | undefined
-  /** Enjeux visés (5 au plus, existants et non abandonnés). */
+  /** Enjeux visés (5 au plus, existants et non dépréciés). */
   enjeux?: readonly EnjId[] | undefined
   portefeuille?: string | null | undefined
   liensDocuments?: readonly LienDocumentIdee[] | undefined
@@ -46,7 +46,7 @@ const verifierEnjeux = async (deps: DepsIdeation, enjeux: readonly EnjId[]): Pro
   if (uniques.length > BORNES_IDEE.enjeux) return err(validation('enjeux', 'trop_d_enjeux'))
   for (const id of uniques) {
     const lu = await deps.depot.lire(id)
-    if (!lu.ok || lu.valeur.type !== 'enjeu' || lu.valeur.statut === 'abandonne') return err(validation('enjeux', 'enjeu_invalide'))
+    if (!lu.ok || lu.valeur.type !== 'enjeu' || !estActif(lu.valeur)) return err(validation('enjeux', 'enjeu_invalide'))
   }
   return ok(uniques)
 }
@@ -240,8 +240,8 @@ const creerInitiativeDepuisIdee = async (
   const enjeux: EnjId[] = []
   for (const cible of enjeuxDeIdee(idee)) {
     const enjeu = await deps.depot.lire(cible)
-    // RG-IEJ-03 : un enjeu abandonné depuis le dépôt est sauté et cité dans la réponse.
-    if (enjeu.ok && enjeu.valeur.type === 'enjeu' && enjeu.valeur.statut !== 'abandonne') enjeux.push(enjeu.valeur.id)
+    // RG-IEJ-03 : un enjeu déprécié depuis le dépôt (UX-E42) est sauté et cité dans la réponse.
+    if (enjeu.ok && enjeu.valeur.type === 'enjeu' && estActif(enjeu.valeur)) enjeux.push(enjeu.valeur.id)
     else enjeuxIgnores.push(cible)
   }
   const commentaire = (texte: string): Commentaire => ({ auteur, date: jour, source: 'manuel', texte })

@@ -86,7 +86,7 @@ const ajouter = async (): Promise<void> => {
   if (titre.value.trim() === '') return
   const n = Number(duree.value)
   // Porte B : une option porte toujours sa durée ; on le dit à côté du champ, sans aller-retour au serveur.
-  if (props.vue.revue.type === 'b' && !(Number.isInteger(n) && n > 0)) { erreurDuree.value = t('revue.decision.duree_requise'); return }
+  if (editee.value !== 'O1' && props.vue.revue.type === 'b' && !(Number.isInteger(n) && n > 0)) { erreurDuree.value = t('revue.decision.duree_requise'); return }
   const demande = {
     perimetre: (choisis.value.length === 0 ? { portee: 'initiative' } : { portee: 'lots', lots: choisis.value }) as PerimetreSaisieApi,
     ecart: { montant: eurosDepuisK(montantK.value), dureeTrimestres: Number.isInteger(n) && n > 0 ? n : null },
@@ -251,7 +251,14 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             maxlength="1000"
           />
         </label>
-        <label>{{ t('revue.budget.montant') }}
+        <p
+          v-if="editee === 'O1'"
+          class="detail"
+          data-testid="demande-du-projet"
+        >
+          {{ t('revue.decision.option_demande_projet') }}
+        </p>
+        <label v-if="editee !== 'O1'">{{ t('revue.budget.montant') }}
           <input
             v-model="montantK"
             type="text"
@@ -259,7 +266,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             class="court"
           >
         </label>
-        <label>{{ t('revue.decision.duree_trimestres') }}
+        <label v-if="editee !== 'O1'">{{ t('revue.decision.duree_trimestres') }}
           <input
             v-model="duree"
             type="text"
@@ -274,7 +281,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
             data-testid="erreur-duree"
           >{{ erreurDuree }}</span>
         </label>
-        <fieldset v-if="lots.length > 0">
+        <fieldset v-if="lots.length > 0 && editee !== 'O1'">
           <legend>{{ t('revue.budget.perimetre') }}</legend>
           <label
             v-for="l in lots"
@@ -400,7 +407,7 @@ const retirerDocument = (): Promise<boolean> => executer(async () => { await api
 h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .detail, .aide { color: var(--texte-secondaire); font-size: 0.875rem; font-weight: 400; }
 .erreur-champ { display: block; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.85em; }
-.options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.6rem; }
+.options { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0.6rem; }
 .option { min-width: 0; overflow-wrap: anywhere; padding: 0.6rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 .option--reco { background: color-mix(in srgb, var(--statut-conforme) 9%, var(--surface)); }
 .option--retenue { border-color: var(--couleur-accent); }
@@ -411,6 +418,7 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .formulaire input[type='text'] { width: 100%; box-sizing: border-box; }
 .formulaire input.court { width: 8rem; }
 .formulaire fieldset { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .formulaire fieldset { grid-template-columns: minmax(0, 1fr); } }
 .formulaire legend { padding: 0 0.3rem; font-size: 0.875rem; color: var(--texte-secondaire); }
 .formulaire textarea:focus, .formulaire input:focus { outline: 2px solid var(--couleur-accent); outline-offset: 0; }
 .option--ecartee { opacity: 0.7; }
@@ -422,7 +430,9 @@ h2 { margin: 0 0 0.5rem; font-size: 1rem; }
 .document { margin-top: 0.5rem !important; }
 .doc-lien { text-decoration: none; }
 .formulaire { display: grid; gap: 0.5rem; margin-top: 0.5rem; padding: 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { .formulaire { grid-template-columns: minmax(0, 1fr); } }
 .formulaire label { display: grid; gap: 0.2rem; font-size: 0.875rem; color: var(--texte-secondaire); }
+@media (max-width: 56.25rem) { .formulaire label { grid-template-columns: minmax(0, 1fr); } }
 .formulaire .ligne { display: flex; gap: 0.4rem; align-items: center; color: var(--texte); }
 .actions { display: flex; gap: 0.5rem; }
 button { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); cursor: pointer; }

@@ -97,6 +97,7 @@ const fusionner = async (): Promise<void> => {
 .note { margin: 0 0 0.8rem; color: var(--texte-secondaire); font-size: 0.88rem; }
 .deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
 .choix { display: grid; gap: 0.2rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); cursor: pointer; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { .choix { grid-template-columns: minmax(0, 1fr); } }
 .choix.retenu { border: 2px solid var(--statut-conforme); }
 .choix input { position: absolute; opacity: 0; pointer-events: none; }
 .choix:focus-within { outline: 2px solid var(--couleur-accent); }

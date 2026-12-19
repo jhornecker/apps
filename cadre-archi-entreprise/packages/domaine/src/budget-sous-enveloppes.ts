@@ -6,7 +6,7 @@ import type { CompositionMontants } from './budget-montants.ts'
 // (interne, accompagnement compris, et externe), répartis entre années précédentes, exercice et années suivantes (report). Euros entiers ; chaque découpage
 // retombe exactement sur sa colonne (plus fort reste), et les colonnes sur le coût total.
 
-export const LigneTableauSousEnveloppes = z.enum(['capex', 'opex', 'total_nature', 'interne', 'externe', 'total_realisation', 'accompagnement'])
+export const LigneTableauSousEnveloppes = z.enum(['capex', 'opex', 'total_nature', 'interne', 'externe', 'total_realisation', 'accompagnement', 'transverses'])
 export type LigneTableauSousEnveloppes = z.infer<typeof LigneTableauSousEnveloppes>
 
 export const CellulesSousEnveloppes = z.strictObject({ total: z.number(), anterieur: z.number(), exercice: z.number(), report: z.number() })
@@ -22,6 +22,8 @@ const COLONNES = ['total', 'anterieur', 'exercice', 'report'] as const
  */
 export const tableauSousEnveloppes = (
   composition: Pick<CompositionMontants, 'capex' | 'opex' | 'interne' | 'externe' | 'accompagnement'>, parts: { readonly anterieur: number; readonly exercice: number; readonly report: number },
+  /** RG-BUD-23 : part des transverses « en plus » (déjà comprise dans `composition`), affichée en ligne « dont ». */
+  transverses = 0,
 ): TableauSousEnveloppes => {
   const cout = composition.capex + composition.opex
   if (cout <= 0) return []
@@ -36,9 +38,11 @@ export const tableauSousEnveloppes = (
   const nature = decoupe(composition.capex, composition.opex)
   const realisation = decoupe(interne, composition.externe)
   const accompagnement = Object.fromEntries(COLONNES.map((c) => [c, Math.min(realisation.a[c], Math.round((colonnes[c] * composition.accompagnement) / cout))])) as CellulesSousEnveloppes
+  const dontTransverses = Object.fromEntries(COLONNES.map((c) => [c, Math.min(realisation.a[c], Math.round((colonnes[c] * transverses) / cout))])) as CellulesSousEnveloppes
   return [
     { ligne: 'capex', ...nature.a }, { ligne: 'opex', ...nature.b }, { ligne: 'total_nature', ...colonnes },
     { ligne: 'interne', ...realisation.a }, { ligne: 'externe', ...realisation.b }, { ligne: 'total_realisation', ...colonnes },
     { ligne: 'accompagnement', ...accompagnement },
+    ...(transverses > 0 ? [{ ligne: 'transverses' as const, ...dontTransverses }] : []),
   ]
 }

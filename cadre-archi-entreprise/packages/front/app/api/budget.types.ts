@@ -167,8 +167,10 @@ export type ComplementsInitiativeApi = {
   droits: { chiffrer: boolean; statuer: boolean }
   /** Tableau des sous-enveloppes (UX-E04-F20, RV6) : deux découpages du coût, par colonne, calculés par le domaine ; vide sans coût. */
   tableau: readonly LigneSousEnveloppesApi[]
+  /** UX-E36 : la même lecture que `GET /budget/initiatives/:id/landing` (l'en-tête y lit la part projetée et le dépassement). */
+  atterrissage?: LectureAtterrissageApi
 }
-export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement'; total: number; anterieur: number; exercice: number; report: number }
+export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement' | 'transverses'; total: number; anterieur: number; exercice: number; report: number }
 export type BornesApi = { debut: string; fin: string }
 // --- Consommé et atterrissage d'une initiative (UX-E36) : réponses de `GET /budget/initiatives/:id/landing`, rien n'est recalculé ici ---
 
@@ -188,7 +190,10 @@ export type LectureAtterrissageApi = {
   enDepassement: boolean
   totalPrevu: number
   restantProjete: number
+  /** Part projetée de l'exercice (consommé, sinon modulé, sinon prévu) ; nulle sans exercice. */
+  projeteExercice?: number | null
   trimestreCourant: string
+  nonRetenue: boolean
   rallonge: RallongeAtterrissageApi | null
   gestes: { relever: GesteAtterrissageApi; moduler: GesteAtterrissageApi; demanderRallonge: GesteAtterrissageApi; retirerRallonge: GesteAtterrissageApi }
 }
@@ -331,6 +336,9 @@ export type PeriodeCampagneApi = 'annuelle' | 't1' | 't2' | 't3' | 't4' | 's1' |
 export type EtatCampagneApi = 'en_cours' | 'cloturee'
 
 export type PortefeuilleCampagneApi = { portefeuille: string; enveloppe: number | null; passe: number; base: number | null; retenu: number; ecart: number | null }
+/** Pourquoi une case de la fiche est grisée (donné par le serveur). */
+export type RaisonCaseApi = 'exercice_clos' | 'initiative_close' | 'retenue_dans_campagne' | 'reliquat_engage' | 'campagne_inconnue' | 'regle_retenue' | 'droit_manquant'
+
 export type SynthesePeriodeApi = {
   campagne: string
   periode: PeriodeCampagneApi
@@ -498,6 +506,8 @@ export type BandeauPeriodeApi = {
   ventilation?: VentilationAnnuelleApi | null
   /** Nul pour l'annuelle et une période clôturée ; absent d'un serveur d'avant V5. */
   ventilationPeriode?: VentilationPeriodeApi | null
+  /** E5 : somme des enveloppes de portefeuille et écart du budget de l'exercice à cette somme (budget − somme) ; nul hors annuelle ou sans enveloppe. */
+  enveloppesPortefeuilles?: { somme: number; ecart: number } | null
 }
 export type SyntheseCampagnePeriodeApi = {
   synthese: SynthesePeriodeApi
@@ -670,7 +680,7 @@ export type FicheArbitrageApi = {
   options: { demarrages: readonly string[]; durees: readonly number[] }
   droits: { priorite: boolean; planification: boolean; statut: boolean; etalement: boolean; ajustement: boolean; annotation: boolean; chiffrage: boolean; resteAFaire: boolean }
   /** UX-E04-F20 : cases Retenue (campagne désignée) et Projetée (annuelle), leurs droits, atterrissage de l'exercice. */
-  campagne: { retenueDans: string | null; projetee: boolean; droits: { retenir: boolean; projeter: boolean }; atterrissage: { total: number | null; ecart: number | null } }
+  campagne: { retenueDans: string | null; projetee: boolean; droits: { retenir: boolean; projeter: boolean }; raisons: { retenir: RaisonCaseApi | null; projeter: RaisonCaseApi | null }; choixRetention: readonly ChoixRetentionApi[]; atterrissage: { total: number | null; ecart: number | null } }
   /** UX-E08-F04 (RG-CXV-14) : niveau de valeur (valeur au dixième, quatre notes, comptées), ligne « Valeur » de l'onglet Détail. */
   valeur: NiveauValeurApi
 }
@@ -806,6 +816,63 @@ export type EntreeAppliquerLissage = { exercice: string; campagne?: string; deca
 export type SaisieInitiative =
   | ['definirSousEnveloppes', { sousEnveloppes: readonly SousEnveloppeApi[] }]
   | ['definirRunInitiative', { run: RunApi | null }]
-  | ['definirTransversesInitiative', { transversesPct: Readonly<Record<string, number>> }]
+  | ['definirTransversesInitiative', { transversesPct?: Readonly<Record<string, number>>; enPlus?: boolean }]
   | ['definirDemarrage', { demarrage: string | null; dureeTrimestres?: number }]
   | ['definirStatutBudget', { statut: StatutBudget | null }]
+
+/** Onglets Planning et Budget par lot (UX-E40) : lecture calculée par le serveur (`GET /budget/initiatives/:id/planning-budget`). */
+export type LotPlanningBudgetApi = {
+  id: string; titre: string; parDefaut: boolean; statut: string; equipe: string | null; debut: string | null; fin: string | null; duree: number
+  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number; interne: number; accompagnement: number; transverses: number
+}
+export type VuePlanningBudgetApi = {
+  periode: { debut: string; fin: string; duree: number } | null
+  lots: LotPlanningBudgetApi[]
+  build: { capex: number; opex: number; total: number; externe: number; accompagnement: number; transverses: number }
+  run: { annuel: number; debut: string | null } | null
+  demande: number
+  etat: { demande: number; retenu: number | null; consomme: number; atterrissage: number; releves: number }
+  repartition: { trimestre: string; lots: string[]; prevu: number; consomme: number | null }[]
+  parAnnee: Record<string, number>
+  alertes: string[]
+  charge: { lot: string; equipe: string | null; tj: number; origineTj: 'equipe' | 'portefeuille' | 'global'; jours: number; etp: number; duree: number; interne: number }[]
+  dureeMaxTrimestres: number
+  /** Jour où le TJ a été figé (exercice clos) ; nul sur un exercice ouvert : le TJ en vigueur sert. */
+  tjmFigeLe: string | null
+}
+
+export type EffetDepassementApi = { build: VuePlanningBudgetApi['build']; demande: number; charge: VuePlanningBudgetApi['charge']; periode: VuePlanningBudgetApi['periode'] }
+/** Réponse de « Je dépasse » : `decision` direct (appliquée sauf simulation) ou comité (demande budgétaire créée sauf simulation). */
+export type DepassementApi = {
+  decision: 'direct' | 'comite'
+  appliquee: boolean
+  demande: string | null
+  accorde: number
+  demandeEnCours: boolean
+  deduit: { cause: 'delai' | 'charge' | 'perimetre'; lot: string; montant: number }[]
+  avisArchitecte: boolean
+  decalageFin: number
+  controle: { ecart: number; direct: boolean; plafondKeur: number | null; plafondPct: number | null; bloquant: 'keur' | 'pct' | 'les_deux' | null }
+  avant: EffetDepassementApi
+  apres: EffetDepassementApi
+}
+
+export type ReglagePlanningApi = {
+  dureeMaxTrimestres: number
+  seuilDepassementKeur: number | null
+  seuilDepassementPct: number | null
+  seuilsEffectifs: { keur: number | null; pct: number | null }
+  erreur?: string | null
+}
+
+/** Les quatre causes de « Je dépasse » ; au moins une. Montants en euros, variation signée par lot. */
+export type EntreeDepassementApi = {
+  id: string
+  motif: string
+  empreinte?: string
+  ajustements?: readonly { lot: string; delta: number }[]
+  delais?: readonly { lot: string; trimestres: number }[]
+  renforts?: readonly { lot: string; personnes: number }[]
+  perimetre?: { description: string; cout: number; lot?: string; nouvelleApplication?: boolean; donneesSensibles?: boolean }
+  simuler?: boolean
+}

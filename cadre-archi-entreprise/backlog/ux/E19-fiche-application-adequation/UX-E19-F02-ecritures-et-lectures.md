@@ -12,7 +12,7 @@ En tant qu'architecte ou métier habilité, je veux enregistrer un onglet d'adé
 
 ## Règles
 
-| RG-ADQ-010 | Deux commandes : `noterAdequationFonctionnelle` et `noterAdequationTechnique`. Chacune exige l'avis général de son onglet. |
+| RG-ADQ-010 | Deux commandes : `noterAdequationFonctionnelle` et `noterAdequationTechnique`. Chacune exige l'avis général de son onglet, **sauf** `noterAdequationTechnique` quand seuls des verdicts, niveaux de famille ou la note globale sont envoyés (écriture au clic, 18 déc. : l'avis en place est conservé, la date `revueTechniqueLe` bouge). Critères ou retenue sans avis : `avis_requis`. |
 | RG-ADQ-011 | Les droits sont ceux de la notation actuelle (geste `noter`), appliqués par le serveur. |
 | RG-ADQ-012 | Enregistrer un onglet date et signe sa mise à jour (RG-ADQ-008). |
 | RG-ADQ-013 | Un verdict Non conforme peut ouvrir une NC (geste existant, rattaché à l'application et à la règle). |

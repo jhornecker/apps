@@ -132,6 +132,11 @@ export type SaisieVersion = {
   readonly cycle: string
   /** Vrai : la version suit la source (ajout sans date, ou retour à la source d'une version corrigée). */
   readonly suivreSource?: boolean | undefined
+  /** Dates lues à la source pour une version ajoutée avec `suivreSource` (UX-E43 R2) ; `jour` date la lecture. Absentes : version ajoutée sans date. */
+  readonly datesSource?: DatesVersion | null | undefined
+  readonly jour?: string | undefined
+  /** Vrai : c'est un ajout (« + Ajouter une version ») ; une version déjà au catalogue est refusée (`cycle_en_double`) au lieu d'être corrigée en silence. */
+  readonly ajout?: boolean | undefined
   readonly dates?: unknown
   readonly motif?: string | null | undefined
 }
@@ -142,11 +147,50 @@ export type SaisieVersion = {
  * date (la synchronisation la remplira), ou retour à la source d'une version corrigée (`valeurSource` redevient les dates).
  */
 /** Version qui suit la source : `null` si elle la suit déjà (rien à changer). */
-const versionQuiSuitLaSource = (tech: Technologie, existante: VersionTechnologie | undefined, cycle: string): Result<VersionTechnologie | null, ErreurMetier> => {
+const versionQuiSuitLaSource = (tech: Technologie, existante: VersionTechnologie | undefined, saisie: SaisieVersion, cycle: string): Result<VersionTechnologie | null, ErreurMetier> => {
   if (tech.produitEndoflife === null) return refus('suivreSource', 'produit_absent')
-  if (existante === undefined) return ok(VersionTechnologie.parse({ cycle, source: 'endoflife' }))
+  if (existante === undefined) {
+    const dates = saisie.datesSource ?? null
+    const precedente = versionPrecedente(tech, cycle, dates?.sortie ?? null)
+    return ok(VersionTechnologie.parse({
+      cycle, source: 'endoflife', ...(dates ?? {}), synchroniseeLe: dates === null ? null : (saisie.jour ?? null),
+      position: precedente?.position ?? null, positionAConfirmer: precedente !== null,
+    }))
+  }
   if (existante.source === 'endoflife') return ok(null)
-  return ok({ ...existante, ...(existante.valeurSource ?? {}), source: 'endoflife', motif: null, valeurSource: null })
+  return ok({ ...existante, ...(existante.valeurSource ?? {}), source: 'endoflife', motif: null, valeurSource: null, sourceChangeeLe: null })
+}
+
+const nombresCycle = (cycle: string): number[] => cycle.split(/[^0-9]+/).filter((x) => x !== '').map(Number)
+
+/** Compare deux cycles composante par composante (« 7.10 » après « 7.2 ») ; les cycles sans chiffre se comparent comme du texte. */
+const comparerCycles = (a: string, b: string): number => {
+  const x = nombresCycle(a)
+  const y = nombresCycle(b)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return x.length === 0 && y.length === 0 ? a.localeCompare(b) : 0
+}
+
+/**
+ * Version précédente positionnée (UX-E43 R3) : la plus récente version **positionnée** du catalogue antérieure au cycle ajouté, d'après la
+ * sortie quand les deux en ont une, sinon l'ordre des cycles (comparaison numérique). Nulle sans version précédente positionnée.
+ */
+export const versionPrecedente = (tech: Pick<Technologie, 'versions'>, cycle: string, sortie: string | null): VersionTechnologie | null => {
+  const sortieDe = (v: VersionTechnologie): string | null => v.sortie ?? v.valeurSource?.sortie ?? null
+  const anterieures = tech.versions.filter((v) => {
+    if (v.position === null || v.cycle === cycle) return false
+    const s = sortieDe(v)
+    return sortie !== null && s !== null ? s < sortie : comparerCycles(v.cycle, cycle) < 0
+  })
+  const ordre = (a: VersionTechnologie, b: VersionTechnologie): number => {
+    const sa = sortieDe(a)
+    const sb = sortieDe(b)
+    return sa !== null && sb !== null && sa !== sb ? sb.localeCompare(sa) : comparerCycles(b.cycle, a.cycle)
+  }
+  return anterieures.toSorted(ordre)[0] ?? null
 }
 
 /** Version saisie à la main : dates contrôlées, motif obligatoire pour corriger une version synchronisée (les dates de la source passent dans `valeurSource`). */
@@ -171,7 +215,8 @@ export const enregistrerVersionDans = (tech: Technologie, saisie: SaisieVersion)
   const cycle = CycleTechnologie.safeParse(saisie.cycle)
   if (!cycle.success) return refus('cycle', 'valeur_invalide')
   const existante = tech.versions.find((v) => v.cycle === cycle.data)
-  const lue = saisie.suivreSource === true ? versionQuiSuitLaSource(tech, existante, cycle.data) : versionSaisieManuellement(saisie, existante, cycle.data)
+  if (saisie.ajout === true && existante !== undefined) return refus('cycle', 'cycle_en_double')
+  const lue = saisie.suivreSource === true ? versionQuiSuitLaSource(tech, existante, saisie, cycle.data) : versionSaisieManuellement(saisie, existante, cycle.data)
   if (!lue.ok) return lue
   const version = lue.valeur
   if (version === null) return ok(tech)
@@ -183,8 +228,20 @@ export const enregistrerVersionDans = (tech: Technologie, saisie: SaisieVersion)
 /** Position d'une version (RG-TEC-05) ; nulle : « non positionnée ». */
 export const positionnerVersionDans = (tech: Technologie, cycle: string, position: PositionTechnologie | null): Result<Technologie, ErreurMetier> => {
   if (!tech.versions.some((v) => v.cycle === cycle)) return refus('cycle', 'version_inconnue')
-  return ok({ ...tech, versions: tech.versions.map((v) => (v.cycle === cycle ? { ...v, position } : v)) })
+  return ok({ ...tech, versions: tech.versions.map((v) => (v.cycle === cycle ? { ...v, position, positionAConfirmer: false } : v)) })
 }
+
+/** « Garder ma correction » (UX-E43 R4) : efface `sourceChangeeLe` d'une version corrigée ; la correction et son motif restent. */
+export const garderCorrectionDans = (tech: Technologie, cycle: string): Result<Technologie, ErreurMetier> => {
+  const v = tech.versions.find((x) => x.cycle === cycle)
+  if (v === undefined) return refus('cycle', 'version_inconnue')
+  if (v.sourceChangeeLe === null) return refus('cycle', 'rien_a_garder')
+  return ok({ ...tech, versions: tech.versions.map((x) => (x.cycle === cycle ? { ...x, sourceChangeeLe: null } : x)) })
+}
+
+/** « Relue » (UX-E43 R6) : date la relecture d'une technologie suivie à la main (choix explicite `manuel` ; ni rattachée, ni « à trancher »). */
+export const marquerRelueDans = (tech: Technologie, jour: string): Result<Technologie, ErreurMetier> =>
+  tech.produitEndoflife !== null ? refus('id', 'technologie_suivie') : tech.suiviEndoflife !== 'manuel' ? refus('id', 'technologie_non_rattachee') : ok({ ...tech, relueLe: DateIso.parse(jour) })
 
 /** Applications (ID) qui utilisent une version. */
 export const applicationsDeVersion = (applications: readonly (AvecLiens & { readonly id: string })[], technologie: string, cycle: string): string[] =>
@@ -234,6 +291,67 @@ export const correspondancesStack = (app: AvecLiens & { readonly stack: readonly
     }
   }
   return sortie
+}
+
+/** Une version proposée par la recherche : `correspond` (cycle qui commence par la version saisie), `coche` (pré-cochée). */
+export const VersionRecherchee = z.strictObject({ cycle: CycleTechnologie, correspond: z.boolean(), coche: z.boolean() })
+export type VersionRecherchee = z.infer<typeof VersionRecherchee>
+
+/** Technologie trouvée pour la fenêtre d'ajout : toutes ses versions, celles qui répondent à la saisie en tête (`versionInconnue` : aucune ne la porte). */
+export const TechnologieRecherchee = z.strictObject({
+  technologie: TecId,
+  titre: z.string(),
+  dejaLiee: z.boolean(),
+  versions: z.array(VersionRecherchee),
+  /** Une version a été saisie et aucun cycle du référentiel ne la porte : les versions sont rangées de la plus proche à la plus éloignée. */
+  versionInconnue: z.boolean(),
+})
+export type TechnologieRecherchee = z.infer<typeof TechnologieRecherchee>
+
+/** Nombre maximal de technologies rendues par la recherche d'ajout. */
+export const MAX_TECHNOLOGIES_RECHERCHEES = 20
+
+/** Saisie découpée : nom (mots avant le premier mot qui commence par un chiffre) et version (le reste, collé). « redis 6.2 » → `redis`, `6.2`. */
+export const decouperSaisieTechnologie = (saisie: string): { nom: string; version: string } => {
+  const m = mots(saisie)
+  const i = m.findIndex((x) => /^\d/.test(x))
+  return i < 0 ? { nom: m.join(' '), version: '' } : { nom: m.slice(0, i).join(' '), version: m.slice(i).join('') }
+}
+
+const nombres = (cycle: string): number[] => cycle.split(/[^0-9]+/).filter((x) => x !== '').map(Number)
+
+/** Écart entre deux cycles, composante par composante (majeure d'abord) ; les cycles sans chiffre sont les plus éloignés. */
+const distanceCycle = (cycle: string, voulu: number[]): number => {
+  const n = nombres(cycle)
+  if (n.length === 0 || voulu.length === 0) return Number.MAX_SAFE_INTEGER
+  return voulu.reduce((somme, v, i) => somme + Math.abs((n[i] ?? 0) - v) * 1000 ** (voulu.length - i - 1), 0)
+}
+
+/**
+ * Recherche d'ajout ou de changement de version (F04) : « redis 6 » → Redis, versions commençant par 6 en tête ; une seule correspondance est cochée d'avance.
+ * Sans correspondance, la version est « inconnue » et les versions sont rangées de la plus proche à la plus éloignée. Une technologie déjà liée garde ses
+ * versions actuelles cochées tant que la saisie ne désigne pas une version unique. Le catalogue donné est celui des technologies actives.
+ */
+export const rechercherTechnologies = (app: AvecLiens, technologies: readonly Technologie[], saisie: string): TechnologieRecherchee[] => {
+  const { nom, version } = decouperSaisieTechnologie(saisie)
+  const voulu = nombres(version)
+  return technologies
+    .filter((t) => nom === '' ? version === '' : mots(t.titre).join(' ').includes(nom))
+    .toSorted((a, b) => a.titre.localeCompare(b.titre, 'fr'))
+    .slice(0, MAX_TECHNOLOGIES_RECHERCHEES)
+    .map((t) => {
+      const lien = app.liens.find((l) => l.type === 'utilise' && l.cible === t.id)
+      const actuelles = lien?.type === 'utilise' ? lien.versions : []
+      const cycles = t.versions.map((v) => v.cycle)
+      const trouves = version === '' ? [] : cycles.filter((c) => c.toLowerCase().startsWith(version))
+      const inconnue = version !== '' && trouves.length === 0
+      const ordre = inconnue ? cycles.toSorted((a, b) => distanceCycle(a, voulu) - distanceCycle(b, voulu)) : [...trouves, ...cycles.filter((c) => !trouves.includes(c))]
+      const cochees = trouves.length === 1 ? trouves : actuelles
+      return {
+        technologie: t.id as TecId, titre: t.titre, dejaLiee: lien !== undefined, versionInconnue: inconnue,
+        versions: ordre.map((c) => ({ cycle: c, correspond: trouves.includes(c), coche: cochees.includes(c) })),
+      }
+    })
 }
 
 // --- Catalogue (RG-TEC-10) ---
@@ -344,6 +462,49 @@ export const DetailTechnologie = z.strictObject({
   })),
 })
 export type DetailTechnologie = z.infer<typeof DetailTechnologie>
+
+/** Raison pour laquelle une application est impactée par une technologie, de la plus grave à la moins grave. */
+export const RaisonImpact = z.enum(['hors_support', 'moins_de_2_ans', 'a_decommissionner'])
+export type RaisonImpact = z.infer<typeof RaisonImpact>
+export const ApplicationImpactee = z.strictObject({
+  id: AppId,
+  titre: z.string(),
+  criticite: z.enum(['basse', 'moyenne', 'haute']),
+  /** Versions de la technologie utilisées par l'application. */
+  versions: z.array(CycleTechnologie),
+  raison: RaisonImpact,
+  /** Fin retenue de la version la plus à risque (`null` pour « à décommissionner » sans version en risque). */
+  finRetenue: DateIso.nullable(),
+})
+export type ApplicationImpactee = z.infer<typeof ApplicationImpactee>
+const GRAVITE: Record<RaisonImpact, number> = { hors_support: 0, moins_de_2_ans: 1, a_decommissionner: 2 }
+const CRITICITE: Record<string, number> = { haute: 0, moyenne: 1, basse: 2 }
+
+/**
+ * Applications impactées par une technologie : celles qui utilisent une version hors support, en fin de support dans moins de 2 ans,
+ * ou qui sont à décommissionner. Triées par gravité puis criticité (calcul serveur, le front affiche).
+ */
+export const applicationsImpactees = (
+  tech: Pick<Technologie, 'id' | 'versions'>,
+  applications: readonly (AvecLiens & { readonly id: string; readonly titre: string; readonly criticite: 'basse' | 'moyenne' | 'haute'; readonly statut: string })[],
+  aujourdhui: string,
+): ApplicationImpactee[] => {
+  const res: ApplicationImpactee[] = []
+  for (const a of applications) {
+    if (a.statut === 'decommissionnee') continue
+    const utilisees = tech.versions.filter((v) => applicationsDeVersion([a], tech.id, v.cycle).length > 0)
+    if (utilisees.length === 0) continue
+    const risque = utilisees
+      .map((v) => ({ v, niveau: niveauVersion(v, aujourdhui) }))
+      .filter((x) => x.niveau === 'hors_support' || x.niveau === 'moins_de_2_ans')
+      .sort((x, y) => (x.niveau === y.niveau ? 0 : x.niveau === 'hors_support' ? -1 : 1))
+    const premier = risque[0]
+    const raison: RaisonImpact | null = premier ? (premier.niveau as RaisonImpact) : a.statut === 'a_decommissionner' ? 'a_decommissionner' : null
+    if (raison === null) continue
+    res.push({ id: a.id as AppId, titre: a.titre, criticite: a.criticite, versions: utilisees.map((v) => v.cycle), raison, finRetenue: premier ? finRetenue(premier.v) : null })
+  }
+  return res.sort((x, y) => GRAVITE[x.raison] - GRAVITE[y.raison] || (CRITICITE[x.criticite] ?? 3) - (CRITICITE[y.criticite] ?? 3) || x.id.localeCompare(y.id))
+}
 
 /** Détail d'une technologie (RG-TEC-10) : par version, fin retenue, niveau et applications. */
 export const detailTechnologie = (tech: Technologie, applications: readonly (AvecLiens & { readonly id: string; readonly titre: string })[], aujourdhui: string): DetailTechnologie => ({

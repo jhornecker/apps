@@ -28,7 +28,7 @@ export const rouvrirDecision =
       if (!lue.ok) return lue
       const ancienne = lue.valeur
       if (!TYPES_A_CRITERES.includes(ancienne.typeDecision) || ancienne.liens.some((l) => l.type === 'franchit' && l.revue !== undefined)) return err(validation('decision', 'utiliser_rouvrir_porte'))
-      if (ancienne.rallonge !== null) return err(validation('decision', 'rallonge_non_reouvrable'))
+      if (ancienne.demandeBudgetaire !== null) return err(validation('decision', 'demande_non_reouvrable'))
       if (ancienne.statut !== 'acceptee') return err({ code: 'etat_incompatible', id: ancienne.id, statut: ancienne.statut })
       for (const d of await deps.depot.lister('decision')) {
         if (d.type === 'decision' && d.statut !== 'acceptee' && d.statut !== 'rejetee' && d.statut !== 'remplacee' && d.statut !== 'depreciee' && d.liens.some((l) => l.type === 'remplace' && l.cible === ancienne.id)) return err(validation('decision', 'reouverture_deja_ouverte'))

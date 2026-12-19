@@ -90,6 +90,7 @@ const groupes = computed(() => {
 .question.repondue { opacity: 0.75; }
 .enonce { margin: 0 0 0.5rem; font-weight: 600; }
 .cite { margin: 0 0 0.5rem; padding-left: 0.6rem; border-left: 3px solid var(--bordure-forte); font-size: 0.8125rem; display: grid; gap: 0.1rem; }
+@media (max-width: 56.25rem) { .cite { grid-template-columns: minmax(0, 1fr); } }
 .cite .ex { font-style: italic; color: var(--texte); }
 .cite .rep { font-weight: 600; color: var(--texte-secondaire); }
 .groupe + .groupe { margin-top: 0.5rem; }

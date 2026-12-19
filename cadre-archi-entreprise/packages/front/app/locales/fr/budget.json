@@ -174,6 +174,10 @@
       "cout_precision": "{n} sous-enveloppe + accompagnement · alloué {alloue} | {n} sous-enveloppes + accompagnement · alloué {alloue}",
       "cout_non_chiffre": "non chiffrée",
       "part": "Part {annee}",
+      "part_projetee": "Part {annee} projetée",
+      "part_prevue": "prévu au budget {montant}",
+      "part_au_dessus": "{ecart} au-dessus du prévu",
+      "depassement": "Dépassement projeté {ecart} · atterrissage {atterrissage}",
       "part_report": " · report {annee} : {montant}",
       "part_precision": "{debut} → {fin} · build",
       "part_vide": "aucun build sur l'exercice",
@@ -184,7 +188,10 @@
       "run_precision": "{nature} dès {debut} · {run} sur {annee}",
       "run_vide": "aucun run",
       "charge": "Charge interne {annee}",
-      "charge_precision": "{jh} j/h sur l'exercice · capacité {portefeuille}"
+      "charge_precision": "{jh} j/h sur l'exercice · capacité {portefeuille}",
+      "cout_court": "Demandé",
+      "charge_court": "Charge interne",
+      "charge_precision_court": "{jh} j/h · {portefeuille}"
     },
     "sous_enveloppes": "Sous-enveloppes",
     "sous_enveloppes_aide": "le coût total est leur somme · en €",
@@ -212,6 +219,10 @@
     "demarrage": "Démarrage",
     "duree": "Durée",
     "trimestres": "trimestres",
+    "duree_valeur": "{n} trimestre | {n} trimestres",
+    "duree_vide": "à choisir",
+    "changer_duree": "Changer la durée : {valeur}",
+    "menu_duree": "Durées",
     "souhaite": "Trimestre souhaité",
     "souhaite_aide": "pour mémoire",
     "statut_budget": "Statut budget",
@@ -234,6 +245,7 @@
     "changer_run_nature": "Changer la nature du run : {valeur}",
     "menu_run_debut": "Débuts du run",
     "menu_run_nature": "Natures du run",
+    "run_par_defaut": "Début « à la livraison » et nature « autre » posés par défaut : précisez-les si le run finance des licences, de la TMA ou de l'hébergement, ou s'il démarre avec le projet.",
     "run_retirer": "Retirer le run",
     "run_aucun": "Aucun run nouveau",
     "run_ajouter": "Saisir un run annuel",
@@ -289,6 +301,7 @@
       "externe": "Externe",
       "total_realisation": "Total par réalisation",
       "accompagnement": "dont accompagnement ({pct} % de l'externe)",
+      "transverses": "dont transverses et architecture (en plus)",
       "note": "Deux découpages du même coût : par nature (capex, opex) et par réalisation (interne, externe) ; chacun retombe sur le coût total. L'accompagnement vaut {pct} % de l'externe, compté en interne et affiché à part."
     },
     "sans_budget": {
@@ -446,7 +459,13 @@
       "roadmap": "Roadmap",
       "simplifiee": "Simplifiée",
       "capacitaire": "Charge des équipes",
-      "budget": "Budget"
+      "budget": "Budget",
+      "aide_simplifiee": "une barre par initiative (par défaut)",
+      "aide_budget": "les k€ par trimestre",
+      "aide_capacitaire": "le monde demandé par trimestre",
+      "affichage_liste": "Affichage du planning",
+      "deplier": "▾",
+      "coche_choix": "✓"
     }
   },
   "grille": {
@@ -606,6 +625,7 @@
     "annotation_placeholder": "Contexte, condition, arbitrage rendu…",
     "annotation_compteur": "{n} / 500",
     "annotation_enregistrer": "Enregistrer l'annotation",
+    "annotation_inchangee": "Saisissez ou modifiez la note pour pouvoir l'enregistrer.",
     "alertes": "Alertes",
     "aucune_alerte": "Aucune alerte.",
     "lots": "Lots",
@@ -614,8 +634,16 @@
     "dependances": "Dépendances non tenues",
     "stylo": "Modifier cette initiative seulement, sans passer toute la page en édition",
     "ouvrir_nouvel_onglet": "(ouvrir la fiche de l'initiative dans un nouvel onglet)",
-    "retenue_periode": "Planifiée dans la campagne de période",
-    "projetee_annuelle": "Retenue dans l'annuelle",
+    "raison": {
+      "exercice_clos": "Exercice clos : plus de modification.",
+      "initiative_close": "Initiative clôturée ou abandonnée.",
+      "retenue_dans_campagne": "Déjà planifiée dans une campagne : elle est retenue de fait. Retirez-la de la campagne pour changer.",
+      "reliquat_engage": "Reliquat d'une campagne précédente : déjà déduit du budget.",
+      "campagne_inconnue": "Aucune campagne de période ouverte pour la planifier.",
+      "regle_retenue": "Une règle de la campagne l'empêche (portefeuille hors campagne, état de l'initiative…).",
+      "droit_manquant": "Votre rôle ne permet pas ce changement."
+    },
+    "statut_campagne": "Statut dans le budget",
     "dont_anterieures": "dont années précédentes (k€)",
     "dont_suivantes": "dont années suivantes, report (k€)",
     "dont_exercice": "dont {annee} (build)",
@@ -1043,6 +1071,7 @@
     }
   },
   "arbitrer": {
+    "courante": { "etiquette": "Campagne en cours de travail", "enveloppes": "enveloppes communes à toutes les campagnes de l'exercice" },
     "fil": "Budget {annee}",
     "separateur": "›",
     "fil_mois": "· {debut} → {fin}",
@@ -1092,9 +1121,35 @@
       "atterrissage_detail": "à périmètre constant · {ecart} k€ sur {disponible} k€",
       "ecart_portefeuille": "{portefeuille} {ecart}",
       "coche": "✓",
+      "def_budget": "enveloppe de l'exercice, CAPEX et OPEX",
+      "def_retenus": "initiatives retenues : engagé + projeté",
+      "def_reste": "budget − retenus : ce que l'arbitrage peut encore donner",
+      "def_atterrissage": "chaque portefeuille compte pour son enveloppe, ou pour ce qu'il a retenu si c'est plus",
+      "levier": "Pour le résorber : décaler, réduire ou ne pas retenir une initiative de {portefeuilles}.",
+      "effet_bouge": "Dernier changement : atterrissage {avant} → {apres} k€.",
+      "effet_resorbe": "Dernier changement : atterrissage {avant} → {apres} k€, dépassement résorbé.",
+      "effet_nul": "Dernier changement : atterrissage inchangé, ce portefeuille reste sous son enveloppe et compte pour elle.",
+      "atterrissage_depasse": "dépassement de {ecart} k€ ({portefeuilles})",
+      "atterrissage_dedans": "dans le disponible ({ecart} k€ de marge)",
+      "detail_calcul": "Détail du calcul",
+      "hors_campagne": "{n} hors campagne (non chiffrée) | {n} hors campagne (non chiffrées)",
+      "hors_campagne_titre": "{n} initiative hors campagne | {n} initiatives hors campagne",
+      "hors_campagne_aide": "non chiffrées : elles entrent dans la campagne, en non retenues, dès qu'elles ont un chiffrage",
+      "chiffrer_fiche": "Chiffrer →",
+      "col_id": "ID",
+      "col_initiative": "Initiative",
+      "col_portefeuille": "Portefeuille",
+      "col_porteur": "Porteur",
+      "exporter_slide": "Exporter en slide",
+      "cout_valeur": "Coût × valeur ↗",
       "phrase_depasse": "Si chaque portefeuille consomme sa base (ou ce qui y est déjà engagé, si c'est plus) sur les trimestres qui lui restent, l'exercice atterrit à {total} k€, soit {ecart} ({part}) au-delà du disponible.",
       "phrase_portefeuilles": "{portefeuilles}.",
-      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart})."
+      "phrase_dedans": "À périmètre constant, l'exercice atterrit à {total} k€ : dans le disponible ({ecart}).",
+      "enveloppes": {
+        "zero": "Les enveloppes des portefeuilles couvrent tout le budget ({somme} k€).",
+        "non_reparti": "Enveloppes des portefeuilles : {somme} k€ ; {ecart} k€ du budget ne sont dans aucune enveloppe.",
+        "au_dela": "Enveloppes des portefeuilles : {somme} k€ ; {ecart} k€ de plus que le budget."
+      }
     },
     "lexique": {
       "titre": "Lexique",
@@ -1124,13 +1179,6 @@
       "etiquette": "Affichage",
       "classique": "Classique",
       "portefeuille": "Par portefeuille"
-    },
-    "hors_campagne": {
-      "titre": "Hors campagne ({n})",
-      "explication": "Ces initiatives ont des lignes de coût mais aucun statut budgétaire : elles n'entrent pas en campagne. Posez-leur un statut depuis la fiche (onglet Planning et budget) ; leur statut d'initiative n'y change rien.",
-      "raison": {
-        "pas_encore_instruite": "sans statut budgétaire"
-      }
     },
     "groupe_colonnes": {
       "identite": "Identité",
@@ -1168,7 +1216,7 @@
     "depassement": "dépassement {montant} k€",
     "atterrissage_au_dessus": "▲ atterrit à {total} k€ : {ecart} k€ au-dessus de l'enveloppe à consommation identique",
     "bloc_periode": "· base {periode} {base} · planifié sur {periode} {retenu}",
-    "bloc_annuelle": "· enveloppe {base} · retenu {retenu}",
+    "bloc_annuelle": "· enveloppe {base} k€ · retenu {retenu} k€",
     "hors_portefeuille": "Hors portefeuilles de l'exercice",
     "atterrissage": "Disponible de l'exercice : {disponible} k€ · atterrissage projeté {total} k€",
     "dont": "dont {periode} {montant}",
@@ -1187,8 +1235,8 @@
       "retenir_annuelle": "Planifier {id} dans la campagne de période choisie par Cadre"
     },
     "sans_budget": {
-      "titre": "{n} initiative sans budget | {n} initiatives sans budget",
-      "texte": "dans {portee} : elles n'entrent dans aucune campagne tant qu'elles ne sont pas chiffrées.",
+      "titre": "Hors campagne : {n} initiative non chiffrée | Hors campagne : {n} initiatives non chiffrées",
+      "texte": "dans {portee}, sans aucun coût saisi. Dès qu'une initiative est chiffrée, elle entre d'elle-même dans la campagne, non retenue : c'est l'arbitrage qui la retient.",
       "chiffrer": "{id} {titre} · chiffrer ↗"
     },
     "fil_etape": {
@@ -1245,7 +1293,7 @@
     "colonne": {
       "base": "Base",
       "retenu": "Retenu",
-      "ecart": "Écart",
+      "ecart": "Écart à la base",
       "enveloppe": "Enveloppe",
       "atterrissage": "Atterrissage"
     },

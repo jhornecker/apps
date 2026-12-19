@@ -34,6 +34,7 @@ export const lotsDates: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -67,6 +68,7 @@ export const lotsDates: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -100,6 +102,7 @@ export const lotsDates: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -135,6 +138,7 @@ export const lotsDates: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -275,6 +279,7 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -308,6 +313,7 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -341,6 +347,7 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -376,6 +383,7 @@ export const lotsDatesLecteur: LotsInitiativeApi = {
       },
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -504,6 +512,7 @@ export const lotsInitiativeADater: LotsInitiativeApi = {
       "equipeEffective": null,
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [
@@ -528,6 +537,7 @@ export const lotsInitiativeADater: LotsInitiativeApi = {
       "equipeEffective": null,
       "taille": null,
       "chargeJh": null,
+      "budget": null,
       "confiance": null,
       "liens": [],
       "statutsAtteignables": [

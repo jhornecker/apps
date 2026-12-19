@@ -3,14 +3,13 @@ import { useApiTechnologies } from '~/api/technologies'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
-import BlocRattachement from '~/components/technologies/BlocRattachement.vue'
-import AideTechnologies from '~/components/technologies/AideTechnologies.vue'
+import BlocATraiter from '~/components/technologies/BlocATraiter.vue'
+import Infobulle from '~/components/socle/Infobulle.vue'
+import IconeInfo from '~/components/socle/IconeInfo.vue'
 import CatalogueTechnologies from '~/components/technologies/CatalogueTechnologies.vue'
-import DatesManuelles from '~/components/technologies/DatesManuelles.vue'
 import DetailTechnologie from '~/components/technologies/DetailTechnologie.vue'
 import DialogueTechnologie from '~/components/technologies/DialogueTechnologie.vue'
 import FiltresTechnologies from '~/components/technologies/FiltresTechnologies.vue'
-import SourceDates from '~/components/technologies/SourceDates.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { criteresDe, requeteEcran, type EcranTechnologiesApi } from '~/utils/technologies'
 
@@ -21,7 +20,7 @@ import { criteresDe, requeteEcran, type EcranTechnologiesApi } from '~/utils/tec
 const { t, d } = useI18n()
 const api = useApiTechnologies()
 const route = useRoute()
-const { envoi, erreur, executer } = useEnvoi()
+const { erreur, executer } = useEnvoi()
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const ecran = ref<EcranTechnologiesApi | null>(null)
 const creation = ref(false)
@@ -71,8 +70,17 @@ const cree = (id: string): void => {
   aller({ tec: id })
   void charger()
 }
+/** Légendes d'avant (effet sur les applications, positions) : une infobulle sur le titre du catalogue. */
+const legende = computed(() => [
+  t('technologie.ecran.effet.fin'), t('technologie.ecran.effet.critere'), t('technologie.ecran.effet.catalogue'),
+  ...(['invest', 'strategic', 'tolerate', 'decommission'] as const).map((p) => `${t(`technologie.position.${p}`)} : ${t(`technologie.ecran.positions.${p}`)}`),
+])
 const POSITION_CLASSEE = 'classee'
 // Deux cases : « technologies » (aucun filtre de position) et « classées » (filtre `position=classee`, appliqué par le serveur) ; un second clic retire le filtre.
+const sousSource = computed(() => {
+  const l = ecran.value?.synchronisation.aJourLe
+  return l ? t('technologie.ecran.source_menu', { le: d(l, 'court') }) : t('technologie.ecran.source_menu_jamais')
+})
 const kpis = computed(() => {
   const c = ecran.value?.compteurs
   if (!c) return []
@@ -112,11 +120,11 @@ const kpis = computed(() => {
         </li>
       </ul>
       <span class="gestes">
-        <BoutonGeste
-          :geste="ecran.gestes.synchroniser"
-          :libelle="t('technologie.ecran.synchroniser')"
-          :occupe="envoi"
-          @clic="synchroniser"
+        <MenuChoix
+          v-if="ecran.gestes.synchroniser.permis"
+          :libelle="sousSource"
+          :choix="[{ valeur: 'synchroniser', libelle: t('technologie.ecran.synchroniser') }]"
+          @choisir="synchroniser"
         />
         <BoutonGeste
           :geste="ecran.gestes.creer"
@@ -134,29 +142,22 @@ const kpis = computed(() => {
     >
       {{ message }}
     </p>
-    <SourceDates :ecran="ecran" />
-    <BlocRattachement
-      :bloc="ecran.rattachement"
-      :rattacher="ecran.gestes.rattacher"
-      @change="charger"
+    <BlocATraiter
+      :ecran="ecran"
       @ouvrir="(id) => aller({ tec: id })"
+      @change="charger"
     />
-    <section
-      v-if="ecran.alerte.versions > 0"
-      class="alerte"
-    >
-      <span><span aria-hidden="true">{{ t('technologie.ecran.alerte.symbole') }}</span> {{ t('technologie.ecran.alerte.texte', { versions: ecran.alerte.versions, avant: d(new Date(`${ecran.alerte.avant}T00:00:00`), 'court'), applications: ecran.alerte.applications, haute: ecran.alerte.criticiteHaute }) }}</span>
-      <NuxtLink
-        to="/applications"
-        class="bouton petit"
-      >
-        {{ t('technologie.ecran.alerte.carte') }}
-      </NuxtLink>
-    </section>
     <div class="grille">
       <Carte :titre="t('technologie.ecran.catalogue.titre')">
         <template #action>
           <span class="discret">{{ t('technologie.ecran.catalogue.aide') }}</span>
+          <Infobulle
+            alignement="droite"
+            :titre="t('technologie.ecran.a_traiter.aide_legende')"
+            :liste="legende"
+          >
+            <IconeInfo :taille="16" />
+          </Infobulle>
         </template>
         <FiltresTechnologies
           class="filtres-catalogue"
@@ -187,11 +188,6 @@ const kpis = computed(() => {
           @fermer="aller({ tec: undefined })"
           @change="charger"
         />
-        <DatesManuelles
-          :manuelles="ecran.manuelles"
-          @ouvrir="(id) => aller({ tec: id })"
-        />
-        <AideTechnologies />
       </div>
     </div>
     <DialogueTechnologie
@@ -204,6 +200,7 @@ const kpis = computed(() => {
 
 <style scoped>
 .technologies { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .technologies { grid-template-columns: minmax(0, 1fr); } }
 .bandeau { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; justify-content: space-between; }
 .filtres-catalogue { margin-bottom: 0.75rem; }
 .gestes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -218,6 +215,7 @@ const kpis = computed(() => {
 .alerte .bouton { text-decoration: none; }
 .grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; align-items: start; }
 .colonne { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .colonne { grid-template-columns: minmax(0, 1fr); } }
 .defile { max-width: 100%; overflow-x: auto; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 @media (max-width: 1100px) { .grille { grid-template-columns: minmax(0, 1fr); } }

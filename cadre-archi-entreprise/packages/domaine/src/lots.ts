@@ -3,6 +3,7 @@ import { AppId, LotIniId, type IniId } from './id.ts'
 import { attributsDependance, CibleDependance, livrableAttenduManquant } from './dependances.ts'
 import { err, ok, type Result } from './result.ts'
 import { champsChargeLot } from './capacite.ts'
+import { MontantEuros } from './montant.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { DateIso, DureeTrimestres, Trimestre } from './temps.ts'
 
@@ -41,6 +42,10 @@ export const LotInitiative = z.strictObject({
   demarrage: Trimestre.nullable().default(null),
   /** Équipe (texte court, facultatif) ; nulle : aucune. Omise du fichier tant que nulle. */
   equipe: EquipeLot.nullable().default(null),
+  /** RG-LOT-01 : lot par défaut (« Réalisation »), un seul par initiative, posé à la création ou par la migration ; omis du fichier tant qu'il n'est pas posé. */
+  parDefaut: z.literal(true).optional(),
+  /** Budget du lot (UX-E40, RG-PB-04) : montant simple en euros, sans nature ni source ; nul = non budgété. Clé de l'extension Budget, omise du fichier tant que nulle. */
+  budget: MontantEuros.nullable().default(null),
   /** Date de livraison (UX-E10-F03) : posée par le code au passage à `livre` ; omise du fichier tant que nulle. */
   livreLe: DateIso.nullable().default(null),
   /** Taille, charge et confiance (extension Capacité, L5-E01). */
@@ -165,7 +170,7 @@ export const erreursLots = (initiative: PorteuseDeLots): readonly ErreurMetier[]
 
 // --- Alertes de lot (jamais bloquantes) ---
 
-export const ALERTES_LOT = ['lot_hors_perimetre', 'lot_en_cours_suspendue', 'lot_avant_demarrage'] as const
+export const ALERTES_LOT = ['lot_hors_perimetre', 'lot_en_cours_suspendue', 'lot_avant_demarrage', 'lot_en_cours_futur'] as const
 export type AlerteLot = (typeof ALERTES_LOT)[number]
 
 /**
@@ -175,9 +180,11 @@ export type AlerteLot = (typeof ALERTES_LOT)[number]
  */
 export const alertesLot = (
   lot: Pick<LotInitiative, 'statut'>,
-  contexte: { readonly horsPerimetre: boolean | null; readonly suspendue?: boolean; readonly avantDemarrage?: boolean },
+  contexte: { readonly horsPerimetre: boolean | null; readonly suspendue?: boolean; readonly avantDemarrage?: boolean; readonly enCoursFutur?: boolean },
 ): readonly AlerteLot[] => [
   ...(lot.statut === 'en_cours' && contexte.horsPerimetre === true ? (['lot_hors_perimetre'] as const) : []),
   ...(lot.statut === 'en_cours' && contexte.suspendue === true ? (['lot_en_cours_suspendue'] as const) : []),
   ...(contexte.avantDemarrage === true ? (['lot_avant_demarrage'] as const) : []),
+  // E21 : un lot `en_cours` dont la période commence dans le futur ; avertissement seulement, jamais bloquant.
+  ...(lot.statut === 'en_cours' && contexte.enCoursFutur === true ? (['lot_en_cours_futur'] as const) : []),
 ]

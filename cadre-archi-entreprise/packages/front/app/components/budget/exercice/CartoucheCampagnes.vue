@@ -58,8 +58,9 @@ const sens = computed(() => sensEcartCampagne(props.atterrissage.ecart))
 </template>
 
 <style scoped>
-.cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.75rem; }
+.cartouche { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: 0.75rem; }
 .cartouche > div { display: grid; gap: 0.2rem; align-content: start; padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+@media (max-width: 56.25rem) { .cartouche > div { grid-template-columns: minmax(0, 1fr); } }
 .cartouche > .fort { border-color: var(--couleur-accent); }
 .k { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-secondaire); }
 .grand { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }

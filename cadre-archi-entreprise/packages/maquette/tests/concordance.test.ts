@@ -3,7 +3,6 @@ import { CHEMINS, requeteDeCommande } from '../../api/src/chemins.ts'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Objet } from '@cadre/domaine'
 import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 // Ce test est le seul à connaître à la fois le faux serveur et le vrai : il joue le même scénario sur les deux (garde-fou du cycle maquette).
@@ -24,6 +23,7 @@ import jeu from '../src/jeu.json'
 import { EXTENSIONS_MAQUETTE } from '../src/composition.ts'
 import { creerAnnuaireMaquette } from '../src/donnees-utilisateurs.ts'
 import { creerFauxServeur } from '../src/serveur.ts'
+import { objetsDuJeu } from '../src/jeu-objets.ts'
 import { genererSeedsTemporaires } from '../../api/tests/seeds-generes.ts'
 
 type Reponse = { statut: number; corps: unknown }
@@ -75,7 +75,7 @@ const creerVraiServeur = async (equipes = false) => {
   // Les instances que les portefeuilles désignent (`instanceLien`) : les objets du jeu fictif, comme dans la maquette.
   const depot = new DepotObjetsMemoire(horloge)
   // Le jeu fictif entier, comme le faux serveur (sans le scénario d'initialisation, qui ne concerne que le faux) : les applications existent des deux côtés.
-  for (const o of jeu.objets as unknown as Objet[]) {
+  for (const o of objetsDuJeu()) {
     await depot.ecrire(o, 'seeds')
     await index.indexer(o)
   }
@@ -523,7 +523,7 @@ describe('concordance du faux serveur de la maquette et du vrai serveur', () => 
     expect(vrai['dependance_sur_soi_lot']?.statut).toBe(422)
     expect(vrai['dependance_sur_soi_initiative']?.statut).toBe(422)
     expect(vrai['relire_fiche']?.statut).toBe(200)
-    expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(2)
+    expect((vrai['relire_lots']?.corps as { lots: unknown[] }).lots).toHaveLength(3)
   })
 
   it('éditeur de graphe C1/C2 : mêmes lectures, mêmes enregistrements (actuel, cible), même conflit de version, mêmes refus et même mise en page proposée', async () => {
@@ -918,7 +918,7 @@ describe('lectures de l\'écran Instances sur les deux serveurs', () => {
 })
 
 /** Routes jouées dans le scénario : servies par le vrai code de l'API, elles sont de plus comparées réponse par réponse au vrai serveur. */
-const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/retirerResultatCle', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees'].map((r) => {
+const ROUTES_REJOUEES = ['GET /api/portefeuilles', 'POST /api/commandes/creerPortefeuille', 'POST /api/commandes/modifierPortefeuille', 'POST /api/commandes/creerInitiative', 'POST /api/commandes/ajouterLot', 'POST /api/commandes/declarerDependance', 'POST /api/commandes/noterValeur', 'POST /api/commandes/rattacherInitiative', 'GET /api/adherences/matrice', 'GET /api/adherences/ordre', 'POST /api/commandes/qualifierAdherence', 'POST /api/commandes/lierInitiative', 'GET /api/roadmap/vues', 'POST /api/commandes/exporterRoadmap', 'POST /api/commandes/definirDemarrage', 'POST /api/commandes/definirPriorite', 'GET /api/enjeux/arbre', 'GET /api/flash-profil', 'POST /api/flash-profil/visite', 'POST /api/commandes/creerEnjeu', 'POST /api/commandes/ajouterResultatCle', 'POST /api/commandes/modifierResultatCle', 'POST /api/commandes/deprecierResultatCle', 'POST /api/commandes/deprecierEnjeu', 'POST /api/commandes/retablirEnjeu', 'POST /api/commandes/supprimerEnjeu', 'GET /api/stakes/:id/deprecation/preview', 'GET /api/enjeux-servis', 'GET /api/tags/parc', 'POST /api/commandes/transformerTags', 'POST /api/exports/liste', 'POST /api/commandes/gererLien', 'POST /api/commandes/analyserJeuDonnees', 'POST /api/commandes/chargerJeuDonnees'].map((r) => {
   // Une commande est rejouée sur son chemin par ressource (gabarit de la table des chemins).
   const c = /^POST \/api\/commandes\/(\w+)$/.exec(r)
   const cible = c?.[1] === undefined ? undefined : CHEMINS[c[1]]
@@ -978,5 +978,51 @@ describe('couverture des routes du faux serveur', () => {
     const vraie = r.chemin.startsWith('/api/') ? (await (await vraiServeur())(r.methode, r.chemin.slice(4))).corps : null
     const verdict = r.schema(vraie).safeParse(simulee)
     expect(verdict.success, JSON.stringify(verdict.error?.issues)).toBe(true)
+  })
+})
+
+/** Séance du comité de mise en production (UX-E37) : la fiche de passage, le marquage, l'ajout d'entrée et leurs refus, joués sur les deux serveurs. */
+describe('séance du comité de mise en production sur les deux serveurs (UX-E37)', () => {
+  /** Une commande réussie renvoie l'initiative, que la maquette a enrichie : on compare alors le statut seul ; un refus se compare en entier. */
+  const masquer = (v: unknown, seance: string): unknown =>
+    JSON.parse(JSON.stringify(v).replaceAll(seance, 'SEANCE').replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, 'DATE'))
+  const normaliser = (r: Reponse, seance: string): unknown => masquer(r.statut < 400 ? { statut: r.statut } : { statut: r.statut, corps: r.corps }, seance)
+
+  /** Les listes `inscriptibles` et les documents dépendent des scénarios d'initialisation de la maquette : on compare la séance, ses versions et les compteurs. */
+  const lireSeance = async (jouer: Joueur, chemin: string, seance: string): Promise<unknown> => {
+    const r = await jouer('GET', chemin)
+    const { seance: s, releases, compteurs } = r.corps as { seance: unknown; releases: unknown; compteurs?: unknown }
+    return masquer({ statut: r.statut, corps: { seance: s, releases, compteurs } }, seance)
+  }
+
+  const jouerSeance = async (jouer: Joueur): Promise<Record<string, unknown>> => {
+    const cmd = (nom: string, corps: unknown, role?: RoleJoue) => jouer('POST', `/commandes/${nom}`, corps, role)
+    const reponses: Record<string, unknown> = {}
+    const cree = await cmd('planifierRevue', { typeInstance: 'comite_mep', date: '2027-05-18', dureeMin: 60, membres: [], titre: 'Comité de concordance' })
+    const seance = (cree.corps as { id: string }).id
+    // Ces deux commandes renvoient l'initiative, que les scénarios d'initialisation de la maquette ont enrichie (lots, notes) : seul le statut se compare.
+    reponses['release'] = (await cmd('ajouterRelease', { initiative: 'INI-002', version: 'v9.9', prevue: '2027-05-25', reelle: null })).statut
+    reponses['inscrire'] = (await cmd('inscrireRelease', { release: 'INI-002-R1', seance })).statut
+    reponses['lire_vide'] = await lireSeance(jouer, `/instances/${seance}/production-releases`, seance)
+    const marquer = { release: 'INI-002-R1', seance, point: 'perimetre_version', etat: 'fait', note: 'Vérifié' }
+    reponses['marquer'] = normaliser(await cmd('marquerPointPassage', marquer), seance)
+    reponses['marquer_inconnu'] = normaliser(await cmd('marquerPointPassage', { ...marquer, point: 'inconnu' }), seance)
+    reponses['marquer_invalide'] = normaliser(await cmd('marquerPointPassage', { ...marquer, point: 'Pas Bon' }), seance)
+    reponses['marquer_lecteur'] = normaliser(await cmd('marquerPointPassage', marquer, 'lecteur'), seance)
+    reponses['entree'] = normaliser(await cmd('ajouterEntreePassage', { release: 'INI-002-R1', seance, rubrique: 'contenu', libelle: 'Vérifier le plan de bascule' }), seance)
+    reponses['entree_vide'] = normaliser(await cmd('ajouterEntreePassage', { release: 'INI-002-R1', seance, rubrique: 'contenu', libelle: '' }), seance)
+    reponses['retirer_inconnue'] = normaliser(await cmd('retirerEntreePassage', { release: 'INI-002-R1', seance, entree: 'aj_9' }), seance)
+    reponses['lire_apres'] = await lireSeance(jouer, `/instances/${seance}/production-releases`, seance)
+    reponses['onglet'] = await lireSeance(jouer, '/objects/INI-002/production-releases', seance)
+    return reponses
+  }
+
+  it('mêmes statuts, mêmes corps pour la fiche, le marquage, l\'ajout d\'entrée et les refus', async () => {
+    const faux = await jouerSeance(fauxServeur())
+    const vrai = await jouerSeance(await vraiServeur())
+    expect(faux).toEqual(vrai)
+    expect((faux['marquer'] as { statut: number }).statut).toBe(200)
+    expect((faux['marquer_lecteur'] as { statut: number }).statut).toBe(403)
+    expect((faux['marquer_inconnu'] as { statut: number }).statut).toBeGreaterThanOrEqual(400)
   })
 })

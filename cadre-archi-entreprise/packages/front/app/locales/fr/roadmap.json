@@ -7,7 +7,16 @@
     "simple": "Simple",
     "detaillee": "Détaillée",
     "dependances": "Dépendances",
-    "capacitaire": "Charge des équipes"
+    "capacitaire": "Charge des équipes",
+    "autres": "Autres vues",
+    "question_simple": "Quand livre-t-on ?",
+    "question_detaillee": "Que contient chaque initiative ?",
+    "question_dependances": "Qu'est-ce qui bloque ?",
+    "question_capacitaire": "Les équipes suffisent-elles ?",
+    "aide_simple": "une barre par initiative, par portefeuille (vue par défaut)",
+    "aide_detaillee": "une barre par lot",
+    "aide_dependances": "les flèches de dépendance",
+    "aide_capacitaire": "la charge des équipes par trimestre"
   },
   "exercice": "Exercice",
   "annee": "Fenêtre de 24 mois",
@@ -30,6 +39,8 @@
   },
   "vide": "Aucune initiative datée à afficher.",
   "hors_fenetre": "hors de la fenêtre",
+  "montant_total": "coût total {montant} sur toute la durée",
+  "montant_annee": "{montant} en {annee}",
   "a_dater": {
     "titre": "À dater",
     "aide": "initiatives sans date de démarrage",
@@ -118,5 +129,6 @@
   },
   "bande": {
     "aria": "Bande du portefeuille {portefeuille}"
-  }
+  },
+  "par_portefeuille": "par portefeuille"
 }

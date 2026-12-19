@@ -49,6 +49,10 @@ export type DependanceMatrice = {
   readonly nonTenue: boolean
   /** Dépendance obligatoire dont le prérequis est moins prioritaire que le projet (calculé, jamais stocké). */
   readonly conflitPriorite: boolean
+  /** Textes de la dépendance, renvoyés tels quels quand le front en change le type (redéclarer remplace tout). */
+  readonly justification: string | null
+  readonly livrableAttendu: string | null
+  readonly aConfirmer: boolean
 }
 
 export type Bandeau = {
@@ -192,7 +196,7 @@ export const lireMatriceAdherences =
       d.cibleInitiative !== null && d.cibleInitiative !== d.sourceInitiative && ids.has(d.sourceInitiative) && ids.has(d.cibleInitiative)
         ? [{
             source: d.source, sourceInitiative: d.sourceInitiative, cible: d.cible, cibleResolue: d.cibleResolue, cibleInitiative: d.cibleInitiative, criticite: d.criticite, nature: d.nature,
-            etat: d.etat, nonTenue: d.alerte !== null,
+            etat: d.etat, nonTenue: d.alerte !== null, justification: d.justification, livrableAttendu: d.livrableAttendu, aConfirmer: d.aConfirmer,
             conflitPriorite: d.criticite === 'bloquante' && conflitDePriorite(priorites, d.sourceInitiative, d.cibleInitiative),
           }]
         : [],

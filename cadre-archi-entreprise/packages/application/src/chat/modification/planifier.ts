@@ -3,6 +3,7 @@ import {
   type ChangementNormalise, type ChampSaisie, type CommandeSaisie, type Initiative, type LigneSaisie, type LotInitiative, type Objet, type SignalSaisie, type SousEnveloppe,
   type TypeSaisie, type ValeurAffichee, type ValeurNormalisee,
 } from '@cadre/domaine'
+import { empreinteObjet } from '../../commandes/empreinte.ts'
 import type { CasSaisie } from './cas-saisie.ts'
 
 /**
@@ -35,6 +36,8 @@ export const valeurActuelle = (cible: CibleChargee, champ: string): unknown => {
     case 'valeurMetier': case 'urgence': case 'reductionRisque': case 'effetLevier': case 'taille': return i.wsjf?.[champ] ?? null
     case 'natureValeur': return i.valeur.nature
     case 'valeurAttendue': return i.valeur.valeurAttendue ?? null
+    case 'transversesPct': return Object.entries(i.transversesPct).sort((a, b) => a[0].localeCompare(b[0])).map(([code, pourcentage]) => ({ code, pourcentage }))
+    case 'modulation': return [...i.modulation].sort((a, b) => a.trimestre.localeCompare(b.trimestre)).map((m) => ({ trimestre: m.trimestre, montant: m.montant }))
     default: return o[champ]
   }
 }
@@ -55,8 +58,11 @@ const nombre: Afficheur = (brut) => (typeof brut === 'number' ? { genre: 'nombre
 const montant: Afficheur = (brut) => (typeof brut === 'number' ? { genre: 'montant', euros: brut } : VIDE)
 const trimestre: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'trimestre', trimestre: brut as `${number}-T${1 | 2 | 3 | 4}` } : VIDE)
 const date: Afficheur = (brut) => (typeof brut === 'string' ? { genre: 'date', date: brut } : VIDE)
+const lotsAffiches: Afficheur = (brut) => (Array.isArray(brut) && brut.length > 0
+  ? { genre: 'liste', elements: (brut as { titre?: unknown; dureeTrimestres?: unknown }[]).slice(0, 50).map((l) => `${coupe(String(l.titre), 150)}${typeof l.dureeTrimestres === 'number' ? ` (${String(l.dureeTrimestres)} T)` : ''}`) }
+  : VIDE)
 const listeTextes: Afficheur = (brut) => (Array.isArray(brut) ? { genre: 'liste', elements: brut.map((e) => coupe(String(e), 200)).slice(0, 50) } : VIDE)
-const run: Afficheur = (brut) => (estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: brut['nature'] as 'autre', debut: brut['debut'] as 'livraison' } : VIDE)
+const run: Afficheur = (brut) => (estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: (brut['nature'] ?? 'autre') as 'autre', debut: (brut['debut'] ?? 'livraison') as 'livraison' } : VIDE)
 const reference: Afficheur = (brut) => ({ genre: 'reference', id: coupe(String(brut), 40), titre: null })
 const sousEnveloppes: Afficheur = (brut) => {
   const lignes = lignesDe(brut)
@@ -67,9 +73,18 @@ const sousEnveloppes: Afficheur = (brut) => {
   }
 }
 
+type LignePct = { readonly code: string; readonly pourcentage: number | null }
+type LigneTrimestre = { readonly trimestre: `${number}-T${1 | 2 | 3 | 4}`; readonly montant: number | null }
+const pourcentages: Afficheur = (brut) => (Array.isArray(brut) ? { genre: 'pourcentages', lignes: (brut as LignePct[]).map((l) => ({ code: coupe(l.code, 60), pourcentage: l.pourcentage })).slice(0, 20) } : VIDE)
+const repartition: Afficheur = (brut) => {
+  if (!Array.isArray(brut)) return VIDE
+  const lignes = (brut as LigneTrimestre[]).slice(0, 40).map((l) => ({ trimestre: l.trimestre, montant: l.montant }))
+  return { genre: 'repartition', lignes, total: lignes.reduce((t, l) => t + (l.montant ?? 0), 0) }
+}
+
 const AFFICHEURS: Readonly<Record<ChampSaisie['genre'], Afficheur>> = {
   texte: texteSimple, texte_long: texteLong, code: codes, code_parametre: codes, statut: codes, nombre, note_valeur: nombre, note_taille: nombre,
-  montant, trimestre, date, liste_textes: listeTextes, sous_enveloppes: sousEnveloppes, run, reference,
+  montant, trimestre, date, liste_textes: listeTextes, sous_enveloppes: sousEnveloppes, run, lots: lotsAffiches, reference, pourcentages, repartition,
 }
 
 const estVide = (champ: ChampSaisie, brut: unknown): boolean =>
@@ -85,9 +100,27 @@ export const sousEnveloppesApres = (actuelles: readonly SousEnveloppe[], valeur:
   return valeur.mode === 'ajouter' ? [...actuelles, ...nouvelles] : nouvelles
 }
 
-/** Valeur « après » d'un changement, prête à afficher et à comparer (sous-enveloppes : résultat du mode). */
-export const valeurApres = (champ: ChampSaisie, c: ChangementNormalise, cible: CibleChargee): unknown =>
-  champ.genre === 'sous_enveloppes' ? sousEnveloppesApres(lignesDe(valeurActuelle(cible, champ.champ)), c.valeur) : c.valeur
+/**
+ * Pourcentages ou répartition après le changement : les lignes actuelles, remplacées ligne à ligne par les nouvelles (clé = code ou trimestre) ;
+ * une valeur nulle retire la ligne (taux de l'exercice, prévu d'origine). Triées par clé.
+ */
+const fusionner = <L extends Readonly<Record<string, unknown>>>(actuelles: unknown, nouvelles: ValeurNormalisee, cle: 'code' | 'trimestre', valeur: 'pourcentage' | 'montant'): L[] => {
+  const par = new Map<string, L>()
+  for (const l of (Array.isArray(actuelles) ? actuelles : []) as L[]) par.set(String(l[cle]), l)
+  for (const l of (Array.isArray(nouvelles) ? nouvelles : []) as unknown as L[]) {
+    if (l[valeur] === null) par.delete(String(l[cle]))
+    else par.set(String(l[cle]), l)
+  }
+  return [...par.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, l]) => l)
+}
+
+/** Valeur « après » d'un changement, prête à afficher et à comparer (sous-enveloppes : résultat du mode ; pourcentages et répartition : fusion). */
+export const valeurApres = (champ: ChampSaisie, c: ChangementNormalise, cible: CibleChargee): unknown => {
+  if (champ.genre === 'sous_enveloppes') return sousEnveloppesApres(lignesDe(valeurActuelle(cible, champ.champ)), c.valeur)
+  if (champ.genre === 'pourcentages') return fusionner(valeurActuelle(cible, champ.champ), c.valeur, 'code', 'pourcentage')
+  if (champ.genre === 'repartition') return fusionner(valeurActuelle(cible, champ.champ), c.valeur, 'trimestre', 'montant')
+  return c.valeur
+}
 
 /** Vrai si le changement ne change rien (valeur normalisée égale à la valeur actuelle). */
 export const estInchange = (champ: ChampSaisie, c: ChangementNormalise, cible: CibleChargee): boolean => {
@@ -156,6 +189,25 @@ const FABRIQUES: { readonly [K in CommandeSaisie]: Fabrique } = {
   changerStatut: (x) => ({ commande: 'changerStatut', entree: { id: x.id as EntreeEtape<'changerStatut'>['id'], vers: x.dit ?? '' } }),
   modifierLot: (x) => ({ commande: 'modifierLot', entree: { lot: x.cible.lot?.id, ...champsDe(x.liste) } as EntreeEtape<'modifierLot'> }),
   changerStatutLot: (x) => ({ commande: 'changerStatutLot', entree: { lot: x.cible.lot?.id, vers: x.dit ?? '' } as EntreeEtape<'changerStatutLot'> }),
+  // Création par l'assistant : le build en une somme (porte A). L'empreinte est relue à l'exécution (les étapes précédentes ont pu écrire).
+  chiffrerInitiative: (x) => ({ commande: 'chiffrerInitiative', entree: { id: x.id as EntreeEtape<'chiffrerInitiative'>['id'], empreinte: empreinteObjet(x.cible.objet), porte: 'a', build: typeof x.valeur === 'number' ? x.valeur : undefined } }),
+  enregistrerLots: (x) => ({
+    commande: 'enregistrerLots',
+    entree: { id: x.id as EntreeEtape<'enregistrerLots'>['id'], avecLots: true, lots: (Array.isArray(x.valeur) ? x.valeur : []).flatMap((l) => (typeof l === 'object' && l !== null && 'titre' in l ? [{ titre: String(l.titre), dureeTrimestres: 'dureeTrimestres' in l && typeof l.dureeTrimestres === 'number' ? l.dureeTrimestres : null }] : [])) },
+  }),
+  // La commande remplace tous les pourcentages propres à l'initiative : elle reçoit la fusion (actuels + changés, nuls retirés).
+  definirTransversesInitiative: (x) => ({
+    commande: 'definirTransversesInitiative',
+    entree: {
+      id: x.id as EntreeEtape<'definirTransversesInitiative'>['id'],
+      transversesPct: Object.fromEntries(fusionner<LignePct>(valeurActuelle(x.cible, 'transversesPct'), x.valeur, 'code', 'pourcentage').map((l) => [l.code, l.pourcentage ?? 0])),
+    } as EntreeEtape<'definirTransversesInitiative'>,
+  }),
+  // La modulation s'écrit trimestre par trimestre : un `null` remet le prévu d'origine.
+  modulerTrimestres: (x) => ({
+    commande: 'modulerTrimestres',
+    entree: { id: x.id as EntreeEtape<'modulerTrimestres'>['id'], trimestres: (Array.isArray(x.valeur) ? x.valeur : []) as unknown as LigneTrimestre[] } as EntreeEtape<'modulerTrimestres'>,
+  }),
 }
 
 /** L'étape d'une commande et de ses changements regroupés ; `null` quand il n'y a rien à écrire (une priorité sans valeur). */

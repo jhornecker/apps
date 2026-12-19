@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BandeauCampagneCourante from '~/components/budget/campagne/BandeauCampagneCourante.vue'
 import SelecteurCampagne from '~/components/budget/campagne/SelecteurCampagne.vue'
 import EtapeCloturer from '~/components/budget/campagne/EtapeCloturer.vue'
 import ExerciceCampagnes from '~/components/budget/exercice/ExerciceCampagnes.vue'
@@ -27,7 +28,7 @@ const exercice = computed(() => props.lecture.exercice.id)
 const resumeRef = computed(() => props.resume)
 const synthese = computed(() => campagnes.synthese.value?.synthese)
 const etapeRef = ref<EtapeCampagne>('cloturer')
-const { court, nom, portee } = useLibellesCampagne(synthese, resumeRef, etapeRef, props.libelle)
+const { court, nom, portee, mois } = useLibellesCampagne(synthese, resumeRef, etapeRef, props.libelle)
 const annee = computed(() => props.lecture.exercice.annee)
 const charger = async (): Promise<void> => {
   await campagnes.charger(exercice.value, props.campagneDemandee, false)
@@ -55,6 +56,13 @@ const modifie = async (): Promise<void> => {
       :model-value="campagnes.campagne.value"
       :libelle="libelle"
       @update:model-value="choisir"
+    />
+    <BandeauCampagneCourante
+      v-if="campagnes.campagne.value !== null && nom !== ''"
+      :nom="nom"
+      :mois="mois"
+      :portee="portee"
+      :etat="synthese?.etat ?? null"
     />
     <Erreur
       v-if="campagnes.erreur.value"
@@ -95,5 +103,6 @@ const modifie = async (): Promise<void> => {
 
 <style scoped>
 .cloture-suivi { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .cloture-suivi { grid-template-columns: minmax(0, 1fr); } }
 .suivi { margin: 0.5rem 0 0; font-size: 1.05rem; }
 </style>

@@ -84,6 +84,20 @@ describe('lire (grappes)', () => {
   })
 })
 
+describe('lire un gap (rejeu du 16 décembre, Q1 et Q53)', () => {
+  it('chaque gap trouvé par chercher se lit par son identifiant (8 gaps)', async () => {
+    const h = { authorization: 'Bearer arch' }
+    await serveur.inject({ ...enRequete('creerEnjeu', { titre: 'Distribution', origine: 'sdsi' }), headers: h })
+    for (let i = 1; i <= 8; i++) await serveur.inject({ ...enRequete('creerGap', { titre: `Écart ${String(i)}`, priorite: 'haute', etatActuel: 'a', etatCible: 'b', enjeu: 'ENJ-01' }), headers: h })
+    const trouves = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'gap', limite: 50 })).texte) as { total: number; lignes: { id: string }[] }
+    expect(trouves.total).toBe(8)
+    const lus = JSON.parse((await outil('mcp-arch', 'lire', { ids: trouves.lignes.map((l) => l.id).slice(0, 5) })).texte) as { id: string; agregat?: string; etat?: string }[]
+    const lus2 = JSON.parse((await outil('mcp-arch', 'lire', { ids: trouves.lignes.map((l) => l.id).slice(5) })).texte) as { id: string; agregat?: string; etat?: string }[]
+    for (const g of [...lus, ...lus2]) expect(g, g.id).toMatchObject({ agregat: 'gap' })
+    expect(agregatDeId('G-01')?.nom).toBe('gap')
+  })
+})
+
 describe('chercher (liste sur critères)', () => {
   it('liste les initiatives, filtre par statut et par égalité sur une colonne, trie et limite', async () => {
     const tout = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'initiative' })).texte) as { total: number; lignes: { id: string; statut: string }[] }
@@ -210,5 +224,39 @@ describe('définition des agrégats', () => {
     expect(agregatDeId('REV-2026-01')?.nom).toBe('instance')
     expect(agregatDeId('rien')).toBeUndefined()
   })
-  it('onze agrégats', () => expect(AGREGATS).toHaveLength(11))
+  it('douze agrégats', () => expect(AGREGATS).toHaveLength(12))
+})
+
+describe('noms lisibles à la place des identifiants (rejeu du 16 décembre)', () => {
+  it('remplace l’identifiant d’une personne par son nom dans les champs de personne, avec ou sans table noms', async () => {
+    const { avecNomsLisibles } = await import('../src/noms-lisibles.ts')
+    const lu = avecNomsLisibles({ objet: { porteur: 'dr.lacroix', responsable: { annuaire: 'h.vidal' }, sponsor: 'Direction commerciale et ADV', titre: 'dr.lacroix' }, historique: [{ par: 'p.morel' }], noms: { 'e.girard': { nom: 'Élise Girard' } }, membres: 'e.girard, x' })
+    expect(lu).toEqual({ objet: { porteur: 'Dr Lacroix', responsable: 'H. Vidal', sponsor: 'Direction commerciale et ADV', titre: 'dr.lacroix' }, historique: [{ par: 'P. Morel' }], noms: { 'e.girard': { nom: 'Élise Girard' } }, membres: 'Élise Girard, x' })
+  })
+})
+
+describe('chercher une technologie par un bout de nom (rejeu du 15 décembre, point 11)', () => {
+  it('recherche : un texte contenu dans le titre, sans casse ni accents', async () => {
+    const h = { authorization: 'Bearer arch' }
+    await serveur.inject({ ...enRequete('creerTechnologie', { titre: 'PostgreSQL 14', categorie: 'base_de_donnees', produitEndoflife: 'postgresql' }), headers: h })
+    await serveur.inject({ ...enRequete('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' }), headers: h })
+    const r = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'technologie', criteres: { recherche: 'POSTGRE' } })).texte) as { total: number; lignes: { titre: string }[] }
+    expect(r.lignes.map((l) => l.titre)).toEqual(['PostgreSQL 14'])
+    const p = JSON.parse((await outil('mcp-arch', 'chercher', { agregat: 'technologie', criteres: { recherche: 'nodejs' } })).texte) as { lignes: { titre: string }[] }
+    expect(p.lignes.map((l) => l.titre)).toEqual(['Node.js'])
+  })
+})
+
+describe('dates de titres lisibles (rejeu du 16 décembre, Q5)', () => {
+  it('une date ISO dans un titre se dit JJ/MM/AAAA, rien d’autre ne bouge', async () => {
+    const { titreLisible, avecNomsLisibles } = await import('../src/noms-lisibles.ts')
+    expect(titreLisible('Design authority du 2026-12-17')).toBe('Design authority du 17/12/2026')
+    expect(titreLisible('Refonte CRM 2027')).toBe('Refonte CRM 2027')
+    expect(avecNomsLisibles({ objet: { titre: 'Comité du 2026-09-17', echeance: '2026-09-17' } })).toEqual({ objet: { titre: 'Comité du 17/09/2026', echeance: '2026-09-17' } })
+  })
+  it('l’exercice se lit aussi par l’identifiant d’une de ses campagnes (EXE-2027-A)', () => {
+    expect(agregatDeId('EXE-2027-A')?.nom).toBe('exercice')
+    expect(agregatDeId('EXE-2027-T2')?.nom).toBe('exercice')
+    expect(agregatDeId('EXE-2027-X')).toBeUndefined()
+  })
 })

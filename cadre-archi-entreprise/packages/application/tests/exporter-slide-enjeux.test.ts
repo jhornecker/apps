@@ -5,9 +5,9 @@ import { monde } from './outils.ts'
 
 // La slide Enjeux et OKR rend l'arbre de l'écran Enjeux : stratégiques, opérationnels, résultats clés (valeur, cible, progression du domaine).
 
-const kr = (i: number): ResultatCleApi => ({ id: `KR-${String(i)}`, code: `KR-${String(i)}`, libelle: `Résultat ${String(i)}`, mode: 'saisi', unite: 'nombre', depart: 0, actuel: i, cible: 10, echeance: null, calcul: null, progression: i * 10, misAJourLe: null })
+const kr = (i: number): ResultatCleApi => ({ id: `KR-${String(i)}`, code: `KR-${String(i)}`, libelle: `Résultat ${String(i)}`, mode: 'saisi', unite: 'nombre', depart: 0, actuel: i, cible: 10, echeance: null, calcul: null, progression: i * 10, misAJourLe: null, statut: 'actif', depreciation: null, alertes: [] })
 const op = (code: string, krs: number): ArbreEnjeuxApi['strategiques'][number]['operationnels'][number] =>
-  ({ code, id: `ENJ-${code}`, titre: `Opérationnel ${code}`, porteur: null, horizon: null, statut: 'valide', nbGaps: 0, resultatsCles: Array.from({ length: krs }, (_, i) => kr(i + 1)), alertes: [] })
+  ({ code, id: `ENJ-${code}`, titre: `Opérationnel ${code}`, porteur: null, horizon: null, statut: 'valide', nbGaps: 0, resultatsCles: Array.from({ length: krs }, (_, i) => kr(i + 1)), resultatsClesDeprecies: [], alertes: [] })
 
 describe('exporterSlideEnjeux : slide Enjeux et OKR par le port RenduDocuments', () => {
   it('rend l\'arbre de l\'écran : valeur, cible et progression calculées par le domaine ; « à mesurer » sans valeur', async () => {

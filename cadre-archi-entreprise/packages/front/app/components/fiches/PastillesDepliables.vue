@@ -8,10 +8,10 @@ import { useI18n } from 'vue-i18n'
  * l'onglet où le détail existe déjà. Composant d'affichage : le contenu des listes (colonnes, lignes, actions) vient du parent par le slot `liste`.
  */
 export type PastilleDepliable = { cle: string; libelle: string; /** Liste vide : la pastille est grisée (elle reste cliquable pour le dire). */ vide?: boolean; /** Renvoi vers un onglet de la fiche au lieu d'une liste dépliable. */ renvoi?: { onglet: string; vers: string } }
-defineProps<{ titre: string; pastilles: readonly PastilleDepliable[] }>()
+const props = defineProps<{ titre: string; pastilles: readonly PastilleDepliable[]; /** Liste dépliée à l'ouverture de la fiche : le geste principal (« + Rattacher ») se voit sans chercher. */ ouverteParDefaut?: string }>()
 const emit = defineEmits<{ ouvrir: [onglet: string]; deplie: [cle: string | undefined] }>()
 const { t } = useI18n()
-const ouverte = ref<string | undefined>(undefined)
+const ouverte = ref<string | undefined>(props.pastilles.some((p) => p.cle === props.ouverteParDefaut) ? props.ouverteParDefaut : undefined)
 const basculer = (cle: string): void => {
   ouverte.value = ouverte.value === cle ? undefined : cle
   emit('deplie', ouverte.value)
@@ -76,6 +76,7 @@ defineExpose({ replier: (): void => { ouverte.value = undefined } })
 
 <style scoped>
 .touche { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); }
+@media (max-width: 56.25rem) { .touche { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0; font-size: 1.0625rem; }
 .pastilles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pastille { font: inherit; padding: 0.3rem 0.85rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface); color: var(--texte); cursor: pointer; }

@@ -120,6 +120,7 @@ p { margin: 0 0 0.75rem; }
 .consequence--enfants { border-left-color: var(--statut-attente); font-weight: 600; }
 .erreur { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-weight: 600; }
 .bloquants { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.4rem; max-height: 40vh; overflow-y: auto; }
+@media (max-width: 56.25rem) { .bloquants { grid-template-columns: minmax(0, 1fr); } }
 .bloquants li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
 .lien { color: var(--texte-secondaire); font-size: 0.875rem; }
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }

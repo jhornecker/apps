@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Pill from '~/components/socle/Pill.vue'
-import { periodeDeCampagne, type ChoixRetentionApi, type LigneGrilleCampagneApi } from '~/utils/grille-campagne'
+import { periodeDeCampagne, type ChoixRetentionApi } from '~/utils/grille-campagne'
 
 /**
  * Pastille de statut de l'annuelle : un clic ouvre la liste des choix possibles (au lieu d'avancer d'un état). Les choix, leur ordre et leur disponibilité
@@ -10,7 +10,15 @@ import { periodeDeCampagne, type ChoixRetentionApi, type LigneGrilleCampagneApi 
  * les droits sont ceux du serveur (`modifiable.retention`).
  */
 export type StatutRetention = { statut: 'non_retenue' | 'retenue' | 'planifiee'; campagne?: string }
-const props = defineProps<{ ligne: LigneGrilleCampagneApi; edition: boolean }>()
+/** Ce que le menu lit d'une ligne : celle de la grille, ou celle que la fiche compose de sa situation (mêmes choix, mêmes droits). */
+export type LigneMenuRetention = {
+  initiative: string
+  reliquat: boolean
+  choixRetention: readonly ChoixRetentionApi[]
+  choix: { nature: 'case' | 'engagee' | 'retenue' }
+  modifiable: { retention: boolean }
+}
+const props = defineProps<{ ligne: LigneMenuRetention; edition: boolean }>()
 const emit = defineEmits<{ statut: [choix: StatutRetention] }>()
 const { t } = useI18n()
 const ouvert = ref(false)
@@ -157,6 +165,7 @@ const choisir = (o: Option): void => {
 .chevron { font-size: 0.7rem; color: var(--texte-secondaire); }
 .chevron::before { content: '\25BE'; }
 .liste { position: absolute; z-index: 20; top: 100%; left: 0; display: grid; margin: 0.25rem 0 0; padding: 0.25rem; min-width: 11rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.5rem; box-shadow: 0 6px 18px rgb(0 0 0 / 0.15); }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .option { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.3rem 0.5rem; border: 0; border-radius: 0.35rem; background: none; font: inherit; text-align: left; cursor: pointer; }
 .option:hover, .option:focus-visible { background: var(--surface-douce); }
 .coche { width: 1rem; color: var(--texte-secondaire); }

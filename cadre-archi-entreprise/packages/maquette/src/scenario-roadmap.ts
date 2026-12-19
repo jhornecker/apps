@@ -27,8 +27,16 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
     if (demarrage !== null) await appeler('definirDemarrage', { id, demarrage, ...(dureeTrimestres === null ? {} : { dureeTrimestres }) })
     return id
   }
-  /** Ajoute un lot et rend son identifiant. */
+  /** Premier lot d'une initiative : celui qu'elle a déjà (« Réalisation », RG-LOT-01) est renseigné ; les suivants sont ajoutés. Rend l'identifiant du lot. */
+  const renseignes = new Set<string>()
   const lot = async (corps: Record<string, unknown>): Promise<string> => {
+    const initiative = String(corps['initiative'])
+    if (!renseignes.has(initiative)) {
+      renseignes.add(initiative)
+      const champs = Object.fromEntries(Object.entries(corps).filter(([cle]) => cle !== 'initiative'))
+      await appeler('modifierLot', { lot: `${initiative}-L1`, livrables: null, dureeTrimestres: 1, demarrage: null, equipe: null, ...champs })
+      return `${initiative}-L1`
+    }
     const { lots } = (await appeler('ajouterLot', { livrables: null, dureeTrimestres: 1, demarrage: null, equipe: null, ...corps })) as { lots: { id: string }[] }
     const id = lots.at(-1)?.id
     if (id === undefined) throw new Error(`scenario_maquette_roadmap: lot sans identifiant ${JSON.stringify(corps)}`)
@@ -44,7 +52,7 @@ export const jouerScenarioRoadmap = async (routeur: Routeur, horloge: HorlogeMaq
   const tableaux = await lot({ initiative: pilotage, titre: 'Tableaux de bord de direction', livrables: 'Tableaux de bord mensuels' })
   await dependance(tableaux, indicateurs, 'Les tableaux lisent le catalogue d\'indicateurs')
 
-  // Digital : la refonte du site marchand, dont un lot est placé avant le démarrage de l'initiative (alerte visible dans la vue Détaillée)
+  // Digital : la refonte du site marchand, dont un lot est placé avant le démarrage prévu : le chantier est avancé au T4 2026 (règle du 18 décembre, plus d'alerte « avant démarrage » à saisir)
   const site = await initiative({ titre: 'Refonte du site marchand', categorie: 'evolution', sponsor: 'Direction du digital', porteur: 'm.martin', portefeuille: 'digital', origine: 'metier', dateSouhaitee: '2027-T1' }, 'p2', '2027-T1', 2)
   const cadrage = await lot({ initiative: site, titre: 'Cadrage des parcours', livrables: 'Parcours cibles, maquettes', demarrage: '2026-T4' })
   const catalogue = await lot({ initiative: site, titre: 'Catalogue et panier', livrables: 'Nouveau catalogue, panier unifié', dureeTrimestres: 2, demarrage: '2027-T1' })

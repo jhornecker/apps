@@ -1,55 +1,64 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import MenuStatutRetention, { type LigneMenuRetention, type StatutRetention } from '~/components/budget/campagne/MenuStatutRetention.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useChoixCampagne } from '~/composables/useChoixCampagne'
 import type { FicheArbitrageApi } from '~/utils/fiche-arbitrage'
 
 /**
- * Cases de la fiche latérale (UX-E04-F20) : « Retenue dans la campagne de période » (la campagne ouverte dans la page) et « Projetée dans l'annuelle » (cochée et
- * figée pour une retenue : projeter ne retient pas, retenir projette). Chaque case est une commande existante ; les droits viennent du serveur.
+ * Statut de l'initiative dans la fiche latérale (UX-E04-F20, aligné sur la grille) : le MÊME menu que la pastille de la grille (annuelle comme période),
+ * à la place des deux cases d'avant. Les choix et les droits viennent du serveur ; chaque geste est une commande existante. Quand le menu est grisé, la raison
+ * donnée par le serveur est affichée dessous.
  */
 const props = defineProps<{ fiche: FicheArbitrageApi; campagne: string | null; edition: boolean }>()
 const emit = defineEmits<{ modifie: [] }>()
 const { t } = useI18n()
-const { erreur, retenir, projeter } = useChoixCampagne(() => emit('modifie'))
+const { erreur, retenir, projeter, declasser } = useChoixCampagne(() => emit('modifie'))
 const c = computed(() => props.fiche.campagne)
-const retenue = computed(() => c.value.retenueDans !== null)
 const cible = computed(() => ({ initiative: props.fiche.initiative, empreinte: props.fiche.budget.empreinte }))
-const changerRetenue = (coche: boolean): void => {
-  const campagne = coche ? props.campagne : c.value.retenueDans
-  if (campagne !== null) void retenir(cible.value, campagne, coche)
+const ligne = computed<LigneMenuRetention>(() => ({
+  initiative: props.fiche.initiative,
+  reliquat: props.fiche.arbitrage.reliquat,
+  choixRetention: c.value.choixRetention,
+  choix: { nature: c.value.retenueDans !== null ? 'retenue' : 'case' },
+  modifiable: { retention: c.value.droits.retenir || c.value.droits.projeter },
+}))
+const changerStatut = (choix: StatutRetention): Promise<void> => {
+  if (choix.statut === 'non_retenue') return c.value.retenueDans !== null ? declasser(cible.value) : projeter(cible.value, props.fiche.exercice, false)
+  if (choix.statut === 'retenue') return projeter(cible.value, props.fiche.exercice, true)
+  return choix.campagne === undefined ? Promise.resolve() : retenir(cible.value, choix.campagne, true)
 }
+/** Raison du grisage : seulement si le serveur interdit (en lecture, la page n'est pas en édition : rien à expliquer). */
+const raison = computed(() => {
+  if (!props.edition || ligne.value.modifiable.retention) return ''
+  const r = c.value.raisons.retenir ?? c.value.raisons.projeter
+  return r === null ? '' : t(`budget.fiche.raison.${r}`)
+})
 </script>
 
 <template>
   <div class="cases">
     <MessageErreur :message="erreur" />
-    <label>
-      <span>{{ t('budget.fiche.retenue_periode') }}</span>
-      <input
-        type="checkbox"
-        :checked="retenue"
-        :disabled="!(edition && c.droits.retenir)"
-        data-testid="fiche-retenue"
-        @change="changerRetenue(($event.target as HTMLInputElement).checked)"
-      >
-    </label>
-    <label>
-      <span>{{ t('budget.fiche.projetee_annuelle') }}</span>
-      <input
-        type="checkbox"
-        :checked="retenue || c.projetee"
-        :disabled="retenue || !(edition && c.droits.projeter)"
-        data-testid="fiche-projetee"
-        @change="projeter(cible, fiche.exercice, ($event.target as HTMLInputElement).checked)"
-      >
-    </label>
+    <div class="statut">
+      <span>{{ t('budget.fiche.statut_campagne') }}</span>
+      <MenuStatutRetention
+        :ligne="ligne"
+        :edition="edition"
+        @statut="changerStatut"
+      />
+    </div>
+    <small
+      v-if="raison !== ''"
+      class="raison"
+      role="note"
+      data-testid="fiche-statut-raison"
+    >{{ raison }}</small>
   </div>
 </template>
 
 <style scoped>
 .cases { display: grid; gap: 0.5rem; }
-label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--texte-secondaire); }
-input { width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-accent); }
+.statut { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--texte-secondaire); }
+.raison { color: var(--texte-secondaire); font-size: 0.8rem; }
 </style>

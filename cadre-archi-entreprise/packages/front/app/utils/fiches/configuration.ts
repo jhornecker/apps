@@ -62,11 +62,11 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
     attributs: [],
     sections: [],
   },
-  // Référentiel des technologies (UX-E10-L2) : fiche de lecture, ouverte depuis les puces de l'onglet Notation (UX-E10-L4).
+  // Les technologies n'ont pas de fiche : leur panneau latéral s'ouvre dans /technologies?tec=<ID>.
   technologie: {
     bandeau: [],
-    attributs: [texte('produitEndoflife')],
-    sections: [entrant('utilise', ['application'], [{ cle: 'versions', format: 'liste' }])],
+    attributs: [],
+    sections: [],
   },
   // Données maîtres : l'écran dédié (`pages/donnees-maitres/`) tient lieu de fiche générique.
   donnee_maitre: {
@@ -86,7 +86,7 @@ export const CONFIGURATIONS: Readonly<Record<TypeObjet, ConfigFiche>> = {
   enjeu: {
     bandeau: [code('niveau', 'niveau_enjeu'), code('origine')],
     attributs: [texte('porteur'), annee('horizon')],
-    sections: [sortant('repond_a', ['enjeu'], [], 'sortant_repond_a_enjeu'), entrant('repond_a', ['enjeu']), entrant('sert', ['gap']), sortant('vise', ['capacite'], [], 'sortant_vise_capacite')],
+    sections: [sortant('repond_a', ['enjeu'], [], 'sortant_repond_a_enjeu'), entrant('repond_a', ['enjeu']), entrant('sert', ['gap']), entrant('sert', ['initiative']), sortant('vise', ['capacite'], [], 'sortant_vise_capacite')],
   },
   capacite: {
     bandeau: [code('niveau', 'niveau_capacite'), code('criticite')],

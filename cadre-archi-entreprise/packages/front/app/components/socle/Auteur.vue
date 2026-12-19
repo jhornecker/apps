@@ -40,5 +40,6 @@ const { t } = useI18n()
 /* Un identifiant technique long (sans annuaire) se coupe au lieu de déborder de sa carte. */
 .nom { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .texte.empile { display: grid; gap: 0; }
+@media (max-width: 56.25rem) { .texte.empile { grid-template-columns: minmax(0, 1fr); } }
 .detail { color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
 </style>

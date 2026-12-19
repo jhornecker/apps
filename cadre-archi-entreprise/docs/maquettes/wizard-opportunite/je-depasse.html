@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Je dépasse · maquette</title>
+<style>
+:root{--fond:#f4f6fa;--surface:#fff;--texte:#1d2433;--texte2:#5b6475;--accent:#2f5bea;--bordure:#dfe3eb;--doux:#eef1fb;
+ --ok:#176f3d;--ok-f:#dcf3e5;--att:#8a5600;--att-f:#fdf0d8;--ko:#a3242c;--ko-f:#fbe3e4}
+@media (prefers-color-scheme:dark){:root{--fond:#12161f;--surface:#1b212d;--texte:#e6e9f0;--texte2:#a3adbf;--accent:#7d9bff;--bordure:#2c3444;--doux:#222a3a;
+ --ok:#7ddc9f;--ok-f:#16301f;--att:#f2c26b;--att-f:#33280f;--ko:#f19aa0;--ko-f:#3a1a1d}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1rem}
+h1{font-size:1.3rem;margin:.2rem 0}h2{font-size:1.05rem;margin:0}h3{font-size:.95rem;margin:0}
+.m{color:var(--texte2)}.petit{font-size:.84rem}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bordure);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:.88rem;border:0;background:none;color:var(--texte);padding:.45rem .85rem;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--doux);color:var(--accent);font-weight:600}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:12px;min-width:0}
+.carte>header{padding:.8rem 1.2rem;border-bottom:1px solid var(--bordure);display:flex;gap:.4rem 1rem;align-items:center;flex-wrap:wrap}
+.corps{padding:1.1rem 1.2rem;display:grid;gap:1rem}
+.pied{padding:.8rem 1.2rem;border-top:1px solid var(--bordure);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.k{font-size:.7rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--texte2);display:block;margin-bottom:.3rem}
+label.k{cursor:pointer}
+input[type=text],select,textarea{width:100%;font:inherit;padding:.5rem .6rem;border:1px solid var(--bordure);border-radius:8px;background:var(--surface);color:var(--texte)}
+textarea{min-height:4.5rem;resize:vertical}
+.aide{font-size:.8rem;color:var(--texte2);margin-top:.25rem}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:44rem){.deux{grid-template-columns:1fr}}
+.btn{font:inherit;font-size:.9rem;padding:.5rem 1rem;border-radius:8px;border:1px solid var(--bordure);background:var(--surface);color:var(--texte);cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.l{border:0;background:none;color:var(--accent);padding:.5rem .3rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.etapes{display:flex;gap:0;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.etapes li{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--texte2);padding:.2rem .7rem .2rem 0}
+.etapes li b{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:99px;border:1px solid var(--bordure);font-size:.78rem}
+.etapes li[aria-current=step]{color:var(--accent);font-weight:600}.etapes li[aria-current=step] b{background:var(--accent);border-color:var(--accent);color:#fff}
+.etapes li.fait b{background:var(--ok-f);border-color:var(--ok-f);color:var(--ok)}
+.etapes li+li::before{content:"";width:1.2rem;height:1px;background:var(--bordure);margin-right:.5rem}
+.pill{display:inline-flex;align-items:center;gap:.3rem;padding:.12rem .55rem;border-radius:99px;font-size:.76rem;font-weight:600;background:var(--doux);color:var(--texte2);white-space:nowrap}
+.pill.ok{background:var(--ok-f);color:var(--ok)}.pill.att{background:var(--att-f);color:var(--att)}
+.puces{display:flex;flex-wrap:wrap;gap:.4rem}
+.puce{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .7rem;border:1px solid var(--bordure);border-radius:99px;font-size:.85rem;cursor:pointer;background:var(--surface);color:var(--texte);font-family:inherit}
+.puce[aria-pressed=true]{border-color:var(--accent);background:var(--doux);color:var(--accent);font-weight:600}
+.tailles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+@media (max-width:44rem){.tailles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.taille{font:inherit;text-align:left;border:1px solid var(--bordure);border-radius:10px;background:var(--surface);color:var(--texte);padding:.6rem .7rem;cursor:pointer;display:grid;gap:.15rem}
+.taille b{font-size:1.15rem}.taille span{font-size:.78rem;color:var(--texte2)}
+.taille[aria-pressed=true]{border-color:var(--accent);background:var(--doux)}.taille[aria-pressed=true] b{color:var(--accent)}
+.axe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem 1rem;align-items:center;padding:.6rem 0;border-top:1px solid var(--bordure)}
+.axe:first-of-type{border-top:0}.axe small{grid-column:1/-1;color:var(--texte2);font-size:.8rem}
+.notes{display:inline-flex;gap:.25rem}
+.notes button{font:inherit;width:2rem;height:2rem;border:1px solid var(--bordure);border-radius:7px;background:var(--surface);color:var(--texte);cursor:pointer}
+.notes button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.encart{background:var(--doux);border-radius:10px;padding:.8rem 1rem;display:grid;gap:.3rem}
+.encart .gros{font-size:1.3rem;font-weight:700}
+.q{display:grid;gap:.3rem;padding:.7rem 0;border-top:1px solid var(--bordure)}.q:first-of-type{border-top:0}
+.q .ligne{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.q .ligne input{flex:1;min-width:14rem}
+.case{display:inline-flex;gap:.35rem;align-items:center;font-size:.82rem;color:var(--texte2);white-space:nowrap}
+.deduit{font-size:.78rem;color:var(--ok)}
+.avalider{border:1px dashed #d9a441;background:#fffaf0;color:#5c4510;border-radius:10px;padding:.7rem .95rem;font-size:.86rem}
+@media (prefers-color-scheme:dark){.avalider{background:#2a2412;color:#f2d79b;border-color:#8a6a1f}}
+.manque{list-style:none;margin:0;padding:0}.manque li{display:flex;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--bordure)}
+.manque li:first-child{border-top:0}.manque li span{flex:1}
+table{border-collapse:collapse;width:100%;font-size:.88rem}td{padding:.4rem .5rem;border-bottom:1px solid var(--bordure);vertical-align:top}
+td:first-child{color:var(--texte2);width:11rem}
+.depot{border:1px dashed var(--bordure);border-radius:10px;padding:1rem;text-align:center;color:var(--texte2);font-size:.88rem}
+.ecran{display:none}.ecran.on{display:grid;gap:1rem}
+.erreur{color:var(--ko);font-size:.82rem}
+svg text{font-family:inherit}
+
+.fiche-tete{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;background:var(--doux);padding:.05rem .4rem;border-radius:5px}
+.prochaine{border:1px solid var(--accent);background:var(--doux);border-radius:12px;padding:.9rem 1.1rem;display:flex;gap:.6rem 1.2rem;align-items:center;flex-wrap:wrap}
+.prochaine .t{flex:1;min-width:16rem;display:grid;gap:.15rem}
+.jauge{height:.45rem;background:var(--surface);border-radius:99px;overflow:hidden;min-width:10rem}.jauge i{display:block;height:100%;background:var(--accent)}
+.attendus{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
+.attendus li{display:flex;gap:.6rem;align-items:center;font-size:.9rem}
+.attendus li .pill{flex:0 0 auto}
+.fourni{color:var(--texte2)}
+.choix-seance{display:grid;gap:.5rem}
+.seance{display:flex;gap:.8rem;align-items:center;border:1px solid var(--bordure);border-radius:10px;padding:.6rem .8rem;cursor:pointer}
+.seance:has(input:checked){border-color:var(--accent);background:var(--doux)}
+.seance .d{flex:1}
+.nombre{display:flex;align-items:center;gap:.4rem}.nombre input{width:8rem;text-align:right}
+.calc-cadre{font-size:.82rem;color:var(--ok)}
+.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+@media (max-width:44rem){.trois{grid-template-columns:1fr}}
+.radios{display:flex;gap:.4rem;flex-wrap:wrap}
+
+.fiche-tete{display:flex;gap:.5rem 1rem;align-items:center;flex-wrap:wrap}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;background:var(--doux);padding:.05rem .4rem;border-radius:5px}
+.choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+@media (max-width:44rem){.choix{grid-template-columns:1fr}}
+.choix button{text-align:left;font:inherit;border:1px solid var(--bordure);background:var(--surface);border-radius:12px;padding:.8rem 1rem;cursor:pointer;display:grid;gap:.2rem;color:var(--texte)}
+.choix button[aria-pressed=true]{border-color:var(--accent);background:var(--doux)}
+.choix button b{font-size:1rem}
+.conseq{display:grid;grid-template-columns:9rem minmax(0,1fr) minmax(0,1fr);gap:.4rem .8rem;font-size:.9rem;align-items:baseline}
+.conseq .t{font-weight:600}
+.route{border-left:4px solid var(--accent);background:var(--doux);padding:.7rem 1rem;border-radius:0 10px 10px 0;display:grid;gap:.25rem}
+.route.comite{border-left-color:var(--att);background:var(--att-f)}
+.deduit{font-size:.82rem;color:var(--texte2);font-style:italic}
+</style></head>
+<body>
+<main>
+<nav class="seg" aria-label="Maquettes du wizard" style="justify-self:start"><a href="index.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">1 · Créer une opportunité</a><a href="porte-a.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">2 · Préparer la porte A</a><a href="porte-b.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">3 · Préparer la porte B</a><a href="fiche.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;color:var(--texte)">4 · La fiche du porteur</a><a href="je-depasse.html" style="padding:.5rem .9rem;text-decoration:none;font-size:.9rem;background:var(--doux);color:var(--accent);font-weight:600" aria-current=page>5 · Je dépasse</a></nav>
+<div><span class="m petit">Maquette · wizard de situation · données fictives · montants en k€ · 18 décembre 2026</span>
+<h1>« Je dépasse »</h1>
+<p class="m" style="margin:.2rem 0 0">Un seul bouton pour le porteur. Cadre demande <b>ce qui dépasse</b> (coût, délais, charge, périmètre), en déduit les <b>conséquences</b> sur le reste (un retard coûte, une surcharge décale…), puis choisit <b>la route</b> : ajustement simple, gouvernance, comité ou architecte, selon les seuils du Paramétrage.</p></div>
+
+<section class="carte"><header class="fiche-tete">
+ <span class="m petit">Initiative</span><span class="id">INI-024</span><h2>Kiosques d'accueil des patients</h2>
+ <span class="pill ok">Porte B franchie · 11/02/2027</span><span class="pill">En construction</span>
+ <span class="m petit" style="margin-left:auto">Accordé : 310 k€ · fin prévue T1 2028 · équipe Accueil (4 pers.)</span>
+</header>
+<div class="corps">
+ <div class="prochaine"><div class="t"><b>Prochaine étape : livrer le lot « Déploiement site Sud »</b><span class="petit m">Lot 2 sur 2 · T4 2027 – T1 2028</span></div>
+ <div style="display:flex;gap:.5rem"><button class="btn" id="ouvrir">Je dépasse…</button><button class="btn l" disabled>Point d'avancement</button></div></div>
+</div></section>
+
+<section class="carte" id="wizard" hidden aria-labelledby="w-titre">
+<header><h2 id="w-titre">Je dépasse</h2><ol class="etapes" id="etapes" style="margin-left:auto" aria-label="Étapes"></ol></header>
+<div class="corps" id="w-corps"></div>
+<div class="pied"><button class="btn" id="prec">Précédent</button><span class="m petit" id="pos" style="margin-right:auto"></span><button class="btn l" id="quitter">Annuler</button><button class="btn p" id="suiv">Continuer</button></div>
+</section>
+
+<section class="carte" id="fin" hidden><div class="corps"><h2 id="fin-titre"></h2><p class="m" id="fin-texte" style="margin:0"></p></div></section>
+
+<div class="avalider"><b>À valider par le porteur.</b>
+<ol style="margin:.4rem 0 0;padding-left:1.2rem">
+ <li><b>Un bouton, quatre causes</b> : coût, délais, charge, périmètre (plusieurs possibles). Le porteur ne choisit jamais l'écran ni la commande.</li>
+ <li><b>Logique en cascade, calculée par Cadre</b> : un retard prolonge l'équipe et donc coûte (charge × TJM du portefeuille) ; une surcharge sans renfort décale ; un périmètre élargi demande coût et délai. Cadre <b>propose</b> la conséquence, le porteur confirme ou corrige.</li>
+ <li><b>Route selon des seuils du Paramétrage</b> (valeurs de la maquette) : coût ≤ 10 % de l'accordé et dans l'exercice → ajustement, la gouvernance est informée ; au-delà → <b>demande budgétaire au comité</b> (UX-E39) ; retard qui change d'exercice ou décale la fin de plus d'un trimestre → <b>revue intermédiaire</b> ; surcharge sans équipe disponible → demande à la gouvernance ; nouvelle application ou données sensibles → <b>avis d'architecte</b>. Plusieurs routes possibles : une seule demande regroupée.</li>
+ <li><b>Écriture par les commandes existantes</b> : reste à faire (<code>reviserResteAFaire</code>), lots (<code>modifierLot</code>), demande budgétaire, revue d'engagement, avis d'architecture. Rien n'est écrit avant « Envoyer ».</li>
+ <li><b>« Et après »</b> toujours dit : qui est prévenu, qui décide, quand ; la réponse revient dans le bandeau de la fiche.</li>
+</ol></div>
+</main>
+<script>
+const CAUSES={cout:['Le coût','Ça coûtera plus que les 310 k€ accordés.'],delai:['Les délais','Un lot ou la fin glisse.'],charge:['La charge','L\'équipe ne suffit pas.'],perimetre:['Le périmètre','On me demande plus que prévu.']};
+let sel=new Set(),etapes=[],i=0;
+const v={cout:40,env:'Bornes et licences',motifC:'Hausse du prix des bornes chez l\'éditeur.',lot:'Déploiement site Sud',tri:1,motifD:'Travaux du site Sud repoussés.',pers:1,perim:'Ajout du site de consultations Est.',nouvApp:false,sensible:false};
+const $=s=>document.querySelector(s);
+function plan(){etapes=['quoi',...['cout','delai','charge','perimetre'].filter(c=>sel.has(c)),'consequences','route']}
+// Cascade : ce que Cadre déduit
+function deduit(){const d={cout:sel.has('cout')?+v.cout:0,tri:sel.has('delai')?+v.tri:0,pers:0,src:{}};
+ if(sel.has('perimetre')){d.cout+=60;d.src.cout='périmètre : site Est estimé à 60 k€';if(!d.tri){d.tri=1;d.src.tri='périmètre : un trimestre de plus proposé'}}
+ if(sel.has('delai')){const c=35*d.tri;d.cout+=c;d.src.coutD=`retard : équipe prolongée ${d.tri} trimestre(s) × 35 k€`}
+ if(sel.has('charge')){d.pers=+v.pers;if(!sel.has('delai')){d.tri=Math.max(d.tri,1);d.src.tri='surcharge sans renfort : un trimestre de décalage proposé'}}
+ return d}
+function routes(){const d=deduit(),pct=Math.round(d.cout/310*100),r=[];
+ if(d.cout>0)r.push(pct>10?['comite','Demande budgétaire au comité d\'investissement',`+${d.cout} k€, soit +${pct} % de l'accordé (seuil : 10 %). Prochaine séance : 9 septembre 2027. Dossier prérempli avec le motif et le nouveau phasage.`]:['simple','Ajustement du reste à faire',`+${d.cout} k€ (+${pct} %), sous le seuil : enregistré directement, la gouvernance est informée.`]);
+ if(d.tri>0)r.push(d.tri>1?['comite','Revue intermédiaire',`La fin passe de T1 2028 à ${['T2','T3','T4'][Math.min(d.tri,3)-1]} 2028 (plus d'un trimestre, seuil : 1). Revue rattachée à la même séance que la demande.`]:['simple','Décalage du lot',`Le lot « ${v.lot} » et la fin glissent d'un trimestre (T2 2028), sous le seuil : enregistré directement, la gouvernance et les projets dépendants sont prévenus.`]);
+ if(d.pers>0)r.push(['simple','Demande de renfort à la gouvernance',`+${d.pers} personne(s) sur « ${v.lot} ». Équipe Accueil à 125 % en T4 2027 ; l'équipe Portail est à 60 % : Cadre la propose.`]);
+ if(sel.has('perimetre')&&(v.nouvApp||v.sensible))r.push(['simple','Avis d\'architecte',`${v.nouvApp?'Nouvelle application touchée':''}${v.nouvApp&&v.sensible?' et ':''}${v.sensible?'données sensibles':''} : demande transmise à la Design Authority du 21 octobre.`]);
+ return r}
+const ETAPE={
+ quoi:()=>`<p style="margin:0"><b>Qu'est-ce qui dépasse ?</b> <span class="m petit">Plusieurs réponses possibles.</span></p><div class="choix">${Object.entries(CAUSES).map(([k,[t,d]])=>`<button data-cause="${k}" aria-pressed="${sel.has(k)}"><b>${t}</b><span class="petit m">${d}</span></button>`).join('')}</div>`,
+ cout:()=>`<div class="deux"><div><span class="k">De combien en plus ?</span><div class="nombre"><input data-v="cout" value="${v.cout}"> k€</div><span class="aide">Sur 310 k€ accordés, 140 k€ déjà consommés.</span></div>
+  <div><span class="k">Sur quoi ?</span><select data-v="env"><option>Bornes et licences</option><option>Intégration et paramétrage</option><option>Je ne sais pas encore</option></select></div></div>
+  <div><span class="k">Pourquoi, en une phrase</span><textarea data-v="motifC">${v.motifC}</textarea></div>`,
+ delai:()=>`<div class="deux"><div><span class="k">Quel lot glisse ?</span><select data-v="lot"><option>Déploiement site Sud</option><option>Pilote site Nord (livré)</option></select></div>
+  <div><span class="k">De combien ?</span><div class="radios" style="display:flex;gap:.4rem">${[1,2,3].map(n=>`<button class="puce" data-tri="${n}" aria-pressed="${v.tri==n}">${n} trimestre${n>1?'s':''}</button>`).join('')}</div></div></div>
+  <div><span class="k">Pourquoi, en une phrase</span><textarea data-v="motifD">${v.motifD}</textarea></div>`,
+ charge:()=>`<div class="deux"><div><span class="k">Sur quel lot ?</span><select data-v="lot"><option>Déploiement site Sud</option></select></div>
+  <div><span class="k">Combien de personnes en plus ?</span><div class="nombre"><input data-v="pers" value="${v.pers}"> personne(s)</div></div></div>
+  <span class="calc-cadre">Équipe Accueil : 4 personnes, chargée à 100 % en T4 2027 avec ce lot.</span>`,
+ perimetre:()=>`<div><span class="k">Ce qui s'ajoute</span><textarea data-v="perim">${v.perim}</textarea></div>
+  <div class="puces"><button class="puce" data-flag="nouvApp" aria-pressed="${v.nouvApp}">Une nouvelle application est touchée</button><button class="puce" data-flag="sensible" aria-pressed="${v.sensible}">Des données sensibles en plus</button></div>`,
+ consequences:()=>{const d=deduit(),fin=['T1','T2','T3','T4'][Math.min(d.tri,3)]+' 2028';
+  return `<p style="margin:0"><b>Ce que ça change</b> <span class="m petit">Cadre a déduit ce qui est en italique : corrigez si besoin.</span></p>
+  <div class="conseq"><span></span><span class="k" style="margin:0">Avant</span><span class="k" style="margin:0">Après</span>
+   <span class="t">Coût total</span><span>310 k€</span><span><b>${310+d.cout} k€</b> (+${d.cout})${d.src.coutD||d.src.cout?`<br><span class="deduit">${[d.src.coutD,d.src.cout].filter(Boolean).join(' ; ')}</span>`:''}</span>
+   <span class="t">Fin</span><span>T1 2028</span><span><b>${fin}</b>${d.src.tri?`<br><span class="deduit">${d.src.tri}</span>`:''}</span>
+   <span class="t">Équipe</span><span>4 personnes</span><span><b>${4+d.pers} personnes</b>${d.pers?'<br><span class="deduit">renfort demandé</span>':''}</span>
+   <span class="t">Campagne 2028</span><span>dans l'enveloppe</span><span>${d.cout?'<b style="color:var(--att)">+'+d.cout+' k€ à arbitrer</b>':'inchangée'}</span>
+  </div>`},
+ route:()=>{const r=routes();return `<p style="margin:0"><b>Ce que Cadre va faire</b> <span class="m petit">${r.filter(x=>x[0]==='comite').length>1?'Une seule demande regroupée au comité.':''}</span></p>
+  ${r.map(([c,t,d])=>`<div class="route ${c==='comite'?'comite':''}"><b>${t}</b><span class="petit">${d}</span></div>`).join('')}
+  <div class="encart"><b>Et après</b><span class="petit m">Vous serez prévenu de la décision ; elle s'affichera dans le bandeau de la fiche. En attendant, rien ne change dans le budget accordé.</span></div>`}};
+function lib(e){return {quoi:'Quoi',cout:'Coût',delai:'Délais',charge:'Charge',perimetre:'Périmètre',consequences:'Conséquences',route:'Ce que fait Cadre'}[e]}
+function rendre(){plan();const k=etapes[i];
+ $('#etapes').innerHTML=etapes.map((e,j)=>`<li ${j===i?'aria-current="step"':''} class="${j<i?'fait':''}"><b>${j<i?'✓':j+1}</b>${lib(e)}</li>`).join('');
+ $('#w-corps').innerHTML=ETAPE[k]();$('#prec').disabled=i===0;
+ $('#suiv').textContent=k==='route'?'Envoyer':'Continuer';$('#suiv').disabled=k==='quoi'&&!sel.size;$('#pos').textContent=`${i+1} sur ${etapes.length}`}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.v)v[t.dataset.v]=t.value});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.v)v[t.dataset.v]=t.value});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ouvrir'){sel=new Set();i=0;$('#wizard').hidden=false;$('#fin').hidden=true;rendre()}
+ else if(b.dataset.cause){sel.has(b.dataset.cause)?sel.delete(b.dataset.cause):sel.add(b.dataset.cause);rendre()}
+ else if(b.dataset.tri){v.tri=+b.dataset.tri;rendre()}
+ else if(b.dataset.flag){v[b.dataset.flag]=!v[b.dataset.flag];rendre()}
+ else if(b.id==='suiv'){if(etapes[i]==='route'){const r=routes(),c=r.filter(x=>x[0]==='comite').length;$('#wizard').hidden=true;$('#fin').hidden=false;
+   $('#fin-titre').textContent=c?'Demande envoyée au comité du 9 septembre 2027':'Ajustement enregistré';
+   $('#fin-texte').textContent=r.map(x=>x[1]).join(' · ')+'. Le bandeau de la fiche affiche « En attente : '+(c?'comité du 9 septembre':'information de la gouvernance')+' ».';return}
+  i++;rendre()}
+ else if(b.id==='prec'&&i>0){i--;rendre()}
+ else if(b.id==='quitter'){$('#wizard').hidden=true}});
+</script>
+</body></html>

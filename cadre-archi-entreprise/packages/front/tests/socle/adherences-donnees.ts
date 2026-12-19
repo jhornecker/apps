@@ -20,7 +20,7 @@ export const matrice = (surcharge: Partial<MatriceAdherencesApi> = {}): MatriceA
     { id: 'INI-002', titre: 'ERP', statut: 'en_instruction', portefeuille: 'finance', origine: 'metier', priorite: 'p3', periode: { debut: '2028-T1', fin: '2028-T1' }, scoreCumule: 4, lots: [] },
   ],
   adherences: [adh()],
-  dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true, conflitPriorite: false }],
+  dependances: [{ source: 'INI-003', sourceInitiative: 'INI-003', cible: 'INI-001', cibleResolue: 'INI-001-L1', cibleInitiative: 'INI-001', criticite: 'bloquante', nature: 'fin_debut', etat: 'non_tenue', nonTenue: true, conflitPriorite: false, justification: null, livrableAttendu: null, aConfirmer: false }],
   conflitsPriorite: [],
   arbitragesOuverts: [],
   bandeau: { nonQualifiees: 1, dependancesNonTenues: 1, conflitsOuverts: 0, plusAdherentes: [{ id: 'INI-001', titre: 'Portail', score: 4 }] },

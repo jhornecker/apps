@@ -1,12 +1,12 @@
 {
-  "intro": "Stratégique > opérationnel. Les OKR se posent sur les enjeux opérationnels ; les gaps s'y rattachent.",
+  "intro": "Stratégique > opérationnel. Les OKR se posent sur les enjeux opérationnels ; les écarts s'y rattachent.",
   "compteur": "{n} stratégiques · {o} opérationnels · {v} à valider",
   "max": "Enjeux stratégiques : {n} / {max} (maximum paramétré)",
   "strategique": "Stratégique",
   "porteur": "Porteur : {porteur} · horizon {horizon}",
   "nb_operationnels": "{n} enjeu opérationnel | {n} enjeux opérationnels",
-  "nb_gaps": "{n} gap | {n} gaps",
-  "sans_gap": "Sans gap",
+  "nb_gaps": "{n} écart | {n} écarts",
+  "sans_gap": "Sans écart",
   "plier": "Replier {titre}",
   "deplier": "Déplier {titre}",
   "ajouter_operationnel": "Ajouter un enjeu opérationnel sous {titre}",
@@ -14,14 +14,20 @@
   "cible": "→ {cible}",
   "progression_atteinte": "· {n} % atteint",
   "a_mesurer": "À mesurer",
+  "raison_a_mesurer": {
+    "cible": "Aucune cible n'est fixée.",
+    "depart": "La valeur de départ manque : sans elle, la progression ne se calcule pas.",
+    "actuel": "Aucune valeur actuelle n'est saisie.",
+    "calcul": "Le calcul n'a pas encore de valeur (aucune application concernée, ou valeur de départ manquante)."
+  },
   "mode": {
     "calcule": "Calculé par Cadre",
     "saisi": "Saisi",
     "jalon": "Jalon"
   },
-  "gap_bouton": "gap",
-  "gap_pour": "Créer un gap sur l'enjeu {titre}",
-  "gap_depuis": "Créer un gap depuis le résultat clé {libelle}",
+  "gap_bouton": "écart",
+  "gap_pour": "Créer un écart sur l'enjeu {titre}",
+  "gap_depuis": "Créer un écart depuis le résultat clé {libelle}",
   "non_rattaches": {
     "titre": "Enjeux non rattachés ({n})",
     "texte": "Enjeux existants à rattacher à un enjeu stratégique."
@@ -35,7 +41,7 @@
     "annuler": "Annuler"
   },
   "gap": {
-    "titre": "Créer un gap",
+    "titre": "Créer un écart",
     "contexte_enjeu": "Sur l'enjeu {enjeu}. Décrivez l'écart : état actuel et état cible.",
     "actuel_exemple": "Ex. : précision du stock magasin à 91 %",
     "cible_exemple": "Ex. : précision du stock magasin à 97 %",
@@ -49,7 +55,7 @@
     "mesure_actuelle": "mesure actuelle",
     "cible_okr": "cible de l'OKR",
     "horizon": "horizon de l'enjeu",
-    "libelle": "Libellé du gap",
+    "libelle": "Libellé de l'écart",
     "libelle_exemple": "Ex. : un écart à combler pour atteindre la cible",
     "description": "Description",
     "description_exemple": "Cause de l'écart, capacités et applications concernées…",
@@ -59,19 +65,19 @@
       "moyenne": "Moyenne",
       "haute": "Haute"
     },
-    "valider": "Créer le gap",
+    "valider": "Créer l'écart",
     "annuler": "Annuler",
     "echeance_note": "Modifiable : par défaut le 31 décembre de l'horizon de l'enjeu."
   },
   "indisponible": "La hiérarchie des enjeux n'est pas encore disponible : liste simple.",
-  "gap_cree": "Gap créé et rattaché à l'enjeu.",
-  "strategique_max": "Le maximum de {max} enjeux stratégiques est atteint (paramétré par client) : retirez-en un avant d'en ajouter.",
+  "gap_cree": "Écart créé et rattaché à l'enjeu.",
+  "strategique_max": "Le maximum de {max} enjeux stratégiques actifs est atteint. Dépréciez un enjeu stratégique pour en créer un autre.",
   "ajouter_resultat": "Ajouter un résultat clé à {titre}",
   "modifier_resultat": "Modifier le résultat clé {libelle}",
   "resultats_cles": "Résultats clés",
   "aucun_resultat": "Aucun résultat clé",
-  "rattacher_gap": "Rattacher un gap",
-  "rattacher_gap_a": "Rattacher un gap à {titre}",
+  "rattacher_gap": "Rattacher un écart",
+  "rattacher_gap_a": "Rattacher un écart à {titre}",
   "strategique_dialogue": {
     "titre": "Nouvel enjeu stratégique",
     "libelle": "Intitulé de l'enjeu",
@@ -95,6 +101,7 @@
       "nombre": "Nombre",
       "euros": "Euros",
       "heures": "Heures",
+      "jours": "Jours",
       "minutes": "Minutes"
     },
     "jalon_cible": "Nombre d'étapes",
@@ -107,6 +114,7 @@
     },
     "etiquette": "Étiquette",
     "critiques": "Applications critiques seulement",
+    "critiques_aide": "Ne compte que les applications de criticité haute.",
     "regle": "Identifiant de la règle (REG-…)",
     "note_calcule": "La valeur actuelle est calculée par Cadre à chaque lecture.",
     "valider_creation": "Créer le résultat clé",
@@ -114,15 +122,15 @@
     "annuler": "Annuler"
   },
   "rattacher": {
-    "titre": "Rattacher des gaps",
+    "titre": "Rattacher des écarts",
     "sous": "À l'enjeu {enjeu}",
-    "aucun": "Aucun gap à rattacher : tous le sont déjà à cet enjeu.",
+    "aucun": "Aucun écart à rattacher : tous le sont déjà à cet enjeu.",
     "sans_enjeu": "Sans enjeu",
     "deja": "Déjà rattaché à {enjeu}",
     "valider": "Rattacher",
     "annuler": "Annuler",
-    "creer": "Créer un nouveau gap",
-    "gap_rattache": "Gap rattaché à l'enjeu."
+    "creer": "Créer un nouvel écart",
+    "gap_rattache": "Écart rattaché à l'enjeu."
   },
   "message_strategique_cree": "Enjeu stratégique créé.",
   "message_resultat_enregistre": "Résultat clé enregistré.",
@@ -135,10 +143,10 @@
     },
     "lien": {
       "direct": "Direct",
-      "via_gap": "Via un gap",
+      "via_gap": "Via un écart",
       "calcule": "calculé"
     },
-    "deja_via_gap": "déjà servi via un gap",
+    "deja_via_gap": "déjà servi via un écart",
     "erreur": "Les enjeux servis n'ont pas pu être enregistrés.",
     "rattacher": "Rattacher à un enjeu",
     "colonne": {
@@ -165,5 +173,64 @@
     }
   },
   "a_rattacher_court": "à rattacher",
-  "identifiant_technique": "Identifiant technique : {id}"
+  "identifiant_technique": "Identifiant technique : {id}",
+  "ajouter_operationnel_court": "Enjeu opérationnel",
+  "ouvrir_detail": "Ouvrir le détail de {titre}",
+  "nb_resultats_cles": "{n} résultat clé | {n} résultats clés",
+  "detail": {
+    "fiche": "Ouvrir la fiche",
+    "ecarts": "Écarts rattachés ({n})",
+    "aucun_ecart": "Aucun écart rattaché pour l'instant.",
+    "chargement_ecarts": "Chargement des écarts…",
+    "erreur_ecarts": "Les écarts n'ont pas pu être chargés.",
+    "fermer": "Fermer"
+  },
+  "plafond_atteint": "Maximum atteint : {n} / {max} enjeux stratégiques actifs. Dépréciez un enjeu stratégique pour en créer un autre.",
+  "ouvrir_fiche": "Ouvrir la fiche de {titre}",
+  "depreciation": {
+    "gestes": "Dépréciation de l'enjeu",
+    "deprecier": "Déprécier",
+    "retablir": "Rétablir",
+    "supprimer": "Supprimer",
+    "supprimer_aide": "Cet enjeu n'est rattaché à rien : il peut être supprimé.",
+    "supprimer_titre": "Supprimer « {titre} »",
+    "supprimer_motif": "Pourquoi le supprimer ?",
+    "titre": "Déprécier « {titre} »",
+    "aide": "L'enjeu reste dans l'historique et se rétablit d'un clic. Il disparaît des listes, ne reçoit plus de nouveau lien, et ses résultats clés sont dépréciés avec lui.",
+    "lies": "{n} objet lié recevra une alerte « à remplacer ou retirer ». | {n} objets liés recevront une alerte « à remplacer ou retirer ».",
+    "operationnels": "Son enjeu opérationnel actif : | Ses {n} enjeux opérationnels actifs :",
+    "deprecier_aussi": "Les déprécier aussi",
+    "rattacher_a": "Les rattacher à un autre enjeu stratégique",
+    "choisir": "Choisir l'enjeu stratégique",
+    "motif": "Motif (obligatoire)",
+    "annuler": "Annuler",
+    "valider": "Déprécier",
+    "message_deprecie": "« {titre} » est déprécié.",
+    "message_retabli": "« {titre} » est rétabli.",
+    "message_supprime": "L'enjeu est supprimé.",
+    "pastille": "Déprécié",
+    "bandeau_titre": "Enjeu déprécié",
+    "bandeau_aide": "Rétablissez-le depuis « Autres actions » : il retrouve son statut d’avant.",
+    "afficher": "Afficher les dépréciés ({n})",
+    "masquer": "Masquer les dépréciés",
+    "liste_titre": "Enjeux dépréciés",
+    "le": "Déprécié le {date} par {par} : {motif}",
+    "sous": "sous {strategique}",
+    "kr_deprecier": "Déprécier le résultat clé {libelle}",
+    "kr_titre": "Déprécier « {libelle} »",
+    "kr_motif": "Pourquoi déprécier ce résultat clé ?",
+    "kr_retablir": "Rétablir",
+    "kr_deprecies": "Résultats clés dépréciés ({n})",
+    "kr_message_deprecie": "Le résultat clé est déprécié : il ne compte plus dans la progression.",
+    "kr_message_retabli": "Le résultat clé est rétabli."
+  },
+  "alerte_resultat": {
+    "cible_egale_depart": "La cible est égale à la valeur de départ : rien à progresser.",
+    "valeur_negative": "Une valeur est négative : vérifiez la saisie."
+  },
+  "alertes_liens": {
+    "titre": "À revoir",
+    "ligne": "Lien vers l'enjeu {cible}, déprécié le {date} : à remplacer ou retirer.",
+    "motif": "Motif : {motif}"
+  }
 }

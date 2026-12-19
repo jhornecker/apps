@@ -33,14 +33,22 @@ const nombre = (s: string | undefined): number | null => {
 /** Barre consommé / restant : un segment par trimestre (consommé en rouge, prévu modulé en bleu), proportionnel à son montant en k€. */
 const segments = computed(() => props.trimestres.map((x) => ({ libelle: x.libelle, consomme: x.consomme !== null, k: x.consomme !== null ? Math.round(x.consomme / 1_000) : Math.round((nombre(saisie.value[x.libelle]) ?? 0) / 1_000) })))
 const totalSegments = computed(() => Math.max(1, segments.value.reduce((s, x) => s + x.k, 0)))
-const legende = computed(() => t('fiche.planning_budget.consomme.mod_legende', { detail: segments.value.map((x) => `${x.libelle} ${formaterK(x.k * 1_000)}`).join(' · '), total: formaterMontantK(segments.value.reduce((s, x) => s + x.k, 0) * 1_000) }))
+const legende = computed(() => t('fiche.planning_budget.consomme.mod_legende', { detail: segments.value.map((x) => `${x.libelle} ${formaterK(x.k * 1_000)}`).join(' · '), total: formaterMontantK(atterrissage.value) }))
 const invalide = computed(() => Object.values(saisie.value).some((s) => nombre(s) === null))
-const nouveaux = computed<Record<string, number>>(() => Object.fromEntries(Object.entries(saisie.value).map(([lib, s]) => [lib, nombre(s) ?? 0])))
+/**
+ * Montants exacts de la proposition « Étaler » (en euros) : un champ laissé tel qu'affiché (137) envoie 137 400 €, pas 137 000 €,
+ * sinon 687 k€ étalés sur 5 trimestres atterrissent à 685 k€ (5e passe Haiku, C2). Un champ retouché envoie ce qui est saisi.
+ */
+const exacts = ref<Record<string, number>>({})
+const nouveaux = computed<Record<string, number>>(() => Object.fromEntries(Object.entries(saisie.value).map(([lib, s]) => {
+  const exact = exacts.value[lib]
+  return [lib, exact !== undefined && s === k(exact) ? exact : (nombre(s) ?? 0)]
+})))
 const consomme = computed(() => props.trimestres.reduce((s, x) => s + (x.consomme ?? 0), 0))
 /** Tout se compare en k€ entiers, comme les champs : 229 k€ affiché ne laisse pas 1 k€ d'écart caché. */
 const budgetK = computed(() => Math.round(props.budget / 1_000))
 const consommeK = computed(() => Math.round(consomme.value / 1_000))
-const restantK = computed(() => Object.values(nouveaux.value).reduce((s, v) => s + Math.round(v / 1_000), 0))
+const restantK = computed(() => Math.round(Object.values(nouveaux.value).reduce((s, v) => s + v, 0) / 1_000))
 const ecartKe = computed(() => consommeK.value + restantK.value - budgetK.value)
 const ecart = computed(() => ecartKe.value * 1_000)
 const atterrissage = computed(() => (consommeK.value + restantK.value) * 1_000)
@@ -49,7 +57,9 @@ const etat = computed<'rattrape' | 'encore' | 'marge'>(() => (ecart.value === 0 
 const etaler = (): void => {
   const p = props.proposition
   if (p === null) return
-  saisie.value = Object.fromEntries(props.trimestres.filter((x) => x.consomme === null).map((x) => [x.libelle, k(p[x.libelle] ?? prevuEffectif(x))]))
+  const ouverts = props.trimestres.filter((x) => x.consomme === null)
+  exacts.value = Object.fromEntries(ouverts.map((x) => [x.libelle, p[x.libelle] ?? prevuEffectif(x)]))
+  saisie.value = Object.fromEntries(ouverts.map((x) => [x.libelle, k(p[x.libelle] ?? prevuEffectif(x))]))
 }
 const valider = (): void => {
   if (invalide.value) return
@@ -71,7 +81,10 @@ const valider = (): void => {
     <p class="aide">
       {{ t('fiche.planning_budget.consomme.mod_aide', { budget: formaterMontantK(budget) }) }}
     </p>
-    <table class="mod">
+    <table
+      v-cartes
+      class="mod"
+    >
       <thead>
         <tr>
           <th scope="col">
@@ -112,7 +125,7 @@ const valider = (): void => {
                 type="text"
                 inputmode="decimal"
                 class="champ-k"
-                :aria-label="t('fiche.planning_budget.consomme.champ', { trimestre: x.libelle })"
+                :aria-label="t('fiche.planning_budget.consomme.mod_champ', { trimestre: x.libelle })"
                 :aria-invalid="nombre(saisie[x.libelle]) === null"
                 :data-testid="`modulation-${x.libelle}`"
               >
@@ -178,10 +191,10 @@ const valider = (): void => {
       role="status"
       data-testid="modulation-message"
     >
-      <strong>{{ etat === 'rattrape' ? t('fiche.planning_budget.consomme.mod_rattrape_titre', { atterrissage: formaterMontantK(atterrissage) })
+      <strong>{{ etat === 'rattrape' ? t(ecartInitial > 0 ? 'fiche.planning_budget.consomme.mod_rattrape_titre' : 'fiche.planning_budget.consomme.mod_egal_titre', { atterrissage: formaterMontantK(atterrissage) })
         : etat === 'encore' ? t('fiche.planning_budget.consomme.mod_encore_titre', { ecart: formaterMontantK(ecart), atterrissage: formaterMontantK(atterrissage) })
           : t('fiche.planning_budget.consomme.mod_marge_titre', { atterrissage: formaterMontantK(atterrissage), marge: formaterMontantK(-ecart) }) }}</strong>
-      <span>{{ t(`fiche.planning_budget.consomme.mod_${etat}_texte`) }}</span>
+      <span>{{ t(etat === 'rattrape' && ecartInitial <= 0 ? 'fiche.planning_budget.consomme.mod_egal_texte' : `fiche.planning_budget.consomme.mod_${etat}_texte`) }}</span>
     </div>
     <template #pied>
       <label class="jusqua">
@@ -239,6 +252,7 @@ const valider = (): void => {
 .rouge { color: var(--texte-ecart); font-weight: 700; }
 .vert { color: var(--statut-conforme); font-weight: 700; }
 .message { display: grid; gap: 0.15rem; margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--rayon); border: 1px solid; }
+@media (max-width: 56.25rem) { .message { grid-template-columns: minmax(0, 1fr); } }
 .message--rattrape, .message--marge { border-color: var(--statut-conforme); background: color-mix(in srgb, var(--statut-conforme) 10%, var(--surface)); }
 .message--encore { border-color: var(--statut-ecart); background: color-mix(in srgb, var(--statut-ecart) 10%, var(--surface)); }
 .egal { margin-right: auto; display: inline-flex; align-items: center; gap: 0.4rem; }

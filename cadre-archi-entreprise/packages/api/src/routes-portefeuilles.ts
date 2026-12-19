@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { EntreeAffecterEquipeInitiative, EntreeCreerEquipe, EntreeModifierEquipe, EntreeEcartEquipes, SortieEcartEquipes, SortieApercuEcartEquipes, SortieApercuCoutEquipe, EntreeRattacherEquipe } from '@cadre/application'
-import { ExerciceId, IniId, ok, CodeParametre, DateSouhaitee, LienLot, LotIniId, StatutLot, ALERTES_RATTACHEMENT } from '@cadre/domaine'
+import { ExerciceId, IniId, ok, CodeParametre, DateSouhaitee, LienLot, LotIniId, MontantEuros, StatutLot, ALERTES_RATTACHEMENT } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieSynthesesPortefeuilles } from './sorties-budget.ts'
 import { SortieEquipes, SortiePortefeuilles, SortieLots, SortieLotsInitiative } from './sorties.ts'
@@ -12,8 +12,8 @@ export const enregistrerRoutesPortefeuilles = (serveur: FastifyInstance, deps: D
   const strict = z.strictObject
   // Portefeuilles, origines et lots (L4-E01)
   commande(serveur, deps, 'rattacherInitiative', strict({ id: IniId, portefeuille: nul(CodeParametre), origine: nul(CodeParametre), dateSouhaitee: nul(DateSouhaitee) }), sortieObjet, (c, e) => c.rattacherInitiative(e))
-  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)) }), sortieObjet, (c, e) => c.ajouterLot(e))
-  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)) }), sortieObjet, (c, e) => c.modifierLot(e))
+  commande(serveur, deps, 'ajouterLot', strict({ initiative: IniId, titre: z.string().max(200), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)), budget: nul(MontantEuros) }), sortieObjet, (c, e) => c.ajouterLot(e))
+  commande(serveur, deps, 'modifierLot', strict({ lot: LotIniId, titre: optionnel(z.string().max(200)), livrables: nul(z.string().max(2000)), dureeTrimestres: nul(z.number().int().min(1).max(40)), liens: optionnel(z.array(LienLot).max(50)), demarrage: nul(z.string().max(20)), equipe: nul(z.string().max(200)), chargeJh: nul(z.number().int().min(0).max(1_000_000)), budget: nul(MontantEuros) }), sortieObjet, (c, e) => c.modifierLot(e))
   commande(serveur, deps, 'changerStatutLot', strict({ lot: LotIniId, vers: StatutLot }), sortieObjet, (c, e) => c.changerStatutLot(e))
   commande(serveur, deps, 'supprimerLot', strict({ lot: LotIniId }), sortieObjet, (c, e) => c.supprimerLot(e))
   commande(serveur, deps, 'creerPortefeuille', strict({ code: CodeParametre, libelle: z.string().max(120), proprietaire: nul(z.string().max(120)), instance: nul(z.string().max(40)), plafondP1: nul(z.number().int().min(0)) }), z.object({ code: CodeParametre, libelle: z.string(), proprietaire: z.string().nullable(), instance: z.string().nullable(), plafondP1: z.number().nullable() }), async (c, e) => {

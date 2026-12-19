@@ -1,5 +1,4 @@
-import { empreinteObjet } from '../src/commandes/empreinte.ts'
-import { Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
+import { MODELE_CADRE, Objet, ROLES, type ExerciceId, type Cliche, type InstanceId, type IniId, type ErreurMetier, type ObjetId, type Result, type Role } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import { gap } from '../src/contrats/index.ts'
 import { objets } from './outils.ts'
@@ -33,7 +32,7 @@ import {
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb, proposerQualification, proposerDepuisTranscription, genererSchema, regenererSchema, enregistrerSchema, proposerMiseEnPageSchema, reconstruireSchemaDepuisFichier, retirerCibleSchema, lireSchema, genererDossier,
   importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, retenirCompteRendu, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
-  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
+  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, exporterSlideDecision, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
@@ -49,6 +48,8 @@ import { modifierRevue, preparerRevue, retirerRevue } from '../src/commandes/rev
 import { definirCriteresDecision, definirDocumentDecision, definirOptionsDecision } from '../src/commandes/revues-options.ts'
 import { lireDecisionRevue } from '../src/requetes/decision-revue.ts'
 import { lireRevues } from '../src/requetes/revues-vue.ts'
+import { lireProchaineEtape } from '../src/requetes/prochaine-etape.ts'
+import { lirePreparationPorte } from '../src/requetes/preparation-porte.ts'
 import { LecteurArchiveMemoire, RemplacementReferentielMemoire } from '../src/index.ts'
 
 /** Dépendances d'un chargement fictif : un jeu valide en mémoire, sans sauvegarde. */
@@ -60,14 +61,16 @@ const jeuAcces = async (identite: Identite, journal: JournalAccesMemoire) => {
   return { depot, index: new IndexMemoire(), horloge, identite, journal, lecteurArchive, remplacementReferentiel: new RemplacementReferentielMemoire(depot, lecteurJson) }
 }
 
-import { definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
-import { apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, lireSynthesePortefeuilles, lireTotauxInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
+import { definirDirections, lireDirections, definirPlanning, lirePlanning, ParametragePlanningMemoire, ParametrageDirectionsMemoire, definirPerimetre, lireFlashProfil, lirePerimetres, ParametragePerimetresMemoire, JournalVisitesMemoire, noterVisite } from '../src/index.ts'
+import { declarerDepassement, apercuCalendrier, creerExercice, definirCalendrier, definirDemarrage, definirFonctionTransverse, definirParametresExercice, definirParametresPortefeuilleExercice, definirRunInitiative, definirSousEnveloppes, definirStatutBudget, definirTransversesInitiative, lireExercice, lireMontantsInitiative, lireSynthesePortefeuilles, lirePlanningBudgetInitiative, lireTotauxInitiative, listerExercices, listerMontantsExercice } from '../src/index.ts'
 import { appliquerLissageCampagne, lireRoadmapBudget, lireRoadmapCampagne, lireRoadmapCapacitaire, ouvrirExerciceSuivant, previsualiserPassageExercice, proposerLissageCampagne } from '../src/index.ts'
 import { ajouterPortefeuilleACampagne, annulerOuvertureCampagne, listerCampagnes, listerRepriseEngagees, modifierCampagne, ouvrirCampagne, reprendreEngagees, retenirDansCampagne, retirerDeCampagne, rouvrirCampagne } from '../src/index.ts'
 import { lireSyntheseExercice } from '../src/index.ts'
-import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerRallonge, lireAtterrissageInitiative, lireSuiviConsomme } from '../src/index.ts'
+import { lireCoutValeurCampagne, lireGrilleCampagne, lireSyntheseCampagne, listerSynthesesCampagnes, previsualiserResteAFaire, reviserResteAFaire, modulerTrimestres, releverConsomme, demanderRallonge, retirerDemande, lireAtterrissageInitiative, lireSuiviConsomme, demanderBudget, reporterPoint, lireDemandesSeance, lireDemandesAInscrire, lireDemandesInitiative, apercuDemande } from '../src/index.ts'
 import { cloturerCampagne, cloturerExercice, previsualiserCloture, previsualiserOuvertureCampagne } from '../src/index.ts'
-import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, retenirInitiative } from '../src/index.ts'
+import { empreinteObjet } from '../src/commandes/empreinte.ts'
+import { chiffrerInitiative, completerOpportunite, definirChargeTransverse, deposerDocumentGouvernance, enregistrerLots, proposerNoteCadrage, redigerNoteCadrage } from '../src/index.ts'
+import { acterAjustement, arbitrerInitiatives, definirAnnotationArbitrage, definirEtalement, lireFicheArbitrage, previsualiserArbitrage, previsualiserChargeEquipes, previsualiserCreation, retenirInitiative } from '../src/index.ts'
 import { lireHistoriqueObjet, listerHistoriqueExercice, prendreSnapshot, acterSnapshot, listerSnapshots, comparerSnapshot, previsualiserActe, listerArbitragesBudgetaires } from '../src/index.ts'
 import { definirPriorite, noterWsjf } from '../src/index.ts'
 import { avecAttenduManuel } from './revues-outils.ts'
@@ -261,6 +264,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   requalifierNc: async (i, j) => requalifierNc(await avec(i, j, MEP_NC))({ nc: 'NC-002' as never, bloquante: true }),
   ouvrirNcComite: async (i, j) => ouvrirNcComite(await avec(i, j, objets.initiative()))({ initiative: INI, intitule: 'x', bloquante: false }),
   leverNcComite: async (i, j) => leverNcComite(await avec(i, j, MEP_NC))({ nc: 'NC-002' as never }),
+  lireChecklistMep: async (i, j) => application.lireChecklistMep({ ...(await avec(i, j, objets.initiative())), parametrageChecklistMep: new application.ParametrageChecklistMepMemoire() })(),
+  modifierChecklistMep: async (i, j) => application.modifierChecklistMep({ ...(await avec(i, j, objets.initiative())), parametrageChecklistMep: new application.ParametrageChecklistMepMemoire() })({ points: MODELE_CADRE.points }),
+  reinitialiserChecklistMep: async (i, j) => application.reinitialiserChecklistMep({ ...(await avec(i, j, objets.initiative())), parametrageChecklistMep: new application.ParametrageChecklistMepMemoire() })(),
+  marquerPointPassage: async (i, j) => application.marquerPointPassage(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [MEP_PASSAGE]), MEP_SEANCE))({ release: 'INI-001-R1', seance: 'INS-01', point: 'perimetre_version', etat: 'fait' }),
+  ajouterEntreePassage: async (i, j) => application.ajouterEntreePassage(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [MEP_PASSAGE]), MEP_SEANCE))({ release: 'INI-001-R1', seance: 'INS-01', rubrique: 'risques', libelle: 'x' }),
+  retirerEntreePassage: async (i, j) => application.retirerEntreePassage(await avec(i, j, mepInitiative({ porteur: i.utilisateur()?.id ?? 'x' }, [{ ...MEP_PASSAGE, ajouts: [{ id: 'aj_1', rubrique: 'risques', libelle: 'x', etat: 'manque', par: 'a.durand', le: '2026-11-25' }] }]), MEP_SEANCE))({ release: 'INI-001-R1', seance: 'INS-01', entree: 'aj_1' }),
   creerRegle: async (i, j) => creerRegle(await base(i, j))({ famille: 'saas', titre: 'x', niveau: 'principe', force: 'recommandee', verification: 'code', critere: 'x' }),
   modifierRegle: async (i, j) => modifierRegle(await base(i, j))({ id: 'REG-SAAS-02' as never, critere: 'autre' }),
   creerGap: async (i, j) => creerGap(await base(i, j))({ titre: 'x', priorite: 'basse', etatActuel: 'a', etatCible: 'b' }),
@@ -270,7 +279,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   creerEnjeu: async (i, j) => creerEnjeu(await base(i, j))({ titre: 'x', origine: 'sdsi' }),
   ajouterResultatCle: async (i, j) => application.ajouterResultatCle(await avec(i, j, objets.enjeu()))({ enjeu: 'ENJ-02', libelle: 'x', mode: 'saisi', cible: 5 }),
   modifierResultatCle: async (i, j) => application.modifierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1', actuel: 2 }),
-  retirerResultatCle: async (i, j) => application.retirerResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1' }),
+  deprecierResultatCle: async (i, j) => application.deprecierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1', motif: 'x' }),
+  retablirResultatCle: async (i, j) => application.retablirResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5, statut: 'deprecie', depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1' }),
+  deprecierEnjeu: async (i, j) => application.deprecierEnjeu(await avec(i, j, objets.enjeu()))({ id: 'ENJ-02' as never, motif: 'x' }),
+  retablirEnjeu: async (i, j) => application.retablirEnjeu(await avec(i, j, objets.enjeu({ statut: 'deprecie', depreciation: { le: '2026-12-01', par: 'a', motif: 'x', avant: 'valide' } })))({ id: 'ENJ-02' as never }),
+  supprimerEnjeu: async (i, j) => application.supprimerEnjeu(await avec(i, j, objets.enjeu({ id: 'ENJ-09' })))({ id: 'ENJ-09' as never, motif: 'x' }),
+  apercuDepreciationEnjeu: async (i, j) => application.apercuDepreciationEnjeu(await avec(i, j, objets.enjeu()))({ id: 'ENJ-02' }),
   lireArbreEnjeux: async (i, j) => application.lireArbreEnjeux(await base(i, j))(),
   mettreAJourApplication: async (i, j) =>
     mettreAJourApplication(await base(i, j))({ id: 'APP-009' as never, titre: 'x', statut: 'actuelle', nature: 'saas', hebergement: 'saas', criticite: 'basse' }),
@@ -326,10 +340,14 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   rechercherProduitsEndoflife: async (i, j) => application.rechercherProduitsEndoflife(await base(i, j))({ nom: 'Node.js', q: 'nod' }),
   enregistrerVersion: async (i, j) => application.enregistrerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '20', dates: { finSecurite: '2026-04-30' } }),
   positionnerVersion: async (i, j) => application.positionnerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '22', position: 'invest' }),
+  garderCorrection: async (i, j) => application.garderCorrection(await avec(i, j, objets.technologie({ versions: [{ cycle: '22', source: 'manuelle', motif: 'contrat', finSecurite: '2027-04-30', valeurSource: { finSecurite: '2027-01-31' }, sourceChangeeLe: '2026-11-28' }] })))({ id: 'TEC-001', cycle: '22' }),
+  marquerRelue: async (i, j) => application.marquerRelue(await avec(i, j, objets.technologie({ produitEndoflife: null, suiviEndoflife: 'manuel' })))({ id: 'TEC-001' }),
+  lireCyclesSource: async (i, j) => application.lireCyclesSource(await avec(i, j, objets.technologie()))({ id: 'TEC-001' }),
   retirerVersion: async (i, j) => application.retirerVersion(await avec(i, j, objets.technologie()))({ id: 'TEC-001', cycle: '22' }),
   synchroniserTechnologies: async (i, j) => application.synchroniserTechnologies({ ...(await avec(i, j, objets.technologie())), sourceCycleDeVie: new application.SourceCycleDeVieMemoire() })(),
   lireCatalogueTechnologies: async (i, j) => application.lireCatalogueTechnologies(await avec(i, j, objets.technologie()))(),
   lireTechnologie: async (i, j) => application.lireTechnologie(await avec(i, j, objets.technologie()))({ id: 'TEC-001' }),
+  rechercherTechnologiesApplication: async (i, j) => application.rechercherTechnologiesApplication(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001', q: 'a' }),
   lireCorrespondancesStack: async (i, j) => application.lireCorrespondancesStack(await avec(i, j, objets.application(), objets.technologie()))({ id: 'APP-001' }),
   lireSynchronisationTechnologies: async (i, j) => application.lireSynchronisationTechnologies(await base(i, j))(),
   lireEcranTechnologies: async (i, j) => application.lireEcranTechnologies(await avec(i, j, objets.technologie()))(),
@@ -341,6 +359,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   creerDonneeMaitre: async (i, j) => application.creerDonneeMaitre(await base(i, j))({ titre: 'Client', domaine: 'Distribution' }),
   modifierDonneeMaitre: async (i, j) => application.modifierDonneeMaitre(await avec(i, j, DM_TEST()))({ id: 'DM-01', domaine: 'Vente' }),
   enregistrerCirculation: async (i, j) => application.enregistrerCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', face: 'actuel', revision: 0, contenu: GRAPHE_DM, maitres: [] }),
+  enregistrerStructure: async (i, j) => application.enregistrerStructure(await avec(i, j, DM_TEST()))({ id: 'DM-01', revision: 0, attributs: ['Statut'], valueObjects: [], references: [] }),
   retirerCibleCirculation: async (i, j) => application.retirerCibleCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01' }),
   proposerMiseEnPageCirculation: async (i, j) => application.proposerMiseEnPageCirculation(await avec(i, j, DM_TEST()))({ id: 'DM-01', contenu: GRAPHE_DM }),
   reconstruireCirculationDepuisFichier: async (i, j) =>
@@ -371,6 +390,10 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   chercherReferences: async (i, j) => chercherReferences(await base(i, j))({ texte: 'port', types: ['initiative'] }),
   flash: async (i, j) => flash(await base(i, j))(),
   flashProfil: async (i, j) => lireFlashProfil(await base(i, j))(),
+  lireDirections: async (i, j) => lireDirections({ ...(await base(i, j)), directions: new ParametrageDirectionsMemoire() })(),
+  lirePlanning: async (i, j) => lirePlanning({ ...(await base(i, j)), planning: new ParametragePlanningMemoire() })(),
+  definirPlanning: async (i, j) => definirPlanning({ ...(await base(i, j)), planning: new ParametragePlanningMemoire() })({ dureeMaxTrimestres: 10 }),
+  definirDirections: async (i, j) => definirDirections({ ...(await base(i, j)), directions: new ParametrageDirectionsMemoire() })({ directions: [{ code: 'dg', libelle: 'Direction générale', active: true }] }),
   lirePerimetres: async (i, j) => lirePerimetres({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })(),
   definirPerimetre: async (i, j) => definirPerimetre({ ...(await base(i, j)), perimetres: new ParametragePerimetresMemoire() })({ utilisateur: 'm.martin', portefeuilles: ['digital'], directions: [] }),
   noterVisite: async (i, j) => noterVisite({ ...(await base(i, j)), visites: new JournalVisitesMemoire() })(),
@@ -490,11 +513,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireFournisseursTranscription: async (i, j) => lireFournisseursTranscription(await base(i, j))(),
   lireInvitationRevue: async (i, j) => lireInvitationRevue({ ...(await avec(i, j, objets.revue())), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' } })({ revue: REV }),
   genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
+  exporterSlideDecision: async (i, j) => exporterSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
   genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ organe: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),
   validerOrdreDuJour: async (i, j) => validerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV, sujets: [] }),
-  gererActionRevue: async (i, j) => gererActionRevue(await avec(i, j, objets.revue()))({ revue: REV, operation: 'ajouter', action: { libelle: 'Suivre', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire' } }),
+  gererActionRevue: async (i, j) => gererActionRevue(await avec(i, j, objets.revue()))({ revue: REV, operation: 'ajouter', action: { libelle: 'Suivre', responsable: 'm.martin', echeance: '2027-01-15', statut: 'a_faire', release: null } }),
   redigerCompteRendu: async (i, j) => redigerCompteRendu(await avec(i, j, objets.revue()))({ revue: REV, compteRendu: '## Décisions' }),
   cloreRevue: async (i, j) => cloreRevue(await avec(i, j, objets.revue({ statut: 'ordre_du_jour_valide' })))({ revue: REV, actions: [] }),
   ajouterCommentaire: async (i, j) => ajouterCommentaire(await base(i, j))({ id: INI, texte: 'ok' }),
@@ -586,8 +610,17 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   rattacherDecisionRevue: async (i, j) => rattacherDecisionRevue(await avec(i, j, iniRevue(i), Objet.parse({ ...decisionRevue(), liens: [{ type: 'decide_pour', cible: 'INI-001', bloquant: false, requisAvant: null }] })))({ decision: DEC_REVUE, revue: 'INI-001-E2' as never }),
   rouvrirDecision: async (i, j) => rouvrirDecision(await avec(i, j, Objet.parse({ ...objets.adr(), id: 'DEC-053', typeDecision: 'adr', statut: 'acceptee', optionRetenue: 'O1', dateDecision: '2026-11-25' })))({ decision: 'DEC-053' as never, motif: 'Fait nouveau' }),
   lireSuiviConsomme: async (i, j) => lireSuiviConsomme({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({}),
+  demanderBudget: async (i, j) => demanderBudget({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, sens: 'hausse', capex: 100, opex: 0, justification: 'x' }),
+  desinscrireDecision: async (i, j) => application.desinscrireDecision(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: null, dureeMin: null, issue: null }] }), objets.revue()))({ id: 'ADR-001' as never, revue: REV }),
+  reporterPoint: async (i, j) => reporterPoint(await avec(i, j, objets.adr({ statut: 'soumise', liens: [{ type: 'inscrit_a', cible: REV, ordre: 1, dureeMin: null, issue: null }] }), objets.revue({ statut: 'tenue' })))({ revue: REV, decision: 'ADR-001' as never, motif: 'Manque de temps' }),
+  lireDemandesSeance: async (i, j) => lireDemandesSeance({ ...(await avec(i, j, objets.revue({ id: 'INS-01', typeInstance: 'comite_investissement', organe: null }))), extensions: ['budget'] })({ id: 'INS-01' as never }),
+  lireDemandesAInscrire: async (i, j) => lireDemandesAInscrire({ ...(await avec(i, j, objets.revue({ id: 'INS-01', typeInstance: 'comite_investissement', organe: null }))), extensions: ['budget'] })({ id: 'INS-01' as never }),
+  lireDemandesInitiative: async (i, j) => lireDemandesInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI }),
+  apercuDemande: async (i, j) => apercuDemande({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI }),
   lireAtterrissageInitiative: async (i, j) => lireAtterrissageInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI }),
   rouvrirPorte: async (i, j) => rouvrirPorte(await avec(i, j, iniTranchee(i), decisionTranchee()))({ decision: DEC_REVUE, motif: 'Fait nouveau' }),
+  lirePreparationPorte: async (i, j) => lirePreparationPorte(await avec(i, j, iniRevue(i)))({ id: INI, porte: 'b' }),
+  lireProchaineEtape: async (i, j) => lireProchaineEtape(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireRevues: async (i, j) => lireRevues(await avec(i, j, iniRevue(i)))({ id: INI }),
   lireDecisionRevue: async (i, j) => lireDecisionRevue(await avec(i, j, iniRevue(i), decisionRevue()))({ decision: DEC_REVUE }),
   lireGestesDecision: async (i, j) => application.lireGestesDecision(await avec(i, j, objets.adr()))({ id: 'ADR-001' as ObjetId }),
@@ -618,10 +651,12 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   },
   definirFonctionTransverse: async (i, j) => definirFonctionTransverse({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: EXE, code: 'pmo', pourcentage: 3 }),
   lireMontantsInitiative: async (i, j) => lireMontantsInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
+  lirePlanningBudgetInitiative: async (i, j) => lirePlanningBudgetInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI }),
   lireTotauxInitiative: async (i, j) => lireTotauxInitiative({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   lireSynthesePortefeuilles: async (i, j) => lireSynthesePortefeuilles({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({}),
   listerMontantsExercice: async (i, j) => listerMontantsExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   definirSousEnveloppes: async (i, j) => definirSousEnveloppes({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, sousEnveloppes: [{ libelle: null, montant: 100, nature: 'capex', source: 'interne' }] }),
+  declarerDepassement: async (i, j) => declarerDepassement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, lots: [{ id: `${INI}-L1`, titre: 'Réalisation', statut: 'a_planifier', dureeTrimestres: 4, parDefaut: true }], compteurLots: 1, campagneRetenue: 'EXE-2027-A', coutTotalAlloue: 1_000_000 }))), extensions: ['budget'] })({ id: INI, motif: 'x', ajustements: [{ lot: `${INI}-L1`, delta: 1 }], simuler: true }),
   definirRunInitiative: async (i, j) => definirRunInitiative({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, run: { annuel: 10, debut: 'livraison', nature: 'tma' } }),
   definirDemarrage: async (i, j) => definirDemarrage({ ...(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }))), extensions: ['budget'] })({ id: INI, demarrage: '2027-T1' }),
   definirCalendrier: async (i, j) => definirCalendrier(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, saisie: { mode: 'debut', debut: '2027-T1', duree: 2 } }),
@@ -652,13 +687,34 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   retirerDeCampagne: async (i, j) => retirerDeCampagne(await avecCampagnes(i, j, { campagneRetenue: 'EXE-2027-T1' }))({ id: INI }),
   reprendreEngagees: async (i, j) => reprendreEngagees(await avecCampagnes(i, j, { statutBudget: 'engagee' }))({ exercice: EXE, initiatives: [INI] }),
   acterAjustement: async (i, j) => acterAjustement({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE }))), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 100 }),
+  deposerDocumentGouvernance: async (i, j) => deposerDocumentGouvernance(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ initiative: INI, type: 'hld', nom: 'hld.pdf', contenu: new Uint8Array([1]) }),
+  proposerNoteCadrage: async (i, j) => {
+    const documents = new StockageDocumentsMemoire()
+    const chemin = await documents.deposer(INI, '.md', LecteurDocumentsMemoire.octetsDe({ format: 'md', passages: [{ repere: '§ A', texte: 'Périmètre : deux sites.' }] }))
+    const piece = { nom: 'cadrage.md', chemin, type: 'text/markdown', ajoutePar: 'x', date: '2026-12-01' }
+    const d = await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', piecesJointes: [piece] }))
+    return proposerNoteCadrage({ ...d, documents, assistant: new AssistantFactice([JSON.stringify({ perimetre: 'Deux sites.', horsPerimetre: '', enjeux: [] })]) })({ id: INI })
+  },
+  redigerNoteCadrage: async (i, j) => { const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }); return redigerNoteCadrage(await avec(i, j, o))({ id: INI, empreinte: empreinteObjet(o), perimetre: 'p' }) },
+  definirChargeTransverse: async (i, j) => { const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' }); return definirChargeTransverse({ ...(await avec(i, j, o, objets.exercice())), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), pourcentage: 10 }) },
+  chiffrerInitiative: async (i, j) => {
+    const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })
+    return chiffrerInitiative({ ...(await avec(i, j, o)), extensions: ['budget'] })({ id: INI, empreinte: empreinteObjet(o), porte: 'a' })
+  },
+  completerOpportunite: async (i, j) => {
+    const o = objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })
+    return completerOpportunite(await avec(i, j, o))({ id: INI, empreinte: empreinteObjet(o), titre: 'Autre titre' })
+  },
+  enregistrerLots: async (i, j) => enregistrerLots(await avec(i, j, objets.initiative({ porteur: i.utilisateur()?.id ?? 'x' })))({ id: INI, avecLots: false, lots: [] }),
+  previsualiserCreation: async (i, j) => previsualiserCreation(await avec(i, j, objets.initiative()))({}),
+  previsualiserChargeEquipes: async (i, j) => previsualiserChargeEquipes(await avec(i, j, objets.initiative()))({ id: INI, avecLots: false }),
   previsualiserArbitrage: async (i, j) => previsualiserArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE, coutTotal: 1 }),
   lireFicheArbitrage: async (i, j) => lireFicheArbitrage({ ...(await avec(i, j, objets.exercice(), objets.initiative())), extensions: ['budget'] })({ id: INI, exercice: EXE }),
   reviserResteAFaire: async (i, j) => reviserResteAFaire({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, campagneRetenue: 'EXE-2027-A' }))), extensions: ['budget'] })({ id: INI, exercice: EXE, resteAFaire: 100, dureeRestante: 1 }),
   releverConsomme: async (i, j) => releverConsomme({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, demarrage: '2026-T1' }))), extensions: ['budget'] })({ id: INI, trimestre: '2026-T1', euros: 100 }),
   modulerTrimestres: async (i, j) => modulerTrimestres({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, demarrage: '2026-T4' }))), extensions: ['budget'] })({ id: INI, trimestres: [{ trimestre: '2026-T4', montant: 100 }] }),
   demanderRallonge: async (i, j) => demanderRallonge({ ...(await avec(i, j, objets.exercice(), objets.initiative({ porteur: i.utilisateur()?.id ?? 'x', ...CHIFFREE, demarrage: '2026-T1', consomme: [{ trimestre: '2026-T1', euros: 900_000, jours: null, source: 'saisie', le: '2026-01-01', par: 'x' }] }))), extensions: ['budget'] })({ id: INI, montant: 100, capex: 100, justification: 'x' }),
-  retirerRallonge: async (i, j) => retirerRallonge({ ...(await avec(i, j, objets.exercice(), objets.initiative({ id: 'INI-001', porteur: i.utilisateur()?.id ?? 'x' }), Objet.parse({ ...objets.adr(), id: 'DEC-051', typeDecision: 'arbitrage', statut: 'soumise', decideur: 'a_designer', corps: 'Rallonge', rallonge: { initiative: 'INI-001', montant: 100, capex: 100, opex: 0, justification: 'x', budget: 1, atterrissage: 2, ecart: 1, demandeLe: '2026-11-29', demandePar: 'x' } }))), extensions: ['budget'] })({ decision: 'DEC-051' as never }),
+  retirerDemande: async (i, j) => retirerDemande({ ...(await avec(i, j, objets.exercice(), objets.initiative({ id: 'INI-001', porteur: i.utilisateur()?.id ?? 'x' }), Objet.parse({ ...objets.adr(), id: 'DEC-051', typeDecision: 'arbitrage', statut: 'soumise', decideur: 'a_designer', corps: 'Rallonge', typeInstance: 'comite_investissement', demandeBudgetaire: { motif: 'rallonge', sens: 'hausse', initiative: 'INI-001', exercice: null, montant: 100, capex: 100, opex: 0, justification: 'x', situation: { budget: 1, atterrissage: 2, ecart: 1 }, demandeLe: '2026-11-29', demandePar: 'x' } }))), extensions: ['budget'] })({ decision: 'DEC-051' as never }),
   lireSyntheseExercice: async (i, j) => lireSyntheseExercice({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   listerSynthesesCampagnes: async (i, j) => listerSynthesesCampagnes({ ...(await avec(i, j, objets.exercice())), extensions: ['budget'] })({ exercice: EXE }),
   lireGrilleCampagne: async (i, j) => lireGrilleCampagne({ ...(await avec(i, j, objets.exercice({ campagnes: [{ periode: 'annuelle', portefeuilles: [], etat: 'en_cours' }] }))), extensions: ['budget'] })({ campagne: 'EXE-2027-A' }),

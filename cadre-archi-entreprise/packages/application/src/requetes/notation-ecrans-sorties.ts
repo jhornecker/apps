@@ -15,7 +15,7 @@ import { SortieNoms } from './noms.ts'
  */
 export const RaisonGeste = z.enum([
   'role', 'a_venir', 'desactivee', 'validee', 'contradictions', 'graphe_vide', 'graphe_valide', 'graphe_non_valide', 'extension_inactive', 'aucune_nc', 'aucun_point', 'adr_deja_redige',
-  'assistant_inactif', 'valeur_non_declaree', 'qualification_vide',
+  'assistant_inactif', 'valeur_non_declaree', 'qualification_vide', 'sans_objet',
 ])
 export type RaisonGeste = z.infer<typeof RaisonGeste>
 export const Geste = z.strictObject({ permis: z.boolean(), raison: RaisonGeste.nullable() })
@@ -92,6 +92,10 @@ export const PointCarte = z.strictObject({
 })
 export type PointCarte = z.infer<typeof PointCarte>
 
+/** Pourquoi une application est en difficulté : fin de support atteinte ou proche, TIME « éliminer », « migrer » sur une application critique, refonte prioritaire. */
+export const MotifDifficulte = z.enum(['fin_support_atteinte', 'fin_support_proche', 'eliminer', 'migrer_critique', 'refonte_haute'])
+export type MotifDifficulte = z.infer<typeof MotifDifficulte>
+
 export const CarteTime = z.strictObject({
   compteurs: z.strictObject({ applications: z.number().int(), placees: z.number().int(), nonPlacees: z.number().int(), ecarts: z.number().int(), aRevoir: z.number().int() }),
   points: z.array(PointCarte),
@@ -102,6 +106,8 @@ export const CarteTime = z.strictObject({
     manques: z.array(z.strictObject({ axe: z.enum(['sante', 'adequation']), proposee: NoteSurCinq.nullable(), assistant: NoteSurCinq.nullable() })),
   })),
   aRevoir: z.array(z.strictObject({ ...Ref, motif: SignalEcran })),
+  /** Applications en difficulté (scan du 17 déc.), à côté de la carte : motifs calculés par le serveur, les plus touchées d'abord. */
+  enDifficulte: z.array(z.strictObject({ ...Ref, criticite: Criticite, motifs: z.array(MotifDifficulte) })),
   ecarts: z.array(z.strictObject({ ...Ref, propose: ClassementTime, decide: ClassementTime, justification: z.string().nullable() })),
   legende: z.strictObject({
     tailles: z.array(z.strictObject({ utilisateurs: z.number().int(), rayon: z.number() })),

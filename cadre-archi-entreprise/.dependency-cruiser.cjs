@@ -82,9 +82,9 @@ module.exports = {
     },
     {
       name: 'module-introuvable',
-      comment: 'Un import non résolu échappe aux règles : on le refuse (hors alias Nuxt ~/ et #).',
+      comment: 'Un import non résolu échappe aux règles : on le refuse (hors alias Nuxt ~/ et #). Les scripts de contrôle du front (Playwright installé à part) sont exclus.',
       severity: 'error',
-      from: {},
+      from: { pathNot: '^packages/front/scripts/' },
       to: { couldNotResolve: true, pathNot: ['^~/', '^#'] },
     },
     {

@@ -6,9 +6,10 @@ import { lirePlanning } from '~/composables/planning/contexte'
 const { t } = useI18n()
 const {
   lots, modifiable, aDesLots, blocEnveloppe, tirageDepart, resteBloc, resteAffiche, tailleTotale, placement, choisi, modeLien, lignes, fantome,
-  rangeeLot, rangeeNouveau, rangeeExterne, placeLot, blocExterne, bordExterne, colonnes, libelleDuree, choisir, ouvrirNouveau, choisirCible,
+  n, rangeeLot, rangeeNouveau, rangeeExterne, placeLot, blocExterne, bordExterne, colonnes, libelleDuree, choisir, ouvrirNouveau, choisirCible,
   commencerDepart, tirerDepart, finirDepart, commencerTaille, tirerTaille, finirTaille, surFlecheTaille, commencerTirage, tirer, finirTirage, surFleche,
 } = lirePlanning()
+const numeroLot = (id: string): string => id.slice(id.lastIndexOf('-') + 1)
 </script>
 
 <template>
@@ -74,12 +75,19 @@ const {
         class="bloc lot"
         :class="{ choisi: choisi === l.id, source: modeLien === l.id }"
         :aria-pressed="choisi === l.id"
+        :title="`${numeroLot(l.id)} · ${l.titre}`"
         :aria-label="t('planning.lot_aria', { id: l.id, titre: l.titre, debut: l.debut ?? '', fin: l.fin ?? '' })"
         :style="{ gridColumn: colonnes(placeLot(l) as { colonne: number; etendue: number }), gridRow: String(rangeeLot(i) + 1) }"
         @click="choisir(l.id)"
       >
-        <span class="titre-bloc">{{ l.id.slice(l.id.lastIndexOf('-') + 1) }} · {{ l.titre }}</span>
+        <span class="titre-bloc">{{ numeroLot(l.id) }}<template v-if="(placeLot(l)?.etendue ?? 1) > 1"> · {{ l.titre }}</template></span>
       </button>
+      <span
+        v-if="(placeLot(l)?.etendue ?? 1) <= 1 && (placeLot(l)?.colonne ?? 1) + (placeLot(l)?.etendue ?? 1) <= n"
+        class="etiquette-droite"
+        aria-hidden="true"
+        :style="{ gridColumn: `${String((placeLot(l)?.colonne ?? 1) + (placeLot(l)?.etendue ?? 1))} / -1`, gridRow: String(rangeeLot(i) + 1) }"
+      >{{ l.titre }}</span>
       <span
         v-if="modifiable"
         class="poignee"
@@ -137,6 +145,7 @@ const {
 .bloc.reste { position: relative; color: var(--texte-secondaire); border: 1.5px dashed var(--couleur-accent); border-left: 0; border-radius: 0 var(--rayon-petit) var(--rayon-petit) 0; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--couleur-accent) 14%, var(--surface)) 0 4px, var(--surface) 4px 8px); }
 .poignee.dans-bloc { position: absolute; inset: 0 0 0 auto; margin: 0; }
 .bloc.lot { padding-right: 1.1rem; color: var(--texte); background: color-mix(in srgb, var(--couleur-accent) 16%, var(--surface)); border: 1.5px solid var(--couleur-accent); cursor: pointer; transition: box-shadow var(--duree-effet) ease; }
+.etiquette-droite { z-index: 1; align-self: center; min-width: 0; margin-left: 0.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; color: var(--texte-secondaire); pointer-events: none; }
 .bloc.lot:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-accent) 28%, transparent); }
 .bloc.lot.choisi { outline: 3px solid var(--couleur-accent); outline-offset: 2px; }
 .bloc.lot.source { outline: 3px solid var(--statut-nuance); outline-offset: 2px; }

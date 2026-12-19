@@ -164,6 +164,29 @@ describe('composerFlashProfil', () => {
     const qualification = bloc('qualification')
     expect(qualification?.type === 'barres' && qualification.lignes.map((l) => l.segments.map((s) => s.valeur))).toEqual([[1, 1, 1], [1, 1, 1]])
   })
+  it('changements : créations, NC ouvertes, séances tenues et portes franchies depuis la dernière visite, les plus récentes d\'abord', () => {
+    const avec: LecturesFlashProfil = {
+      ...lectures,
+      nouveautes: [
+        { id: 'INI-050', titre: 'Nouvelle', nature: 'initiative_creee', date: '2026-11-25' },
+        { id: 'NC-009', titre: 'Écart', nature: 'nc_ouverte', date: '2026-11-27' },
+        { id: 'INS-1', titre: 'Comité', nature: 'seance_tenue', date: '2026-11-20' },
+        { id: 'REV-1', titre: 'Porte A', nature: 'porte_franchie', date: '2026-11-28', chemin: '/fiches/INI-001?onglet=gouvernance' },
+      ],
+    }
+    const bloc = composerFlashProfil(avec, 'architecte', perimetre).blocs.find((b) => b.code === 'changements')
+    const lignes = bloc?.type === 'liste' ? bloc.lignes : []
+    const ids = lignes.map((x) => x.id)
+    expect(ids).toEqual(['REV-1', 'NC-009', 'ADR-009', 'INI-050'])
+    expect(lignes[0]?.lien?.chemin).toBe('/fiches/INI-001?onglet=gouvernance')
+  })
+  it('E22 : une séance à tenir dont la date est passée reste dans les échéances, en tête, « non tenue »', () => {
+    const avec: LecturesFlashProfil = { ...lectures, seances: [...lectures.seances, { date: '2026-11-25', titre: 'Oubliée', typeInstance: 'comite_dsi', statut: 'planifiee', decisions: [] }, { date: '2026-11-24', titre: 'Close', typeInstance: 'comite_dsi', statut: 'close', decisions: [] }] }
+    const bloc = composerFlashProfil(avec, 'architecte', perimetre).blocs.find((b) => b.code === 'echeances')
+    const lignes = bloc?.type === 'echeances' ? bloc.lignes : []
+    expect(lignes[0]).toMatchObject({ date: '2026-11-25', objet: 'Oubliée', preparer: { code: 'non_tenue', couleur: 'ecart' } })
+    expect(lignes.map((x) => x.objet)).not.toContain('Close')
+  })
   it('gouvernance : tuile des décisions et dette ; budget par portefeuille', () => {
     const f = composer('gouvernance_dsi')
     expect(f.tuiles[1]).toMatchObject({ code: 'decisions_a_arbitrer', valeur: 1, precision: { code: 'dont_plus_30', n: 1 } })

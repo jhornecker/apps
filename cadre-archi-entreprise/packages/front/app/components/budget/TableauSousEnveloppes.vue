@@ -25,7 +25,7 @@ const lignes = computed(() => props.tableau.map((l) => ({
   cle: l.ligne, libelle: t(`budget.initiative.tableau.${l.ligne}`, { pct: props.accompagnementPct }),
   total: formaterK(l.total), anterieur: formaterK(l.anterieur), exercice: formaterK(l.exercice), report: formaterK(l.report),
 })))
-const classe = (l: Readonly<Record<string, unknown>>): string | undefined => (String(l['cle']).startsWith('total') ? 'total' : l['cle'] === 'accompagnement' ? 'accompagnement' : undefined)
+const classe = (l: Readonly<Record<string, unknown>>): string | undefined => (String(l['cle']).startsWith('total') ? 'total' : l['cle'] === 'accompagnement' || l['cle'] === 'transverses' ? 'accompagnement' : undefined)
 </script>
 
 <template>
@@ -49,6 +49,7 @@ const classe = (l: Readonly<Record<string, unknown>>): string | undefined => (St
 
 <style scoped>
 .tableau-sous-enveloppes { display: grid; gap: 0.5rem; overflow-x: auto; }
+@media (max-width: 56.25rem) { .tableau-sous-enveloppes { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0; color: var(--texte-secondaire); font-size: 0.82rem; }
 :deep(.ligne.total > *) { font-weight: 700; border-top: 1px solid var(--bordure); }
 :deep(.ligne.accompagnement > *) { font-style: italic; color: var(--texte-secondaire); }

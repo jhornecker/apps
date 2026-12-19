@@ -9,7 +9,7 @@ import TelechargerArbitrage from '~/components/chat/TelechargerArbitrage.vue'
 import TableauMasse from '~/components/chat/TableauMasse.vue'
 import type { PropositionVueApi } from '~/utils/chat'
 import { cleEtatMasse, infosMasse, phaseMasse, segmentDeMasse, texteConsigne, texteSegment, texteTotal, type FormateurMasse } from '~/utils/masse'
-import { texteSignal } from '~/utils/saisie'
+import { avecAlerteReelle, texteSignal } from '~/utils/saisie'
 import { sourceDeMasse } from '~/utils/source-tableau'
 
 /**
@@ -34,7 +34,7 @@ const enAttente = computed(() => phase.value === 'apercu' && props.proposition.j
 const alertes = computed(() => (phase.value === 'apercu' ? (m.value?.alertes ?? []) : []))
 const consigne = computed(() => (segment.value?.consigne ?? []).map((c) => ({ champ: c.champ, texte: texteConsigne(c, type.value, f.value) })))
 const libelleOui = computed(() => {
-  const quandMeme = (m.value?.alertes.length ?? 0) > 0
+  const quandMeme = avecAlerteReelle(m.value?.alertes ?? [])
   const nb = { n: n(m.value?.comptes.modifiees ?? 0, 'entier') }
   // Une masse venue d'un tableau dit toujours le nombre de lignes que le « oui » écrit ; avec une alerte, « quand même » (D-L5-8).
   if (source.value !== null) return t(quandMeme ? 'chat.masse.source.oui_quand_meme' : 'chat.masse.oui', nb)
@@ -192,6 +192,7 @@ onMounted(() => {
 .detail > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; padding: 0.25rem 0; }
 .detail[open] > summary { margin-bottom: 0.5rem; }
 .masse { margin-top: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--rayon); border: 1px solid color-mix(in srgb, var(--couleur-accent) 40%, var(--bordure)); background: var(--surface); display: grid; gap: 0.55rem; min-width: 0; }
+@media (max-width: 56.25rem) { .masse { grid-template-columns: minmax(0, 1fr); } }
 .masse.executee { border-color: color-mix(in srgb, var(--statut-conforme) 55%, var(--bordure)); }
 .masse.echec { border-color: color-mix(in srgb, var(--statut-ecart) 50%, var(--bordure)); }
 .masse.annulee, .masse.remplacee, .masse.expiree { opacity: 0.7; }
@@ -203,7 +204,9 @@ h4 { margin: 0; font-size: 0.92rem; }
 p { margin: 0; }
 .segment { font-size: 0.9rem; }
 .consigne { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; font-size: 1.05rem; font-weight: 600; }
+@media (max-width: 56.25rem) { .consigne { grid-template-columns: minmax(0, 1fr); } }
 .total { font-size: 0.9rem; font-weight: 600; }
 .alertes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.8rem; }
+@media (max-width: 56.25rem) { .alertes { grid-template-columns: minmax(0, 1fr); } }
 .alertes li { padding: 0.3rem 0.55rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--statut-attente) 50%, var(--bordure)); }
 </style>

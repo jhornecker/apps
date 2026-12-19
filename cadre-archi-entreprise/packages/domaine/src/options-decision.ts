@@ -1,7 +1,7 @@
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import { OptionId } from './id.ts'
-import { CRITERES_MAX, OPTIONS_MAX, TYPES_A_CRITERES, type CritereDecision, type Decision, type DemandeOption, type DocumentDecision, type EffetOption, type OptionDecision, type OrigineOption } from './objets/decision.ts'
+import { CRITERE_AUJOURDHUI, CRITERES_MAX, OPTIONS_MAX, VALEUR_CRITERE_MAX, TYPES_A_CRITERES, type CritereDecision, type Decision, type DemandeOption, type DocumentDecision, type EffetOption, type OptionDecision, type OrigineOption } from './objets/decision.ts'
 import { UrlHttps } from './objets/commun.ts'
 import type { DateIso } from './temps.ts'
 
@@ -31,7 +31,7 @@ export type SaisieOption = {
 
 /** Un effet qui vise une initiative en exige une ; `assumer` et `libre` n'en ont pas. */
 const effetCoherent = (e: EffetOption): boolean =>
-  (e.code === 'assumer' || e.code === 'libre' ? e.initiative === null : e.initiative !== null) && (e.code === 'rallonge' ? typeof e.montant === 'number' && typeof e.capex === 'number' && e.capex <= e.montant : (e.montant ?? null) === null && (e.capex ?? null) === null)
+  (e.code === 'assumer' || e.code === 'libre' ? e.initiative === null : e.initiative !== null) && (e.code === 'accorder' ? typeof e.montant === 'number' && typeof e.capex === 'number' && e.capex <= e.montant : (e.montant ?? null) === null && (e.capex ?? null) === null)
 
 export type OptionsDefinies = { readonly options: readonly OptionDecision[]; readonly compteurOptions: number }
 
@@ -124,9 +124,10 @@ export const definirCriteres = (decision: DecisionFigeable & Pick<Decision, 'typ
     vus.add(id)
     const valeurs: Record<string, string> = {}
     for (const [option, valeur] of Object.entries(saisie.valeurs ?? {})) {
-      if (!options.has(option)) return err(invalide('criteres.valeurs', 'option_inconnue'))
-      const v = valeur.replaceAll(/\p{Cc}/gu, ' ').trim()
-      if (v.length > 200) return err(invalide('criteres.valeurs', 'trop_long'))
+      if (!options.has(option) && option !== CRITERE_AUJOURDHUI) return err(invalide('criteres.valeurs', 'option_inconnue'))
+      // Zone de texte sur plusieurs lignes : les retours à la ligne sont gardés, les autres caractères de contrôle deviennent des espaces.
+      const v = valeur.replaceAll('\r\n', '\n').replaceAll(/[^\P{Cc}\n]/gu, ' ').trim()
+      if (v.length > VALEUR_CRITERE_MAX) return err(invalide('criteres.valeurs', 'trop_long'))
       valeurs[option] = v
     }
     const ancien = saisie.id === undefined ? undefined : decision.criteres.find((c) => c.id === saisie.id)
@@ -138,7 +139,7 @@ export const definirCriteres = (decision: DecisionFigeable & Pick<Decision, 'typ
 /** Retire des critères les valeurs des options qui n'existent plus (retirer une option retire ses valeurs). */
 export const criteresSansOptionsRetirees = (criteres: readonly CritereDecision[], options: readonly { readonly id: string }[]): CritereDecision[] => {
   const gardees = new Set(options.map((o) => o.id))
-  return criteres.map((c) => ({ ...c, valeurs: Object.fromEntries(Object.entries(c.valeurs).filter(([option]) => gardees.has(option))) }))
+  return criteres.map((c) => ({ ...c, valeurs: Object.fromEntries(Object.entries(c.valeurs).filter(([option]) => gardees.has(option) || option === CRITERE_AUJOURDHUI)) }))
 }
 
 /** Format affiché en pastille (RG-REV-37, « calculé »). */

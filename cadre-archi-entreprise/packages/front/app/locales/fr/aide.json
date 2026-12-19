@@ -1,0 +1,15 @@
+{
+  "bouton": "Aide",
+  "bouton_titre": "Ouvrir l'aide de cette page",
+  "region": "Aide de la page",
+  "titre": "Aide",
+  "fermer": "Fermer l'aide",
+  "croix": "×",
+  "onglets": "Aide",
+  "mode_emploi": "Mode d'emploi",
+  "assistant": "Assistant",
+  "assistant_texte": "L'assistant connaît la page affichée. Posez-lui une question sur ce que vous voulez faire : rien n'est envoyé tant que vous n'avez pas validé.",
+  "assistant_bouton": "Poser une question sur cette page",
+  "assistant_question": "Comment faire sur la page « {page} » : ",
+  "definitions": "Pour la définition d'un chiffre, utilisez le ⓘ placé à côté."
+}

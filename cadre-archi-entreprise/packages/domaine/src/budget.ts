@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CampagneId, DecisionId, ExerciceId } from './id.ts'
+import { CampagneId, DecisionId, ExerciceId, LotIniId } from './id.ts'
 import { CodeParametre } from './codes.ts'
 import { indexDe, trimestreDe, Trimestre } from './consolidation.ts'
 import { Personne } from './objets/commun.ts'
@@ -8,8 +8,8 @@ import { DateIso } from './temps.ts'
 // Extension Budget (UX-E04, F01 et F02) : schémas partagés, conversions d'exercice et traitement « aucune trace » sans l'extension.
 // Montants en euros entiers (`devise` du référentiel), jamais en K€ dans les fichiers.
 
-export const MontantEuros = z.number().int().min(0).max(1_000_000_000_000)
-export type MontantEuros = z.infer<typeof MontantEuros>
+import { MontantEuros } from './montant.ts'
+export { MontantEuros }
 /** Montant signé : le run peut être négatif (décommissionnement). */
 export const MontantSigne = z.number().int().min(-1_000_000_000_000).max(1_000_000_000_000)
 export type MontantSigne = z.infer<typeof MontantSigne>
@@ -65,6 +65,8 @@ export const SousEnveloppe = z.strictObject({
   montant: MontantEuros,
   nature: NatureMontant.default('capex'),
   source: SourceMontant.default('interne'),
+  /** Lot de l'initiative auquel appartient cette ligne de build (UX-E40, RG-BUD-01) ; absente : ligne pas encore rattachée (fichier d'avant la migration). */
+  lot: LotIniId.optional(),
   /** UX-E36 : sous-enveloppe posée par la rallonge accordée de cette décision ; absente pour une saisie ordinaire. */
   rallonge: DecisionId.optional(),
   /** Trimestres relevés en dépassement que la rallonge couvre (rangés ici, jamais ré-étalés). */
@@ -191,6 +193,10 @@ export const champsBudgetInitiative = {
   statutBudget: StatutBudget.nullable().default(null),
   /** Surcharge du % des fonctions transverses (code → %) ; `{}` : % de l'exercice. */
   transversesPct: z.record(CodeParametre, Pourcentage).default({}),
+  /** Vrai : le coût des fonctions transverses (architecture comprise) s'ajoute au coût saisi ; faux (défaut) : déjà inclus dans ce qui est saisi. */
+  transversesEnPlus: z.literal(true).optional(),
+  /** RG-BUD-01 : la migration a réparti le budget d'avant sur les lots au prorata des durées ; levé à la première écriture des sous-enveloppes. Omis du fichier tant qu'il n'est pas posé. */
+  budgetReparti: z.literal(true).optional(),
   /** Note libre posée à l'arbitrage (F07), 500 caractères au plus ; nulle par défaut. */
   annotationArbitrage: AnnotationArbitrage.nullable().default(null),
   /** Campagne où l'initiative est retenue (F12) ; nulle : seulement projetée, ou ni l'un ni l'autre. */
@@ -215,15 +221,18 @@ export const champsBudgetInitiative = {
 
 /** Clés budget de l'initiative, retirées des lectures quand l'extension est inactive et omises des fichiers tant que vides. */
 export const CLES_BUDGET_INITIATIVE = ['sousEnveloppes', 'coutTotalAlloue', 'run', 'etalement', 'statutBudget', 'transversesPct', 'annotationArbitrage', 'campagneRetenue', 'resteAFaire', 'consomme', 'modulation'] as const
+/** Clé budget d'un lot (UX-E40) : son budget, montant simple. */
+export const CLES_BUDGET_LOT = ['budget'] as const
 /** Les clés budget par type d'objet qui les porte. */
 /** Clé budget de la décision (UX-E04-F04) : le différentiel d'un snapshot acté. */
-export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'rallonge'] as const
+export const CLES_BUDGET_DECISION = ['arbitrageBudgetaire', 'demandeBudgetaire'] as const
 export const CHAMPS_BUDGET = { initiative: CLES_BUDGET_INITIATIVE, decision: CLES_BUDGET_DECISION } as const
 
 // --- Extension inactive : aucune trace ---
 
+const ID_LOT = /^INI-\d{3,}-L\d+$/
 const clesBudgetDe = (o: Record<string, unknown>): readonly string[] =>
-  o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : o['type'] === 'decision' ? CLES_BUDGET_DECISION : []
+  o['type'] === 'initiative' ? CLES_BUDGET_INITIATIVE : o['type'] === 'decision' ? CLES_BUDGET_DECISION : typeof o['id'] === 'string' && ID_LOT.test(o['id']) && 'livrables' in o ? CLES_BUDGET_LOT : []
 
 /**
  * Une ligne chiffrée d'une revue d'engagement (UX-E21) : budget vu, écart demandé, ligne du volet, option d'une décision, lien `franchit`. Elle porte toujours le montant et la durée

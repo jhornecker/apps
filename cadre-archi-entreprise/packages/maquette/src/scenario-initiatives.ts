@@ -169,7 +169,7 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   // Entrepôt de données cloud : trois lots, porte B proposée au comité (décideur désigné à la décision)
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Socle et ingestion', livrables: 'Socle cloud, ingestion des sources', dureeTrimestres: 1, demarrage: null })
   await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Modèle et restitution', livrables: 'Modèle de données, premiers tableaux de bord', dureeTrimestres: 2, demarrage: null })
-  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 2, demarrage: null })
+  await jouer('ajouterLot', { initiative: 'INI-007', titre: 'Bascule des usages', livrables: 'Migration des usages, arrêt de l\'ancien entrepôt', dureeTrimestres: 1, demarrage: null })
   await jouer('preparerRevue', { id: 'INI-007', type: 'b' })
   const proposee = await jouer('proposerDecisionRevue', { id: 'INI-007', revue: 'INI-007-E2', issue: null, decideur: { annuaire: 'c.bernard' } }) as { id?: string } | undefined
   const idDecision = proposee?.id
@@ -203,4 +203,20 @@ export const jouerScenarioRevueEngagement = async (routeur: Routeur, horloge: Ho
   }
   await jouer('preparerRevue', { id: 'INI-006', type: 'a' })
   await jouer('proposerDecisionRevue', { id: 'INI-006', revue: 'INI-006-E1', issue: null, decideur: { annuaire: 'c.bernard' } })
+}
+
+/** Joué tout à la fin (aucun identifiant de décision des autres scénarios ne bouge) : demandes budgétaires au comité d'investissement (UX-E39), sur les vraies commandes. */
+export const jouerScenarioDemandesBudgetaires = async (routeur: Routeur, horloge: HorlogeMaquette): Promise<void> => {
+  horloge.regler('2026-12-02T09:00:00.000Z')
+  const archi = { utilisateur: () => ({ id: 'a.durand', roles: ['architecte'] as const }) }
+  const jouer = async (nom: string, corps: unknown): Promise<{ id?: string } | undefined> => {
+    const r = await routeur.appeler('POST', `/commandes/${nom}`, corps, archi)
+    if (r === undefined || r.statut >= 400) throw new Error(`scenario_maquette_demandes_budgetaires: ${nom} ${JSON.stringify(corps)} -> ${JSON.stringify(r?.corps)}`)
+    return r.corps as { id?: string } | undefined
+  }
+  const premiere = await jouer('demanderBudget', { id: 'INI-004', sens: 'hausse', capex: 420000, opex: 80000, justification: 'Le build de la facturation électronique démarre plus tôt que prévu' })
+  const seconde = await jouer('demanderBudget', { id: 'INI-006', sens: 'hausse', capex: 250000, opex: 0, justification: 'Reprise de données clients plus lourde que prévu' })
+  await jouer('demanderBudget', { id: 'INI-001', sens: 'hausse', capex: 310000, opex: 60000, justification: 'Ouverture du portail à de nouveaux distributeurs' })
+  if (premiere?.id !== undefined) await jouer('inscrireDecision', { revue: 'INS-04', decision: premiere.id, dureeMin: 20 })
+  if (seconde?.id !== undefined) await jouer('inscrireDecision', { revue: 'INS-04', decision: seconde.id, dureeMin: 20 })
 }

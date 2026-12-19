@@ -24,6 +24,6 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.1rem 1.75rem; padding: 1.1rem 1rem 1.25rem; }
+.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1.1rem 1.75rem; padding: 1.1rem 1rem 1.25rem; }
 :slotted(*:only-child) { grid-column: 1 / -1; }
 </style>

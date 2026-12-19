@@ -5,6 +5,7 @@ import FriseEtapes, { type EtapeFrise } from '~/components/socle/FriseEtapes.vue
 import type { EtapeParcoursApi } from '~/utils/validation'
 import type { RevueApi, RevuesApi } from '~/api/revues.types'
 import { estTranchee, listeDe, codesLots } from '~/utils/revues-engagement'
+import { prochaineRevue } from '~/utils/a-completer'
 
 /**
  * Parcours de validation (maquette 10) : idée, porte A (losange), avant-projet, porte B (losange), construction, livrée. Losange plein
@@ -12,7 +13,8 @@ import { estTranchee, listeDe, codesLots } from '~/utils/revues-engagement'
  * (`lireRevues`), la porte B dit son périmètre, la construction compte les revues intermédiaires (UX-E21-R6).
  */
 /** `marquerIci` : l'étape en cours porte la bulle « Vous êtes ici » (frise de la synthèse, UX-E20) ; `sansConfiance` masque la phrase de confiance du chiffrage. */
-const props = defineProps<{ parcours: readonly EtapeParcoursApi[]; revues: RevuesApi; maturite: string; marquerIci?: boolean; sansConfiance?: boolean }>()
+const props = defineProps<{ parcours: readonly EtapeParcoursApi[]; revues: RevuesApi; maturite: string; marquerIci?: boolean; sansConfiance?: boolean; /** Frise de l'en-tête de l'initiative : une ligne, l'étape en cours porte sa complétude entre parenthèses, la date de la prochaine porte (ou « Inscrire ») dessous. */ compact?: boolean }>()
+const emit = defineEmits<{ action: [code: string] }>()
 const { t, d, locale } = useI18n()
 
 const revueDe = (code: string): RevueApi | undefined => props.revues.revues.find((r) => `porte_${r.type}` === code)
@@ -73,9 +75,20 @@ const itemRevue = (r: RevueApi): EtapeFrise => {
     precision: tranchee && r.trancheeLe !== null ? t(`revue.parcours.${r.etat}`, { date: date(r.trancheeLe) }) : r.seance ? t('revue.parcours.seance_du', { date: date(r.seance.date) }) : t('revue.parcours.en_cours'),
   }
 }
+/** En-tête compact : « Avant-projet (67 %) », puis sous le nom « Porte B · 21/01/2027 · dans 53 j », ou un bouton « Inscrire » tant que la porte n'a pas de séance. */
+const detailCompact = (e: EtapeParcoursApi, r: RevueApi): Partial<EtapeFrise> => {
+  const porte = t(`revue.nom_court.${r.type}`)
+  const nom = porte.charAt(0).toUpperCase() + porte.slice(1)
+  const pct = e.code === 'avant_projet' && r.type === 'b' ? ` (${r.score.pourcent} %)` : ''
+  const libelle = `${t(`validation.parcours.${e.code}`)}${pct}`
+  if (r.seance === null) return { libelle, precision: '', action: { libelle: t('fiche.entete.inscrire'), code: 'inscrire' } }
+  const jours = r.seance.jours
+  return { libelle, precision: t('fiche.entete.porte_prevue', { porte: nom, date: date(r.seance.date), jours: jours === null ? '' : t('fiche.entete.dans', { n: jours }) }) }
+}
 /** Phases numérotées (idée, avant-projet, construction, livrée) ; les portes sont des jalons en losange entre elles. */
 const items = computed<EtapeFrise[]>(() => {
   let numero = 0
+  const prochaine = props.compact === true ? prochaineRevue(props.revues) : undefined
   const base = props.parcours.map((e): EtapeFrise => {
     const porte = estPorte(e.code)
     if (!porte) numero += 1
@@ -85,6 +98,7 @@ const items = computed<EtapeFrise[]>(() => {
       etat: ign ? 'a_venir' : e.etat, forme: porte ? 'porte' : 'rond',
       marque: porte ? (e.code === 'porte_a' ? 'A' : 'B') : String(numero),
       atteint: porte ? franchie(e.code) : e.etat === 'fait',
+      ...(prochaine !== undefined && e.etat === 'courant' ? detailCompact(e, prochaine) : {}),
       ...(props.marquerIci === true && e.etat === 'courant' ? { ici: t('validation.parcours.vous_etes_ici') } : {}),
       ...(ign ? { ignoree: true } : { etatLu: t(`validation.parcours.${e.etat}`) }),
     }
@@ -112,6 +126,9 @@ const libelleMaturite = computed(() => t('validation.confiance.phrase', { valeur
     <FriseEtapes
       :libelle="t('validation.parcours.etapes')"
       :etapes="items"
+      :ligne="compact"
+      :precision-courante="compact"
+      @action="emit('action', $event)"
     />
   </div>
 </template>

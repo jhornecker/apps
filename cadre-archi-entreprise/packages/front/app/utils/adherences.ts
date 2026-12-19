@@ -114,21 +114,28 @@ export const cellule = (m: MatriceAdherencesApi, ligne: Unite, colonne: Unite, m
   return { fleche: flecheDe(m, ligne, colonne, mode), adherence }
 }
 
-/** Ce que la case dessine (maquette 17) : le disque ou l'anneau d'une dépendance, la puce d'une adhérence à traiter, le cercle gris d'une adhérence qualifiée. */
+/**
+ * Ce que la case dessine : UN SEUL signe (PNG 02 du 17 déc.). Une dépendance posée l'emporte (rond plein bloquante, rond vide non bloquante, rouge sur fond rose
+ * quand elle est à traiter : non tenue ou conflit de priorité) ; sans dépendance, la suggestion de Cadre (chiffre bleu). Une suggestion qualifiée ou ignorée ne se dessine que dans la portée « Tout voir ».
+ */
 export type AffichageCellule = {
   dependance: 'obligatoire' | 'souhaitable' | null
   nonTenue: boolean
+  /** Non tenue ou en conflit de priorité : le signe passe au rouge, la case au rose. */
+  aTraiter: boolean
   adherence: { type: 'puce'; score: number; forte: boolean } | { type: 'cercle' } | null
 }
-export const affichageCellule = (c: Cellule): AffichageCellule => ({
+/** `toutVoir` (portée « Tout voir ») : une suggestion qualifiée ou ignorée, sans dépendance posée, revient sous forme d'un cercle gris. */
+export const affichageCellule = (c: Cellule, toutVoir = false): AffichageCellule => ({
   dependance: c.fleche === null ? null : c.fleche.criticite === 'bloquante' ? 'obligatoire' : 'souhaitable',
   nonTenue: c.fleche?.nonTenue === true,
+  aTraiter: c.fleche?.nonTenue === true || c.fleche?.conflitPriorite === true,
   adherence:
-    c.adherence === null
+    c.fleche !== null || c.adherence === null
       ? null
       : c.adherence.symbole === 'proposee' || c.adherence.symbole === 'a_requalifier'
         ? { type: 'puce', score: c.adherence.score, forte: c.adherence.eleve }
-        : { type: 'cercle' },
+        : toutVoir ? { type: 'cercle' } : null,
 })
 
 export const celluleVide = (c: Cellule): boolean => c.fleche === null && c.adherence === null

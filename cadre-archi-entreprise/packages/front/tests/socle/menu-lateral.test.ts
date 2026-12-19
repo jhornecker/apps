@@ -31,7 +31,6 @@ describe('AppMenu : ouvert, replié, épinglé', () => {
     vi.stubGlobal('computed', computed)
     vi.stubGlobal('watch', watch)
     vi.stubGlobal('useRoute', () => ({ path: '/flash' }))
-    vi.stubGlobal('useBadges', () => ({ badges: ref({}) }))
     vi.stubGlobal('useMenu', () => ({
       epingle: etat, survol, ouvert: computed(() => etat.value || survol.value),
       basculer: () => { etat.value = !etat.value; survol.value = false }, ouvrir: () => { survol.value = true }, fermer: () => { survol.value = false },

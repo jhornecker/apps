@@ -7,13 +7,13 @@ import PastilleEtatChamp from '~/components/fiches/PastilleEtatChamp.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
 import type { AdequationTechniqueApi } from '~/api/adequation.types'
-import type { Geste, OngletNotationApi, TechnologieUtilisee } from '~/utils/notation'
+import type { Geste, TechnologieUtilisee } from '~/utils/notation'
 
 /**
  * Technologies utilisées par l'application (lien `utilise`, maquette 06) et le critère « fin de support » qui s'en déduit, calculé par le serveur.
  * Chaque puce mène à la fiche de la technologie. Ajouter et retirer écrivent tout de suite (`gererLien`), hors du brouillon : la fiche se relit ensuite.
  */
-const props = defineProps<{ application: string; technologies: readonly TechnologieUtilisee[]; ajoutables: OngletNotationApi['ajoutables']; apercu: AdequationTechniqueApi['apercu']; finDeSupport: AdequationTechniqueApi['finDeSupport']; geste: Geste }>()
+const props = defineProps<{ application: string; technologies: readonly TechnologieUtilisee[]; apercu: AdequationTechniqueApi['apercu']; finDeSupport: AdequationTechniqueApi['finDeSupport']; geste: Geste }>()
 const emit = defineEmits<{ change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
@@ -95,7 +95,6 @@ const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
       v-if="ajout"
       :application="application"
       :deja="technologies.map((x) => x.technologie)"
-      :ajoutables="ajoutables"
       @ferme="ajout = false"
       @ajoute="ajout = false; emit('change')"
     />
@@ -104,6 +103,7 @@ const retirer = async (tec: TechnologieUtilisee): Promise<void> => {
 
 <style scoped>
 .technos { display: grid; gap: 0.45rem; }
+@media (max-width: 56.25rem) { .technos { grid-template-columns: minmax(0, 1fr); } }
 .puces { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0; padding: 0; list-style: none; }
 .techno { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.18rem 0.3rem 0.18rem 0.65rem; font-size: 0.82rem; border: 1px solid var(--bordure-forte); border-radius: 99px; background: var(--surface); }
 .techno small { color: var(--texte-secondaire); }

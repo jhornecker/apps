@@ -25,7 +25,8 @@
     "orange": "Alerte orange",
     "rouge": "Alerte rouge",
     "lot_en_cours_avant_porte_b": "En cours avant la porte B",
-    "lot_avant_demarrage": "Avant le démarrage de l'initiative"
+    "lot_avant_demarrage": "Avant le démarrage de l'initiative",
+    "lot_en_cours_futur": "En cours alors que sa période n'a pas commencé"
   },
   "statut": {
     "a_planifier": "À planifier",
@@ -57,6 +58,8 @@
     "confirmer_suppression": "Supprimer le lot {id} ? Son ID ne sera jamais réattribué."
   },
   "formulaire": {
+    "avant_chantier": "Ce lot démarre avant le chantier : le démarrage du chantier sera avancé au {trimestre}.",
+    "trimestre": "T{n} {annee}",
     "titre_ajout": "Nouveau lot",
     "titre_modif": "Modifier le lot {id}",
     "titre": "Titre",
@@ -79,6 +82,7 @@
     "application_retirer": "Retirer le lien vers {cible}",
     "croix": "×",
     "duree": "Taille en trimestres (vide : celle de l'initiative)",
+    "erreur_duree": "La taille d'un lot est un nombre entier de trimestres, d'au moins 1 (laissez vide pour reprendre celle de l'initiative).",
     "croissance": "L'initiative passera de {de} à {vers} trimestres.",
     "prendre_reste": "Prendre le reste ({n})",
     "jours": "Jours estimés",

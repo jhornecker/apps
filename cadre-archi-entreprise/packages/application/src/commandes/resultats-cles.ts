@@ -1,4 +1,4 @@
-import { err, ok, ResultatCle, type Enjeu, type Result } from '@cadre/domaine'
+import { estActif, err, MAX_RESULTATS_CLES, ok, ResultatCle, resultatsActifs, type Enjeu, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, enEcriture, enregistrer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -19,7 +19,6 @@ const ChampsModification = ChampsResultat.partial()
 
 export type EntreeAjouterResultatCle = { enjeu: string } & ChampsResultatCle
 export type EntreeModifierResultatCle = { enjeu: string; resultat: string } & { [K in keyof ChampsResultatCle]?: ChampsResultatCle[K] | undefined }
-export type EntreeRetirerResultatCle = { enjeu: string; resultat: string }
 
 const prochainIdResultat = (enjeu: Enjeu): string => `KR-${enjeu.resultatsCles.reduce((m, r) => Math.max(m, Number(r.id.slice(3))), 0) + 1}`
 
@@ -32,7 +31,7 @@ const normaliser = (r: ResultatCle): ResultatCle => ({
   calcul: r.mode === 'calcule' ? r.calcul : null,
 })
 
-const sur = async (deps: DepsEcriture, usecase: 'ajouterResultatCle' | 'modifierResultatCle' | 'retirerResultatCle', id: string, transformer: (e: Enjeu, aujourdhui: string) => Result<readonly ResultatCle[], ErreurCommande>): Promise<Result<Enjeu, ErreurCommande>> => {
+const sur = async (deps: DepsEcriture, usecase: 'ajouterResultatCle' | 'modifierResultatCle', id: string, transformer: (e: Enjeu, aujourdhui: string) => Result<readonly ResultatCle[], ErreurCommande>): Promise<Result<Enjeu, ErreurCommande>> => {
   const acces = autoriser(deps, usecase, id)
   if (!acces.ok) return acces
   return enEcriture(async () => {
@@ -40,7 +39,8 @@ const sur = async (deps: DepsEcriture, usecase: 'ajouterResultatCle' | 'modifier
     if (!lu.ok) return lu
     const enjeu = lu.valeur
     if (enjeu.niveau !== 'operationnel') return err(validation('enjeu', 'resultat_sur_strategique'))
-    if (enjeu.statut === 'abandonne') return err({ code: 'etat_incompatible', id: enjeu.id, statut: enjeu.statut })
+    // UX-E42 : un enjeu déprécié ne reçoit ni ne modifie de résultat clé (on le rétablit d'abord).
+    if (!estActif(enjeu)) return err(validation('enjeu', 'parent_deprecie'))
     const apres = transformer(enjeu, deps.horloge.aujourdhui())
     if (!apres.ok) return apres
     const ecrit = await enregistrer(deps, { ...enjeu, resultatsCles: apres.valeur }, acces.valeur.id)
@@ -55,7 +55,7 @@ const lireChamps = <S extends typeof ChampsResultat | typeof ChampsModification>
   return err(validation(probleme?.path.join('.') ?? '', probleme?.message ?? 'invalide'))
 }
 
-/** Ajoute un résultat clé à un enjeu opérationnel (5 au plus, RG-ENJ-04) ; `misAJourLe` est posé si une valeur actuelle est donnée. */
+/** Ajoute un résultat clé à un enjeu opérationnel (5 actifs au plus, RG-ENJ-04 ; les dépréciés ne comptent pas, UX-E42) ; `misAJourLe` est posé si une valeur actuelle est donnée. */
 export const ajouterResultatCle =
   (deps: DepsEcriture) =>
   async (entree: EntreeAjouterResultatCle): Promise<Result<Enjeu, ErreurCommande>> => {
@@ -63,6 +63,7 @@ export const ajouterResultatCle =
     const lus = lireChamps(ChampsResultat, champs)
     if (!lus.ok) return lus
     return sur(deps, 'ajouterResultatCle', enjeu, (e, jour) => {
+      if (resultatsActifs(e).length >= MAX_RESULTATS_CLES) return err(validation('resultatsCles', 'maximum_resultats_cles'))
       const brut = ResultatCle.safeParse({ ...lus.valeur, id: prochainIdResultat(e), misAJourLe: lus.valeur.actuel === undefined || lus.valeur.actuel === null || lus.valeur.mode === 'calcule' ? null : jour })
       if (!brut.success) return err(validation(`resultat.${brut.error.issues[0]?.path.join('.') ?? ''}`, brut.error.issues[0]?.message ?? 'invalide'))
       return ok([...e.resultatsCles, normaliser(brut.data)])
@@ -88,12 +89,3 @@ export const modifierResultatCle =
       return ok(e.resultatsCles.map((r) => (r.id === resultat ? normaliser(brut.data) : r)))
     })
   }
-
-/** Retire un résultat clé (son ID n'est pas réutilisé tant qu'un plus grand existe). */
-export const retirerResultatCle =
-  (deps: DepsEcriture) =>
-  async (entree: EntreeRetirerResultatCle): Promise<Result<Enjeu, ErreurCommande>> =>
-    sur(deps, 'retirerResultatCle', entree.enjeu, (e) => {
-      if (!e.resultatsCles.some((r) => r.id === entree.resultat)) return err({ code: 'objet_introuvable', id: entree.resultat })
-      return ok(e.resultatsCles.filter((r) => r.id !== entree.resultat))
-    })

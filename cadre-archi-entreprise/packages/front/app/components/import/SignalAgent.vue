@@ -86,6 +86,7 @@ const lien = (code: string): string => (te(`import.lien.${code}`) ? t(`import.li
 
 <style scoped>
 .signaux { display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .signaux { grid-template-columns: minmax(0, 1fr); } }
 .signal { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: baseline; }
 .detail { color: var(--texte-secondaire); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .aucun { color: var(--texte-secondaire); }

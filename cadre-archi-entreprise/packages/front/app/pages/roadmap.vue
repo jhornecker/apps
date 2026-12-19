@@ -109,11 +109,13 @@ const choisirAnnee = (a: number): void => { annee.value = a; void charger() }
 const basculerNonRetenues = (afficher: boolean): void => { nonRetenues.value = afficher; void charger() }
 
 /** Export pptx de la vision simple : la même lecture que l'écran (exercice ou année, non retenues), rendue par le service ; rien n'est écrit. */
+const exportDemarre = ref(0)
 const exporter = async (): Promise<void> => {
   if (occupe.value || lecture.value === undefined) return
   occupe.value = true
   erreur.value = ''
   info.value = ''
+  exportDemarre.value += 1
   try {
     const corps = lecture.value.budget === null ? { annee: lecture.value.fenetre.annee } : { exercice: lecture.value.budget.exercice, nonRetenues: lecture.value.budget.nonRetenues }
     const f = await api.exporterRoadmap(corps)
@@ -157,6 +159,8 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
           :precision="t('roadmap.frise_court')"
           :corps="lecture.budget === null ? { annee: lecture.fenetre.annee } : { exercice: lecture.budget.exercice, nonRetenues: lecture.budget.nonRetenues }"
           testid="exporter-slide-gantt"
+          :reinitialiser="exportDemarre"
+          @debut="info = ''"
         />
       </template>
     </EnteteRoadmap>
@@ -215,13 +219,15 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
       />
     </template>
     <Carte v-else-if="vue === 'dependances'">
-      <RoadmapDependances
-        :metro="lecture.metro"
-        :trimestres="lecture.fenetre.trimestres"
-        :teintes="teintes"
-        :libelle-portefeuille="libelle"
-        :libelle-trimestre="libelleTrimestre"
-      />
+      <GrapheEnGrand :titre="t('socle.graphe.titres.dependances')">
+        <RoadmapDependances
+          :metro="lecture.metro"
+          :trimestres="lecture.fenetre.trimestres"
+          :teintes="teintes"
+          :libelle-portefeuille="libelle"
+          :libelle-trimestre="libelleTrimestre"
+        />
+      </GrapheEnGrand>
     </Carte>
     <RoadmapCapacitaire
       v-else
@@ -235,7 +241,9 @@ const enLignes = computed(() => vue.value === 'simple' || vue.value === 'detaill
 
 <style scoped>
 .page { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .page { grid-template-columns: minmax(0, 1fr); } }
 .corps { display: grid; gap: 0.75rem; min-width: 0; }
+@media (max-width: 56.25rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 .defile { overflow-x: auto; max-width: 100%; }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.875rem; }
 .alerte { margin: 0; padding: 0.5rem 0.8rem; border-radius: var(--rayon); color: var(--texte); background: color-mix(in srgb, var(--statut-ecart) 12%, var(--surface)); }

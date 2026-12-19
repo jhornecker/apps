@@ -62,11 +62,17 @@ const aimer = async (): Promise<void> => {
     }, 450)
   }
 }
+/** Confirmation visible du « Pas pour moi » (le « J'aime » a son tampon) : l'idée écartée, dite quelques secondes. */
+const ecartee = ref('')
 const passer = async (): Promise<void> => {
   if (occupe.value) return
   const c = carte.value
   if (c === undefined) return
-  if (await executer(() => api.passerIdee({ id: c.id, passee: true }))) await suivante(t('ideation.matcher.annonce_passee', { titre: c.titre }))
+  if (await executer(() => api.passerIdee({ id: c.id, passee: true }))) {
+    ecartee.value = t('ideation.matcher.annonce_passee', { titre: c.titre })
+    setTimeout(() => { ecartee.value = '' }, 3000)
+    await suivante(t('ideation.matcher.annonce_passee', { titre: c.titre }))
+  }
 }
 const incorporer = async (): Promise<void> => {
   if (occupe.value) return
@@ -91,6 +97,14 @@ const incorpore = async (initiative: string): Promise<void> => {
       role="status"
     >
       {{ annonce }}
+    </p>
+    <p
+      v-if="ecartee"
+      class="ecartee"
+      aria-hidden="true"
+      data-testid="idee-ecartee"
+    >
+      {{ ecartee }}
     </p>
     <Chargement v-if="!charge" />
     <EtatVide
@@ -180,11 +194,13 @@ const incorpore = async (initiative: string): Promise<void> => {
 .carte-idee { position: relative; width: min(28rem, 100%); overflow: hidden; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .expire { margin: 0; color: var(--texte-secondaire); font-size: 0.85rem; font-weight: 600; }
 .corps { display: grid; gap: 0.5rem; padding: 1rem 1.25rem 1.25rem; }
+@media (max-width: 56.25rem) { .corps { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0; font-size: 1.2rem; }
 p { margin: 0; color: var(--texte-secondaire); }
 .lien { color: var(--couleur-accent); font-size: 0.88rem; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 .reste { font-size: 0.85rem; }
+.ecartee { margin: 0 0 0.5rem; padding: 0.4rem 0.75rem; border-radius: var(--rayon-petit); background: var(--surface-douce); color: var(--texte-secondaire); font-size: 0.9rem; }
 .tampon {
   position: absolute; top: 1.5rem; right: 1.5rem; padding: 0.2rem 0.75rem; font-weight: 800; font-size: 1.6rem; letter-spacing: 0.1em; transform: rotate(-12deg);
   color: var(--statut-conforme); border: 3px solid var(--statut-conforme); border-radius: var(--rayon-petit); background: var(--surface);

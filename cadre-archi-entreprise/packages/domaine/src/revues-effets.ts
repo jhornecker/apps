@@ -1,6 +1,6 @@
 import type { DecisionId, OptionId, RevueIniId } from './id.ts'
 import { ajustementAEcrire, controlerAjustement } from './budget-arbitrage-gestes.ts'
-import { coutTotalDemande, type ContexteMontants } from './budget-montants.ts'
+import { coutTotalDemande, transversesEnPlusPct, type ContexteMontants } from './budget-montants.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { PersonneDesignee } from './objets/commun.ts'
 import type { Initiative } from './objets/initiative.ts'
@@ -87,7 +87,7 @@ export const syntheseCourante = (i: Initiative, contexte: ContexteMontants | nul
 
 /** Une porte B déjà franchie avant que le budget alloué soit écrit (écart nul) : on retombe sur le coût demandé. Sinon, rien n'est accordé : 0 (Q2), même pour un projet déjà lancé dont la porte B se prépare. */
 const dejaLanceeSansAlloue = (i: Initiative, contexte: ContexteMontants): number =>
-  i.revues.some((r) => r.type === 'b' && revueFranchie(r)) ? Math.round(coutTotalDemande(i, contexte.accompagnementExternePct)) : 0
+  i.revues.some((r) => r.type === 'b' && revueFranchie(r)) ? Math.round(coutTotalDemande(i, contexte.accompagnementExternePct, transversesEnPlusPct(i, contexte))) : 0
 
 /** Instantané figé d'une revue tranchée (D20) : tous les attendus (dérivés compris), le volet, le périmètre, la maturité après effet, l'avis, la décision. */
 export const instantane = (avant: Initiative, apres: Initiative, revue: RevueEngagement, effet: EffetRevue, contexte: ContexteEffetRevue, synthese: SyntheseRevue): InstantaneRevue => {

@@ -5,19 +5,19 @@ import { monde, objets } from './outils.ts'
 
 // UX-E18-F08 : l'assistant propose une commande du catalogue ; carte jouée à blanc ; seul le clic rejoue la vraie commande.
 const catalogue: CommandesCatalogue = {
-  propose: (nom) => ['modifierObjet', 'ajouterLot', 'lierInitiative'].includes(nom),
+  propose: (nom) => ['modifierObjet', 'ajouterLot', 'lierInitiative', 'modulerTrimestres'].includes(nom),
   valider: (_nom, brut) => (typeof brut === 'object' && brut !== null ? { ok: true, entree: brut as Record<string, unknown> } : { ok: false, chemin: '', code: 'invalide' }),
   effets: () => [],
   resume: (nom) => `Commande ${nom}`,
 }
 const propose = (commande: string, entree: object): TourScripte => ({ appels: [{ nom: 'proposer_commande', entree: { commande, entree } }] })
 
-const demarrer = async (roles: readonly Role[], tours: readonly TourScripte[], id = 'a.durand') => {
+const demarrer = async (roles: readonly Role[], tours: readonly TourScripte[], id = 'a.durand', extensions?: readonly string[]) => {
   const m = monde(roles, id)
   await m.poser(objets.initiative(), objets.enjeu())
   const assistant = new AssistantFactice([], true, tours)
   const conversations = new DepotConversationsMemoire()
-  const deps = { ...m.deps, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), commandes: catalogue }
+  const deps = { ...m.deps, assistant, conversationnel: assistant, conversations, aleatoire: new AleatoireFixe(), commandes: catalogue, ...(extensions === undefined ? {} : { extensions }) }
   return { m, conversations, assistant, cas: composerUseCases(deps as never), utilisateur: id }
 }
 type Env = Awaited<ReturnType<typeof demarrer>>
@@ -90,5 +90,19 @@ describe('proposer_commande puis confirmer', () => {
     const pret = await cas.envoyerMessage({ conversation: c.ok ? c.valeur.id : '', texte: 'x' })
     if (pret.ok) await pret.valeur.executer(() => undefined)
     expect(assistant.demandesTours[0]?.outils.map((o) => o.nom)).not.toContain('proposer_commande')
+  })
+
+  it('modulation donnée par l’utilisateur : la carte montre la répartition sans l’écrire, le clic l’écrit', async () => {
+    const e = await demarrer(['architecte'], [propose('modulerTrimestres', { id: 'INI-001', trimestres: [{ trimestre: '2027-T1', montant: 1_365_000 }, { trimestre: '2027-T2', montant: 265_000 }] }), { texte: 'Je confirme ?' }], 'a.durand', ['architecture', 'budget'])
+    await e.m.poser(objets.initiative({ demarrage: '2027-T1', dureeTrimestres: 4 }))
+    const { conversation, proposition } = await dire(e, 'Mets 1 365 k€ en T1 2027 et 265 k€ en T2')
+    expect(proposition?.commande).toMatchObject({ commande: 'modulerTrimestres', sansApercu: false })
+    expect(proposition?.commande?.differences[0]).toMatchObject({ id: 'INI-001', nature: 'modification' })
+    const avant = await e.m.depot.lire('INI-001' as never)
+    expect(avant.ok ? ((avant.valeur as { modulation?: unknown[] }).modulation ?? []) : null).toEqual([])
+    const r = await e.cas.confirmerCommande({ conversation, proposition: proposition?.id ?? '', jeton: proposition?.jeton ?? '' })
+    expect(r).toMatchObject({ ok: true, valeur: { statut: 'executee' } })
+    const apres = await e.m.depot.lire('INI-001' as never)
+    expect(apres.ok && (apres.valeur as { modulation?: unknown[] }).modulation).toEqual([{ trimestre: '2027-T1', montant: 1_365_000 }, { trimestre: '2027-T2', montant: 265_000 }])
   })
 })

@@ -8,6 +8,8 @@ import ChoixPersonne from './ChoixPersonne.vue'
 import ChoixPersonnes from './ChoixPersonnes.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import type { FichierBase64Api } from '~/api/objets.types'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import type { NomsApi } from '~/utils/personnes'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 
@@ -75,6 +77,17 @@ const refuse = computed(() => {
   return geste?.permis === false ? geste : undefined
 })
 
+/** Titre déjà porté par un objet du même type (comparaison sans casse ni espaces autour) : on le dit avant l'envoi, le serveur ne l'interdit pas. */
+const titrePris = async (titre: unknown): Promise<{ id: string } | undefined> => {
+  const types = props.action.titreUniqueParmi
+  if (types === undefined || typeof titre !== 'string' || titre.trim() === '') return undefined
+  try {
+    const trouves = await api.listerReferences({ texte: titre.trim(), types, limite: 20 })
+    return trouves.find((r) => r.titre.trim().toLowerCase() === titre.trim().toLowerCase())
+  } catch {
+    return undefined
+  }
+}
 const valider = async (): Promise<void> => {
   if (envoi.value || refuse.value !== undefined) return
   const { corps, erreurs } = construireCorps(props.action, saisie.value as Saisie, props.idObjet)
@@ -83,7 +96,19 @@ const valider = async (): Promise<void> => {
   envoi.value = true
   message.value = ''
   try {
-    emit('fait', await api.executerCommande(props.action.commande, corps))
+    const pris = await titrePris(corps['titre'])
+    if (pris !== undefined) {
+      erreursChamp.value = { titre: t('action.titre_deja_pris', { id: pris.id }) }
+      return
+    }
+    const resultat = await api.executerCommande(props.action.commande, corps)
+    if (props.action.telecharge) {
+      const f = resultat as FichierBase64Api
+      declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+    }
+    const suite = props.action.puis?.(resultat, props.idObjet)
+    if (suite !== undefined) await api.executerCommande(suite.commande, suite.corps)
+    emit('fait', resultat)
   } catch (e) {
     const err = lireErreurApi(e)
     // Un détail connu (ex. sortie de l'assistant invalide) a son propre message ; sinon le message du code.
@@ -200,8 +225,11 @@ const valider = async (): Promise<void> => {
         :id="`f-${nom(c.cle)}`"
         v-model="saisie[c.cle] as string"
         :type="c.kind === 'date' ? 'date' : c.kind === 'heure' ? 'time' : 'text'"
+        :min="c.kind === 'date' ? '1900-01-01' : undefined"
+        :max="c.kind === 'date' ? '9999-12-31' : undefined"
         :inputmode="c.kind === 'nombre' ? 'numeric' : undefined"
         :placeholder="c.exemple"
+        :maxlength="c.kind === 'texte' ? 200 : undefined"
         :aria-invalid="erreursChamp[c.cle] ? 'true' : undefined"
         :aria-describedby="erreursChamp[c.cle] ? `e-${nom(c.cle)}` : undefined"
       >
@@ -242,6 +270,7 @@ const valider = async (): Promise<void> => {
 
 <style scoped>
 .champ { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 label { font-weight: 600; font-size: 0.9rem; }
 .sujet { margin: 0 0 0.8rem; font-weight: 600; }
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }

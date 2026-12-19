@@ -43,6 +43,7 @@ const ESPACES: Readonly<Record<string, (type: string) => readonly string[]>> = {
   typeDecision: () => ['code.type_decision'],
   typeInstance: () => ['code.type_instance'],
   organe: () => ['code.instance'],
+  fonctionTransverse: () => ['budget.transverse'],
 }
 
 export const texteCode = (champ: string, type: string, code: string, f: FormateurSaisie): string => {
@@ -75,11 +76,20 @@ export const lignesValeur = (v: ValeurAfficheeApi, champ: string, type: string, 
     case 'sous_enveloppes': return v.lignes.map((l) => f.t('chat.modification.sous_enveloppe', { nature: traduit('budget.nature', l.nature, f), source: traduit('budget.source', l.source, f), montant: montant(l.montant, f) }))
     case 'run': return [f.t('chat.modification.run', { montant: montant(v.annuel, f), nature: traduit('budget.run_nature', v.nature, f), debut: traduit('budget.run_debut', v.debut, f) })]
     case 'reference': return [v.titre === null ? v.id : `${v.id} · ${v.titre}`]
+    case 'pourcentages': return v.lignes.length === 0 ? [f.t('chat.modification.vide')] : v.lignes.map((l) => f.t('chat.modification.pourcentage', { fonction: texteCode('fonctionTransverse', type, l.code, f), pourcentage: l.pourcentage === null ? f.t('chat.modification.retire') : `${f.n(l.pourcentage, 'decimal')} %` }))
+    case 'repartition': return v.lignes.length === 0 ? [f.t('chat.modification.vide')] : [...v.lignes.map((l) => f.t('chat.modification.trimestre_montant', { trimestre: texteTrimestre(l.trimestre, f), montant: l.montant === null ? f.t('chat.modification.prevu_origine') : montant(l.montant, f) })), f.t('chat.modification.total', { montant: montant(v.total, f) })]
   }
 }
 
-/** Libellé du « oui » : « enregistrer quand même » dès qu'une alerte accompagne la proposition (le serveur ne bloque pas, il prévient). */
-export const cleOui = (m: ModificationVueApi): string => (m.alertes.length > 0 ? 'chat.modification.oui_quand_meme' : 'chat.modification.oui')
+/**
+ * Une alerte qui dit un vrai problème (5e passe Haiku, C10) : « relisez-la » (`fondee_sur_donnees`) n'est qu'un rappel de prudence, il reste affiché
+ * mais ne fait pas dire « quand même » au bouton.
+ */
+const RAPPELS: ReadonlySet<string> = new Set(['fondee_sur_donnees'])
+export const avecAlerteReelle = (alertes: readonly Pick<SignalSaisieApi, 'code'>[]): boolean => alertes.some((a) => !RAPPELS.has(a.code))
+
+/** Libellé du « oui » : « enregistrer quand même » dès qu'une alerte réelle accompagne la proposition (le serveur ne bloque pas, il prévient). */
+export const cleOui = (m: ModificationVueApi): string => (avecAlerteReelle(m.alertes) ? 'chat.modification.oui_quand_meme' : 'chat.modification.oui')
 
 /**
  * Paramètres d'un signal ou d'une note (le code neutre est traduit, jamais montré) : `portefeuille` par le paramétrage, `champ` par son libellé,

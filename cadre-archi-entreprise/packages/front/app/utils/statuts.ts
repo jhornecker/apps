@@ -13,11 +13,18 @@ export type CouleurPastille = CouleurStatut | CouleurNiveau
 const COULEURS_ALERTE: Readonly<Record<string, CouleurStatut>> = { rouge: 'ecart', critique: 'ecart', orange: 'attente', avertissement: 'attente' }
 export const couleurNiveauAlerte = (niveau: string): CouleurStatut => COULEURS_ALERTE[niveau] ?? 'brouillon'
 
+/** Couleur de la pastille d'un champ à choix quand la valeur pèse sur l'action à mener (criticité, TIME à migrer ; la gravité d'une NC colore la ligne, pas la pastille) ; sinon grise. */
+const COULEURS_CHAMP: Readonly<Record<string, Readonly<Record<string, CouleurStatut>>>> = {
+  criticite: { haute: 'ecart', moyenne: 'attente' },
+  time: { migrate: 'attente', eliminate: 'ecart' },
+}
+export const couleurChamp = (cle: string, valeur: unknown): CouleurStatut => COULEURS_CHAMP[cle]?.[String(valeur)] ?? 'brouillon'
+
 /** Couleur de chaque code neutre de statut. Un code absent (ou un type inconnu) est gris. */
 const COULEURS: Record<TypeObjet, Record<string, CouleurStatut>> = {
   regle: { brouillon: 'brouillon', active: 'conforme', retiree: 'brouillon' },
   capacite: { active: 'conforme', retiree: 'brouillon' },
-  enjeu: { propose: 'attente', valide: 'conforme', abandonne: 'brouillon' },
+  enjeu: { propose: 'attente', valide: 'conforme', deprecie: 'brouillon' },
   gap: { ouvert: 'ecart', couvert: 'conforme', resorbe: 'conforme', abandonne: 'brouillon' },
   application: { actuelle: 'conforme', cible: 'attente', a_decommissionner: 'nuance', decommissionnee: 'brouillon' },
   initiative: {

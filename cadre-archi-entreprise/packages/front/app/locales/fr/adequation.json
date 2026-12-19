@@ -14,7 +14,8 @@
     "non_applicable": "N/A",
     "raison_na": "Raison (obligatoire)",
     "explication": "Pourquoi ce niveau ? (facultatif)",
-    "non_renseigne": "non renseigné"
+    "non_renseigne": "non renseigné",
+    "raison_na_court": "Raison :"
   },
   "avis": {
     "titre": "Avis général",
@@ -83,7 +84,7 @@
     "note_globale": "Note globale",
     "calculee": "calculée",
     "forcee": "forcée",
-    "aide": "Une seule liste. Cliquer sur une famille la déplie et montre ses règles. Le stylo ouvre le choix du niveau sur place. On note au niveau qu'on veut : les règles d'une famille, la famille directement, ou seulement la note globale.",
+    "aide": "Une seule liste. Cliquer sur une famille la déplie et montre ses règles. Chaque niveau cliqué est enregistré tout de suite. Le stylo ouvre le choix du niveau sur place. On note au niveau qu'on veut : les règles d'une famille, la famille directement, ou seulement la note globale.",
     "famille": "Famille",
     "regles_notees": "Règles notées",
     "niveau": "Niveau",
@@ -103,12 +104,17 @@
     "motif": "Motif (facultatif)",
     "valider": "Valider",
     "annuler": "Annuler",
-    "apres_validation": "Après validation, la ligne affiche le niveau forcé avec la pastille « forcé » et le motif au survol. « Suivre le calcul » retire le forçage.",
+    "apres_validation": "Choisir un niveau demande une raison, dans une petite fenêtre ; rien n'est écrit avant « Valider ». « Suivre le calcul » retire le forçage tout de suite.",
     "comment": "Comment ça se calcule : les règles notées donnent le niveau de leur famille ; les familles donnent la note globale sur 5 (conforme 5, moyennement 3, non conforme 1 ; N/A ne compte pas). Ici : familles {familles} → {note}. Un niveau forcé ou saisi à la main est marqué et l'emporte sur le calcul.",
     "comment_vide": "Aucune règle ni famille notée : pas encore de note globale.",
     "regle_niveau": "Verdict de {regle}",
+    "effacer": "Effacer",
+    "effacer_verdict": "Effacer le verdict de {regle}",
     "retiree": "(règle retirée)",
-    "modifier": "Modifier"
+    "modifier": "Modifier",
+    "enregistre": "enregistré",
+    "explication": "Pourquoi ce niveau ? (facultatif)",
+    "fermer_panneau": "Fermer"
   },
   "sante": {
     "titre": "Santé technique",
@@ -167,7 +173,7 @@
   "pied": {
     "enregistrer": "Enregistrer",
     "annuler": "Annuler",
-    "aide": "Enregistre cet onglet seulement. Chaque valeur porte son auteur, sa date et sa provenance.",
+    "aide": "Enregistre les critères, la retenue et l'avis de cet onglet (les verdicts de conformité sont déjà enregistrés au clic). Chaque valeur porte son auteur, sa date et sa provenance.",
     "sans_avis": "Saisissez l'avis général pour enregistrer."
   },
   "famille": {
@@ -185,5 +191,14 @@
     "tiret": "—",
     "sur_cinq": "/5",
     "point_median": "·"
+  },
+  "raison": {
+    "libelle": "Raison (obligatoire)",
+    "valider": "Valider",
+    "annuler": "Annuler",
+    "titre_na": "Raison du « non applicable » · {regle}",
+    "titre_famille": "Raison du niveau forcé · {famille}",
+    "titre_globale": "Raison de la note globale forcée",
+    "modifier": "Modifier la raison"
   }
 }

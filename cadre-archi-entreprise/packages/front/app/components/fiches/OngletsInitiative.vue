@@ -7,7 +7,8 @@ import OngletCommentaires from '~/components/fiches/OngletCommentaires.vue'
 import OngletDocuments from '~/components/fiches/OngletDocuments.vue'
 import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
 import OngletLots from '~/components/fiches/OngletLots.vue'
-import OngletPlanningBudget from '~/components/fiches/OngletPlanningBudget.vue'
+import OngletBudgetLots from '~/components/fiches/planning-lots/OngletBudgetLots.vue'
+import OngletPlanningLots from '~/components/fiches/planning-lots/OngletPlanningLots.vue'
 import OngletQualification from '~/components/fiches/OngletQualification.vue'
 import OngletSchemas from '~/components/fiches/OngletSchemas.vue'
 import OngletMisesEnProduction from '~/components/mep/OngletMisesEnProduction.vue'
@@ -21,7 +22,7 @@ import type { FicheVue } from '~/utils/fiches/types'
  * écran n'est réécrit : les composants existants sont réutilisés tels quels, seul leur regroupement change.
  */
 const props = defineProps<{ fiche: FicheVue; onglet: string; budget: boolean; exerciceId?: string | undefined }>()
-const emit = defineEmits<{ change: []; retour: [] }>()
+const emit = defineEmits<{ change: []; retour: []; ouvrir: [onglet: string] }>()
 const { t } = useI18n()
 const qualification = ref<InstanceType<typeof OngletQualification> | null>(null)
 const valeur = ref<InstanceType<typeof OngletValeur> | null>(null)
@@ -39,7 +40,8 @@ const prevenirSiModifie = (e: BeforeUnloadEvent): void => { if (aModifier.value)
 onMounted(() => { window.addEventListener('beforeunload', prevenirSiModifie) })
 onBeforeUnmount(() => { window.removeEventListener('beforeunload', prevenirSiModifie) })
 const detailModifs = computed(() => [...(valeur.value?.modifie === true ? [t('valeur.integre.titre')] : []), ...(qualification.value?.modifieesNoms ?? [])].join(', '))
-const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler() }
+const confirmerAnnulation = ref(false)
+const annulerTout = (): void => { valeur.value?.annuler(); qualification.value?.annuler(); confirmerAnnulation.value = false }
 /** Un seul bouton Enregistrer pour tout l'onglet : les réponses modifiées, puis les notes de valeur. */
 const enregistrerTout = async (): Promise<void> => {
   if (occupe.value) return
@@ -92,11 +94,33 @@ const enregistrerTout = async (): Promise<void> => {
             class="aide-modifs"
           > · {{ detailModifs }}</span>
         </p>
+        <template v-if="confirmerAnnulation">
+          <span
+            class="aide-modifs"
+            role="alert"
+          >{{ t('qualification.annuler_confirmer', { n: nbModifs }, nbModifs) }}</span>
+          <button
+            type="button"
+            class="bouton"
+            data-testid="annuler-confirme"
+            @click="annulerTout"
+          >
+            {{ t('qualification.annuler_oui') }}
+          </button>
+          <button
+            type="button"
+            class="bouton"
+            @click="confirmerAnnulation = false"
+          >
+            {{ t('qualification.annuler_garder') }}
+          </button>
+        </template>
         <button
+          v-else
           type="button"
           class="bouton"
           :disabled="!aModifier || occupe"
-          @click="annulerTout"
+          @click="confirmerAnnulation = true"
         >
           {{ t('valeur.onglet.annuler') }}
         </button>
@@ -111,10 +135,14 @@ const enregistrerTout = async (): Promise<void> => {
         </button>
       </div>
     </div>
-    <OngletPlanningBudget
-      v-else-if="onglet === 'planning-budget'"
+    <OngletPlanningLots
+      v-else-if="onglet === 'planning'"
       :id="fiche.id"
-      :budget="budget"
+      @ouvrir="(o) => emit('ouvrir', o)"
+    />
+    <OngletBudgetLots
+      v-else-if="onglet === 'budget' && budget"
+      :id="fiche.id"
       :exercice-id="exerciceId"
       @change="emit('change')"
     />
@@ -194,14 +222,16 @@ const enregistrerTout = async (): Promise<void> => {
 
 <style scoped>
 .regroupe { display: grid; gap: 1.75rem; }
+@media (max-width: 56.25rem) { .regroupe { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0 0 0.75rem; font-size: 1.05rem; }
 
 .qualif-valeur { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .qualif-valeur { grid-template-columns: minmax(0, 1fr); } }
 .actions-onglet { position: sticky; bottom: 0.5rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; padding: 0.75rem 1.1rem; border: 1px solid var(--bordure); border-radius: 0.75rem; background: var(--surface); box-shadow: var(--ombre-panneau); }
 .bilan-modifs { margin: 0 auto 0 0; font-size: 0.9rem; }
 .aide-modifs { color: var(--texte-secondaire); }
 .deux-colonnes--architecture { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; align-items: start; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .carte-onglet { border: 1px solid var(--bordure); border-radius: 0.75rem; padding: 1rem 1.25rem; background: var(--surface); min-width: 0; }
 .note-onglet { margin: 0.75rem 0 0; color: var(--texte-secondaire); font-size: 0.9rem; }
 .retour::before { content: '← '; }

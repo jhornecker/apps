@@ -78,31 +78,33 @@ const parTrimestre = computed(() => (donnees.value?.tableauTrimestres.total.trim
       @reessayer="charger"
     />
     <template v-else>
-      <BarresEmpilees
-        :colonnes="colonnes"
-        :legende="legende"
-        :titre="t('budget.roadmap.graphe_budget')"
-        :formater="f.formaterMontantK"
-        :libelle-separateur="t('budget.roadmap.exercice_suivant')"
-        detail="panneau"
-        :initiale="initiale"
-        :libelle-repere="t('budget.roadmap.legende_base')"
-        :libelle-detail="t('budget.roadmap.panneau_budget')"
-        :texte-vide="t('budget.roadmap.panneau_vide')"
-      >
-        <template #infobulle="{ colonne }">
-          <InfobulleTrimestre
-            v-if="colonne && trimestreDe(colonne.cle)"
-            :libelle="colonne.libelle"
-            :infobulle="trimestreDe(colonne.cle)?.infobulle ?? vide"
-            :formater="f.formaterMontantK"
-            :nom="nom"
-            unite="budget"
-            ouvrable
-            @ouvrir="(id) => emit('ouvrir', id)"
-          />
-        </template>
-      </BarresEmpilees>
+      <GrapheEnGrand :titre="t('budget.roadmap.graphe_budget')">
+        <BarresEmpilees
+          :colonnes="colonnes"
+          :legende="legende"
+          :titre="t('budget.roadmap.graphe_budget')"
+          :formater="f.formaterMontantK"
+          :libelle-separateur="t('budget.roadmap.exercice_suivant')"
+          detail="panneau"
+          :initiale="initiale"
+          :libelle-repere="t('budget.roadmap.legende_base')"
+          :libelle-detail="t('budget.roadmap.panneau_budget')"
+          :texte-vide="t('budget.roadmap.panneau_vide')"
+        >
+          <template #infobulle="{ colonne }">
+            <InfobulleTrimestre
+              v-if="colonne && trimestreDe(colonne.cle)"
+              :libelle="colonne.libelle"
+              :infobulle="trimestreDe(colonne.cle)?.infobulle ?? vide"
+              :formater="f.formaterMontantK"
+              :nom="nom"
+              unite="budget"
+              ouvrable
+              @ouvrir="(id) => emit('ouvrir', id)"
+            />
+          </template>
+        </BarresEmpilees>
+      </GrapheEnGrand>
       <TableauBudgetTrimestres
         :donnees="donnees"
         :nom="nom"
@@ -125,6 +127,7 @@ const parTrimestre = computed(() => (donnees.value?.tableauTrimestres.total.trim
 
 <style scoped>
 .vue-budget { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .vue-budget { grid-template-columns: minmax(0, 1fr); } }
 .lecture { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .lecture b { color: var(--texte); }
 </style>

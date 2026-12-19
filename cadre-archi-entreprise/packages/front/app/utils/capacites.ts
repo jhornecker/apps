@@ -50,7 +50,7 @@ export type HierarchieApi = { ancetres: ResumeCapacite[]; enfants: ResumeCapacit
 export const MODES: readonly ModeCouleur[] = ['couverture', 'time', 'gaps']
 
 const COULEUR_COUVERTURE: Readonly<Record<Couverture, CouleurStatut>> = {
-  couverte: 'conforme', partielle: 'attente', sans_application: 'ecart', redondante: 'nuance',
+  couverte: 'brouillon', partielle: 'attente', sans_application: 'ecart', redondante: 'nuance',
 }
 const COULEUR_TIME: Readonly<Record<CodeTime, CouleurStatut>> = { invest: 'conforme', tolerate: 'nuance', migrate: 'attente', eliminate: 'ecart' }
 
@@ -69,10 +69,20 @@ export const couleurCellule = (mode: ModeCouleur, c: Pick<CelluleCarte, 'couvert
   return COULEUR_GAPS[niveauGaps(c.gapsOuverts)]
 }
 
+/**
+ * Une cellule à traiter ressort plus que les autres (scan du 17 déc.) : en couverture, une capacité sans application ou redondante ;
+ * en gaps, plusieurs gaps ouverts ; en TIME, « éliminer ». Ce qui ne demande rien (« couverte ») reste gris.
+ */
+export const celluleATraiter = (mode: ModeCouleur, c: Pick<CelluleCarte, 'couverture' | 'time' | 'gapsOuverts'>): boolean => {
+  if (mode === 'couverture') return c.couverture === 'sans_application' || c.couverture === 'redondante'
+  if (mode === 'time') return c.time === 'eliminate'
+  return niveauGaps(c.gapsOuverts) === 'plusieurs'
+}
+
 /** Entrées de légende de chaque mode : clé de libellé (`capacites.legende.<mode>.<cle>`) et couleur. */
 export const LEGENDES: Readonly<Record<ModeCouleur, readonly { cle: string; couleur: CouleurStatut }[]>> = {
   couverture: [
-    { cle: 'couverte', couleur: 'conforme' }, { cle: 'partielle', couleur: 'attente' },
+    { cle: 'couverte', couleur: 'brouillon' }, { cle: 'partielle', couleur: 'attente' },
     { cle: 'sans_application', couleur: 'ecart' }, { cle: 'redondante', couleur: 'nuance' },
   ],
   time: [

@@ -3,7 +3,7 @@
   "alerte": {
     "portefeuille_manquant": "Cette initiative n'est rattachée à aucun portefeuille : à rattacher.",
     "portefeuille_inconnu": "Le portefeuille de cette initiative n'existe pas dans le paramétrage.",
-    "origine_manquante": "Cette initiative n'a pas d'origine : à renseigner.",
+    "origine_manquante": "L'origine de la demande n'est pas renseignée : à renseigner.",
     "origine_inconnue": "L'origine de cette initiative n'existe pas dans le paramétrage."
   },
   "alertes_titre": "Rattachement",

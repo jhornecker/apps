@@ -67,8 +67,10 @@ const dateTexte = (d: string | null | undefined): string => (d === null || d ===
 
 <style scoped>
 .fusion { display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .fusion { grid-template-columns: minmax(0, 1fr); } }
 .note { margin: 0.15rem 0 0; color: var(--texte-secondaire); font-size: 0.85rem; }
 fieldset { display: grid; gap: 0.4rem; margin: 0; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
 legend { font-weight: 600; font-size: 0.88rem; padding: 0 0.3rem; }
 fieldset label { display: flex; gap: 0.5rem; align-items: center; }
 </style>

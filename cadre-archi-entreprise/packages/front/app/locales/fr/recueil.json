@@ -120,6 +120,8 @@
     "texte": "La demande est inscrite à la prochaine séance de la Design Authority. Si cette séance a lieu après le comité, la ligne du recueil passe en rouge.",
     "initiative": "Initiative : {id}",
     "comite": "Comité visé : {date}",
+    "choisir_seance": "Séance de la Design Authority",
+    "aucune_seance_da": "Aucune séance de la Design Authority à venir : la demande sera créée sans séance, vous pourrez l'inscrire ensuite.",
     "comite_aucun": "Comité : aucune séance choisie pour l'instant",
     "confirmer": "Créer la demande",
     "annuler": "Annuler"

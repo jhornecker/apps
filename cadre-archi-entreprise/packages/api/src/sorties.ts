@@ -1,6 +1,6 @@
-import type { ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
+import type { ApercuDepreciationEnjeu, ArbreEnjeuxApi, CarteCapacites, NoeudOrphelin as NoeudOrphelinCarte, MatriceTime, Fiche, Flash, GroupeDecisionsEnAttente, LigneListe, LigneEnjeuServi, MatriceGaps, ResumeObjet, ResumeReference, Version, ValidationVue, MatriceAdherences } from '@cadre/application'
 import { SortieNoms, LIENS_ENJEU_SERVI, ChoixEquipeVue, EquipeLue, LectureRoadmap, SENS_DEPENDANCE, SortieEquipes as SortieEquipesApplication } from '@cadre/application'
-import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, NiveauFinDeSupport, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
+import { ApercuChargement, PersonneDesignee, CODES_ETAPE_PARCOURS, MeteoCode, RaisonMeteo, Confiance, TailleMacro, Priorite, StatutInitiative, DecisionId, InstanceId, TypeInstance, AppId, CapId, ClassementTime, COUVERTURES_CAPACITE, Criticite, NiveauFinDeSupport, DateIso, EnjId, GapId, IniId, NoteModification, ChangementChamp, Lien, NiveauCapacite, Objet, ObjetId, QUESTIONS_QUALIFICATION, StatutCapacite, TYPES_LIEN, TypeObjet, CodeParametre, LotIniId, Portefeuille, StatutLot, LienLot, ALERTES_LOT, ETATS_EXECUTION, NIVEAUX_ALERTE, Trimestre, ValidationInitiative, MATURITES_CHIFFRAGE, TypeRevue, ALERTES_VALIDATION, ALERTES_DEPENDANCE, ETATS_DEPENDANCE, NATURES_DEPENDANCE, CRITICITES_DEPENDANCE, SIGNAUX_ADHERENCE, QUALIFICATIONS_ADHERENCE, ETATS_ADHERENCE, PieceJointe, CodeCalcul, ModeMesure, NiveauEnjeu, UniteResultat, FlashProfil, PerimetreDeUtilisateur } from '@cadre/domaine'
 import { z } from 'zod'
 import { SortieRevues } from './routes-revues-sorties.ts'
 
@@ -20,7 +20,7 @@ export const SortieResumes = z.array(ResumeAvecCode)
 
 /** Suggestion d'un champ de recherche d'objet lié : `date` et `instance` pour une revue seulement. */
 export const SortieReferences = z.array(
-  ResumeAvecCode.extend({ date: DateIso.optional(), instance: z.string().optional() }),
+  ResumeAvecCode.extend({ date: DateIso.optional(), instance: z.string().optional(), chemin: z.string().optional() }),
 ) satisfies z.ZodType<readonly ResumeReference[]>
 
 const ResumeCapacite = z.object({ id: CapId, titre: z.string(), niveau: NiveauCapacite, statut: StatutCapacite })
@@ -39,11 +39,15 @@ export const SortieFiche = z.object({
   empreinte: z.string(),
   noms: SortieNoms,
   calendrier: z.object({ debut: Trimestre.nullable(), duree: z.number().int(), fin: Trimestre.nullable(), provisoire: z.boolean(), lotsFinissentLe: Trimestre.nullable() }).nullable(),
-  calcules: z.object({ chargeInterneJh: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
+  calcules: z.object({ chargeInterneJh: z.number().optional(), chargeTransverseJh: z.number().optional(), coutDemande: z.number().optional(), taille: TailleMacro.optional(), accompagnementPct: z.number().optional() }).nullable(),
   maturiteChiffrage: z.enum(MATURITES_CHIFFRAGE).nullable(),
   qualificationDeduite: z.object({ sponsor: z.string().optional(), nature: z.string().optional() }).nullable(),
   finDeSupport: SortieFinSupport.nullable(),
   etats: z.record(z.string(), z.unknown()).nullable(),
+  alertesLiens: z.array(z.object({ lien: z.string(), cible: z.string(), titre: z.string(), code: z.string().nullable(), depreciele: DateIso, motif: z.string() })),
+  notations: z.array(z.object({ application: z.string(), titre: z.string(), niveau: z.string() })).nullable(),
+  gestesEnjeu: z.object({ deprecier: z.boolean(), retablir: z.boolean(), supprimer: z.boolean() }).nullable(),
+  depreciation: z.object({ le: DateIso, par: z.string(), motif: z.string() }).nullable(),
 }) satisfies z.ZodType<Fiche>
 
 /** Signal d'une ligne de liste (UX-E33) : présent seulement quand la liste est demandée avec `signal`. */
@@ -151,7 +155,7 @@ export const SortiePortefeuilles = z.object({
 export const SortieAgenda = z.array(z.object({
   typeInstance: TypeInstance,
   portefeuille: CodeParametre.nullable(),
-  seances: z.array(z.object({ id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), decisions: z.number().int() })),
+  seances: z.array(z.object({ id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), decisions: z.number().int(), pleine: z.boolean() })),
   prochaine: InstanceId.nullable(),
 }))
 
@@ -161,7 +165,7 @@ export const SortieEcheancesInstances = z.object({
   horizonJours: z.number().int(),
   seances: z.array(z.object({
     id: InstanceId, titre: z.string(), date: DateIso, statut: z.string(), dureeMin: z.number().int(), typeInstance: TypeInstance, portefeuille: CodeParametre.nullable(),
-    decisions: z.array(z.object({ id: DecisionId, titre: z.string(), statut: z.string() })),
+    decisions: z.array(z.object({ id: DecisionId, titre: z.string(), statut: z.string() })), pleine: z.boolean(),
   })),
 })
 
@@ -174,7 +178,7 @@ export const SortieLotsInitiative = z.object({
   modifiable: z.boolean(),
   demarrage: z.string().nullable(), dureeTrimestres: z.number().int().nullable(), minimum: z.number().int(), reste: z.number().int(),
   lots: z.array(z.object({
-    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), demarrage: Trimestre.nullable(), equipe: z.string().nullable(), equipePropre: EquipeLue.nullable(), equipeEffective: EquipeLue.nullable(), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), confiance: Confiance.nullable(),
+    id: LotIniId, titre: z.string(), statut: StatutLot, livrables: z.string().nullable(), dureeTrimestres: z.number().nullable(), liens: z.array(LienLot), demarrage: Trimestre.nullable(), equipe: z.string().nullable(), equipePropre: EquipeLue.nullable(), equipeEffective: EquipeLue.nullable(), taille: TailleMacro.nullable(), chargeJh: z.number().nullable(), budget: z.number().nullable(), confiance: Confiance.nullable(),
     statutsAtteignables: z.array(StatutLot), supprimable: z.boolean(), alertes: z.array(z.enum(ALERTES_LOT)), suiteDe: LotIniId.nullable(), periode: PeriodeSortie.nullable(),
     alertesDependances: z.array(z.object({ code: z.enum(ALERTES_DEPENDANCE), niveau: z.enum(NIVEAUX_ALERTE), cible: z.string() })),
   })),
@@ -197,6 +201,32 @@ export const SortieEquipes = SortieEquipesApplication
 
 // --- Roadmap en lecture seule (UX-E12-F03) : le schéma zod est celui de l'application, une seule source ---------------------------
 export const SortieVueRoadmap = LectureRoadmap
+
+// --- Aperçu de la charge des équipes d'un projet en cours de saisie (UX-E40, W2) ---------------------------------------------------
+export const SortieApercuChargeEquipes = z.object({
+  joursProductifsTrimestre: z.number(),
+  surcharge: z.boolean(),
+  equipes: z.array(z.object({
+    equipe: z.string(), libelle: z.string(), personnes: z.number(), surcharge: z.boolean(),
+    trimestres: z.array(z.object({ trimestre: Trimestre, joursProjet: z.number(), joursAutres: z.number(), capaciteJours: z.number(), taux: z.number().nullable(), niveau: z.enum(['normal', 'orange', 'rouge']).nullable() })),
+  })),
+  build: z.object({ montant: z.number().nullable(), origine: z.enum(['lots', 'saisi']), lotsSansBudget: z.number() }),
+  coherence: z.array(z.object({ code: z.enum(['lot_sans_budget', 'charge_sans_equipe', 'lot_hors_calendrier']), lots: z.array(z.string()), geste: z.enum(['caler_lots', 'affecter_equipe', 'revoir_chiffrage']), nombre: z.number() })),
+})
+
+// --- Aperçu de l'assistant de création (UX-E40, W2) : lecture seule -----------------------------------------------------------------
+export const SortieApercuCreation = z.object({
+  etapes: z.array(z.object({ code: z.enum(['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif']), complete: z.boolean(), manque: z.array(z.string()) })),
+  qualification: z.object({ repondues: z.number(), total: z.number(), manquantes: z.array(z.object({ question: z.string(), origine: z.string() })) }),
+  voisines: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), proximite: z.enum(['tres', 'peu']) })),
+  applications: z.array(z.object({ id: z.string(), titre: z.string() })),
+  placement: z.object({ niveau: z.number().nullable(), cout: z.number().nullable(), quadrant: z.enum(['quick_wins', 'projets_majeurs', 'petits_gains', 'a_questionner']).nullable(), points: z.array(z.object({ cout: z.number(), valeur: z.number() })) }),
+  trimestresProposes: z.array(Trimestre),
+  dureeMax: z.number(),
+  directions: z.array(z.object({ code: z.string(), libelle: z.string() })),
+  titreReprise: z.object({ id: z.string(), titre: z.string() }).nullable(),
+  etapeReprise: z.enum(['quoi', 'que_fait_on', 'pourquoi', 'combien', 'recapitulatif']).nullable(),
+})
 
 /** Export pptx de la roadmap : le fichier part dans la réponse (base64), rien n'est stocké. */
 export const SortieExportReferentiel = z.object({
@@ -229,6 +259,7 @@ export const SortieValidation = z.object({
   maturite: SortieRevues.shape.maturite,
   situation: SortieRevues.shape.situation,
   prochaineAction: SortieRevues.shape.prochaineAction,
+  decisionsLiees: z.array(z.object({ id: z.string(), titre: z.string(), statut: z.string(), typeDecision: z.string().nullable(), date: z.string().nullable(), seance: z.string().nullable() })),
 }) satisfies z.ZodType<ValidationVue>
 
 // --- Dépendances (L4-E02) ----------------------------------------------------------------------------------------------------
@@ -307,6 +338,7 @@ export const SortieMatriceAdherences = z.object({
   dependances: z.array(z.object({
     source: z.string(), sourceInitiative: IniId, cible: z.string(), cibleResolue: z.string().nullable(), cibleInitiative: IniId, criticite: z.enum(CRITICITES_DEPENDANCE), nature: z.enum(NATURES_DEPENDANCE),
     etat: z.enum(ETATS_DEPENDANCE), nonTenue: z.boolean(), conflitPriorite: z.boolean(),
+    justification: z.string().nullable(), livrableAttendu: z.string().nullable(), aConfirmer: z.boolean(),
   })),
   conflitsPriorite: z.array(z.object({ source: IniId, cible: IniId, prioriteSource: Priorite, prioriteCible: Priorite })),
   arbitragesOuverts: z.array(z.object({ decision: z.string(), initiatives: z.array(IniId) })),
@@ -316,15 +348,18 @@ export const SortieMatriceAdherences = z.object({
   }),
 }) satisfies z.ZodType<MatriceAdherences>
 
+/** UX-E42 : données de l'état déprécié : quand, par qui, pourquoi ; `cascade` : enjeu dont la dépréciation l'a emporté ; `avant` (enjeu) : statut rendu par « Rétablir ». */
+const SortieDepreciation = z.object({ le: DateIso, par: z.string(), motif: z.string(), cascade: z.string().nullable(), avant: z.enum(['propose', 'valide']).optional() })
 const ResultatCleApi = z.object({
   id: z.string(), code: z.string(), libelle: z.string(), mode: ModeMesure, unite: UniteResultat,
   depart: z.number().nullable(), actuel: z.number().nullable(), cible: z.number().nullable(), echeance: DateIso.nullable(),
   calcul: CodeCalcul.nullable(), progression: z.number().int().min(0).max(100).nullable(), misAJourLe: DateIso.nullable(),
+  statut: z.enum(['actif', 'deprecie']), depreciation: SortieDepreciation.nullable(), alertes: z.array(z.enum(['cible_egale_depart', 'valeur_negative'])),
 })
 const AlerteEnjeu = z.enum(['non_rattache', 'sans_resultat_cle', 'resultat_sans_valeur', 'sans_gap'])
 const EnjeuOperationnel = z.object({
   id: EnjId, titre: z.string(), porteur: PersonneDesignee.nullable(), horizon: z.number().int().nullable(), statut: z.string(), nbGaps: z.number().int(),
-  resultatsCles: z.array(ResultatCleApi), alertes: z.array(AlerteEnjeu),
+  resultatsCles: z.array(ResultatCleApi), resultatsClesDeprecies: z.array(ResultatCleApi), alertes: z.array(AlerteEnjeu),
 })
 /** Arbre des enjeux en OKR (LLD enjeux-okr § 2.6) : codes d'affichage, progression et valeurs calculées par le serveur. */
 export const SortieArbreEnjeux = z.object({
@@ -334,8 +369,19 @@ export const SortieArbreEnjeux = z.object({
     operationnels: z.array(EnjeuOperationnel.extend({ code: z.string() })),
   })),
   nonRattaches: z.array(EnjeuOperationnel),
+  deprecies: z.array(z.object({ id: z.string(), titre: z.string(), niveau: NiveauEnjeu, strategique: z.string().nullable(), depreciation: SortieDepreciation })),
+  plafondAtteint: z.boolean(),
   noms: SortieNoms,
 }) satisfies z.ZodType<ArbreEnjeuxApi>
+
+/** UX-E42 : aperçu servi à la fenêtre « Déprécier » / « Supprimer » d'un enjeu. */
+const ResumeEnjeuApercu = z.object({ id: z.string(), titre: z.string(), code: z.string().nullable() })
+export const SortieApercuDepreciationEnjeu = z.object({
+  id: z.string(), niveau: NiveauEnjeu, deprecie: z.boolean(),
+  operationnels: z.array(ResumeEnjeuApercu), strategiquesCibles: z.array(ResumeEnjeuApercu),
+  liesActifs: z.array(z.object({ id: z.string(), type: z.string(), titre: z.string(), lien: z.string() })),
+  supprimable: z.boolean(), bloquants: z.array(z.object({ type: z.string(), id: z.string() })),
+}) satisfies z.ZodType<ApercuDepreciationEnjeu>
 
 // Enjeux servis, tags du parc, transformation de tags et export de la liste (LLD initiative-enjeu-tags).
 /** Enjeux servis d'une initiative : `code` (S1, O1.2) nul pour un enjeu hors de l'arbre (abandonné, non rattaché). */
@@ -353,6 +399,18 @@ export const SortieFlashProfil = FlashProfil
 
 // Périmètres déclarés du Flash (LLD flash-profil 2.3) : `erreur` est un code neutre quand le fichier est invalide (jamais son contenu).
 export const SortiePerimetres = z.object({ utilisateurs: z.array(PerimetreDeUtilisateur), erreur: z.string().nullable().optional() })
+
+/** Directions proposées au champ sponsor (UX-E40, RG-PB-08) ; `erreur` : code neutre quand le fichier est invalide. */
+export const SortieDirections = z.object({ directions: z.array(z.object({ code: z.string(), libelle: z.string(), active: z.boolean() })), erreur: z.string().nullable().optional() })
+
+/** Borne de durée d'un lot et d'une initiative (UX-E40, RG-LOT-04) ; `erreur` : code neutre quand le fichier est invalide. */
+export const SortiePlanning = z.object({
+  dureeMaxTrimestres: z.number().int(),
+  seuilDepassementKeur: z.number().nullable(),
+  seuilDepassementPct: z.number().nullable(),
+  seuilsEffectifs: z.object({ keur: z.number().nullable(), pct: z.number().nullable() }),
+  erreur: z.string().nullable().optional(),
+})
 
 /** Dernière visite du Flash notée (LLD flash-profil 2.5) : le jour noté. */
 export { SortieNoterVisite } from '@cadre/domaine'

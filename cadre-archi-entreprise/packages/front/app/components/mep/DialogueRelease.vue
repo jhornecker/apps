@@ -126,10 +126,14 @@ const enregistrer = async (): Promise<void> => {
         <label>{{ t('mep.dialogue.prevue') }}<input
           v-model="prevue"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
         ></label>
         <label>{{ t('mep.dialogue.reelle') }}<input
           v-model="reelle"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
         ></label>
       </fieldset>
       <label>{{ t('mep.dialogue.commentaire') }}<input
@@ -160,11 +164,14 @@ const enregistrer = async (): Promise<void> => {
 
 <style scoped>
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select, textarea { min-width: 0; padding: 0.45rem 0.65rem; font: inherit; font-weight: 400; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 select:disabled, input:disabled { background: var(--surface-douce); cursor: default; }
 fieldset { display: grid; gap: 0.6rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
+@media (max-width: 56.25rem) { fieldset { grid-template-columns: minmax(0, 1fr); } }
 legend { padding: 0 0.3rem; font-weight: 600; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .champs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 .alerte { color: var(--texte-ecart); margin: 0; font-size: 0.85rem; }
 .aide { color: var(--texte-secondaire); margin: 0; font-size: 0.85rem; }
 </style>

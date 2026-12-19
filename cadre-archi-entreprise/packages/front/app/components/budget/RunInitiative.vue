@@ -41,7 +41,7 @@ const choisir = (champs: Partial<RunApi>): void => {
           :repli="t('budget.initiative.run_aucun')"
           effacable
           @valider="saisirMontant"
-        /> {{ t('budget.unite.euros') }}
+        />
       </span>
       <template v-if="run !== null">
         <span>{{ t('budget.initiative.run_debut') }} <span class="aide">· {{ t('budget.initiative.run_debut_aide') }}</span></span>
@@ -68,6 +68,14 @@ const choisir = (champs: Partial<RunApi>): void => {
         />
       </template>
     </div>
+    <p
+      v-if="modifiable && run !== null && run.nature === 'autre' && run.debut === 'livraison'"
+      class="aide"
+      role="status"
+      data-testid="run-valeurs-par-defaut"
+    >
+      {{ t('budget.initiative.run_par_defaut') }}
+    </p>
   </Carte>
 </template>
 

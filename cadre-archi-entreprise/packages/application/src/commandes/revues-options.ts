@@ -1,5 +1,5 @@
 import {
-  CheminPieceJointe, criteresSansOptionsRetirees, definirCriteres, DecisionId, EffetOption, OrigineOption, decisionFigee, definirDocument, definirOptions, DemandeOption, err, ok, OptionId, refusBudgetRevue, refusOptionsRevue, UrlHttps,
+  CheminPieceJointe, CRITERE_AUJOURDHUI, VALEUR_CRITERE_MAX, criteresSansOptionsRetirees, definirCriteres, DecisionId, EffetOption, OrigineOption, decisionFigee, definirDocument, definirOptions, DemandeOption, err, ok, OptionId, refusBudgetRevue, refusOptionsRevue, UrlHttps,
   type Decision, type Initiative, type Lien, type Result, type RevueEngagement, type SaisieOption,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -12,6 +12,8 @@ import { contexteBudgetRevue, peutAgirSurRevues, trouverRevue, type DepsRevues }
 // Options et document d'une décision (UX-E21-R4, LLD § 8.1, 8.2 et 8.10). L'architecte les définit pour toute décision ; le porteur, pour une décision de revue de SON initiative.
 // Une décision de revue garde toujours son option `O1` (la demande du projet, lue sur la revue) ; les autres options portent leur demande (RG-REV-33 et 34).
 
+/** Valeur d'un critère : zone de texte sur plusieurs lignes, les retours à la ligne sont gardés. */
+const TexteLong = (max: number) => z.string().max(max * 2).transform((t) => t.replaceAll('\r\n', '\n').replaceAll(/[^\P{Cc}\n]/gu, ' ').trim()).pipe(z.string().max(max))
 const Texte = (max: number) => z.string().trim().max(max).transform((t) => t.replaceAll(/\p{Cc}/gu, ' ').trim())
 
 export const EntreeOptionDecision = z.strictObject({
@@ -81,9 +83,9 @@ export const definirOptionsDecision =
     if (!lu.success) return err(invalide(lu.error))
     const e = lu.data
     return surDecision(deps, 'definirOptionsDecision', e.decision, async (decision, revue, auteur) => {
-      // La rallonge ne passe que par sa demande formelle (`demanderRallonge`) : ses options sont figées et nul autre arbitrage ne porte l'effet « rallonge ».
-      if (decision.rallonge !== null) return err(validation('options', 'options_de_rallonge_figees'))
-      if (e.options.some((o) => o.effet?.code === 'rallonge')) return err(validation('options.effet', 'effet_rallonge_reserve'))
+      // Une demande budgétaire ne passe que par sa demande formelle (`demanderBudget`, `demanderRallonge`) : ses options sont figées et nul autre arbitrage ne porte un effet « accorder ».
+      if (decision.demandeBudgetaire !== null) return err(validation('options', 'options_de_demande_figees'))
+      if (e.options.some((o) => o.effet?.code === 'accorder' || o.effet?.code === 'accorder_partiel')) return err(validation('options.effet', 'effet_demande_reserve'))
       const saisies: SaisieOption[] = e.options.map((o) => ({ ...o }))
       const definies = definirOptions(decision, saisies)
       if (!definies.ok) return definies
@@ -136,7 +138,7 @@ export const definirDocumentDecision =
 
 export const EntreeDefinirCriteresDecision = z.strictObject({
   decision: DecisionId,
-  criteres: z.array(z.strictObject({ id: z.string().regex(/^C\d{1,3}$/).optional(), libelle: Texte(80), valeurs: z.record(OptionId, Texte(200)).optional(), origine: z.enum(['personne', 'assistant', 'document']).optional() })).max(12),
+  criteres: z.array(z.strictObject({ id: z.string().regex(/^C\d{1,3}$/).optional(), libelle: Texte(80), valeurs: z.record(z.union([OptionId, z.literal(CRITERE_AUJOURDHUI)]), TexteLong(VALEUR_CRITERE_MAX)).optional(), origine: z.enum(['personne', 'assistant', 'document']).optional() })).max(12),
 })
 export type EntreeDefinirCriteresDecision = z.input<typeof EntreeDefinirCriteresDecision>
 

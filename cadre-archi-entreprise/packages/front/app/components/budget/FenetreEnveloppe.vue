@@ -205,6 +205,7 @@ const valider = (): void => {
 .badge--ouverture { background: color-mix(in srgb, var(--statut-attente) 18%, var(--surface)); }
 .badge--saisie { background: color-mix(in srgb, var(--statut-conforme) 18%, var(--surface)); }
 .champ { display: grid; gap: 0.25rem; max-width: 14rem; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 .champ input { font: inherit; padding: 0.4rem 0.6rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); text-align: right; }
 .rouge { color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .staffing { margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface-douce); }

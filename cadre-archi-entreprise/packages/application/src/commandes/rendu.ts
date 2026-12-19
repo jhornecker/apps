@@ -90,6 +90,22 @@ export const genererSlideDecision =
   }
 
 /**
+ * « Télécharger seulement » (rejeu 19/12, E5/H6) : la même slide de décision, rendue et renvoyée dans la réponse, **sans rien écrire** (aucune pièce jointe).
+ * Lecture : tout rôle qui voit l'ADR, un lecteur compris.
+ */
+export const exporterSlideDecision =
+  (deps: DepsRendu) =>
+  async (entree: { adr: DecisionId }): Promise<Result<{ nom: string; contenu: Uint8Array }, ErreurCommande>> => {
+    const acces = autoriser(deps, 'exporterSlideDecision', entree.adr)
+    if (!acces.ok) return acces
+    const adr = await charger(deps.depot, entree.adr, 'decision')
+    if (!adr.ok) return adr
+    const rendu = await deps.rendu.slideDecision({ adr: await donneesAdr(deps, adr.valeur) })
+    if (!rendu.ok) return rendu
+    return ok({ nom: `decision-${adr.valeur.id}.pptx`, contenu: rendu.valeur })
+  }
+
+/**
  * Pack d'une revue : ordre du jour (ADR inscrits à la séance et initiatives traitées, dans l'ordre) et une slide par ADR
  * inscrit. Joint à la revue. Les ADR sortis de l'ordre du jour (refusés, remplacés…) restent listés avec leur statut.
  */

@@ -1,4 +1,4 @@
-import { etaler, trimestresEtalables, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeRallonge, type Initiative } from '@cadre/domaine'
+import { etaler, montantsInitiative, trimestresEtalables, PropositionEtaler, SituationAtterrissage, Trimestre, trimestreDeDate, type ContexteMontants, type DemandeBudgetaire, type Initiative } from '@cadre/domaine'
 import { z } from 'zod'
 import { roleArchitecteOuPorteurDeLaSienne } from '../securite/role-initiative.ts'
 import { situationDe } from './atterrissage-calcul.ts'
@@ -26,8 +26,12 @@ export const LectureAtterrissage = SituationAtterrissage.extend({
   /** Prévu effectif total (modulations comprises) et part restant à consommer dans l'atterrissage, en euros. */
   totalPrevu: z.number(),
   restantProjete: z.number(),
+  /** Part projetée de l'exercice : consommé, sinon modulé, sinon prévu, sur les quatre trimestres de l'exercice ; nulle sans exercice. Lue par l'en-tête de la fiche. */
+  projeteExercice: z.number().nullable(),
   /** Trimestre courant du serveur (le dernier relevable). */
   trimestreCourant: Trimestre,
+  /** Vrai quand l'initiative est chiffrée mais pas encore retenue : le budget est alors un coût demandé, pas un budget retenu. */
+  nonRetenue: z.boolean(),
   /** Rallonge demandée ou accordée la plus récente de l'initiative (UX-E36 § 2.3), nulle sinon. */
   rallonge: z.strictObject({ decision: z.string(), statut: z.string(), montant: z.number(), capex: z.number(), opex: z.number(), justification: z.string(), demandeLe: z.string(), demandePar: z.string(), budgetSiAccordee: z.number(), ecartSiAccordee: z.number() }).nullable(),
   /** Noms des auteurs du relevé et de la rallonge (annuaire) ; absent quand la lecture n'en cite pas ou que l'annuaire ne répond pas. */
@@ -48,10 +52,10 @@ const geste = (i: Initiative, u: Utilisateur, action: Action, debut: Trimestre |
 }
 
 /** Rallonge lue sur une décision (la plus récente de l'initiative). */
-export type RallongeLue = { readonly id: string; readonly statut: string; readonly demande: DemandeRallonge }
+export type RallongeLue = { readonly id: string; readonly statut: string; readonly demande: DemandeBudgetaire }
 
 export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants | null, u: Utilisateur, aujourdhui: string, rallonge: RallongeLue | null = null, etalerJusqua?: Trimestre): LectureAtterrissage => {
-  const situation = situationDe(i, ctx)
+  const situation = situationDe(i, ctx, trimestreDeDate(aujourdhui))
   const dernier = [...i.consomme].sort((a, b) => (a.trimestre < b.trimestre ? 1 : -1))[0]
   const debut = i.demarrage ?? i.dateSouhaitee
   const relever = geste(i, u, 'releverConsomme', debut)
@@ -66,8 +70,10 @@ export const lireAtterrissage = (i: Initiative, ctx: ContexteMontants | null, u:
     enDepassement: situation.ecart > 0,
     totalPrevu: situation.trimestres.reduce((t, x) => t + (x.module ?? x.prevu), 0),
     restantProjete: situation.atterrissage - situation.consomme,
+    projeteExercice: ctx === null ? null : situation.trimestres.filter((x) => ctx.trimestres.includes(x.trimestre)).reduce((t, x) => t + (x.consomme ?? x.module ?? x.prevu), 0),
     etaler: etaler(situation, etalerJusqua === undefined ? {} : { jusqua: etalerJusqua }),
     trimestreCourant: trimestreDeDate(aujourdhui),
+    nonRetenue: ctx !== null && montantsInitiative(i, ctx).statutBudget === 'non_retenue',
     rallonge: rallonge === null ? null : {
       decision: rallonge.id, statut: rallonge.statut, montant: rallonge.demande.montant, capex: rallonge.demande.capex, opex: rallonge.demande.opex,
       justification: rallonge.demande.justification, demandeLe: rallonge.demande.demandeLe, demandePar: rallonge.demande.demandePar, budgetSiAccordee: situation.budget + rallonge.demande.montant, ecartSiAccordee: situation.atterrissage - (situation.budget + rallonge.demande.montant),

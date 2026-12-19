@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify'
-import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture, OptionId, CLES_AUTOMATIQUES } from '@cadre/domaine'
+import { personneDesignee, PersonneDesignee, DecisionId, DateIso, IniId, IssueDecision, ok, RequisAvant, InstanceId, Objet, PieceJointe, RegId, CodeParametre, NatureEcart, TypeDecision, TypeInstance, AvisArchitecture, OptionId, CLES_AUTOMATIQUES } from '@cadre/domaine'
 import { z } from 'zod'
 import { commande, lecture } from './routes-aide.ts'
 import { GesteDecisionVue } from '@cadre/application'
 import type { DepsRoutes } from './routes-aide.ts'
-import { sortieObjet, optionnel } from './routes-communs.ts'
+import { sortieObjet, optionnel, PPTX } from './routes-communs.ts'
+import { SortieExportRoadmap } from './sorties.ts'
 
 export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsRoutes): void => {
   const strict = z.strictObject
@@ -51,14 +52,20 @@ export const enregistrerRoutesDecisions = (serveur: FastifyInstance, deps: DepsR
   commande(serveur, deps, 'rendreDecision', strict({
     id: DecisionId, revue: optionnel(InstanceId), optionRetenue: z.union([OptionId, z.literal('aucune')]), motif: optionnel(z.string().max(4000)), retirees: optionnel(z.array(z.enum(CLES_AUTOMATIQUES)).max(20)),
     taches: optionnel(z.array(strict({ libelle: z.string().max(200), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) })).max(10)),
+    accorde: optionnel(strict({ capex: z.number().int().min(0), opex: z.number().int().min(0) })),
     empreintes: z.record(z.string().max(20), z.string().max(64)),
-  }), sortieObjet, (c, e) => c.rendreDecision({ id: e.id, optionRetenue: e.optionRetenue, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.motif === undefined ? {} : { motif: e.motif }), ...(e.retirees === undefined ? {} : { retirees: e.retirees }), ...(e.taches === undefined ? {} : { taches: e.taches }), empreintes: e.empreintes }))
+  }), sortieObjet, (c, e) => c.rendreDecision({ id: e.id, ...(e.accorde === undefined ? {} : { accorde: e.accorde }), optionRetenue: e.optionRetenue, ...(e.revue === undefined ? {} : { revue: e.revue }), ...(e.motif === undefined ? {} : { motif: e.motif }), ...(e.retirees === undefined ? {} : { retirees: e.retirees }), ...(e.taches === undefined ? {} : { taches: e.taches }), empreintes: e.empreintes }))
   commande(serveur, deps, 'gererTacheAdr', z.union([
     strict({ adr: DecisionId, operation: z.literal('ajouter'), tache: tacheNouvelle }),
     strict({ adr: DecisionId, operation: z.literal('modifier'), id: z.string().max(10), tache: strict({ libelle: optionnel(z.string().max(4000)), responsable: optionnel(personneDesignee(200)), echeance: optionnel(DateIso) }) }),
     strict({ adr: DecisionId, operation: z.literal('statut'), id: z.string().max(10), statut: z.enum(['todo', 'abandonnee', 'done']), motif: optionnel(z.string().max(4000)) }),
   ]), sortieObjet, (c, e) => c.gererTacheAdr(e as never))
   commande(serveur, deps, 'genererSlideDecision', strict({ id: DecisionId }), PieceJointe, (c, e) => c.genererSlideDecision({ adr: e.id }))
+  // « Télécharger seulement » : même slide, renvoyée en base64, rien n'est écrit (aucune pièce jointe)
+  commande(serveur, deps, 'exporterSlideDecision', strict({ id: DecisionId }), SortieExportRoadmap, async (c, e) => {
+    const r = await c.exporterSlideDecision({ adr: e.id })
+    return r.ok ? ok({ nom: r.valeur.nom, type: PPTX, contenuBase64: Buffer.from(r.valeur.contenu).toString('base64') }) : r
+  })
   commande(serveur, deps, 'genererPackRevue', strict({ id: InstanceId }), PieceJointe, (c, e) => c.genererPackRevue({ revue: e.id }))
   commande(serveur, deps, 'remplacerAdr', strict({ id: DecisionId, remplacePar: DecisionId }), sortieObjet, (c, e) => c.remplacerAdr(e))
 }

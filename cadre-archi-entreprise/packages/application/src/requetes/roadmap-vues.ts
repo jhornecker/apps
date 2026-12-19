@@ -3,7 +3,7 @@ import { comparerCodes,
   initiativesADater, IniId, LotIniId, lotsDeLaRoadmap, montantsInitiative, NATURES_DEPENDANCE, NIVEAUX_ALERTE, noeudDeSource, noeudsMetro, ok,
   PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, pireNiveauDependances, placementsDeInitiative, Priorite, rangerParPortefeuille, rangerParPriorite, rangsDansLeTrimestre,
   SituationRoadmap, situationDansExercice, StatutLot, teinteDeRang, trimestresDeLHorizon, Trimestre, indexDe,
-  type Equipe, type Initiative, type ParametragePortefeuilles, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
+  type Equipe, type ExerciceCalcul, type Initiative, type ParametragePortefeuilles, type InitiativeACharger, type NoeudMetro, type Placement, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation, type ErreurCommande } from '../commandes/commun.ts'
@@ -14,6 +14,7 @@ import { dependancesSurPlacements } from './dependances.ts'
 import { tousVisibles } from './commun.ts'
 import type { DepsPortefeuilles } from './portefeuilles.ts'
 import { exerciceParDefaut } from './exercice.ts'
+import { initiativeACharger, joursTrimestreDe } from './charge-initiative.ts'
 import { exerciceCalculDepuis } from './tjm-exercice.ts'
 
 // Roadmap en lecture seule (UX-E12-F03, LLD UX-E12-L2 § 3.1) : une photo des dates posées en amont (campagne et fiches). Schémas zod, types dérivés.
@@ -35,6 +36,8 @@ export const LigneRoadmap = z.object({
   situation: SituationRoadmap.nullable(),
   /** Build de l'exercice affiché (k€ arrondis), nul sans Budget ni exercice : le montant dit dans la barre. */
   montantExercice: z.number().nullable(),
+  /** Coût total alloué de l'initiative, toutes années (E8) : dit dans l'infobulle de la barre, à côté du montant de l'exercice. */
+  montantTotal: z.number().nullable(),
   dependances: z.object({ nombre: z.number().int().min(1), niveau: Niveau }).nullable(),
   lots: z.array(LotRoadmap),
 })
@@ -110,13 +113,13 @@ const Entree = z.strictObject({
 })
 export type EntreeRoadmapVues = z.input<typeof Entree>
 
-type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap | null; readonly montant: number | null }
+type Perimetre = { readonly i: Initiative; readonly situation: SituationRoadmap | null; readonly montant: number | null; readonly total: number | null }
 
 const horsDe = (debut: Trimestre, fin: Trimestre, trimestres: readonly Trimestre[]): boolean =>
   indexDe(fin) < indexDe(trimestres[0] ?? '0-T1') || indexDe(debut) > indexDe(trimestres[trimestres.length - 1] ?? '0-T1')
 
 type EntreeCapacite = {
-  readonly exercice: ReturnType<typeof exerciceParDefaut>
+  readonly exercice: ExerciceCalcul | undefined
   readonly parametrage: ParametragePortefeuilles
   readonly perimetre: readonly Perimetre[]
   readonly trimestres: readonly Trimestre[]
@@ -133,11 +136,8 @@ const capaciteRoadmap = (deps: DepsPortefeuilles, { exercice, parametrage, perim
   // `chargeJh` n'y compte que si l'extension Capacité est active (l'API le masque sinon : tout lot actif vaut alors 1 ETP). La charge ETP budgétaire de
   // l'initiative (`chargeBudgetEtp`) n'est pas branchée : le lien avec le Budget est prévu plus tard.
   const jh = capaciteActive(deps)
-  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => ({
-    id: i.id, statut: i.statut, demarrage: i.demarrage, dureeTrimestres: i.dureeTrimestres, equipe: i.equipe,
-    lots: i.lots.map((l) => ({ id: l.id, statut: l.statut, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, chargeJh: jh ? l.chargeJh : null })),
-  }))
-  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres)
+  const aCharger: readonly InitiativeACharger[] = dansLePerimetre.filter(({ i }) => barreInitiative(i) !== null).map(({ i }) => initiativeACharger(i, jh, exercice))
+  const charges = chargeDesEquipes(aCharger, parametrage.equipes, trimestres, joursTrimestreDe(exercice))
   const cellules = (charge: readonly number[], capacite: number | null): CelluleCharge[] =>
     trimestres.map((_, k) => {
       const c = charge[k] ?? 0
@@ -185,9 +185,9 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   const exercice = choisi === undefined ? undefined : exerciceCalculDepuis(choisi, parametrage)
 
   const tous: readonly Perimetre[] = initiatives.map((i) => {
-    if (exercice === undefined) return { i, situation: null, montant: null }
+    if (exercice === undefined) return { i, situation: null, montant: null, total: null }
     const m = montantsInitiative(i, contexteMontants(exercice, i.portefeuille, i.equipe))
-    return { i, situation: situationDansExercice(i, m, exercice.id), montant: Math.round(m.buildExercice) }
+    return { i, situation: situationDansExercice(i, m, exercice.id), montant: Math.round(m.buildExercice), total: Math.round(m.coutTotalAlloue) }
   })
   const dansLePerimetre = tous.filter((p) => p.situation === null || p.situation !== 'non_retenue' || nonRetenues)
   const nonRetenuesMasquees = exercice === undefined || nonRetenues ? 0 : tous.length - dansLePerimetre.length
@@ -215,12 +215,12 @@ export const calculerVuesRoadmap = async (deps: DepsPortefeuilles, entree: Entre
   }
   const equipeIni = new Map(initiatives.map((i) => [i.id, i.equipe]))
 
-  const lignesBrutes = dansLePerimetre.flatMap(({ i, situation, montant }): LigneRoadmap[] => {
+  const lignesBrutes = dansLePerimetre.flatMap(({ i, situation, montant, total }): LigneRoadmap[] => {
     const barre = barreInitiative(i)
     if (barre === null) return []
     return [{
       initiative: i.id, titre: i.titre, portefeuille: i.portefeuille, priorite: i.priorite, teinte: teinteDeRang(ordre, i.portefeuille),
-      debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, montantExercice: montant, dependances: badge(i.id),
+      debut: barre.debut, duree: barre.duree, fin: barre.fin, horsFenetre: horsDe(barre.debut, barre.fin, trimestres), situation, montantExercice: montant, montantTotal: total, dependances: badge(i.id),
       lots: lotsDeLaRoadmap(i).map((l) => ({ ...l, equipe: etiquetteEquipe(l.equipe, i.equipe), horsFenetre: horsDe(l.debut, l.fin, trimestres) })),
     }]
   })

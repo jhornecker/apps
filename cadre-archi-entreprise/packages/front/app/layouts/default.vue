@@ -13,14 +13,15 @@ const BandeauMaquette = __MAQUETTE__ ? defineAsyncComponent(() => import('~/comp
 const { t } = useI18n()
 const route = useRoute()
 const { charger, etat } = useSession()
-const { recharger } = useBadges()
 const { charger: chargerExtensions } = useExtensions()
 const { theme } = useTheme()
 const ecran = useEcran()
 const { epingle } = useMenu()
 const { actif: plein, quitter: quitterPlein } = usePleinEcran()
+const { ouvert: tiroir, fermer: fermerTiroir } = useTiroir()
 const surEchap = (e: KeyboardEvent): void => {
   if (e.key === 'Escape' && plein.value) quitterPlein()
+  if (e.key === 'Escape' && tiroir.value) fermerTiroir()
 }
 onMounted(() => document.addEventListener('keydown', surEchap))
 onBeforeUnmount(() => document.removeEventListener('keydown', surEchap))
@@ -74,10 +75,10 @@ onMounted(async () => {
     return
   }
   await chargerExtensions()
-  await recharger()
 })
-// Une navigation peut avoir changé les compteurs (un ADR décidé, une NC levée) : on les relit.
-watch(() => route.path, () => etat.value.connecte && void recharger())
+watch(() => route.path, () => {
+  fermerTiroir()
+})
 </script>
 
 <template>
@@ -85,9 +86,10 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
     :is="BandeauMaquette"
     v-if="BandeauMaquette"
   />
+  <BandeauVueEnTantQue v-if="etat.connecte" />
   <div
     class="coque"
-    :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte }"
+    :class="{ rail: !epingle, plein, 'chat-ouvert': chat.ouvert.value && etat.connecte, 'tiroir-ouvert': tiroir }"
   >
     <a
       class="saut"
@@ -95,10 +97,19 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
     >{{ t('navigation.aller_au_contenu') }}</a>
     <aside
       v-if="!plein"
+      id="menu-lateral"
       class="cote"
     >
       <AppMenu />
     </aside>
+    <button
+      v-if="!plein && tiroir"
+      type="button"
+      class="voile"
+      tabindex="-1"
+      :aria-label="t('navigation.fermer_menu')"
+      @click="fermerTiroir"
+    />
     <div class="centre">
       <header
         v-if="plein"
@@ -130,7 +141,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
       </header>
       <AppTopbar
         v-else
-        :titre="titre"
+        :titre="ecran.titreBarre ?? titre"
         :fil="fil"
         :sous-titre="sousTitre"
       />
@@ -154,6 +165,11 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
         </main>
       </div>
     </div>
+    <PanneauAide
+      v-if="etat.connecte"
+      id="aide-page"
+      :decale="chat.ouvert.value"
+    />
     <PanneauChat v-if="etat.connecte" />
   </div>
 </template>
@@ -165,7 +181,7 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 /* Plein écran : une seule colonne, le panneau de chat n'est plus décalé par le menu. */
 .coque.plein { grid-template-columns: minmax(0, 1fr); --menu-largeur: 0px; }
 /* Panneau de l'assistant ouvert : troisième colonne à droite (maquette : 38 rem, bornée à 40 % de la fenêtre). */
-.coque { --chat-largeur: min(38rem, 40vw); }
+.coque { --chat-largeur: min(30rem, 33vw); }
 .coque.chat-ouvert { grid-template-columns: var(--menu-largeur) minmax(0, 1fr) var(--chat-largeur); }
 .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr) var(--chat-largeur); }
 .barre-plein { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding: 0 2rem; background: var(--surface); border-bottom: 1px solid var(--bordure); }
@@ -181,8 +197,24 @@ watch(() => route.path, () => etat.value.connecte && void recharger())
 }
 .saut { position: absolute; left: -999px; }
 .saut:focus { left: 0.5rem; top: 0.5rem; z-index: 20; background: var(--surface); padding: 0.4rem 0.8rem; }
+/* Largeur étroite : le menu est un tiroir qui glisse depuis la gauche (bouton burger de la barre haute) ; il ne pousse plus le contenu. */
+.voile { position: fixed; inset: 0; z-index: 29; padding: 0; border: 0; background: color-mix(in srgb, var(--texte) 35%, transparent); cursor: pointer; }
 @media (max-width: 900px) {
   .coque, .coque.chat-ouvert, .coque.plein.chat-ouvert { grid-template-columns: minmax(0, 1fr); }
-  .cote { position: static; height: auto; }
+  .cote {
+    position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(20rem, 88vw); height: 100dvh; overflow-y: auto;
+    transform: translateX(-100%); visibility: hidden; transition: transform 180ms ease-out, visibility 0s linear 180ms;
+    box-shadow: var(--ombre-panneau);
+  }
+  .tiroir-ouvert .cote { transform: none; visibility: visible; transition: transform 180ms ease-out; }
+  .contenu { padding: 1rem 1rem 5rem; }
+}
+@media (min-width: 901px) {
+  .voile { display: none; }
+  /* `sticky` crée un contexte d'empilement : sans z-index, le menu ouvert au survol passait sous les cartes et les en-têtes collants du contenu. */
+  .cote { z-index: 25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cote, .tiroir-ouvert .cote { transition: none; }
 }
 </style>

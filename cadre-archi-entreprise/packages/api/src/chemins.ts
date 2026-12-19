@@ -4,11 +4,12 @@
  * Les noms de paramètres du chemin sont ceux des champs de l'entrée : la valeur du chemin est reversée dans l'entrée (elle l'emporte sur le corps), puis validée comme avant.
  * Une commande absente de cette table garde son chemin `/commandes/<nom>` ; une commande présente garde AUSSI cet ancien chemin en alias déprécié.
  */
-export type MethodeCommande = 'POST' | 'PATCH' | 'DELETE'
+export type MethodeCommande = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type CheminCommande = { readonly methode: MethodeCommande; readonly chemin: string }
 
 const P = (chemin: string): CheminCommande => ({ methode: 'POST', chemin })
 const M = (chemin: string): CheminCommande => ({ methode: 'PATCH', chemin })
+const U = (chemin: string): CheminCommande => ({ methode: 'PUT', chemin })
 const D = (chemin: string): CheminCommande => ({ methode: 'DELETE', chemin })
 
 /**
@@ -24,6 +25,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
 
   // Initiatives
   creerInitiative: P('/initiatives'),
+  previsualiserCreation: P('/initiatives/creation-preview'),
   changerEtapeInitiative: P('/initiatives/:id/change-stage'),
   classerInitiative: P('/initiatives/:id/classify'),
   evaluerRegle: P('/initiatives/:id/rule-evaluations'),
@@ -100,7 +102,11 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   releverConsomme: P('/budget/initiatives/:id/record-actuals'),
   modulerTrimestres: P('/budget/initiatives/:id/modulate-quarters'),
   demanderRallonge: P('/budget/initiatives/:id/request-extension'),
-  retirerRallonge: P('/decisions/:decision/withdraw-extension'),
+  declarerDepassement: P('/budget/initiatives/:id/overrun'),
+  retirerDemande: P('/decisions/:decision/withdraw-request'),
+  demanderBudget: P('/budget/initiatives/:id/request-budget'),
+  desinscrireDecision: P('/reviews/:revue/unregister-decision'),
+  reporterPoint: P('/reviews/:revue/postpone-point'),
   definirStatutBudget: M('/budget/initiatives/:id/status'),
   definirTransversesInitiative: M('/budget/initiatives/:id/cross-cutting'),
 
@@ -124,6 +130,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   redigerBrouillonDecision: P('/decisions/adr/draft'),
   genererPackRevue: P('/decisions/adr/:id/generate-review-pack'),
   genererSlideDecision: P('/decisions/adr/:id/generate-slide'),
+  exporterSlideDecision: P('/decisions/adr/:id/export-slide'),
 
   // Instances et revues
   planifierRevue: P('/reviews'),
@@ -152,6 +159,11 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   ouvrirNcComite: P('/non-conformities/open-committee'),
   requalifierNc: P('/non-conformities/:nc/requalify'),
   leverNcComite: P('/non-conformities/:nc/lift-committee'),
+  modifierChecklistMep: M('/settings/production-checklist'),
+  reinitialiserChecklistMep: P('/settings/production-checklist/reset'),
+  marquerPointPassage: P('/releases/:release/checklist/mark'),
+  ajouterEntreePassage: P('/releases/:release/checklist/entries'),
+  retirerEntreePassage: P('/releases/:release/checklist/entries/remove'),
 
   // Notation des applications
   noterApplication: P('/applications/:id/rate'),
@@ -184,7 +196,11 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   creerEnjeu: P('/stakes'),
   ajouterResultatCle: P('/stakes/:enjeu/key-results'),
   modifierResultatCle: M('/stakes/:enjeu/key-results/:resultat'),
-  retirerResultatCle: D('/stakes/:enjeu/key-results/:resultat'),
+  deprecierResultatCle: P('/stakes/:enjeu/key-results/:resultat/deprecate'),
+  retablirResultatCle: P('/stakes/:enjeu/key-results/:resultat/restore'),
+  deprecierEnjeu: P('/stakes/:id/deprecate'),
+  retablirEnjeu: P('/stakes/:id/restore'),
+  supprimerEnjeu: P('/stakes/:id/delete'),
   creerGap: P('/gaps'),
   creerRegle: P('/rules'),
   modifierRegle: M('/rules/:id'),
@@ -199,6 +215,8 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   rattacherTechnologie: P('/technologies/:id/attach'),
   enregistrerVersion: P('/technologies/:id/versions'),
   positionnerVersion: M('/technologies/:id/versions/:cycle'),
+  garderCorrection: P('/technologies/:id/versions/:cycle/keep-correction'),
+  marquerRelue: P('/technologies/:id/reviewed'),
   retirerVersion: D('/technologies/:id/versions/:cycle'),
   synchroniserTechnologies: P('/technologies/synchronize'),
 
@@ -256,6 +274,15 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   reconstruireSchemaDepuisFichier: P('/initiatives/:initiative/schemas/:niveau/rebuild-from-file'),
   retirerCibleSchema: D('/initiatives/:initiative/schemas/:niveau/target'),
   genererDossier: P('/initiatives/:initiative/generate-file'),
+  previsualiserChargeEquipes: P('/initiatives/:id/work-packages/load-preview'),
+  definirDirections: U('/settings/directions'),
+  definirPlanning: U('/settings/planning'),
+  enregistrerLots: U('/initiatives/:id/work-packages'),
+  chiffrerInitiative: M('/budget/initiatives/:id/estimate'),
+  redigerNoteCadrage: M('/initiatives/:id/scoping-note'),
+  proposerNoteCadrage: P('/initiatives/:id/scoping-note/propose'),
+  definirChargeTransverse: M('/budget/initiatives/:id/cross-functional-load'),
+  completerOpportunite: M('/initiatives/:id/opportunity'),
 
   // Slides et exports en lecture (corps = paramètres)
   exporterRoadmap: P('/roadmap/export'),
@@ -290,6 +317,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   creerDonneeMaitre: P('/master-data'),
   modifierDonneeMaitre: M('/master-data/:id'),
   enregistrerCirculation: M('/master-data/:id/circulation'),
+  enregistrerStructure: M('/master-data/:id/structure'),
   retirerCibleCirculation: D('/master-data/:id/circulation/target'),
   proposerMiseEnPageCirculation: P('/master-data/:id/circulation/propose-layout'),
   reconstruireCirculationDepuisFichier: P('/master-data/:id/circulation/import'),
@@ -327,7 +355,7 @@ export const parametresDe = (chemin: string): string[] => [...chemin.matchAll(/:
  * Requête HTTP d'une commande appelée par son nom d'opération : chemin par ressource (valeurs des paramètres prises dans le corps),
  * ou `POST /commandes/<nom>` pour les commandes restées sur ce chemin. Sert aux scénarios de la maquette et aux tests, qui parlent par nom de commande.
  */
-export const requeteDeCommande = (nom: string, corps: unknown): { readonly methode: 'POST' | 'PATCH' | 'DELETE'; readonly url: string; readonly corps?: unknown } => {
+export const requeteDeCommande = (nom: string, corps: unknown): { readonly methode: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; readonly url: string; readonly corps?: unknown } => {
   const cible = CHEMINS[nom]
   if (cible === undefined) return { methode: 'POST', url: cheminAlias(nom), corps }
   const valeurs = (typeof corps === 'object' && corps !== null ? corps : {}) as Record<string, unknown>

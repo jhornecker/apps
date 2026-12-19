@@ -7,7 +7,8 @@ import { useI18n } from 'vue-i18n'
 import BandeauDoublonsInitiatives from '~/components/socle/BandeauDoublonsInitiatives.vue'
 import ListeObjets from '~/components/socle/ListeObjets.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
-import { useTagsParc } from '~/composables/useTagsParc'
+import { useFiltresInitiatives } from '~/composables/useFiltresInitiatives'
+import FiltresTagsInitiatives from '~/components/socle/FiltresTagsInitiatives.vue'
 import { codeEnjeu } from '~/utils/enjeux-servis'
 import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import { LISTES } from '~/utils/listes'
@@ -21,7 +22,7 @@ import { cleTag, famillesDuParc, valeursDeFamille } from '~/utils/tags'
 const { t } = useI18n()
 const api = useApiObjets()
 const apiEnjeux = useApiEnjeux()
-const { parc, etat, charger } = useTagsParc()
+const { parc, charger, idsVisibles, filtres } = useFiltresInitiatives()
 const familles = computed(() => famillesDuParc(parc.value))
 const choisies = ref<readonly string[] | undefined>(undefined)
 const affichees = computed(() => choisies.value ?? familles.value.slice(0, 3).map((f) => f.famille))
@@ -44,29 +45,6 @@ const basculerFamille = (famille: string): void => {
   else cur.add(famille)
   choisies.value = familles.value.map((f) => f.famille).filter((f) => cur.has(f))
 }
-
-type Filtre = { famille: string; valeur: string }
-const filtres = ref<readonly Filtre[]>([])
-const nouvelleFamille = ref('')
-const nouvelleValeur = ref('')
-const valeursPossibles = computed(() => familles.value.find((f) => f.famille === nouvelleFamille.value)?.valeurs ?? [])
-const ajouterFiltre = (): void => {
-  if (nouvelleFamille.value === '' || nouvelleValeur.value === '') return
-  const f = { famille: nouvelleFamille.value, valeur: nouvelleValeur.value }
-  if (!filtres.value.some((x) => cleTag(x.famille) === cleTag(f.famille) && cleTag(x.valeur) === cleTag(f.valeur))) filtres.value = [...filtres.value, f]
-  nouvelleValeur.value = ''
-}
-const retirerFiltre = (f: Filtre): void => { filtres.value = filtres.value.filter((x) => x !== f) }
-/** Une valeur au sein d'une famille suffit (OU) ; toutes les familles filtrées doivent correspondre (ET). */
-const idsVisibles = computed<ReadonlySet<string> | undefined>(() => {
-  if (filtres.value.length === 0) return undefined
-  const parFamille = new Map<string, Set<string>>()
-  for (const f of filtres.value) parFamille.set(cleTag(f.famille), (parFamille.get(cleTag(f.famille)) ?? new Set()).add(cleTag(f.valeur)))
-  return new Set(Object.entries(parc.value).filter(([, tags]) => [...parFamille.entries()].every(([fam, vals]) => {
-    const famille = filtres.value.find((x) => cleTag(x.famille) === fam)?.famille ?? fam
-    return valeursDeFamille(tags, famille).some((v) => vals.has(cleTag(v)))
-  })).map(([id]) => id))
-})
 
 /** Enjeux servis par initiative (`GET enjeux-servis`) : si la lecture échoue, la colonne n'apparaît pas. */
 const enjeux = ref<Readonly<Record<string, string>> | undefined>(undefined)
@@ -125,7 +103,6 @@ const exporter = async (format: 'csv' | 'xlsx'): Promise<void> => {
 }
 /** Change après une fusion : la liste est relue (l'initiative absorbée en sort). */
 const version = ref(0)
-const CROIX = '×'
 const GLYPHE_COLONNES = '▦'
 const GLYPHE_EXPORT = '⭳'
 const FLECHE = '▾'
@@ -143,69 +120,7 @@ const FLECHE = '▾'
     @affichage="vue = $event"
   >
     <template #filtres>
-      <div class="tags-filtres">
-        <span class="legende">{{ t('tags.liste.filtre_etiquette') }}</span>
-        <p
-          v-if="etat === 'chargement'"
-          class="note"
-        >
-          {{ t('tags.liste.chargement') }}
-        </p>
-        <ul
-          v-if="filtres.length > 0"
-          class="pastilles"
-        >
-          <li
-            v-for="f in filtres"
-            :key="f.famille + f.valeur"
-            class="pastille"
-          >
-            <span class="famille">{{ f.famille }} :</span>{{ f.valeur }}
-            <button
-              type="button"
-              :aria-label="t('tags.liste.filtre_retirer', { tag: `${f.famille} : ${f.valeur}` })"
-              @click="retirerFiltre(f)"
-            >
-              {{ CROIX }}
-            </button>
-          </li>
-        </ul>
-        <div class="ajout">
-          <select
-            v-model="nouvelleFamille"
-            :aria-label="t('tags.liste.filtre_famille')"
-            @change="nouvelleValeur = ''"
-          >
-            <option value="">
-              {{ t('tags.liste.filtre_famille') }}
-            </option>
-            <option
-              v-for="f in familles"
-              :key="f.famille"
-              :value="f.famille"
-            >
-              {{ f.famille }}
-            </option>
-          </select>
-          <select
-            v-model="nouvelleValeur"
-            :aria-label="t('tags.liste.filtre_valeur')"
-            :disabled="nouvelleFamille === ''"
-            @change="ajouterFiltre"
-          >
-            <option value="">
-              {{ t('tags.liste.filtre_valeur') }}
-            </option>
-            <option
-              v-for="v in valeursPossibles"
-              :key="v.valeur"
-              :value="v.valeur"
-            >
-              {{ v.valeur }} ({{ v.nombre }})
-            </option>
-          </select>
-        </div>
-      </div>
+      <FiltresTagsInitiatives />
     </template>
     <template #outils>
       <div class="menu">
@@ -311,18 +226,11 @@ const FLECHE = '▾'
 .declencheur { font: inherit; font-weight: 600; padding: 0.4rem 0.9rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .declencheur[aria-expanded='true'] { background: var(--surface-douce); }
 .panneau { position: absolute; z-index: 20; top: calc(100% + 0.3rem); left: 0; width: 20rem; padding: 0.7rem 0.9rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); display: grid; gap: 0.25rem; }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 .panneau label { display: flex; gap: 0.5rem; align-items: center; }
 .rubrique { margin: 0.3rem 0 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
 .choix { font: inherit; text-align: left; padding: 0.35rem 0.5rem; border: 0; border-radius: var(--rayon-petit); background: none; color: var(--texte); font-weight: 600; cursor: pointer; }
 .choix:hover { background: var(--surface-douce); }
 .note { margin: 0.25rem 0 0; color: var(--texte-secondaire); font-size: 0.8rem; }
 .alerte { color: color-mix(in srgb, var(--statut-attente) 60%, var(--texte)); }
-.legende { display: block; margin-bottom: 0.35rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--texte-secondaire); }
-.tags-filtres { grid-column: 1 / -1; }
-.pastilles { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.pastille { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.6rem; border: 1px solid var(--bordure); border-radius: 999px; background: var(--surface-douce); font-size: 0.85rem; }
-.pastille button { border: 0; background: none; color: var(--texte-secondaire); cursor: pointer; font-size: 1rem; padding: 0; }
-.famille { color: var(--texte-secondaire); font-weight: 600; }
-.ajout { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.ajout select { width: auto; min-width: 12rem; font: inherit; padding: 0.4rem 0.65rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 </style>

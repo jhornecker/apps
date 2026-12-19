@@ -17,7 +17,8 @@ import { octetsVersBase64 } from '~/utils/depot'
  * Le PPTX est joint à la décision (`deposerDossierPresente`), puis l'assistant PROPOSE des options et des critères (`proposerScenariosDossier`) : rien n'est écrit. La personne garde ou
  * retire, et c'est un clic qui écrit (`definirOptionsDecision` puis `definirCriteresDecision`, origine document ou assistant). Réservé à l'architecte : le serveur le dit (`peutProposer`).
  */
-const props = defineProps<{ decision: string; options: readonly OptionGesteApi[]; criteres: readonly CritereDecisionApi[]; peutProposer: boolean }>()
+/** `liens` : version de l'étape « Ajoutez au moins deux options » (E28) : trois liens au lieu de la carte à trois cases. */
+const props = defineProps<{ decision: string; options: readonly OptionGesteApi[]; criteres: readonly CritereDecisionApi[]; peutProposer: boolean; liens?: boolean }>()
 const emit = defineEmits<{ saisir: []; change: [] }>()
 const { t } = useI18n()
 const apiRevues = useApiRevues()
@@ -99,17 +100,60 @@ const ecrire = async (): Promise<void> => {
 
 <template>
   <section
-    class="carte"
+    :class="liens ? 'liens-options' : 'carte'"
     data-testid="initialiser-decision"
   >
-    <h2>
+    <div
+      v-if="liens"
+      class="liens"
+    >
+      <button
+        type="button"
+        class="lien"
+        data-testid="saisir-a-la-main"
+        @click="emit('saisir')"
+      >
+        {{ t('geste_decision.etapes.ajouter_option') }}
+      </button>
+      <button
+        v-if="peutProposer && !zoneDepot"
+        type="button"
+        class="lien"
+        :disabled="envoi"
+        data-testid="ouvrir-depot-decision"
+        @click="zoneDepot = true"
+      >
+        {{ t('geste_decision.etapes.partir_document') }}
+      </button>
+      <button
+        v-if="peutProposer"
+        type="button"
+        class="lien assistant"
+        :disabled="envoi"
+        data-testid="ouvrir-assistant-decision"
+        @click="assistant = true"
+      >
+        {{ t('geste_decision.etapes.proposer_assistant') }}
+      </button>
+    </div>
+    <ZoneDepot
+      v-if="liens && zoneDepot && peutProposer"
+      :acceptees="['pptx']"
+      :occupe="envoi"
+      @fichiers="depot"
+      @refus="refus"
+    />
+    <h2 v-if="!liens">
       <span class="num">{{ t('geste_decision.initialiser.num') }}</span> {{ t('geste_decision.initialiser.titre') }}
       <Pill
         couleur="brouillon"
         :libelle="t('geste_decision.initialiser.au_choix')"
       />
     </h2>
-    <div class="trois">
+    <div
+      v-if="!liens"
+      class="trois"
+    >
       <div
         v-if="peutProposer"
         class="case"
@@ -265,11 +309,17 @@ const ecrire = async (): Promise<void> => {
 </template>
 
 <style scoped>
+.liens { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+.lien { all: unset; cursor: pointer; color: var(--couleur-accent); font-size: 0.9rem; }
+.lien.assistant { color: var(--geste-assistant, var(--couleur-accent)); }
+.lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
+.liens-options { display: grid; gap: 0.6rem; }
 .carte { padding: 0.8rem 1rem; border: 1px solid var(--bordure); border-radius: var(--rayon); background: var(--surface); display: grid; gap: 0.6rem; }
+@media (max-width: 56.25rem) { .carte { grid-template-columns: minmax(0, 1fr); } }
 h2 { margin: 0; font-size: 1rem; display: flex; gap: 0.5rem; align-items: center; }
 h3 { margin: 0.4rem 0 0.2rem; font-size: 0.95rem; }
 .num { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: color-mix(in srgb, var(--texte-secondaire) 14%, var(--surface)); font-size: 0.8125rem; }
-.trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.7rem; }
+.trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.7rem; }
 .case { display: grid; gap: 0.3rem; justify-items: center; text-align: center; padding: 0.5rem 0.8rem; background: var(--surface); color: var(--texte); border: 2px dashed var(--bordure); border-radius: var(--rayon-petit); font: inherit; }
 button.case { cursor: pointer; }
 .case span { color: var(--texte-secondaire); font-size: 0.875rem; }
@@ -277,6 +327,7 @@ button.case:hover, button.case:focus-visible { border-color: var(--couleur-accen
 .aide { color: var(--texte-secondaire); font-size: 0.875rem; margin: 0; }
 .refus { color: var(--graphe-alerte); font-size: 0.85rem; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { ul { grid-template-columns: minmax(0, 1fr); } }
 .actions { display: flex; gap: 0.5rem; justify-content: end; }
 .propositions button, .case button:not(.case) { font: inherit; padding: 0.3rem 0.8rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--surface); color: var(--couleur-accent); cursor: pointer; }
 .propositions button.principal { background: var(--couleur-accent); color: var(--surface); }

@@ -2,18 +2,23 @@
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ConformiteApi, NiveauConformiteApi, PropositionsVerdictsLuesApi } from '~/api/adequation.types'
+import DialogueRaison from '~/components/notation/DialogueRaison.vue'
 import IdLink from '~/components/socle/IdLink.vue'
 import PropositionVerdict from '~/components/notation/PropositionVerdict.vue'
 import { lienFiche } from '~/utils/ids'
 import type { Geste } from '~/utils/notation'
-import type { BrouillonAdequation } from '~/composables/useAdequationBrouillon'
+import type { BrouillonAdequation, useAdequationBrouillon } from '~/composables/useAdequationBrouillon'
 
 /**
  * « Conformité à l'architecture » de l'onglet Adéquation technique : une seule liste en accordéon (famille dépliable, règles dessous). On note au niveau qu'on veut :
  * règle par règle (3 niveaux + N/A), famille directement, ou note globale seule ; chaque niveau est forçable par le stylo qui ouvre un panneau sur place.
- * Le front n'affiche que ce que rend le serveur (`conformite`, calculé sur le brouillon par l'aperçu) : la cascade n'est jamais recalculée ici.
+ * Chaque verdict s'écrit au clic (`ecriture`, une commande par geste) ; un motif obligatoire (N/A, niveau forcé) se saisit dans une fenêtre « Raison » (rien n'est écrit avant Valider),
+ * le motif facultatif d'une règle est un champ en place, écrit à la sortie du champ. Le front n'affiche que ce que rend le serveur : la cascade n'est jamais recalculée ici.
  */
-const props = defineProps<{ conformite: ConformiteApi; modifiable: boolean; application: string; propositions: PropositionsVerdictsLuesApi | null; gestePropositions: Geste }>()
+const props = defineProps<{
+  conformite: ConformiteApi; modifiable: boolean; application: string; propositions: PropositionsVerdictsLuesApi | null; gestePropositions: Geste
+  ecriture: ReturnType<typeof useAdequationBrouillon>['conformite']
+}>()
 const emit = defineEmits<{ change: [] }>()
 const brouillon = defineModel<BrouillonAdequation>('brouillon', { required: true })
 const { t } = useI18n()
@@ -32,29 +37,58 @@ const ouvertes = reactive(new Set<string>(props.conformite.familles.filter((f) =
 const basculer = (f: string): void => { if (ouvertes.has(f)) ouvertes.delete(f); else ouvertes.add(f) }
 const libelleFamille = (f: string): string => t(`adequation.famille.${f}`)
 
+/** Fenêtre « Raison » ouverte : le geste n'est écrit qu'à Valider. */
+const raison = ref<{ cible: string; niveau: NiveauConformiteApi; depart: string; titre: string } | null>(null)
 const poser = (regle: string, n: NiveauConformiteApi): void => {
   if (!props.modifiable) return
-  brouillon.value.verdicts[regle] = brouillon.value.verdicts[regle] === n ? '' : n
-}
-
-/** Panneau de forçage ouvert : `famille:<clé>` ou `globale`. */
-const panneau = ref<{ cible: string; niveau: NiveauConformiteApi | ''; motif: string } | null>(null)
-const ouvrirPanneau = (cible: string): void => {
-  if (cible === 'globale') {
-    const g = brouillon.value.globale
-    panneau.value = { cible, niveau: niveauDeNote(g.note), motif: g.motif }
+  const actuel = brouillon.value.verdicts[regle]
+  if (n === 'non_applicable' && actuel !== n) {
+    raison.value = { cible: `regle:${regle}`, niveau: n, depart: brouillon.value.raisons[regle] ?? '', titre: t('adequation.raison.titre_na', { regle }) }
     return
   }
-  const f = brouillon.value.familles[cible.slice(8)]
-  panneau.value = { cible, niveau: f?.niveau ?? '', motif: f?.motif ?? '' }
+  void props.ecriture.ecrireVerdict(regle, actuel === n ? '' : n)
 }
-/** Le motif d'un forçage est facultatif (décision du porteur). */
-const valider = (): void => {
+/** « Effacer le verdict » : la règle revient à « non notée » sur le serveur (niveau nul), puis la cascade est relue (rejeu 19/12, B1). */
+const effacer = (regle: string): void => { if (props.modifiable) void props.ecriture.ecrireVerdict(regle, '') }
+const modifierRaison = (regle: string): void => {
+  raison.value = { cible: `regle:${regle}`, niveau: 'non_applicable', depart: brouillon.value.raisons[regle] ?? '', titre: t('adequation.raison.titre_na', { regle }) }
+}
+
+/** Panneau de choix de niveau ouvert : `famille:<clé>` ou `globale`. Choisir un niveau demande la raison (fenêtre) ; « Suivre le calcul » s'écrit tout de suite. */
+const panneau = ref<{ cible: string; niveau: NiveauConformiteApi | '' } | null>(null)
+const ouvrirPanneau = (cible: string): void => {
+  if (cible === 'globale') panneau.value = { cible, niveau: niveauDeNote(brouillon.value.globale.note) }
+  else panneau.value = { cible, niveau: brouillon.value.familles[cible.slice(8)]?.niveau ?? '' }
+}
+const choisir = (n: NiveauConformiteApi | ''): void => {
   const p = panneau.value
   if (p === null) return
-  if (p.cible === 'globale') brouillon.value.globale = { note: p.niveau === '' || p.niveau === 'non_applicable' ? '' : noteDuNiveau(p.niveau), motif: p.niveau === '' ? '' : p.motif }
-  else brouillon.value.familles[p.cible.slice(8)] = { niveau: p.niveau, motif: p.niveau === '' ? '' : p.motif }
   panneau.value = null
+  if (n === '') {
+    void (p.cible === 'globale' ? props.ecriture.ecrireGlobale('') : props.ecriture.ecrireFamille(p.cible.slice(8), ''))
+    return
+  }
+  const globaleCible = p.cible === 'globale'
+  raison.value = {
+    cible: p.cible, niveau: n,
+    depart: globaleCible ? brouillon.value.globale.motif : (brouillon.value.familles[p.cible.slice(8)]?.motif ?? ''),
+    titre: globaleCible ? t('adequation.raison.titre_globale') : t('adequation.raison.titre_famille', { famille: libelleFamille(p.cible.slice(8)) }),
+  }
+}
+const valideRaison = (texte: string): void => {
+  const r = raison.value
+  if (r === null) return
+  raison.value = null
+  if (r.cible.startsWith('regle:')) void props.ecriture.ecrireVerdict(r.cible.slice(6), 'non_applicable', texte)
+  else if (r.cible === 'globale') void props.ecriture.ecrireGlobale(r.niveau === 'non_applicable' ? '' : noteDuNiveau(r.niveau), texte)
+  else void props.ecriture.ecrireFamille(r.cible.slice(8), r.niveau, texte)
+}
+const ligne = (cle: string) => props.ecriture.lignes[cle] ?? null
+/** Motif facultatif d'une règle : écrit à la sortie du champ (jamais seulement à Entrée). */
+const sortieExplication = (regle: string): void => { void props.ecriture.ecrireExplication(regle) }
+const avecExplication = (regle: string): boolean => {
+  const n = brouillon.value.verdicts[regle]
+  return n === 'moyennement_conforme' || n === 'non_conforme'
 }
 const choixPanneau = computed<readonly NiveauConformiteApi[]>(() => (panneau.value?.cible === 'globale' ? NIVEAUX.filter((n) => n !== 'non_applicable') : NIVEAUX))
 const comment = computed(() => {
@@ -87,6 +121,12 @@ const comment = computed(() => {
           :aria-label="t('adequation.architecture.forcer', { cible: t('adequation.architecture.note_globale') })"
           @click="ouvrirPanneau('globale')"
         >{{ t('adequation.symbole.stylo') }}</button>
+        <span
+          v-if="ligne('globale')"
+          class="retour"
+          :class="ligne('globale')!.etat"
+          :role="ligne('globale')!.etat === 'erreur' ? 'alert' : 'status'"
+        >{{ ligne('globale')!.etat === 'erreur' ? ligne('globale')!.message : t('adequation.architecture.enregistre') }}</span>
       </span>
     </template>
     <p class="aide">
@@ -102,7 +142,7 @@ const comment = computed(() => {
           type="button"
           :class="{ coche: panneau.niveau === '' }"
           :aria-pressed="panneau.niveau === ''"
-          @click="panneau.niveau = ''"
+          @click="choisir('')"
         >
           {{ t('adequation.architecture.suivre') }}
         </button>
@@ -112,29 +152,16 @@ const comment = computed(() => {
           type="button"
           :class="{ coche: panneau.niveau === n }"
           :aria-pressed="panneau.niveau === n"
-          @click="panneau.niveau = n"
+          @click="choisir(n)"
         >
           {{ libelleCourt(n) }}
         </button>
       </div>
-      <label class="motif">{{ t('adequation.architecture.motif') }}
-        <input
-          v-model="panneau.motif"
-          :maxlength="panneau.cible === 'globale' ? 1000 : 500"
-          type="text"
-        ></label>
-      <span class="actions">
-        <button
-          type="button"
-          class="bouton principal petit"
-          @click="valider"
-        >{{ t('adequation.architecture.valider') }}</button>
-        <button
-          type="button"
-          class="bouton petit"
-          @click="panneau = null"
-        >{{ t('adequation.architecture.annuler') }}</button>
-      </span>
+      <span class="actions"><button
+        type="button"
+        class="bouton petit"
+        @click="panneau = null"
+      >{{ t('adequation.architecture.fermer_panneau') }}</button></span>
     </div>
     <div
       class="liste"
@@ -198,6 +225,12 @@ const comment = computed(() => {
                 class="discret"
               >{{ t('adequation.architecture.calcule_texte', { niveau: libelleCourt(l.calcule).toLowerCase() }) }}</span>
             </template>
+            <span
+              v-if="ligne(`famille:${l.famille}`)"
+              class="retour"
+              :class="ligne(`famille:${l.famille}`)!.etat"
+              :role="ligne(`famille:${l.famille}`)!.etat === 'erreur' ? 'alert' : 'status'"
+            >{{ ligne(`famille:${l.famille}`)!.etat === 'erreur' ? ligne(`famille:${l.famille}`)!.message : t('adequation.architecture.enregistre') }}</span>
           </span>
           <span role="cell"><button
             v-if="modifiable"
@@ -220,7 +253,7 @@ const comment = computed(() => {
               type="button"
               :class="{ coche: panneau.niveau === '' }"
               :aria-pressed="panneau.niveau === ''"
-              @click="panneau.niveau = ''"
+              @click="choisir('')"
             >
               {{ t('adequation.architecture.suivre') }}<span
                 v-if="l.calcule && l.calcule !== 'non_applicable'"
@@ -233,29 +266,16 @@ const comment = computed(() => {
               type="button"
               :class="{ coche: panneau.niveau === n }"
               :aria-pressed="panneau.niveau === n"
-              @click="panneau.niveau = n"
+              @click="choisir(n)"
             >
               {{ libelleCourt(n) }}
             </button>
           </div>
-          <label class="motif">{{ t('adequation.architecture.motif') }}
-            <input
-              v-model="panneau.motif"
-              :maxlength="panneau.cible === 'globale' ? 1000 : 500"
-              type="text"
-            ></label>
-          <span class="actions">
-            <button
-              type="button"
-              class="bouton principal petit"
-              @click="valider"
-            >{{ t('adequation.architecture.valider') }}</button>
-            <button
-              type="button"
-              class="bouton petit"
-              @click="panneau = null"
-            >{{ t('adequation.architecture.annuler') }}</button>
-          </span>
+          <span class="actions"><button
+            type="button"
+            class="bouton petit"
+            @click="panneau = null"
+          >{{ t('adequation.architecture.fermer_panneau') }}</button></span>
           <small class="discret">{{ t('adequation.architecture.apres_validation') }}</small>
         </div>
         <template v-if="ouvertes.has(l.famille)">
@@ -290,28 +310,40 @@ const comment = computed(() => {
                 :disabled="!modifiable"
                 @click="poser(r.id, n)"
               >{{ n === 'non_applicable' ? t('adequation.niveau.non_applicable') : libelleCourt(n) }}</button>
-            </span></span>
+            </span><button
+              v-if="modifiable && brouillon.verdicts[r.id]"
+              type="button"
+              class="lien"
+              :aria-label="t('adequation.architecture.effacer_verdict', { regle: r.id })"
+              @click="effacer(r.id)"
+            >{{ t('adequation.architecture.effacer') }}</button></span>
+            <span
+              v-if="ligne(`regle:${r.id}`)"
+              class="retour"
+              :class="ligne(`regle:${r.id}`)!.etat"
+              :role="ligne(`regle:${r.id}`)!.etat === 'erreur' ? 'alert' : 'status'"
+            >{{ ligne(`regle:${r.id}`)!.etat === 'erreur' ? ligne(`regle:${r.id}`)!.message : t('adequation.architecture.enregistre') }}</span>
             <span
               v-if="brouillon.verdicts[r.id] === 'non_applicable'"
               class="raison"
               role="cell"
-            ><label>{{ t('adequation.niveau.raison_na') }}
-              <input
-                v-model="brouillon.raisons[r.id]"
-                type="text"
-                maxlength="500"
-                :readonly="!modifiable"
-              ></label></span>
+            >{{ t('adequation.niveau.raison_na_court') }} {{ brouillon.raisons[r.id] }}<button
+              v-if="modifiable"
+              type="button"
+              class="lien"
+              @click="modifierRaison(r.id)"
+            >{{ t('adequation.raison.modifier') }}</button></span>
             <span
-              v-else-if="brouillon.verdicts[r.id] === 'moyennement_conforme' || brouillon.verdicts[r.id] === 'non_conforme'"
+              v-else-if="avecExplication(r.id)"
               class="raison"
               role="cell"
-            ><label>{{ t('adequation.niveau.explication') }}
+            ><label>{{ t('adequation.architecture.explication') }}
               <input
                 v-model="brouillon.explications[r.id]"
                 type="text"
                 maxlength="2000"
                 :readonly="!modifiable"
+                @blur="sortieExplication(r.id)"
               ></label></span>
             <PropositionVerdict
               v-if="proposeeDe(r.id) !== null && r.verdict === null"
@@ -328,6 +360,14 @@ const comment = computed(() => {
       {{ comment }}
     </p>
     <slot />
+    <DialogueRaison
+      v-if="raison !== null"
+      :titre="raison.titre"
+      :depart="raison.depart"
+      :maximum="raison.cible === 'globale' ? 1000 : 500"
+      @ferme="raison = null"
+      @valide="valideRaison"
+    />
   </Carte>
 </template>
 
@@ -340,9 +380,16 @@ const comment = computed(() => {
 .note { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 0.4rem; background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .discret { color: var(--texte-secondaire); font-size: 0.8rem; }
 .liste { display: grid; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { .liste { grid-template-columns: minmax(0, 1fr); } }
 .entete, .famille { display: grid; grid-template-columns: 11rem 8rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; }
 .entete { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texte-secondaire); }
 .famille { border-top: 1px solid var(--bordure); }
+@media (max-width: 40rem) {
+  .entete { display: none; }
+  .famille { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.5rem; padding: 0.6rem 0.5rem; }
+  .famille > :first-child { grid-column: 1 / -1; }
+  .famille > .niveau { grid-column: 1 / -1; }
+}
 .famille.ouverte { background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); }
 .nom { all: unset; cursor: pointer; display: inline-flex; gap: 0.4rem; align-items: center; }
 .nom:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
@@ -359,17 +406,20 @@ const comment = computed(() => {
 .segments button:disabled { cursor: default; }
 .segments button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
 .panneau { display: grid; gap: 0.5rem; margin: 0.4rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon); background: color-mix(in srgb, var(--statut-attente) 6%, var(--surface)); }
+@media (max-width: 56.25rem) { .panneau { grid-template-columns: minmax(0, 1fr); } }
 .choix { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--bordure-forte); border-radius: 0.4rem; overflow: hidden; width: fit-content; }
 .choix button { all: unset; cursor: pointer; padding: 0.3rem 0.7rem; font-size: 0.84rem; border-right: 1px solid var(--bordure); background: var(--surface); }
 .choix button:last-child { border-right: 0; }
 .choix button.coche { background: var(--couleur-accent); color: var(--couleur-sur-accent); }
 .choix button:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: -2px; }
-.motif { display: flex; gap: 0.6rem; align-items: center; font-size: 0.84rem; }
-.motif input { flex: 1; font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 .actions { display: flex; gap: 0.5rem; }
 @media (max-width: 47.5rem) { .entete, .famille { grid-template-columns: 1fr 1fr; } .regle { grid-template-columns: 1fr; } }
 .masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .raison { grid-column: 1 / -1; font-size: 0.82rem; }
 .raison label { display: flex; gap: 0.6rem; align-items: center; }
+.retour { font-size: 0.78rem; font-weight: 600; color: color-mix(in srgb, var(--statut-conforme) 60%, var(--texte)); }
+.retour.erreur { color: var(--statut-ecart, #b3261e); }
+.lien { all: unset; cursor: pointer; margin-left: 0.6rem; color: var(--couleur-accent); text-decoration: underline; }
+.lien:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 2px; }
 .raison input { flex: 1; font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 </style>

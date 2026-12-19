@@ -100,11 +100,13 @@ export const changementSignale = (champ: ChampVersion, surValeurSource: boolean)
 export type ResultatSynchronisation = {
   readonly technologie: Technologie
   readonly changements: readonly Omit<ChangementVersion, 'applications'>[]
-  /** Cycles de la source signalés, jamais ajoutés (F05 Q3, LLD N5-3). */
-  readonly nouvellesVersions: readonly string[]
 }
 
-const dates = (c: CycleSource): DatesVersion => ({
+/** Champs de date dont le changement dans la source d'une version corrigée la signale à l'architecte (UX-E43 R4) : ni la dernière version, ni `lts`. */
+export const CHAMPS_DATE_SOURCE: readonly ChampVersion[] = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu', 'sansCalendrier', 'finAtteinte', 'supportActifTermine', 'supportEtenduTermine']
+
+/** Dates d'un cycle de la source, sans son nom de cycle. */
+export const datesDeCycleSource = (c: CycleSource): DatesVersion => ({
   sortie: c.sortie, finSupportActif: c.finSupportActif, finSecurite: c.finSecurite, supportEtendu: c.supportEtendu, lts: c.lts, derniereVersion: c.derniereVersion, sansCalendrier: c.sansCalendrier,
   finAtteinte: c.finAtteinte, supportActifTermine: c.supportActifTermine, supportEtenduTermine: c.supportEtenduTermine,
 })
@@ -113,22 +115,10 @@ const ecarts = (tech: string, cycle: string, avant: DatesVersion, apres: DatesVe
   CHAMPS_VERSION.flatMap((champ) =>
     avant[champ] === apres[champ] ? [] : [{ technologie: tech as TecId, cycle, champ, avant: avant[champ], apres: apres[champ], surValeurSource, signal: changementSignale(champ, surValeurSource) }])
 
-/** Nouvelles versions signalées (LLD N5-3) : absentes du catalogue et sorties après la plus récente cataloguée datée ; sans date au catalogue, la plus récente de la source. */
-const nouvelles = (tech: Technologie, cycles: readonly CycleSource[]): string[] => {
-  const connus = new Set(tech.versions.map((v) => v.cycle))
-  const sorties = tech.versions.map((v) => v.sortie ?? v.valeurSource?.sortie ?? null).filter((s): s is string => s !== null)
-  const absents = cycles.filter((c) => !connus.has(c.cycle))
-  if (sorties.length > 0) {
-    const max = sorties.reduce((a, b) => (a > b ? a : b), '')
-    return absents.filter((c) => c.sortie !== null && c.sortie > max).map((c) => c.cycle)
-  }
-  const recente = cycles.toSorted((a, b) => (b.sortie ?? '').localeCompare(a.sortie ?? ''))[0]
-  return recente !== undefined && !connus.has(recente.cycle) ? [recente.cycle] : []
-}
-
 /**
  * Synchronise une technologie avec les cycles lus (RG-EOL-04) : versions `endoflife` mises à jour ; version corrigée à la main : seule
- * `valeurSource` ; version manuelle sans source : intacte. `synchroniseeLe` n'est posé que sur une version changée (idempotence).
+ * `valeurSource`, et `sourceChangeeLe` si une date a changé (UX-E43 R4) ; version manuelle sans source : intacte. Aucune version de la source
+ * n'est ajoutée (UX-E43 R2). `synchroniseeLe` n'est posé que sur une version changée (idempotence).
  */
 export const synchroniserTechnologie = (tech: Technologie, cycles: readonly CycleSource[], jour: DateIsoT): ResultatSynchronisation => {
   const changements: Omit<ChangementVersion, 'applications'>[] = []
@@ -136,18 +126,19 @@ export const synchroniserTechnologie = (tech: Technologie, cycles: readonly Cycl
     const source = cycles.find((c) => c.cycle === v.cycle)
     if (source === undefined) return v
     if (v.source === 'endoflife') {
-      const e = ecarts(tech.id, v.cycle, v, dates(source), false)
+      const e = ecarts(tech.id, v.cycle, v, datesDeCycleSource(source), false)
       if (e.length === 0) return v
       changements.push(...e)
-      return { ...v, ...dates(source), synchroniseeLe: jour }
+      return { ...v, ...datesDeCycleSource(source), synchroniseeLe: jour }
     }
     if (v.valeurSource === null) return v
-    const e = ecarts(tech.id, v.cycle, v.valeurSource, dates(source), true)
+    const e = ecarts(tech.id, v.cycle, v.valeurSource, datesDeCycleSource(source), true)
     if (e.length === 0) return v
     changements.push(...e)
-    return { ...v, valeurSource: dates(source), synchroniseeLe: jour }
+    const dateChangee = e.some((x) => CHAMPS_DATE_SOURCE.includes(x.champ))
+    return { ...v, valeurSource: datesDeCycleSource(source), synchroniseeLe: jour, sourceChangeeLe: dateChangee ? jour : v.sourceChangeeLe }
   })
-  return { technologie: changements.length === 0 ? tech : { ...tech, versions }, changements, nouvellesVersions: nouvelles(tech, cycles) }
+  return { technologie: changements.length === 0 ? tech : { ...tech, versions }, changements }
 }
 
 export const ProduitLu = z.strictObject({ produit: ProduitEndoflife, statut: z.enum(['lu', 'erreur']), code: ErreurSourceCycleDeVie.nullable() })
@@ -156,13 +147,16 @@ export type ProduitLu = z.infer<typeof ProduitLu>
 export const MAX_CHANGEMENTS_JOURNAL = 500
 export const MAX_JOURNAUX_SYNCHRONISATION = 20
 
-/** Journal d'un passage (RG-EOL-06) : produits lus ou en erreur, changements avec les applications concernées, nouvelles versions signalées. */
+/** Journal d'un passage (RG-EOL-06) : produits lus ou en erreur, changements avec les applications concernées, rattachements posés. */
 export const JournalSynchronisation = z.strictObject({
   le: Instant,
   par: Personne,
   produits: z.array(ProduitLu).max(MAX_CYCLES_SOURCE),
   changements: z.array(ChangementVersion).max(MAX_CHANGEMENTS_JOURNAL),
-  nouvellesVersions: z.array(z.strictObject({ technologie: TecId, produit: ProduitEndoflife, cycle: CycleTechnologie })).max(MAX_CHANGEMENTS_JOURNAL),
+  /** Lu et ignoré (UX-E43 R2) : les anciens journaux en portent ; la synchronisation n'en écrit plus. */
+  nouvellesVersions: z.array(z.strictObject({ technologie: TecId, produit: ProduitEndoflife, cycle: CycleTechnologie })).max(MAX_CHANGEMENTS_JOURNAL).optional(),
+  /** Rattachements posés d'office pendant le passage (UX-E43 R1). */
+  rattachements: z.array(z.strictObject({ technologie: TecId, produit: ProduitEndoflife })).max(MAX_CHANGEMENTS_JOURNAL).default([]),
 })
 export type JournalSynchronisation = z.infer<typeof JournalSynchronisation>
 
@@ -192,6 +186,8 @@ export const EtatSynchronisation = z.strictObject({
   reglage: z.boolean(),
   frequenceJours: z.number().int(),
   derniere: JournalSynchronisation.nullable(),
+  /** Date du dernier passage abouti (UX-E43 R7) ; nulle si aucun, ou si le dernier n'a rien pu lire. */
+  aJourLe: DateIso.nullable().default(null),
   erreur: z.enum(['journal_invalide']).nullable(),
 })
 export type EtatSynchronisation = z.infer<typeof EtatSynchronisation>

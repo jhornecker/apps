@@ -674,6 +674,7 @@ export const REFUS_EMIS: readonly string[] = [
 /** Champs qu'une source peut mettre à jour (massables, hors référence) pour au moins un type : chacun doit avoir son libellé (`chat.champ.*` ou `fiche.champ.*`). */
 export const CHAMPS_MASSABLES_EMIS: readonly string[] = [
   "applicabilite",
+  "build",
   "categorie",
   "confiance",
   "corps",
@@ -697,9 +698,11 @@ export const CHAMPS_MASSABLES_EMIS: readonly string[] = [
   "hebergement",
   "horizon",
   "livrables",
+  "lots",
   "maturiteActuelle",
   "maturiteCible",
   "membres",
+  "modulation",
   "nature",
   "natureValeur",
   "niveau",
@@ -723,6 +726,7 @@ export const CHAMPS_MASSABLES_EMIS: readonly string[] = [
   "taille",
   "time",
   "timeJustification",
+  "transversesPct",
   "typeInstance",
   "urgence",
   "valeurAttendue",

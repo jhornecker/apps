@@ -1,5 +1,5 @@
 import {
-  alertesLot, choixEquipes, dureeDesLots, equipeEffective, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, placementsDeInitiative, lotEstCouvert, lotsCouverts, precedentsDesLots, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
+  alertesLot, choixEquipes, indexDe, trimestreDeDate, dureeDesLots, equipeEffective, lotsAvantDemarrage, PARAMETRAGE_PORTEFEUILLES_PAR_DEFAUT, resoudreEquipe, placementsDeInitiative, lotEstCouvert, lotsCouverts, precedentsDesLots, resteADecouper, consoliderInitiative, err, pireAlerte, ok, statutsLotAtteignables, suppressionLotPermise,
   pireNiveauDependances, type AlerteDependance, type AlerteLot, type Consolidation, type IniId, type LienLot, type TailleMacro, type Confiance, type LotIniId, type NiveauAlerte, type Periode, type Result, type StatutLot, type Trimestre,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -29,6 +29,8 @@ export type LotVue = {
   /** Taille, charge et confiance (extension Capacité) : retirées des réponses de l'API quand elle est inactive. */
   readonly taille: TailleMacro | null
   readonly chargeJh: number | null
+  /** Budget du lot en euros (nul : non budgété) ; l'initiative en est le cumul quand tous ses lots actifs en ont un. */
+  readonly budget: number | null
   readonly confiance: Confiance | null
   /** Statuts que le cycle de vie permet d'atteindre depuis l'état actuel (vide pour un lot final). */
   readonly statutsAtteignables: readonly StatutLot[]
@@ -82,7 +84,13 @@ export const lireLotsInitiative =
     const avantDemarrage = lotsAvantDemarrage(objet)
     const precedents = precedentsDesLots(objet)
     const couverts = lotsCouverts(objet)
-    const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { horsPerimetre: !lotEstCouvert(couverts, l.id), suspendue: objet.validation === 'suspendue', avantDemarrage: avantDemarrage.has(l.id) })]))
+    const placementsLots = placementsDeInitiative(objet)
+    const trimestreCourant = trimestreDeDate(deps.horloge.aujourdhui())
+    const enCoursFutur = (id: string): boolean => {
+      const debut = placementsLots[id]?.debut
+      return debut !== undefined && indexDe(debut) > indexDe(trimestreCourant)
+    }
+    const alertesParLot = new Map(objet.lots.map((l) => [l.id, alertesLot(l, { horsPerimetre: !lotEstCouvert(couverts, l.id), suspendue: objet.validation === 'suspendue', avantDemarrage: avantDemarrage.has(l.id), enCoursFutur: enCoursFutur(l.id) })]))
     // Dépendances de l'initiative : alertes par lot (ou lot implicite), dans la pire alerte (RG-LOT-04).
     const donnees = await chargerDependances(deps)
     const siennes = (donnees.ok ? donnees.valeur.resultat.dependances : []).filter((d) => d.sourceInitiative === objet.id)
@@ -105,7 +113,7 @@ export const lireLotsInitiative =
       id: l.id,
       titre: l.titre,
       statut: l.statut,
-      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, equipePropre: versEquipeLue(resoudreEquipe(l.equipe, declarees)), equipeEffective: versEquipeLue(resoudreEquipe(equipeEffective(l, objet), declarees)), taille: l.taille, chargeJh: l.chargeJh, confiance: l.confiance,
+      livrables: l.livrables, dureeTrimestres: l.dureeTrimestres, demarrage: l.demarrage, equipe: l.equipe, equipePropre: versEquipeLue(resoudreEquipe(l.equipe, declarees)), equipeEffective: versEquipeLue(resoudreEquipe(equipeEffective(l, objet), declarees)), taille: l.taille, chargeJh: l.chargeJh, budget: l.budget ?? null, confiance: l.confiance,
       liens: l.liens,
       statutsAtteignables: statutsLotAtteignables(l.statut),
       supprimable: suppressionLotPermise(l),

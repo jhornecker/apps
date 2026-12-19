@@ -1,6 +1,7 @@
 import { err, ok, ObjetId as SchemaObjetId, typeDepuisId, type ErreurMetier, type ObjetId, type PieceJointe, type Result } from '@cadre/domaine'
 import { enEcriture, charger, enregistrer, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
+import { voitArchivee } from '../requetes/visibilite-idees.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 /** Liste blanche des pièces jointes : extension → type de contenu. */
@@ -79,6 +80,8 @@ export const telechargerPieceJointe =
     if (!acces.ok) return acces
     const lu = await deps.depot.lire(entree.id)
     if (!lu.ok) return lu
+    // Idée archivée : ses documents n'existent que pour l'architecte et le demandeur (LLD idéation § 5 bis.1).
+    if (lu.valeur.type === 'idee' && lu.valeur.statut === 'archivee' && !voitArchivee(acces.valeur, lu.valeur)) return err({ code: 'objet_introuvable', id: entree.id })
     const piece = lu.valeur.piecesJointes.find((p) => p.chemin === entree.chemin)
     if (piece === undefined) return err({ code: 'objet_introuvable', id: entree.id })
     const contenu = await deps.documents.lire(piece.chemin)

@@ -15,6 +15,8 @@
   "compte_rendu": "Compte rendu",
   "compte_rendu_aide": "Compte rendu de la séance (markdown)",
   "clore": "Clore la revue",
+  "non_tenue": "Séance non tenue.",
+  "non_tenue_aide": "Sa date est passée : validez l'ordre du jour puis clôturez-la si elle a eu lieu, sinon changez sa date.",
   "raison": {
     "requis_avant": "Décision d'architecture requise avant cette revue",
     "propose_ancien": "Décision d'architecture proposée de longue date",
@@ -71,7 +73,7 @@
     "confirmer": "Démarrer"
   },
   "blocs": {
-    "design_authority": "Design Authority à rendre",
+    "design_authority": "Décisions d'architecture à examiner",
     "porte_a": "Portes A à décider",
     "porte_b": "Portes B à décider",
     "autres": "Autres points",

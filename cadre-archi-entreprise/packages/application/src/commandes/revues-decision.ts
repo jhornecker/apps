@@ -2,13 +2,14 @@ import {
   appliquerIssueRevue, CHOIX_DECISION, coutTotalAlloue, DecisionId, err, InstanceId, IniId, IssueRevue, issueDepuisChoix, OptionId, ok, personneDesignee, refusAccorde,
   refusBudgetRevue, refusFranchissementRevue, refusIssue, refusPerimetre, refusRevue, retenirOption, retranchable, revueTranchee, RevueIniId, scoreRevue, verifierTransition,
   type ContexteMontants, type Decision, type Objet, type Initiative, type Lien, type LigneVolet, type Result, type RevueEngagement,
+  transversesEnPlusPct,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { budgetActif } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, creerAvecId, ecrireObjet, enEcriture, noteAction, preparer, prochainId, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import {
-  attendusParametres, contexteAttendusRevue, contexteBudgetRevue, decisionOuverteDe, decisionsDeRevue, libelleDeType, revueDeLInitiative, surInitiative, trouverRevue, type DepsRevues,
+  attendusDeLaRevue, attendusParametres, contexteAttendusRevue, contexteBudgetRevue, decisionOuverteDe, decisionsDeRevue, libelleDeType, revueDeLInitiative, surInitiative, trouverRevue, type DepsRevues,
 } from './revues-commun.ts'
 import { evenementDecision, MOTIF_MAX } from './trace-decision.ts'
 import { parametrageValidation } from './validation.ts'
@@ -67,7 +68,7 @@ const corpsRevue = (i: Initiative, revue: RevueEngagement, libelle: string, issu
 /** Le montant de l'issue (accordé, ou budget total d'une suspension) est contrôlé par la règle d'ajustement (RG-AJU-01) : jamais découvert à l'acceptation. */
 const refusMontantIssue = (i: Initiative, contexte: ContexteMontants | null, revue: string, issue: IssueRevue, montant: number | null) => {
   if (contexte === null || montant === null) return null
-  if (issue === 'suspendu') return refusBudgetRevue(i, contexte, revue, montant - coutTotalAlloue(i, contexte.accompagnementExternePct))
+  if (issue === 'suspendu') return refusBudgetRevue(i, contexte, revue, montant - coutTotalAlloue(i, contexte.accompagnementExternePct, transversesEnPlusPct(i, contexte)))
   return ECRIVANTES.includes(issue) ? refusBudgetRevue(i, contexte, revue, montant) : null
 }
 
@@ -115,7 +116,7 @@ export const proposerDecisionRevue =
       const auteur = c.utilisateur.id
       const aujourdhui = deps.horloge.aujourdhui()
       const libelle = libelleDeType(c.param, revue.type)
-      const score = scoreRevue(i, revue, attendusParametres(c.param, revue.type), contexteAttendusRevue(deps, i))
+      const score = scoreRevue(i, revue, attendusDeLaRevue(c.param, revue, i), contexteAttendusRevue(deps, i))
       const seance = revue.seance === null ? undefined : await deps.depot.lire(revue.seance)
       const inscrite = seance?.ok === true && seance.valeur.type === 'instance' && seance.valeur.statut === 'planifiee'
       const franchit: Lien = {

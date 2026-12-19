@@ -63,9 +63,9 @@ describe('tailleDepuisCharge (RG-INI-050)', () => {
 })
 
 describe('codesEnjeux (RG-INI-063)', () => {
-  const enjeu = (id: string, niveau: string, liens: unknown[] = [], statut = 'valide'): Enjeu =>
+  const enjeu = (id: string, niveau: string, liens: unknown[] = [], etat = 'valide'): Enjeu =>
     Enjeu.parse({
-      id, type: 'enjeu', titre: id, statut, niveau, origine: niveau === 'strategique' ? 'sdsi' : 'initiative', tags: [], liens,
+      id, type: 'enjeu', titre: id, statut: etat === 'deprecie' ? 'deprecie' : 'valide', niveau, depreciation: etat === 'deprecie' ? { le: '2026-11-01', par: 'a', motif: 'x', avant: 'valide' } : null, origine: niveau === 'strategique' ? 'sdsi' : 'initiative', tags: [], liens,
       creeLe: '2026-11-01', creePar: 'a', modifieLe: '2026-11-01', modifiePar: 'a',
     })
   const parent = (id: string) => [{ type: 'repond_a', cible: id }]
@@ -77,8 +77,8 @@ describe('codesEnjeux (RG-INI-063)', () => {
     ])
     expect(Object.fromEntries(codes)).toEqual({ 'ENJ-10': 'S1', 'ENJ-20': 'S2', 'ENJ-30': 'O1.1', 'ENJ-31': 'O1.2', 'ENJ-32': 'O2.1' })
   })
-  it('un enjeu abandonné n’a pas de code et ne décale pas les autres', () => {
-    const codes = codesEnjeux([enjeu('ENJ-10', 'strategique', [], 'abandonne'), enjeu('ENJ-11', 'strategique')])
+  it('un enjeu déprécié n’a pas de code et ne décale pas les autres (UX-E42)', () => {
+    const codes = codesEnjeux([enjeu('ENJ-10', 'strategique', [], 'deprecie'), enjeu('ENJ-11', 'strategique')])
     expect(codes.get('ENJ-11')).toBe('S1')
     expect(codes.has('ENJ-10')).toBe(false)
   })

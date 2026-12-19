@@ -8,10 +8,12 @@ export type Reference = {
   statut: string
   date?: string | undefined
   instance?: string | undefined
+  /** Capacité : ses ancêtres (`Zone › Quartier`). */
+  chemin?: string | undefined
 }
 
 /** « INI-006 · Référentiel client unique » : on n'affiche pas un ID seul quand son libellé est connu. */
-export const etiquette = (r: Pick<Reference, 'id' | 'titre'>): string => (r.titre === '' ? r.id : `${r.id} · ${r.titre}`)
+export const etiquette = (r: Pick<Reference, 'id' | 'titre'> & { chemin?: string | undefined }): string => (r.titre === '' ? r.id : `${r.id} · ${r.titre}${r.chemin === undefined ? '' : ` (${r.chemin})`}`)
 
 /** Un ID saisi en entier (casse libre) parmi des suggestions : retenu sans passer par la liste. */
 export const suggestionExacte = (texte: string, suggestions: readonly Reference[]): Reference | undefined => {

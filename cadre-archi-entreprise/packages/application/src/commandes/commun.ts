@@ -1,4 +1,4 @@
-import { avecCompletude, numeroFinal,
+import { estActif, avecCompletude, numeroFinal,
   err,
   erreursTags,
   ok,
@@ -27,6 +27,7 @@ import { avecCompletude, numeroFinal,
 import type { DepotObjets, ErreurStockage } from '../ports/depot-objets.ts'
 import type { Horloge } from '../ports/horloge.ts'
 import type { Index } from '../ports/index-objets.ts'
+import type { ParametragePlanning } from '../ports/parametrage-planning.ts'
 import type { DepsSecurite } from '../securite/autoriser.ts'
 import { enEcriture } from './verrou.ts'
 import type { DepsExtensions } from '../extensions.ts'
@@ -38,7 +39,7 @@ import type { Utilisateur } from '../ports/identite.ts'
 export type ErreurCommande = ErreurMetier | ErreurStockage
 
 /** Dépendances d'une commande : écrit dans le dépôt, met l'index à jour, contrôle l'accès. */
-export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined
+export type DepsEcriture = { depot: DepotObjets; index: Index; horloge: Horloge; planning?: ParametragePlanning | undefined; portefeuilles?: LecteurParametragePortefeuilles | undefined; parametrageEnjeux?: LecteurParametrageEnjeux | undefined
   /** Correspondance `sub → oid` tenue au fil des écritures (LLD noms-personnes § 2.1, annuaire-partout § 3) ; absente : rien n'est noté. */
   correspondancePersonnes?: CorrespondancePersonnes | undefined
   /** Journal technique, pour un échec de la correspondance (sans identifiant). */
@@ -84,16 +85,16 @@ const avecDatesDeLivraison = async (deps: DepsEcriture, objet: Objet): Promise<O
   return daterLivraisons(avant.valeur, objet, deps.horloge.aujourdhui())
 }
 
-/** Chaque lien vise un objet existant ; un enjeu abandonné ne reçoit plus de lien direct ; une application n'utilise que des versions connues d'une technologie. */
-const controlerLiens = async (deps: DepsEcriture, objet: Objet, nouveauxSert: readonly Lien[]): Promise<ErreurCommande | null> => {
+/** Chaque lien vise un objet existant ; un enjeu déprécié ne reçoit plus de nouveau lien (UX-E42 RG-DEP-06) ; une application n'utilise que des versions connues d'une technologie. */
+const controlerLiens = async (deps: DepsEcriture, objet: Objet, nouveaux: readonly Lien[]): Promise<ErreurCommande | null> => {
   for (const lien of objet.liens) {
     // Une cible de lot (`depend_de`) n'a pas de fichier : son existence est vérifiée par la commande qui pose le lien.
     const visee = objetCible(lien)
     if (visee === null) continue
     const cible = await deps.depot.lire(visee)
     if (!cible.ok) return { code: 'objet_introuvable', id: lien.cible }
-    // RG-IEJ-03 : un enjeu abandonné ne reçoit plus de nouveau lien direct.
-    if (nouveauxSert.includes(lien) && cible.valeur.statut === 'abandonne') return validation('lien.cible', 'enjeu_abandonne')
+    // UX-E42 RG-DEP-06 (remplace RG-IEJ-03) : un enjeu déprécié ne reçoit plus aucun nouveau lien ; les liens existants restent.
+    if (nouveaux.includes(lien) && cible.valeur.type === 'enjeu' && !estActif(cible.valeur)) return validation('lien.cible', 'cible_depreciee')
     // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
     if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return validation('lien.versions', 'version_inconnue')
   }
@@ -135,7 +136,8 @@ export const preparer = async (deps: DepsEcriture, candidat: object, auteur: str
   }
   // RG-IEJ-04 (via un gap) : seuls les nouveaux liens directs `sert` d'une initiative sont contrôlés ; un gap abandonné ne compte pas.
   const nouveauxSert = objet.type === 'initiative' ? objet.liens.filter((l) => l.type === 'sert' && !(avantObjet?.liens ?? []).some((x) => x.type === 'sert' && x.cible === l.cible)) : []
-  const refusLiens = await controlerLiens(deps, objet, nouveauxSert)
+  const nouveaux = objet.liens.filter((l) => !(avantObjet?.liens ?? []).some((x) => x.type === l.type && x.cible === l.cible))
+  const refusLiens = await controlerLiens(deps, objet, nouveaux)
   if (refusLiens !== null) return err(refusLiens)
   const refusDoublon = await controlerDoublonSert(deps, objet, nouveauxSert)
   if (refusDoublon !== null) return err(refusDoublon)

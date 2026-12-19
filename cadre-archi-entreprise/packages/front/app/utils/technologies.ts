@@ -1,7 +1,7 @@
 import type { CouleurStatut } from '~/utils/statuts'
 import type { LigneRattachementApi, ChoixProduit, EcranTechnologiesApi, LigneTableauCatalogue } from '~/api/technologies.types'
 
-export type { SourceVersion, CleTriCatalogue, LigneCatalogue, JournalSynchronisationApi, EtatSynchronisationApi, ChangementEcran, LigneManuelle, EtatRattachementApi, ListeProduitsApi, PropositionProduitApi, LigneRattachementApi, BlocRattachementApi, RechercheProduitsApi, ChoixProduit, EcranTechnologiesApi, DatesVersionApi, VersionApi, LectureTechnologieApi, LigneTableauCatalogue } from '~/api/technologies.types'
+export type { SourceVersion, CleTriCatalogue, LigneCatalogue, JournalSynchronisationApi, EtatSynchronisationApi, OrigineVersionApi, TypeATraiterApi, GesteATraiterApi, EntreeATraiterApi, ATraiterApi, SuiviTechnologieApi, CyclesSourceApi, EtatRattachementApi, ListeProduitsApi, PropositionProduitApi, LigneRattachementApi, BlocRattachementApi, RechercheProduitsApi, ChoixProduit, EcranTechnologiesApi, DatesVersionApi, VersionApi, LectureTechnologieApi, LigneTableauCatalogue } from '~/api/technologies.types'
 
 
 /** Contrats de l'écran du référentiel des technologies (UX-E10-F10) tels que le front les lit ; le contrat complet est côté API. */

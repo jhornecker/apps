@@ -5,13 +5,13 @@ import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { useApiSchemas } from '~/api/schemas'
 import EditeurSchema from '~/components/schemas/EditeurSchema.vue'
+import GrapheEnGrand from '~/components/socle/GrapheEnGrand.vue'
 import VueSchema from '~/components/schemas/VueSchema.vue'
 import type { FaceAEnregistrer } from '~/composables/useEditeurSchema'
 import { lireErreurApi } from '~/utils/actions'
 import { nomAffiche, type NomsApi } from '~/utils/personnes'
 import { NIVEAUX_SCHEMA, type Niveau, type ResultatSchemaApi, type VueSchemaApi } from '~/utils/schemas'
 import FenetreEchange, { type BilanEchange, type EnvoiEchange } from '~/components/assistant/FenetreEchange.vue'
-import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 
@@ -31,7 +31,6 @@ const titreInitiative = ref('')
 const noms = ref<NomsApi | undefined>(undefined)
 /** Change à chaque rechargement demandé : l'éditeur repart de la dernière version du serveur. */
 const generation = ref(0)
-const enGrand = ref(false)
 const peutGenerer = computed(() => aRole('architecte'))
 
 type Etat = { chargement: boolean; vue: VueSchemaApi | null; occupe: boolean; erreur: string; degrade: boolean; precision: string; edition: boolean; conflit: boolean }
@@ -157,14 +156,6 @@ const recharger = async (n: Niveau): Promise<void> => {
         >
           {{ t(`schemas.${niv}.titre`) }}
         </button>
-        <button
-          v-if="etats[niveauActif].vue"
-          type="button"
-          class="grand"
-          @click="enGrand = true"
-        >
-          {{ t('schemas.ouvrir_en_grand') }}
-        </button>
       </div>
       <p
         v-if="!sousOnglets"
@@ -210,11 +201,19 @@ const recharger = async (n: Niveau): Promise<void> => {
           />
         </div>
         <template v-if="etats[n].vue">
-          <VueSchema
-            :disposition="etats[n].vue.disposition"
-            :titre="etats[n].vue.source.titre"
-            :systeme="titreInitiative"
-          />
+          <GrapheEnGrand
+            :titre="t(`schemas.${n}.titre`)"
+            :zoom="false"
+          >
+            <template #default="{ grand }">
+              <VueSchema
+                :disposition="etats[n].vue.disposition"
+                :titre="etats[n].vue.source.titre"
+                :systeme="titreInitiative"
+                :plein="grand"
+              />
+            </template>
+          </GrapheEnGrand>
           <p class="meta">
             {{ t('schemas.genere', { date: date(etats[n].vue.source.genereLe, 'long'), origine: t(`schemas.origine.${etats[n].vue.source.origine}`) }) }}
           </p>
@@ -306,30 +305,6 @@ const recharger = async (n: Niveau): Promise<void> => {
         </div>
       </template>
     </Carte>
-    <Dialogue
-      v-if="enGrand && etats[niveauActif].vue"
-      :titre="t(`schemas.${niveauActif}.titre`)"
-      variante="simple"
-      largeur="plein"
-      croix
-      @ferme="enGrand = false"
-    >
-      <VueSchema
-        :disposition="etats[niveauActif].vue!.disposition"
-        :titre="etats[niveauActif].vue!.source.titre"
-        :systeme="titreInitiative"
-        plein
-      />
-      <template #pied>
-        <button
-          type="button"
-          class="bouton"
-          @click="enGrand = false"
-        >
-          {{ t('schemas.fermer') }}
-        </button>
-      </template>
-    </Dialogue>
     <FenetreEchange
       v-if="fenetre !== null"
       :titre="t('echange_assistant.schemas.titre')"
@@ -343,11 +318,11 @@ const recharger = async (n: Niveau): Promise<void> => {
 
 <style scoped>
 .schemas { display: grid; gap: 1.25rem; }
+@media (max-width: 56.25rem) { .schemas { grid-template-columns: minmax(0, 1fr); } }
 .plein { position: fixed; inset: 1rem; z-index: 40; overflow: auto; padding: 1rem; border-radius: var(--rayon); background: var(--fond); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--texte) 40%, transparent); }
-.grand { margin-inline-start: auto; font: inherit; background: none; border: 0; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
-.grand:hover { color: var(--couleur-accent); }
 .brouillon { margin: 0; align-self: center; }
 .options { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .options { grid-template-columns: minmax(0, 1fr); } }
 .options > summary { cursor: pointer; color: var(--texte-secondaire); font-size: 0.875rem; }
 .sous-onglets { display: flex; gap: 1.25rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
 .sous-onglet { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0; cursor: pointer; color: var(--texte-secondaire); }
@@ -358,7 +333,9 @@ const recharger = async (n: Niveau): Promise<void> => {
 .erreur { margin: 0 0 0.75rem; }
 .degrade { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 16%, var(--surface)); }
 .actions { display: grid; gap: 0.75rem; margin-top: 1rem; }
+@media (max-width: 56.25rem) { .actions { grid-template-columns: minmax(0, 1fr); } }
 .actions label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+@media (max-width: 56.25rem) { .actions label { grid-template-columns: minmax(0, 1fr); } }
 .actions textarea { width: 100%; font: inherit; padding: 0.5rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); resize: vertical; box-sizing: border-box; }
 .boutons { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>

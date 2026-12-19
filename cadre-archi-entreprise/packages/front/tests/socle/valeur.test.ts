@@ -69,7 +69,7 @@ describe('utilitaires de la valeur', () => {
       sections: [], citePar: [], commentaires: [], piecesJointes: [], brut: { id: 'X', type, titre: 'X', statut: 'x' }, modifiable: [], empreinte: null, hierarchie: null,
     })
     const cles = (type: TypeObjet) => ongletsFiche(fiche(type), (c) => c, false).map((o) => o.cle)
-    expect(cles('initiative')).toEqual(['synthese', 'qualification-valeur', 'planning-budget', 'realisation', 'gouvernance', 'architecture', 'echanges'])
+    expect(cles('initiative')).toEqual(['synthese', 'realisation', 'planning', 'gouvernance', 'architecture', 'qualification-valeur', 'echanges'])
     expect(cles('application')).not.toContain('valeur')
     expect(ongletDeUrl('valeur')).toBe('valeur')
     expect(ongletAncienInitiative('valeur')).toBe('qualification-valeur')
@@ -285,7 +285,7 @@ describe('porte B : ligne « Valeur déclarée » (RG-VPB-05)', () => {
   it('détail rendu par le serveur et lien « Compléter » vers l’onglet Valeur ; aucune liste de statut (attendu calculé)', () => {
     const w = monter(F.valeurDeclaree)
     expect(w.text()).toContain('3,5 / 5 · 4 notes sur 4 · valeur attendue décrite')
-    expect(w.find('a.completer').attributes('href')).toBe('?onglet=qualification-valeur')
+    expect(w.find('a.completer').attributes('href')).toBe('?preparer=b&etape=valeur_declaree')
     const ligne = w.findAll('li').find((l) => l.text().includes('Valeur déclarée'))
     expect(ligne?.find('select').exists()).toBe(false)
   })

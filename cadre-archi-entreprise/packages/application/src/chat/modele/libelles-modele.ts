@@ -79,6 +79,10 @@ const SYNONYMES: Readonly<Record<string, Readonly<Record<string, readonly string
   },
   natureSousEnveloppe: { capex: ['capex', 'investissement'], opex: ['opex', 'fonctionnement', 'exploitation'] },
   sourceSousEnveloppe: { interne: ['interne', 'regie', 'regie interne', 'en regie'], externe: ['externe', 'forfait', 'centre de services', 'sous traitance', 'prestataire'] },
+  fonctionTransverse: {
+    architecture: ['architecture', 'archi', 'architectes'], securite: ['securite', 'secu', 'cybersecurite', 'ssi'], devops: ['devops', 'integration', 'ci cd'],
+    production: ['production', 'prod', 'exploitation', 'run'], data: ['data', 'donnees', 'donnee'], pmo: ['pmo', 'pilotage', 'gestion de projet'],
+  },
   natureRun: { licences: ['licences', 'licence'], tma: ['tma', 'maintenance'], hebergement: ['hebergement', 'hosting'], autre: ['autre'] },
   debutRun: { livraison: ['livraison', 'a la livraison', 'apres livraison'], demarrage: ['demarrage', 'au demarrage'] },
   statut: {
@@ -92,7 +96,7 @@ export const synonymesDe = (champ: string, code: string): readonly string[] => S
 
 /** Unité d'un champ, pour que le modèle sache dire « 500 k€ » ou « T3 2027 ». */
 export const UNITES: Readonly<Record<string, 'euros' | 'euros_par_an' | 'trimestre' | 'trimestres' | 'note_1_5' | 'note_fibonacci'>> = {
-  sousEnveloppes: 'euros', run: 'euros_par_an', demarrage: 'trimestre', dateSouhaitee: 'trimestre', dureeTrimestres: 'trimestres',
+  sousEnveloppes: 'euros', run: 'euros_par_an', modulation: 'euros', demarrage: 'trimestre', dateSouhaitee: 'trimestre', dureeTrimestres: 'trimestres',
   valeurMetier: 'note_1_5', urgence: 'note_1_5', reductionRisque: 'note_1_5', effetLevier: 'note_1_5', taille: 'note_fibonacci',
 }
 
@@ -113,6 +117,14 @@ export const AMBIGUITES: Readonly<Record<AmbiguiteSaisie, { readonly question: s
   opex_projet_ou_run: {
     question: 'Parle-t-on d\'une sous-enveloppe opex du projet (champ « sousEnveloppes ») ou du run annuel après livraison (champ « run ») ?',
     choix: [{ code: 'sousEnveloppes', libelle: 'opex du projet' }, { code: 'run', libelle: 'run annuel après livraison' }],
+  },
+  note_faible: {
+    question: 'Une note faible : 1 ou 2 ?',
+    choix: [{ code: '1', libelle: '1' }, { code: '2', libelle: '2' }],
+  },
+  note_forte: {
+    question: 'Une note forte : 4 ou 5 ?',
+    choix: [{ code: '4', libelle: '4' }, { code: '5', libelle: '5' }],
   },
   // Masse (UX-E13-L4, RG-SEG-09) : « les budgets ». Le choix `toutes` est celui de la maquette (scénario 19) ; le LLD n'en nomme que trois.
   perimetre_budget: {

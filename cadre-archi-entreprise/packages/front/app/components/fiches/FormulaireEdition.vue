@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { lireErreurApi } from '~/utils/actions'
@@ -44,6 +45,13 @@ const optionsStatut = computed(() => (props.fiche.type === 'application' && (pro
 const statutSaisi = ref(props.fiche.statut)
 const statutChange = computed(() => optionsStatut.value.length > 0 && statutSaisi.value !== props.fiche.statut)
 const erreurs = ref<Record<string, string>>({})
+/** Saisie modifiée et non enregistrée : le navigateur prévient au rechargement, la navigation interne demande confirmation (rejeu 19/12, D2). */
+const modifiee = computed(() => statutChange.value || champs.value.some((c) => (saisie.value[c.cle] ?? '') !== valeurInitiale(props.fiche.brut, c.cle, c.kind)))
+const prevenirSiModifiee = (e: BeforeUnloadEvent): void => { if (modifiee.value && !envoi.value) { e.preventDefault(); e.returnValue = '' } }
+onMounted(() => { window.addEventListener('beforeunload', prevenirSiModifiee) })
+onBeforeUnmount(() => { window.removeEventListener('beforeunload', prevenirSiModifiee) })
+onBeforeRouteLeave(() => (modifiee.value && !enregistre.value ? window.confirm(t('edition.modifs_non_enregistrees')) : true))
+const enregistre = ref(false)
 const message = ref('')
 /** `auteur` et `date` seulement quand la détection par date les connaît (commandes dédiées) ; sinon message générique. */
 const conflit = ref<{ auteur?: string; date?: string } | undefined>(undefined)
@@ -115,6 +123,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
     }
     if (!vide) await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
     if (statutChange.value) await api.changerStatut({ id: props.fiche.id, vers: statutSaisi.value })
+    enregistre.value = true
     emit('enregistre')
   } catch (e) {
     if (lireErreurApi(e).code === 'conflit_modification') {
@@ -277,7 +286,10 @@ const enregistrer = async (forcer = false): Promise<void> => {
             :id="id(c)"
             v-model="saisie[c.cle]"
             :type="c.kind === 'date' ? 'date' : 'text'"
+            :min="c.kind === 'date' ? '1900-01-01' : undefined"
+            :max="c.kind === 'date' ? '9999-12-31' : undefined"
             :inputmode="c.kind === 'nombre' ? 'decimal' : undefined"
+            :maxlength="c.kind === 'texte' ? 200 : undefined"
             :placeholder="c.exemple"
             :aria-invalid="erreurs[c.cle] ? 'true' : undefined"
             :aria-describedby="erreurs[c.cle] ? `${id(c)}-erreur` : c.kind === 'liste' ? `${id(c)}-aide` : undefined"
@@ -365,16 +377,19 @@ const enregistrer = async (forcer = false): Promise<void> => {
 
 <style scoped>
 .edition { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .edition { grid-template-columns: minmax(0, 1fr); } }
 .figes { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.35rem 1.5rem; margin: 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--bordure); }
 .figes dt { color: var(--texte-secondaire); }
 .figes dd { margin: 0; color: var(--texte-secondaire); overflow-wrap: anywhere; }
 .champ { display: grid; gap: 0.3rem; align-content: start; grid-column: span 6; }
+@media (max-width: 56.25rem) { .champ { grid-template-columns: minmax(0, 1fr); } }
 .rubrique { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .rubrique > :not(.champ) { grid-column: 1 / -1; }
 .champ--categorie, .champ--origine { grid-column: span 3; }
 .champ--portefeuille, .champ--porteur, .champ--sponsor { grid-column: span 2; }
 @media (max-width: 800px) { .champ { grid-column: 1 / -1 !important; } }
 .rubrique { display: grid; gap: 0.75rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (max-width: 56.25rem) { .rubrique { grid-template-columns: minmax(0, 1fr); } }
 .rubrique--titree { padding: 1rem 1.25rem; border: 1px solid var(--bordure); border-radius: var(--rayon); }
 legend { font-weight: 700; font-size: 1.0625rem; padding: 0 0.4rem; }
 .calcule { margin: 0; padding: 0.5rem 0.75rem; border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--couleur-accent) 8%, var(--surface)); font-size: 0.9rem; }
@@ -384,8 +399,14 @@ input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='
 .aide { margin: 0; font-size: 0.8125rem; color: var(--texte-secondaire); }
 .erreur { margin: 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.875rem; }
 .conflit { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid var(--statut-attente); border-radius: var(--rayon-petit); background: color-mix(in srgb, var(--statut-attente) 12%, var(--surface)); }
+@media (max-width: 56.25rem) { .conflit { grid-template-columns: minmax(0, 1fr); } }
 .conflit p { margin: 0; }
 .boutons { display: flex; justify-content: flex-end; gap: 0.6rem; }
+/* Téléphone : Annuler / Enregistrer restent collés en bas de l'écran pendant que le formulaire défile (comme les fenêtres de saisie). */
+@media (max-width: 40rem) {
+  .boutons { position: sticky; bottom: 0; z-index: 5; margin: 0 -0.5rem; padding: 0.75rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--bordure); box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06); }
+  .boutons > button { flex: 1; }
+}
 button { font: inherit; padding: 0.45rem 1.1rem; border: 1px solid var(--couleur-accent); border-radius: var(--rayon-petit); background: var(--couleur-accent); color: var(--couleur-sur-accent); cursor: pointer; }
 button.secondaire { background: var(--surface); color: var(--couleur-accent); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }

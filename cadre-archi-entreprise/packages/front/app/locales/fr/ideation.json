@@ -93,8 +93,8 @@
     "ferme": "Les commentaires sont fermés : l'idée n'est plus à l'étude."
   },
   "gestes": {
-    "incorporer": "Incorporer dans les initiatives",
-    "ecarter": "Écarter",
+    "incorporer": "Incorporer : en faire une initiative",
+    "ecarter": "Écarter : refuser l'idée",
     "remettre": "Remettre à l'étude",
     "archiver": "Archiver",
     "restaurer": "Restaurer",
@@ -105,11 +105,12 @@
     "titre_idee": "Titre de l'idée",
     "description": "Description",
     "enjeux": "Enjeux visés (cinq au plus)",
-    "gains_texte": "Gain attendu",
+    "gains_texte": "Gain attendu, en quelques mots",
     "gains_montant": "Gain annuel estimé (€)",
     "visuel": "Visuel (facultatif)",
     "visuel_choisi": "Visuel retenu : {nom}",
     "visuel_refuse": "Format non accepté : {noms}",
+    "raison_titre": "Donnez un titre d'au moins 3 caractères pour pouvoir déposer l'idée.",
     "annuler": "Annuler",
     "valider": "Déposer l'idée",
     "sous_titre": "Tout est facultatif sauf le titre. Pas de budget, pas de roadmap."
@@ -167,7 +168,7 @@
     "pas_pour_moi": "Pas pour moi",
     "tampon": "J'AIME",
     "restantes": "{n} idées restantes",
-    "incorporer": "Incorporer dans les initiatives",
+    "incorporer": "Incorporer : en faire une initiative",
     "ouvrir": "Voir la fiche",
     "vide_titre": "Vous avez tout vu",
     "vide_texte": "Plus aucune idée à départager pour l'instant. Retrouvez celles que vous aimez dans « Mes coups de cœur ».",
@@ -204,7 +205,7 @@
     },
     "supprimer": {
       "titre": "Supprimer l'idée",
-      "intro": "À réserver au contenu à retirer (propos déplacé, données personnelles). La fiche part dans la corbeille et ses soutiens sont retirés ; une idée incorporée ne se supprime pas.",
+      "intro": "À réserver au contenu à retirer (propos déplacé, données personnelles). La fiche disparaît de la liste et de la recherche, et ses soutiens sont retirés ; elle ne se restaure pas depuis l'écran. Pour garder l'idée, archivez-la : elle reste restaurable. Une idée incorporée ne se supprime pas.",
       "valider": "Supprimer"
     }
   },

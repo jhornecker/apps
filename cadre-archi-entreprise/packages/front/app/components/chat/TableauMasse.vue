@@ -129,7 +129,7 @@ const aller = async (cible: number): Promise<void> => {
           />
         </template>
         <template #cell-raison="{ ligne }">
-          {{ (ligne['pastille'] as { raison: string }).raison }}
+          <span class="raison-ligne">{{ (ligne['pastille'] as { raison: string }).raison }}</span>
         </template>
       </Tableau>
     </section>
@@ -163,7 +163,10 @@ const aller = async (cible: number): Promise<void> => {
 </template>
 
 <style scoped>
+/* Rejeu 19/12 (A4) : la raison d'une ligne se lit sans défilement horizontal (retour à la ligne dans la cellule). */
+.raison-ligne { display: block; min-width: 12rem; max-width: 24rem; white-space: normal; overflow-wrap: anywhere; }
 .lignes-masse { display: grid; gap: 0.5rem; min-width: 0; }
+@media (max-width: 56.25rem) { .lignes-masse { grid-template-columns: minmax(0, 1fr); } }
 .nombre { margin: 0; font-size: 0.82rem; color: var(--texte-secondaire); }
 .erreur { margin: 0; font-size: 0.82rem; color: var(--texte-ecart); }
 .defile { max-height: 22rem; overflow: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }

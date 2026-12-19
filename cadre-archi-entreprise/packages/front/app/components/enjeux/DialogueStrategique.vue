@@ -10,7 +10,7 @@ import { decoderPersonne } from '~/utils/personnes'
 const emit = defineEmits<{ ferme: []; cree: [] }>()
 const { t } = useI18n()
 const api = useApiEnjeux()
-const { envoi, erreur, executer } = useEnvoi()
+const { envoi, erreur, chemin, executer } = useEnvoi()
 const titre = ref('')
 const porteur = ref('')
 const horizon = ref(new Date().getFullYear() + 2)
@@ -50,9 +50,14 @@ const creer = async (): Promise<void> => {
           max="2100"
           required
         >
+        <small
+          v-if="chemin === 'horizon'"
+          class="erreur-champ"
+          role="alert"
+        >{{ erreur }}</small>
       </label>
     </div>
-    <MessageErreur :message="erreur" />
+    <MessageErreur :message="chemin === 'horizon' ? '' : erreur" />
     <template #pied>
       <button
         type="button"
@@ -74,8 +79,12 @@ const creer = async (): Promise<void> => {
 
 <style scoped>
 .champs { display: grid; gap: 1rem; }
+@media (max-width: 56.25rem) { .champs { grid-template-columns: minmax(0, 1fr); } }
 .porteur { display: grid; gap: 0.3rem; }
+@media (max-width: 56.25rem) { .porteur { grid-template-columns: minmax(0, 1fr); } }
 label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.78rem; }
+.erreur-champ { font-weight: 400; font-size: 0.8rem; color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 </style>

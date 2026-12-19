@@ -33,12 +33,20 @@ export const delaiEnClair = (fin: string, aujourdhui: string): string => {
   return futur ? `dans ${duree}` : `depuis ${duree}`
 }
 
+/**
+ * Rejeu du 16 décembre (Q25) : la synthèse disait « dans environ 3 mois » et le tableau « moins de 2 ans » pour la même fin de support. Le niveau en clair porte le délai quand la date
+ * est connue : « fin de support dans 3 mois » ; un seul libellé, calculé ici, pour la liste, la fiche et l'assistant.
+ */
+export const niveauEnClair = (niveau: NiveauFinDeSupport | null, delai: string | null): string | null =>
+  niveau === 'moins_de_2_ans' && delai !== null ? `fin de support ${delai}` : libelleNiveauFinSupport(niveau)
+
 /** Fin de support d'une application, calculée à la date du jour ; `null` sans aucune date (ni version de technologie, ni année saisie). */
 export const finSupportDe = (app: Application, technologies: readonly Technologie[], aujourdhui: DateIso): FinSupportLigne | null => {
   const fin = finDeSupportApplication(app, technologies)
   if (fin === null) return null
   const niveau = critereFinDeSupport(fin, aujourdhui)
+  const delai = fin.le === null ? null : delaiEnClair(fin.le, aujourdhui)
   const idTechnologie = fin.ref?.split(':')[0]
   const technologie = technologies.find((t) => t.id === idTechnologie)
-  return { le: fin.le, atteinte: niveau === 'hors_support', niveau, niveauLibelle: libelleNiveauFinSupport(niveau), delaiLibelle: fin.le === null ? null : delaiEnClair(fin.le, aujourdhui), technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } }
+  return { le: fin.le, atteinte: niveau === 'hors_support', niveau, niveauLibelle: niveauEnClair(niveau, delai), delaiLibelle: delai, technologie: technologie === undefined ? null : { id: technologie.id, titre: technologie.titre } }
 }

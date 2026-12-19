@@ -44,7 +44,7 @@ const ids = (r: Awaited<ReturnType<typeof migrer>>, action: string): string[] =>
 describe('migration : étape initiatives (L4-E01)', () => {
   it('roadmaps donne l\'origine, les clés du lot 4 sont ajoutées, le portefeuille reste à saisir', async () => {
     const racine = await referentiel({ 'INI-001.md': ENTETE('INI-001', 'roadmaps: [technique, metier]\n'), 'INI-002.md': ENTETE('INI-002', 'roadmaps: Metier\n') })
-    const r = await migrer(racine, horloge())
+    const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees.filter((e) => e.action === 'modifie')).toEqual([
       { etape: 'initiatives', id: 'INI-001', action: 'modifie', detail: 'roadmaps_vers_origine:technique cles_ajoutees:portefeuille,origine,date_souhaitee,lots,compteur_lots' },
       { etape: 'initiatives', id: 'INI-002', action: 'modifie', detail: 'roadmaps_vers_origine:metier cles_ajoutees:portefeuille,origine,date_souhaitee,lots,compteur_lots' },
@@ -150,7 +150,7 @@ describe('migration : étape initiatives (L4-E01)', () => {
     nettoyages.push(() => rm(racine, { recursive: true, force: true }))
     const r = await migrer(racine, horloge(), SEULEMENT_INITIATIVES)
     expect(r.entrees).toEqual([])
-    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'capacite_equipes', 'options_decision', 'tjm_parametrage'])
+    expect(ETAPES_MIGRATION.map((e) => e.code)).toEqual(['calendrier_initiative', 'initiatives', 'decisions_et_instances', 'decideur_personne', 'validation', 'dependances', 'valeur_sur_5', 'sans_derogation', 'enjeux_okr', 'depreciation_enjeux', 'capacite_equipes', 'options_decision', 'tjm_parametrage', 'demandes_budgetaires', 'lot_par_defaut', 'deprecie_statut'])
     const autre = await migrer(racine, horloge(), { aBlanc: true, etapes: [{ code: 'test', appliquer: async () => [{ etape: 'test', id: 'X', action: 'renomme', detail: 'a>b' }] }] })
     expect(autre.resume.renomme).toBe(1)
   })

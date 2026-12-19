@@ -9,7 +9,7 @@ export const VERSION_FORMAT_EXPORT = 1
  * Version du modèle de données : nombre d'étapes de migration connues (`ETAPES_MIGRATION` de l'adaptateur `fichiers`, égalité vérifiée par un test).
  * À incrémenter avec chaque étape de migration ajoutée. Écrite dans le manifeste, elle sert au chargement d'un jeu de données (RG-CHG-05).
  */
-export const VERSION_MODELE = 12
+export const VERSION_MODELE = 16
 
 /** Dossier de chaque type d'objet indexé (même table que l'adaptateur `fichiers`, vérifiée par un test). */
 export const DOSSIER_EXPORT_PAR_TYPE = {

@@ -16,7 +16,7 @@ describe('écarts du rejeu du 14 décembre', () => {
   })
   it('une décision d\'arbitrage a les deux onglets Synthèse et Échanges', () => {
     const onglets = ongletsFiche(arbitrage([]), t as never, false)
-    expect(onglets.map((o) => o.cle)).toEqual(['synthese', 'commentaires'])
+    expect(onglets.map((o) => o.cle)).toEqual(['synthese', 'commentaires', 'decisions'])
   })
   it('« Ce que touche la décision » liste les initiatives de l\'arbitrage', () => {
     const w = mount(CeQueToucheArbitrage, { props: { fiche: arbitrage([{ type: 'decide_pour', cible: 'INI-001' }, { type: 'decide_pour', cible: 'INI-014' }, { type: 'inscrit_a', cible: 'INS-03' }]) }, global: { plugins: [i18n], stubs: { IdLink: { props: ['id'], template: '<a>{{ id }}</a>' } } } })
@@ -41,17 +41,5 @@ describe('fiche capacité : « Ce que touche la capacité »', () => {
     const w = mount(CeQueToucheLiens, { props: { fiche }, global: { plugins: [i18n], stubs: { SectionLiens: true } } })
     expect(w.text()).toContain('(2)')
     expect(w.text()).toContain('(0)')
-  })
-})
-
-describe('fiche technologie : versions', () => {
-  it('montre le cycle, la fin de support et la position en libellés', async () => {
-    const { default: VersionsTechnologie } = await import('~/components/fiches/VersionsTechnologie.vue')
-    const fiche = { id: 'TEC-006', type: 'technologie', brut: { versions: [{ cycle: '6', finSecurite: '2024-11-12', position: 'decommission', lts: true }, { cycle: '8', finSecurite: '2026-11-10', position: 'tolerate' }] } } as unknown as FicheVue
-    const w = mount(VersionsTechnologie, { props: { fiche }, global: { plugins: [i18n] } })
-    expect(w.text()).toContain('Décommissionner')
-    expect(w.text()).toContain('Tolérer')
-    expect(w.text()).not.toContain('decommission')
-    expect(w.text()).toMatch(/2024/)
   })
 })

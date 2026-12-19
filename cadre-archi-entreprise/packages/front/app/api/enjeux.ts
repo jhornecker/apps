@@ -1,9 +1,9 @@
 import type { PersonneApi } from '~/utils/personnes'
-import type { ArbreEnjeuxApi, CalculApi, MatriceGapsApi, ModeMesure, PrioriteGapApi, ReponseEnjeuxServis, UniteResultat } from './enjeux.types'
+import type { ApercuDepreciationEnjeuApi, ArbreEnjeuxApi, CalculApi, MatriceGapsApi, ModeMesure, PrioriteGapApi, ReponseEnjeuxServis, UniteResultat } from './enjeux.types'
 import type { TransportApi } from './transport'
 
 /** Client d'API des enjeux (arbre OKR, enjeux servis, matrice des gaps) : seul endroit où ces chemins et ces commandes sont écrits. */
-export const PREFIXES = ['enjeux', 'matrice-gaps'] as const
+export const PREFIXES = ['enjeux', 'matrice-gaps', 'stakes/'] as const
 
 /** Valeurs d'un résultat clé (UX-E05 enjeux OKR) : `calcul` seulement en mode `calcule`, `actuel` nul dans ce mode. */
 export type ValeursResultatCle = {
@@ -17,6 +17,10 @@ export type EntreeCreerGap = {
   titre: string; priorite: PrioriteGapApi; etatActuel: string; etatCible: string; enjeu: string; echeance?: string; corps?: string
 }
 
+/** Choix demandé quand on déprécie un stratégique qui a des enjeux opérationnels actifs. */
+export type ChoixOperationnels = { mode: 'deprecier' } | { mode: 'rattacher'; vers: string }
+export type EntreeDeprecierEnjeu = { id: string; motif: string; empreinte?: string; operationnels?: ChoixOperationnels }
+
 export const creerApiEnjeux = (t: TransportApi) => ({
   lireArbreEnjeux: (): Promise<ArbreEnjeuxApi> => t.lire<ArbreEnjeuxApi>('enjeux/arbre'),
   lireEnjeuxServis: (e: { initiative: string }): Promise<ReponseEnjeuxServis> => t.lire<ReponseEnjeuxServis>(`enjeux-servis?initiative=${encodeURIComponent(e.initiative)}`),
@@ -26,6 +30,14 @@ export const creerApiEnjeux = (t: TransportApi) => ({
   creerGap: (e: EntreeCreerGap): Promise<void> => t.ecrire<undefined>('commandes/creerGap', 'POST', e),
   ajouterResultatCle: (e: { enjeu: string } & ValeursResultatCle): Promise<void> => t.ecrire<undefined>('commandes/ajouterResultatCle', 'POST', e),
   modifierResultatCle: (e: { enjeu: string; resultat: string | undefined } & ValeursResultatCle): Promise<void> => t.ecrire<undefined>('commandes/modifierResultatCle', 'POST', e),
+  /** Dépréciation (UX-E42) : jamais de suppression d'un enjeu lié ; le serveur vérifie le motif, l'arbre et les droits. */
+  lireApercuDepreciation: (e: { id: string }): Promise<ApercuDepreciationEnjeuApi> =>
+    t.lire<ApercuDepreciationEnjeuApi>(`stakes/${encodeURIComponent(e.id)}/deprecation/preview`),
+  deprecierEnjeu: (e: EntreeDeprecierEnjeu): Promise<void> => t.ecrire<undefined>('commandes/deprecierEnjeu', 'POST', e),
+  retablirEnjeu: (e: { id: string }): Promise<void> => t.ecrire<undefined>('commandes/retablirEnjeu', 'POST', e),
+  supprimerEnjeu: (e: { id: string; motif: string }): Promise<void> => t.ecrire<undefined>('commandes/supprimerEnjeu', 'POST', e),
+  deprecierResultatCle: (e: { enjeu: string; resultat: string; motif: string }): Promise<void> => t.ecrire<undefined>('commandes/deprecierResultatCle', 'POST', e),
+  retablirResultatCle: (e: { enjeu: string; resultat: string }): Promise<void> => t.ecrire<undefined>('commandes/retablirResultatCle', 'POST', e),
 })
 export type ApiEnjeux = ReturnType<typeof creerApiEnjeux>
 export const useApiEnjeux = (): ApiEnjeux => creerApiEnjeux(useApi())

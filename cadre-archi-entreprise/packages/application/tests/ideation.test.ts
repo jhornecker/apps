@@ -6,7 +6,7 @@ import { monde, objets } from './outils.ts'
 /** Un monde d'idéation : enjeux, portefeuilles, périmètre de m.martin (porteur de `commerce`), et un accès par personne (même dépôt, même index, mêmes réactions). */
 const mondeIdees = async () => {
   const m = monde(['architecte'])
-  await m.poser(objets.enjeu({ id: 'ENJ-02', titre: 'Excellence opérationnelle' }), objets.enjeu({ id: 'ENJ-03', titre: 'Satisfaction client' }), objets.enjeu({ id: 'ENJ-04', titre: 'Ancien enjeu', statut: 'abandonne' }))
+  await m.poser(objets.enjeu({ id: 'ENJ-02', titre: 'Excellence opérationnelle' }), objets.enjeu({ id: 'ENJ-03', titre: 'Satisfaction client' }), objets.enjeu({ id: 'ENJ-04', titre: 'Ancien enjeu', statut: 'deprecie', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné', avant: 'valide' } }))
   const reactions = new DepotReactionsIdeesMemoire()
   const portefeuilles = new ParametragePortefeuillesMemoire({ portefeuilles: [{ code: 'commerce', libelle: 'Commerce' }, { code: 'supply', libelle: 'Supply chain' }], origines: [] })
   const perimetres = new ParametragePerimetresMemoire({ utilisateurs: [{ id: 'm.martin', portefeuilles: ['commerce'], directions: [] }] })
@@ -209,7 +209,7 @@ describe('incorporerIdee', () => {
   it('un enjeu abandonné depuis le dépôt est sauté et cité', async () => {
     const w = await mondeIdees()
     const id = await deposerComplete(w)
-    await w.poser(objets.enjeu({ id: 'ENJ-03', titre: 'Satisfaction client', statut: 'abandonne' }))
+    await w.poser(objets.enjeu({ id: 'ENJ-03', titre: 'Satisfaction client', statut: 'deprecie', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné', avant: 'valide' } }))
     const r = ok(await w.cas('a.durand', 'architecte').incorporerIdee({ id, portefeuille: 'supply', categorie: 'evolution' }))
     expect(r.enjeuxIgnores).toEqual(['ENJ-03'])
   })

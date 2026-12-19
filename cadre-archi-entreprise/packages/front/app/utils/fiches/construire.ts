@@ -12,7 +12,7 @@ const valeurDe = (source: Readonly<Record<string, unknown>>, cle: string, noms?:
   if (v === null || v === undefined) return undefined
   // Responsable : un identifiant d'annuaire rend le nom ; un texte libre ou un identifiant inconnu reste tel quel.
   // Auteur d'un geste (validée par, …) : son nom aussi (LLD annuaire-partout-suite § 2.1).
-  if (typeof v === 'string' && (cle.startsWith('responsable') || cle === 'validePar' || cle === 'decideur' || cle === 'animateur')) return libellePersonne(v, noms)
+  if (typeof v === 'string' && (cle.startsWith('responsable') || cle === 'validePar' || cle === 'decideur' || cle === 'animateur' || cle === 'porteur')) return libellePersonne(v, noms)
   if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v
   // Personne désignée par l'annuaire : son nom (repli sur l'identifiant).
   if (estAnnuaire(v)) return nomAffiche(noms, v.annuaire)
@@ -55,7 +55,7 @@ const gerables = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: re
  * dans son état actuel (le serveur annonce `liensGerables` non vide) ; le serveur revalide chaque écriture.
  */
 const inverse = (s: SectionConfig, fiche: FicheApi): { lien: string; cibles: readonly TypeObjet[]; inverse: true } | undefined =>
-  s.sens === 'entrant' && s.cle in LISTES_INVERSES && (fiche.liensGerables?.length ?? 0) > 0 ? { lien: s.type, cibles: s.cibles ?? [], inverse: true } : undefined
+  s.sens === 'entrant' && s.cle in LISTES_INVERSES && ((fiche.liensGerables?.length ?? 0) > 0 || (LISTES_INVERSES[s.cle]?.sansLienPropre === true && (fiche.modifiable?.length ?? 0) > 0)) ? { lien: s.type, cibles: s.cibles ?? [], inverse: true } : undefined
 
 /**
  * Modèle d'affichage d'une fiche : applique la configuration du type à la réponse de `LireFiche`. Pure, sans Vue :
@@ -116,5 +116,10 @@ export const construireFiche = (fiche: FicheApi): FicheVue => {
     maturiteChiffrage: fiche.maturiteChiffrage ?? null,
     qualificationDeduite: fiche.qualificationDeduite ?? {},
     etats: fiche.etats ?? null,
+    alertesLiens: fiche.alertesLiens ?? [],
+    finDeSupport: fiche.finDeSupport ?? null,
+    gestesEnjeu: fiche.gestesEnjeu ?? null,
+    notations: fiche.notations ?? null,
+    depreciation: fiche.depreciation ?? null,
   }
 }

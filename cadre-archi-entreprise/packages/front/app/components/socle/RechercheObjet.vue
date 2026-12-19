@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -27,6 +27,8 @@ const props = defineProps<{
   /** Créations proposées sous les résultats (« Créer : Nouvelle non-conformité ») : on crée l'objet puis on l'ajoute. */
   creations?: readonly { libelle: string }[]
   choixEnPlace?: boolean
+  /** Écarte des suggestions (filtre côté écran, quand le serveur ne sait pas encore filtrer). */
+  filtre?: ((r: Reference) => boolean) | undefined
 }>()
 const emit = defineEmits<{ choisi: [objet: Reference]; creer: [index: number]; ferme: [] }>()
 const { t } = useI18n()
@@ -35,13 +37,14 @@ const champ = ref<HTMLInputElement | null>(null)
 const saisie = ref('')
 const ajoutes = ref<readonly string[]>([])
 const retenu = ref('')
-const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApiObjets().listerReferences, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux }))
+const { suggestions, etat, saisir, chercher, arreter } = useReferences(useApiObjets().listerReferences, () => ({ types: props.types, statuts: props.statuts, pour: props.pour, niveaux: props.niveaux, limite: props.filtre === undefined ? undefined : 20 }))
 
 onMounted(() => {
   void chercher('')
   champ.value?.focus()
 })
 onBeforeUnmount(arreter)
+const visibles = computed(() => (props.filtre === undefined ? suggestions.value : suggestions.value.filter(props.filtre)))
 const pris = (id: string): boolean => props.dejaPris.includes(id) || ajoutes.value.includes(id)
 const ajouter = (r: Reference): void => {
   if (pris(r.id)) return
@@ -89,14 +92,14 @@ const ajouter = (r: Reference): void => {
       class="visuel-cache"
       role="status"
     >
-      {{ t('reference.nb_suggestions', { n: suggestions.length }, suggestions.length) }}
+      {{ t('reference.nb_suggestions', { n: visibles.length }, visibles.length) }}
     </p>
     <ul
-      v-if="suggestions.length > 0"
+      v-if="visibles.length > 0"
       class="resultats"
     >
       <li
-        v-for="r in suggestions"
+        v-for="r in visibles"
         :key="r.id"
       >
         <IdLink
@@ -160,6 +163,7 @@ const ajouter = (r: Reference): void => {
 input[type='search'] { box-sizing: border-box; width: 100%; font: inherit; padding: 0.55rem 0.8rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[type='search']:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 .resultats { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; max-height: 50vh; overflow-y: auto; }
+@media (max-width: 56.25rem) { .resultats { grid-template-columns: minmax(0, 1fr); } }
 .resultats li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 0.5rem 0.25rem; border-bottom: 1px solid var(--bordure); }
 .resultats li > :first-child { flex: 1; min-width: 0; }
 .pris { color: var(--texte-secondaire); font-size: 0.875rem; }

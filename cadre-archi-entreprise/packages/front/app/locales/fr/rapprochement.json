@@ -65,8 +65,8 @@
     "fait": "Idées fusionnées : {id} reste, avec {votes} soutiens."
   },
   "initiatives": {
-    "bandeau_titre": "{n} couples d'initiatives semblent être la même",
-    "bandeau_un": "1 couple d'initiatives semble être la même",
+    "bandeau_titre": "{n} paires d'initiatives se ressemblent : doublons possibles",
+    "bandeau_un": "1 paire d'initiatives se ressemble : doublon possible",
     "bandeau_aide": "Même initiative sous plusieurs noms ? Répondez en 2 clics, Cadre garde la décision.",
     "examiner": "Examiner",
     "popin_titre": "Examiner les doublons possibles",
@@ -114,7 +114,7 @@
   "raisons": {
     "memes_applications": "application commune ({liste}) | mêmes applications ({liste})",
     "meme_enjeu": "même enjeu ({liste}) | mêmes enjeux ({liste})",
-    "meme_gap": "même gap ({liste}) | mêmes gaps ({liste})",
+    "meme_gap": "même écart ({liste}) | mêmes écarts ({liste})",
     "meme_portefeuille": "même portefeuille ({liste})",
     "meme_sponsor": "même sponsor ({liste})",
     "mots_proches": "mots « {liste} »"

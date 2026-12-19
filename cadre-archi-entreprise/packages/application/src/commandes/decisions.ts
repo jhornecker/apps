@@ -161,10 +161,15 @@ export type EntreeDesinscrireAdr = { revue: InstanceId; id: DecisionId }
  * Retire un ADR de l'ordre du jour d'une revue (le lien est porté par l'ADR : l'utilisateur n'a pas à le savoir). Possible tant que
  * la séance n'est ni tenue ni close, et tant qu'aucune issue n'a été posée.
  */
-export const desinscrireAdr =
-  (deps: DepsEcriture) =>
+export const desinscrireAdr = (deps: DepsEcriture) => retirerDeLaSeance(deps, 'desinscrireAdr')
+
+/** Retire une décision de l'ordre du jour d'une séance (UX-E39) : généralisation de `desinscrireAdr`, même règle (séance ni tenue ni close, point sans issue). */
+export const desinscrireDecision = (deps: DepsEcriture) => retirerDeLaSeance(deps, 'desinscrireDecision')
+
+const retirerDeLaSeance =
+  (deps: DepsEcriture, usecase: 'desinscrireAdr' | 'desinscrireDecision') =>
   async (entree: EntreeDesinscrireAdr): Promise<Result<Decision, ErreurCommande>> => {
-    const acces = autoriser(deps, 'desinscrireAdr', entree.id)
+    const acces = autoriser(deps, usecase, entree.id)
     if (!acces.ok) return acces
     return enEcriture(async () => {
       const revue = await charger(deps.depot, entree.revue, 'instance')

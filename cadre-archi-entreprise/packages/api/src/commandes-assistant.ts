@@ -12,6 +12,8 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   'chargerJeuDonnees', 'analyserJeuDonnees', 'reindexer',
   // Dossier présenté d'une décision (UX-E35) : un dépôt de fichier, geste de l'écran.
   'deposerDossierPresente',
+  // Document de gouvernance déposé en fichier (UX-E40) : geste d'écran.
+  'deposerDocumentGouvernance',
   // Scénarios d'un dossier proposés par l'assistant (UX-E35) : une lecture, qui n'écrit rien ; la personne valide à l'écran, puis le code écrit.
   'proposerScenariosDossier',
   // Rendre la décision d'une revue d'engagement : le droit de trancher est celui du décideur, jamais celui d'un assistant (UX-E21).
@@ -25,7 +27,7 @@ export const COMMANDES_JAMAIS_PROPOSEES: readonly string[] = [
   // Schéma propre à une application (UX-E22-F08) : gestes de l'écran, jamais ceux de l'assistant.
   'enregistrerSchemaApplication', 'proposerMiseEnPageSchemaApplication', 'reconstruireSchemaApplicationDepuisFichier',
   // Éditeur de circulation des données maîtres (UX-E23) : mêmes gestes de l'écran que l'éditeur de schéma.
-  'enregistrerCirculation', 'retirerCibleCirculation', 'proposerMiseEnPageCirculation', 'reconstruireCirculationDepuisFichier',
+  'enregistrerCirculation', 'enregistrerStructure', 'retirerCibleCirculation', 'proposerMiseEnPageCirculation', 'reconstruireCirculationDepuisFichier',
   // Geste de décision (UX-E29) : rendre une décision est le droit du décideur (ou de l'animateur en séance), jamais celui d'un assistant ; les lectures et propositions de l'écran n'écrivent rien.
   'rendreDecision', 'comprendreOptionDecision', 'proposerOptionsDecision', 'proposerSuitesDecision', 'lireActionDecision',
 ]

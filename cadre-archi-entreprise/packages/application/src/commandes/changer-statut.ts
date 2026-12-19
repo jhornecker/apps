@@ -1,4 +1,4 @@
-import { err, ok, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Decision, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { commandeDediee, err, ok, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Decision, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -22,12 +22,6 @@ export type EntreeChangerStatut = { id: ObjetId; vers: string; empreinte?: strin
 /** Transitions d'ADR qui exigent un motif (elles défont ou retirent une décision). */
 export const motifRequisPourAdr = (de: string, vers: string): boolean => (de === 'soumise' && vers === 'brouillon') || (de === 'acceptee' && vers === 'depreciee')
 
-/** RG-ENJ-06 : un enjeu stratégique ne s'abandonne pas tant que des opérationnels actifs lui répondent. */
-const refusAbandonEnjeu = async (deps: DepsEcriture, objet: Extract<Objet, { type: 'enjeu' }>): Promise<ErreurCommande | null> => {
-  const encore = (await deps.depot.lister('enjeu')).filter((o) => o.type === 'enjeu' && o.statut !== 'abandonne' && o.liens.some((l) => l.type === 'repond_a' && l.cible === objet.id))
-  return encore.length > 0 ? { code: 'strategique_avec_operationnels', id: objet.id, operationnels: encore.map((o) => o.id) } : null
-}
-
 /** Déprécier un ADR qui accepte une NC la laisserait « acceptée » sans ADR acceptant : on le refuse tant qu'elle en dépend. */
 const refusDepreciation = async (deps: DepsEcriture, objet: Decision): Promise<ErreurCommande | null> => {
   for (const l of objet.liens) {
@@ -38,12 +32,8 @@ const refusDepreciation = async (deps: DepsEcriture, objet: Decision): Promise<E
   return null
 }
 
-/** Refus propres au type : enjeu stratégique avec opérationnels actifs, décision soumise sans texte, ADR déprécié dont une NC acceptée dépend. */
+/** Refus propres au type : décision soumise sans texte, ADR déprécié dont une NC acceptée dépend. */
 const refusSpecifique = async (deps: DepsEcriture, objet: Objet, vers: string): Promise<ErreurCommande | null> => {
-  if (objet.type === 'enjeu' && objet.niveau === 'strategique' && vers === 'abandonne') {
-    const refus = await refusAbandonEnjeu(deps, objet)
-    if (refus !== null) return refus
-  }
   if (objet.type !== 'decision') return null
   // Une décision n'est soumise qu'avec un texte (même règle que `soumettreDecision`).
   if (vers === 'soumise' && objet.corps.trim() === '') return validation('corps', 'decision_sans_texte')
@@ -77,6 +67,9 @@ export const changerStatut =
       if (!lu.ok) return lu
       const objet = lu.valeur as Objet
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
+      // UX-E42-F06 : « déprécié » se pose et se quitte par sa commande dédiée (motif, cascade, aperçu), jamais par un changement de statut.
+      const dediee = commandeDediee(type, objet.statut, entree.vers)
+      if (dediee !== null) return err({ code: 'transition_par_commande_dediee', type, de: objet.statut, vers: entree.vers, commande: dediee })
       if (!statutsDirects(type, objet.statut).includes(entree.vers)) return err(validation('vers', 'statut_non_direct'))
       const passage =
         objet.type === 'initiative'

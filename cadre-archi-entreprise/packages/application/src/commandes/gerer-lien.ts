@@ -1,4 +1,4 @@
-import {
+import { estActif,
   compareDatesIso, err, estModifiable, lienGerable, liensGerablesDansEtat, liensGerablesDuType, ok, typeDepuisId,
   type DecisionId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
@@ -29,6 +29,8 @@ type Base = {
 export type EntreeGererLien =
   | (Base & { action: 'ajouter'; lien: Lien })
   | (Base & { action: 'retirer'; lien: Pick<Lien, 'type' | 'cible'> })
+  /** `modifier` : change les attributs d'un lien déjà posé (aujourd'hui les versions d'un lien `utilise`) ; refus `lien_introuvable` si le lien n'existe pas. */
+  | (Base & { action: 'modifier'; lien: Lien })
 
 type Controle = ErreurCommande | null
 
@@ -87,14 +89,15 @@ const controlerTraite = async ({ deps, lien }: ContexteAjout): Promise<Controle>
 }
 
 /**
- * Lien direct initiative → enjeu : un enjeu abandonné ne reçoit plus de lien (RG-IEJ-03), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
- * Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est abandonné ensuite.
+ * Lien direct initiative → enjeu : un enjeu déprécié ne reçoit plus de lien (RG-IEJ-03, UX-E42), et un enjeu déjà servi par un gap de l'initiative n'est pas doublé (RG-IEJ-04).
+ * Seul l'ajout est contrôlé : un lien existant reste (et se relit barré) quand l'enjeu est déprécié ensuite.
  */
 const controlerEnjeuServi = async ({ deps, objet, type, lien, existant }: ContexteAjout): Promise<Controle> => {
   if (lien.type !== 'sert' || type !== 'initiative' || existant !== undefined) return null
   const enjeu = await deps.depot.lire(lien.cible)
   if (!enjeu.ok) return introuvable(lien.cible)
-  if (enjeu.valeur.statut === 'abandonne') return validation('lien.cible', 'enjeu_abandonne')
+  // UX-E42 (RG-DEP-06) : un enjeu déprécié ne reçoit plus de lien.
+  if (enjeu.valeur.type === 'enjeu' && !estActif(enjeu.valeur)) return validation('lien.cible', 'cible_depreciee')
   for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
     const gap = await deps.depot.lire(vise.cible as ObjetId)
     if (gap.ok && gap.valeur.statut !== 'abandonne' && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === lien.cible)) return validation('lien.cible', 'deja_servi_via_gap')
@@ -171,6 +174,10 @@ export const gererLien =
         const refus = await controlerRetrait(deps, existant)
         if (refus !== null) return err(refus)
         liens = objet.liens.filter((l) => cleDe(l) !== cleDe(entree.lien))
+      } else if (entree.action === 'modifier') {
+        if (entree.lien.type !== 'utilise') return err(validation('lien.type', 'modification_non_supportee'))
+        if (existant === undefined) return err(validation('lien.cible', 'lien_introuvable'))
+        liens = liensApresAjout(objet, entree.lien, existant)
       } else {
         const refus = await controlerAjout({ deps, objet, type, lien: entree.lien, existant })
         if (refus !== null) return err(refus)

@@ -1,6 +1,6 @@
 import {
-  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, ParametrageNotationMemoire,
-  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, JournalChargementMemoire, RemplacementReferentielMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, DepotReactionsIdeesMemoire, DepotPairesRapprochementMemoire,
+  composerUseCases, depotLotsMemoire, DepotObjetsMemoire, IndexMemoire, JournalAccesMemoire, ParametragePortefeuillesMemoire, ParametragePerimetresMemoire, ParametrageDirectionsMemoire, ParametragePlanningMemoire, JournalVisitesMemoire, ParametrageEnjeuxMemoire, ParametrageIdeesMemoire, ParametrageChecklistMepMemoire, NomsPersonnesAnnuaire, CorrespondancePersonnesMemoire, ParametrageNotationMemoire,
+  StockageDocumentsMemoire, ZonePreparationMemoire, ObservatoireMemoire, JournalChargementMemoire, RemplacementReferentielMemoire, NotificationMemoire, ParametrageNotificationsMemoire, JournalEnvoisMemoire, JournalSynchronisationMemoire, SourceCycleDeVieMemoire, DepotReactionsIdeesMemoire, DepotPairesRapprochementMemoire,
 } from '@cadre/application'
 import type { FabriqueGabarits, LecteurClasseur, LecteurDocuments, RenduDocuments } from '@cadre/application'
 import { ok, type Cliche, type Extension, type Objet, type Role } from '@cadre/domaine'
@@ -21,12 +21,13 @@ import { analyser } from '../../adaptateurs/fichiers/src/format.ts'
 import { versCamelCase } from '../../adaptateurs/fichiers/src/casse.ts'
 import { ExportReferentielMaquette } from './export-maquette.ts'
 import jeu from './jeu.json'
+import { objetsDuJeu } from './jeu-objets.ts'
 import { HorlogeMaquette } from './horloge.ts'
 import { creerRouteur } from './routeur.ts'
 import { jouerScenario } from './scenario.ts'
 import { jouerScenarioAdherences } from './scenario-adherences.ts'
 import { jouerScenarioGaps } from './scenario-gaps.ts'
-import { jouerScenarioInitiatives, jouerScenarioRevueEngagement } from './scenario-initiatives.ts'
+import { jouerScenarioDemandesBudgetaires, jouerScenarioInitiatives, jouerScenarioRevueEngagement } from './scenario-initiatives.ts'
 import { jouerScenarioInstances } from './scenario-instances.ts'
 import { jouerScenarioDonneesMaitres } from './scenario-donnees-maitres.ts'
 import { jouerScenarioEquipes } from './scenario-equipes.ts'
@@ -41,7 +42,31 @@ import { jouerScenarioMep } from './scenario-mep.ts'
 import { jouerScenarioIdeation } from './scenario-ideation.ts'
 import { jouerScenarioRapprochement } from './scenario-rapprochement.ts'
 
+/**
+ * SIMULÉ : endoflife.date. Une source en mémoire à données fixes et fictives (aucun appel sortant) : elle fait voir, dans la maquette, l'ajout d'une version
+ * dont les dates sont lues à la source (Node.js 24, PostgreSQL 17), la liste des produits et « Synchroniser » ; rien n'est lu sur le vrai site.
+ */
+const SOURCE_ENDOFLIFE_MAQUETTE = (): SourceCycleDeVieMemoire => new SourceCycleDeVieMemoire({
+  nodejs: [
+    { cycle: '24', releaseDate: '2025-05-06', eol: '2028-04-30', support: '2026-10-20', lts: '2025-10-28', latest: '24.1.0' },
+    { cycle: '22', releaseDate: '2024-04-24', eol: '2027-04-30', support: '2025-10-21', lts: '2024-10-29', latest: '22.12.0' },
+    { cycle: '20', releaseDate: '2023-04-18', eol: '2026-04-30', support: '2024-10-22', lts: '2023-10-24', latest: '20.18.1' },
+  ],
+  postgresql: [
+    { cycle: '17', releaseDate: '2024-09-26', eol: '2029-11-08', latest: '17.2' },
+    { cycle: '16', releaseDate: '2023-09-14', eol: '2028-11-09', latest: '16.6' },
+    { cycle: '15', releaseDate: '2022-10-13', eol: '2027-11-11', latest: '15.10' },
+  ],
+}).produits(['apache-kafka', 'dotnet', 'eclipse-temurin', 'flutter', 'kubernetes', 'nodejs', 'oracle-database', 'postgresql', 'vue'])
+
 /** Extensions actives dans la maquette : le cœur, l'architecture, les capacités (les applications servent des capacités) et le budget. */
+/** Directions du Paramétrage de la maquette (fictives, RG-PB-08) : celles que les sponsors des initiatives du jeu utilisent. */
+const DIRECTIONS_DEMO = [
+  { code: 'dg', libelle: 'Direction générale', active: true }, { code: 'commerciale', libelle: 'Direction commerciale et ADV', active: true },
+  { code: 'financiere', libelle: 'Direction financière', active: true }, { code: 'support', libelle: 'Direction du support', active: true },
+  { code: 'dsi', libelle: 'DSI', active: true }, { code: 'rssi', libelle: 'RSSI', active: true },
+]
+
 export const EXTENSIONS_MAQUETTE: readonly Extension[] = ['architecture', 'capacite', 'budget']
 
 /** Levée par un adaptateur que le navigateur n'a pas (classeur xlsx, gabarits, lecture de documents) : le faux serveur répond alors « non disponible en maquette ». */
@@ -93,7 +118,7 @@ export const composer = async () => {
   const horloge = new HorlogeMaquette('2026-11-01T09:00:00.000Z')
   const depot = new DepotObjetsMemoire(horloge)
   const index = new IndexMemoire()
-  for (const o of jeu.objets as unknown as Objet[]) {
+  for (const o of objetsDuJeu()) {
     await depot.ecrire(o, 'seeds')
     await index.indexer(o)
   }
@@ -111,11 +136,12 @@ export const composer = async () => {
     depot, index, horloge, journal: new JournalAccesMemoire(), documents: new StockageDocumentsMemoire(), tailleMaxDocument: 5 * 1024 * 1024,
     preparation, observabilite,
     notification: new NotificationMemoire(), parametrage: new ParametrageNotificationsMemoire(), envois: new JournalEnvoisMemoire(), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' },
+    sourceCycleDeVie: SOURCE_ENDOFLIFE_MAQUETTE(), journalSynchronisation: new JournalSynchronisationMemoire(),
     seuilsNotation: new ParametrageNotationMemoire(), cliches: new DepotDocumentsFigesMemoire<Cliche>(),
-    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, ecrivainTjm: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
+    portefeuilles, parametrageEnjeux: new ParametrageEnjeuxMemoire(), perimetres: new ParametragePerimetresMemoire(jeu.perimetres), directions: new ParametrageDirectionsMemoire({ directions: DIRECTIONS_DEMO }), planning: new ParametragePlanningMemoire(), visites: new JournalVisitesMemoire(), ecrivainPortefeuilles: portefeuilles, ecrivainEquipes: portefeuilles, ecrivainTjm: portefeuilles, extensions: EXTENSIONS_MAQUETTE,
     // Chargement d'un jeu de données : les vrais use cases, le vrai lecteur de zip, le remplacement et l'export sur le dépôt en mémoire (la sauvegarde est un vrai zip).
     lecteurArchive: new LecteurArchiveZip(), remplacementReferentiel: new RemplacementReferentielMemoire(depot, LECTEUR_JEU), journalChargement: new JournalChargementMemoire(), exportReferentiel: new ExportReferentielMaquette(depot),
-    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), pairesRapprochement: new DepotPairesRapprochementMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
+    ecrivain: new EcrivainXlsx(), ecrivainCsv: new EcrivainCsv(), lots: depotLotsMemoire(), reactions: new DepotReactionsIdeesMemoire(), pairesRapprochement: new DepotPairesRapprochementMemoire(), parametrageIdees: new ParametrageIdeesMemoire(), parametrageChecklistMep: new ParametrageChecklistMepMemoire(), nomsPersonnes: new NomsPersonnesAnnuaire(annuaire, correspondance), correspondancePersonnes: correspondance,
   } satisfies DepsRoutes
   const routeur = creerRouteur()
   enregistrerRoutes(routeur.serveur, deps)
@@ -140,6 +166,7 @@ export const composer = async () => {
   await jouerScenarioDonneesMaitres(routeur, horloge)
   await jouerScenarioRevueEngagement(routeur, horloge)
   await jouerScenarioRapprochement(routeur, horloge)
+  await jouerScenarioDemandesBudgetaires(routeur, horloge)
   // Passage quotidien du planificateur (`systeme`) : archive les idées à l'étude dont la durée de vie est dépassée, sans route (ce n'est pas un geste de personne).
   horloge.regler('2026-11-29T09:00:00.000Z')
   const expiration = await composerUseCases({ ...deps, identite: IDENTITE_SYSTEME }).expirerIdees()

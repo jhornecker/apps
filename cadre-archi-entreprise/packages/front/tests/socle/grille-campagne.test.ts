@@ -126,15 +126,6 @@ describe('GrilleCampagne', () => {
     expect(ecrire).toHaveBeenLastCalledWith('commandes/retirerDeCampagne', 'POST', { id: 'INI-001', empreinte: 'emp-INI-001' })
     expect(w.emitted('modifie')).toHaveLength(2)
   })
-  it('C1 : les initiatives hors campagne sont listées avec leur raison en français', () => {
-    installer()
-    const g: GrilleCampagneApi = { ...grilleT1(), horsCampagne: [{ id: 'INI-020', titre: 'Initiative en cours de qualification', raison: 'pas_encore_instruite' }] }
-    const w = monter(g)
-    const bloc = w.get('[data-testid="hors-campagne"]').text()
-    expect(bloc).toContain('Hors campagne (1)')
-    expect(bloc).toContain('INI-020')
-    expect(bloc).toContain("sans statut budgétaire")
-  })
   it('annuelle : la case projette (retenirInitiative) ou écarte (non_retenue)', async () => {
     const { ecrire } = installer()
     const g = grilleT1()
@@ -204,11 +195,11 @@ describe('EtapesCampagne, SansBudgetCampagne, TableauSousEnveloppes', () => {
     expect(mount(EtapesCampagne, { props: { etape: 'arbitrer', annuelle: true, clotureEnFinExercice: true }, global }).get('[data-testid="etape-cloturer"]').classes()).toContain('attente')
     expect(aide(false)).not.toContain('en fin d\'exercice')
   })
-  it('les initiatives sans budget mènent à l\'onglet Budget de leur fiche, dans un nouvel onglet', () => {
+  it('les initiatives sans budget mènent à l\'onglet Budget de leur fiche, dans le même onglet', () => {
     const w = mount(SansBudgetCampagne, { props: { initiatives: [{ id: 'INI-011', titre: 'Sans chiffrage' }], portee: 'Digital' }, global })
     const lien = w.get('[data-testid="chiffrer-INI-011"]')
     expect(lien.attributes('href')).toBe('/fiches/INI-011?onglet=budget')
-    expect(lien.attributes('target')).toBe('_blank')
+    expect(lien.attributes('target')).toBeUndefined()
   })
   it('sous-enveloppes : la colonne « années précédentes » n\'apparaît que non nulle ; l\'accompagnement nomme son taux', () => {
     const ligne = (l: LigneSousEnveloppesApi['ligne'], anterieur = 0) => ({ ligne: l, total: 100 * K, anterieur, exercice: 50 * K, report: 50 * K - anterieur })

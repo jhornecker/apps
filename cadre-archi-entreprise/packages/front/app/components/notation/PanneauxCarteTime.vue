@@ -19,6 +19,43 @@ const parAssistant = (p: NonPlacee) => p.manques.flatMap((m) => (m.assistant ===
 
 <template>
   <div class="panneaux">
+    <Carte
+      :titre="t('notation.carte.difficulte_titre')"
+      class="difficulte"
+    >
+      <template #action>
+        <Pill
+          :libelle="String(carte.enDifficulte.length)"
+          :couleur="carte.enDifficulte.length > 0 ? 'ecart' : 'conforme'"
+        />
+      </template>
+      <ul class="liste">
+        <li
+          v-for="p in carte.enDifficulte"
+          :key="p.application"
+        >
+          <IdLink
+            :id="p.application"
+            :titre="p.titre"
+            en-ligne
+          />
+          <span class="pastilles">
+            <Pill
+              v-for="m in p.motifs"
+              :key="m"
+              :libelle="t(`notation.carte.difficulte.${m}`)"
+              :couleur="m === 'fin_support_atteinte' || m === 'eliminer' ? 'ecart' : 'attente'"
+            />
+          </span>
+        </li>
+        <li
+          v-if="carte.enDifficulte.length === 0"
+          class="discret"
+        >
+          {{ t('notation.carte.difficulte_vide') }}
+        </li>
+      </ul>
+    </Carte>
     <Carte :titre="t('notation.carte.priorite_titre')">
       <template #action>
         <small class="sous">{{ t('notation.carte.priorite_sous') }}</small>

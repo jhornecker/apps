@@ -7,7 +7,7 @@ import type { BlocFlash, LienFlash, LigneBarreFlash, PastilleFlash } from '~/uti
 import { useFormatBudget } from '~/composables/useFormatBudget'
 
 /** Un bloc du Flash par profil : échéances (tableau), barres (budget, qualification), liste de lignes ou dette. Le serveur dit quoi, quand et vers où. */
-const props = defineProps<{ bloc: BlocFlash }>()
+const props = defineProps<{ bloc: BlocFlash; derniereVisite?: string }>()
 const { t } = useI18n()
 const { formaterMontant } = useFormatBudget()
 const { nombre, date } = useFormat()
@@ -59,7 +59,7 @@ const vide = computed(() => {
 
     <EtatVide
       v-if="vide"
-      :titre="t(`flash.vide.${bloc.code}`)"
+      :titre="t(bloc.code === 'changements' && derniereVisite === undefined ? 'flash.vide.changements_sans_date' : `flash.vide.${bloc.code}`, { date: derniereVisite === undefined ? '' : date(derniereVisite, 'court') })"
       :texte="''"
     />
 
@@ -241,12 +241,14 @@ const vide = computed(() => {
 
 <style scoped>
 .lignes { list-style: none; margin: 0; padding: 0; display: grid; }
+@media (max-width: 56.25rem) { .lignes { grid-template-columns: minmax(0, 1fr); } }
 .lignes li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--bordure); }
 .lignes li:first-child { border-top: 0; }
 .sans-coupure { white-space: nowrap; }
 .titre { flex: 1 1 10rem; min-width: 0; }
 .indication { color: var(--texte-secondaire); font-size: 0.875rem; }
 .barres { display: grid; gap: 0.9rem; }
+@media (max-width: 56.25rem) { .barres { grid-template-columns: minmax(0, 1fr); } }
 .barre-ligne { display: grid; grid-template-columns: 7rem minmax(6rem, 1fr) auto auto; gap: 0.6rem; align-items: center; }
 .barre-ligne .legende { grid-column: 2 / -1; }
 .nom { font-weight: 500; text-transform: capitalize; }

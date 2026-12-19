@@ -2,6 +2,7 @@ import type { Role } from '~/utils/actions'
 import { porteFetch } from '#porte'
 import { useApiSession } from '~/api/session'
 import { terminerSession } from '~/utils/session'
+import { noterRolesSession, profilEffectif, profilReel, profilVu, peutVoirEnTantQue, revenirAMoi, rolesEffectifs, voirEnTantQue } from '~/utils/vue-en-tant-que'
 
 /** Refus de l'API pour une personne bien connectée : aucun rôle Cadre, ou adresse hors des domaines du client. */
 export type RefusAcces = 'aucun_role' | 'domaine_non_autorise'
@@ -18,6 +19,8 @@ const lireRefus = (e: unknown): RefusAcces | undefined => {
 export const useSession = () => {
   const etat = useState<EtatSession>('session', () => ({ chargee: false, connecte: false, nom: null, roles: [] }))
   const api = useApiSession()
+  // Les rôles lus alimentent le profil (réel, puis vu « en tant que » par l'admin).
+  noterRolesSession(etat.value.roles)
   const charger = async (): Promise<void> => {
     try {
       const s = await porteFetch<{ connecte: boolean; utilisateur?: { nom: string } }>('/auth/session')
@@ -31,6 +34,7 @@ export const useSession = () => {
         return { roles: [] as readonly string[], lu: false }
       })
       etat.value = { chargee: true, connecte: true, nom: s.utilisateur?.nom ?? null, roles: moi.roles, sansRole: moi.lu && moi.roles.length === 0, ...(refus !== undefined ? { refus } : {}) }
+      noterRolesSession(moi.roles)
     } catch {
       etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
     }
@@ -40,8 +44,11 @@ export const useSession = () => {
     const { cible } = await terminerSession(porteFetch as never)
     api.oublierSession()
     etat.value = { chargee: true, connecte: false, nom: null, roles: [] }
+    noterRolesSession([])
+    revenirAMoi()
     await navigateTo(cible, { external: true })
   }
-  const aRole = (...roles: Role[]): boolean => roles.some((r) => etat.value.roles.includes(r))
-  return { etat, charger, deconnecter, aRole }
+  /** Masquage d'un bouton par rôle : sous « Voir en tant que », ce sont les rôles du profil vu (le serveur garde les droits de l'admin). */
+  const aRole = (...roles: Role[]): boolean => roles.some((r) => rolesEffectifs.value.includes(r))
+  return { etat, charger, deconnecter, aRole, profil: profilEffectif, profilReel, profilVu, peutVoirEnTantQue, voirEnTantQue, revenirAMoi }
 }

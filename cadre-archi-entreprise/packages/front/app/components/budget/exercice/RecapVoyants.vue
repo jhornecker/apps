@@ -84,13 +84,11 @@ watch(() => props.exercice, () => void charger())
 </script>
 
 <template>
-  <Accordeon
+  <div
     v-if="syntheses"
-    class="recap"
-    :titre="t(`budget.recap.titre_${mode}`)"
-    :resume="resume"
-    data-testid="recap-accordeon"
+    class="recap-bloc"
   >
+    <!-- Les exports et leur message restent hors du volet : replié, le récapitulatif ne cache ni les boutons ni leur résultat (régression signalée par le test Haiku). -->
     <p class="export">
       <button
         type="button"
@@ -126,29 +124,38 @@ watch(() => props.exercice, () => void charger())
         role="alert"
       > {{ erreur }}</span>
     </p>
-    <div
-      class="lignes-recap"
-      data-testid="recap-voyants"
+    <Accordeon
+      class="recap"
+      :titre="t(`budget.recap.titre_${mode}`)"
+      :resume="resume"
+      data-testid="recap-accordeon"
     >
-      <EnteteBudget
-        v-for="c in (syntheses.budget?.portefeuilles ?? [])"
-        :key="c.portefeuille"
-        :entete="c.entete"
-        :nom="libelle(c.portefeuille)"
-        data-testid="recap-ligne"
+      <div
+        class="lignes-recap"
+        data-testid="recap-voyants"
       >
-        <PastilleEcartEquipes
-          annuel
-          :ligne="ecarts.get(c.portefeuille)"
-          :trimestre="trimestre"
-        />
-      </EnteteBudget>
-    </div>
-  </Accordeon>
+        <EnteteBudget
+          v-for="c in (syntheses.budget?.portefeuilles ?? [])"
+          :key="c.portefeuille"
+          :entete="c.entete"
+          :nom="libelle(c.portefeuille)"
+          data-testid="recap-ligne"
+        >
+          <PastilleEcartEquipes
+            annuel
+            :ligne="ecarts.get(c.portefeuille)"
+            :trimestre="trimestre"
+          />
+        </EnteteBudget>
+      </div>
+    </Accordeon>
+  </div>
 </template>
 
 <style scoped>
+.recap-bloc { display: grid; min-width: 0; }
+.recap-bloc :deep(.bouton-export) { max-width: 100%; white-space: normal; text-align: left; }
 .recap { flex: none; }
-.export { margin: 0.6rem 1rem; font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.export { margin: 0.6rem 1rem; max-width: calc(100% - 2rem); font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .lignes-recap { margin: 0 1rem 0.8rem; }
 </style>

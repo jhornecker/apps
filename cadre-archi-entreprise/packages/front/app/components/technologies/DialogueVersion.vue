@@ -16,7 +16,8 @@ const emit = defineEmits<{ ferme: []; enregistre: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiTechnologies()
-const { envoi, erreur, executer } = useEnvoi()
+// `champ` (lu au moment de l'erreur) : le numéro saisi, cité par « La version 1.0 existe déjà. ».
+const { envoi, erreur, executer } = useEnvoi({ get champ() { return cycle.value.trim() } })
 const CHAMPS = ['sortie', 'finSupportActif', 'finSecurite', 'supportEtendu'] as const
 const saisie = ref<Record<(typeof CHAMPS)[number], string>>(Object.fromEntries(CHAMPS.map((c) => [c, props.version[c] ?? ''])) as Record<(typeof CHAMPS)[number], string>)
 const sansCalendrier = ref(props.version.sansCalendrier)
@@ -37,7 +38,7 @@ const enregistrer = async (): Promise<void> => {
   if (props.nouvelle && cycle.value.trim() === '') return void (erreur.value = t('technologie.ecran.version.cycle_requis'))
   const dates = { ...Object.fromEntries(CHAMPS.map((c) => [c, saisie.value[c] === '' ? null : saisie.value[c]])), sansCalendrier: sansCalendrier.value, lts: lts.value }
   const m = motif.value.trim()
-  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), dates, motif: m === '' ? null : m }))) emit('enregistre')
+  if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: cycle.value.trim(), ...(props.nouvelle ? { ajout: true } : {}), dates, motif: m === '' ? null : m }))) emit('enregistre')
 }
 const revenir = async (): Promise<void> => {
   if (await executer(() => api.enregistrerVersion({ id: props.technologie, cycle: props.version.cycle, suivreSource: true }))) emit('enregistre')
@@ -95,6 +96,8 @@ const revenir = async (): Promise<void> => {
         <input
           v-model="saisie[c]"
           type="date"
+          min="1900-01-01"
+          max="9999-12-31"
           :autofocus="c === CHAMPS[0]"
         >
         <small v-if="source">{{ t('technologie.ecran.version.source', { valeur: source[c] ? date(source[c]) : t('technologie.ecran.source.vide') }) }}</small>
@@ -150,8 +153,9 @@ const revenir = async (): Promise<void> => {
 .source p { margin: 0 0 0.35rem; font-size: 0.86rem; }
 .discret { color: var(--texte-secondaire); font-size: 0.82rem; }
 .prov { padding: 0.05rem 0.45rem; border-radius: 99px; font-size: 0.75rem; background: var(--provenance-importe-fond); color: var(--provenance-importe-texte); }
-.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; }
+.champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
 label { display: grid; gap: 0.25rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 label.case { display: flex; gap: 0.4rem; align-items: center; font-weight: 400; }
 label.motif { grid-column: 1 / -1; }
 small { font-weight: 400; color: var(--texte-secondaire); }

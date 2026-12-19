@@ -31,10 +31,10 @@
   "glyphe_modifier": "✎",
   "fenetre": {
     "titre_creation": "Nouvelle équipe",
-    "titre_modification": "Modifier l'équipe",
+    "titre_modification": "Modifier l'équipe {nom}",
     "libelle": "Nom de l'équipe",
     "portefeuille": "Portefeuille",
-    "transverse": "Aucun (équipe transverse)",
+    "transverse": "transverse (sans portefeuille)",
     "personnes": "Nombre de personnes (ETP)",
     "active": "Équipe active",
     "active_aide": "Désactivée, l'équipe ne se propose plus ; ses affectations restent lisibles.",

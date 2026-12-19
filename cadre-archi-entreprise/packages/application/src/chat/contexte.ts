@@ -50,9 +50,23 @@ const resumeMasse = (m: NonNullable<Conversation['propositions'][number]['masse'
   return b === null ? apercu : `${apercu} ; appliquées : ${String(b.appliquees)}, en conflit : ${String(b.conflits)}, en échec : ${String(b.echecs)}, non tentées : ${String(b.nonTentees)}`
 }
 
+/**
+ * État d'une proposition en clair pour le modèle (5e passe Haiku, C8 : il disait « rien n'est enregistré » d'une carte déjà appliquée) :
+ * « enregistrée par l'utilisateur » ne laisse aucun doute.
+ */
+const ETAT_PROPOSITION: Readonly<Record<Conversation['propositions'][number]['statut'], string>> = {
+  en_attente: 'en attente du clic de l\'utilisateur, rien n\'est enregistré',
+  en_cours: 'en cours d\'enregistrement',
+  executee: 'ENREGISTRÉE par l\'utilisateur (déjà appliquée)',
+  echec: 'échec à l\'enregistrement, rien n\'est écrit',
+  annulee: 'refusée par l\'utilisateur, rien n\'est écrit',
+  remplacee: 'remplacée par une proposition plus récente',
+  expiree: 'expirée, rien n\'est écrit',
+}
+
 /** Une proposition en une ligne pour le modèle : identifiant, genre, cible et état. Jamais le jeton, jamais une valeur. */
 const resumeProposition = (p: Conversation['propositions'][number]): string =>
-  `${p.id} (${p.masse !== null ? resumeMasse(p.masse) : p.modification !== null ? `modification de ${p.modification.cible}` : p.collecte !== null ? 'collecte' : 'création'}, ${p.statut})`
+  `${p.id} (${p.masse !== null ? resumeMasse(p.masse) : p.modification !== null ? `modification de ${p.modification.cible}` : p.collecte !== null ? 'collecte' : 'création'}, ${ETAT_PROPOSITION[p.statut]})`
 
 type Echange = { messages: readonly MessageChat[] }
 
@@ -170,7 +184,7 @@ export const construireContexte = (entree: {
     `Date du jour : ${entree.date}.`,
     `Rôle(s) de l'utilisateur : ${entree.roles.join(', ')}.`,
     ...(omis > 0 ? [`${String(omis)} échange(s) plus anciens de la conversation ont été omis pour tenir dans le contexte : si besoin, demande à l'utilisateur de rappeler ce qui manque.`] : []),
-    ...(c.propositions.length === 0 ? [] : [`Propositions de cette conversation (le code les gère ; tu ne confirmes jamais) : ${c.propositions.slice(-8).map(resumeProposition).join(' ; ')}.`]),
+    ...(c.propositions.length === 0 ? [] : [`Propositions de cette conversation (le code les gère ; tu ne confirmes jamais ; cet état prime sur tout ce que tu as dit avant : une proposition enregistrée ne doit plus être dite « en attente ») : ${c.propositions.slice(-8).map(resumeProposition).join(' ; ')}.`]),
     ...(correspondances === null ? [] : [correspondances]),
     ...(lectures === null ? [] : [lectures]),
     ...(entree.complement === undefined ? [] : [entree.complement]),

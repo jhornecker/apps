@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { composerUseCases, COLONNES_MATRICE_GAPS, PORTEES_MATRICE_GAPS, SIGNAUX_LISTE } from '@cadre/application'
 import { DateIso, NiveauCapacite, EnjId, StatutBudget, StatutInitiative, TypeObjet, Priorite, CodeParametre } from '@cadre/domaine'
 import { z } from 'zod'
-import { SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortieNoterVisite, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
+import { SortieDecisionsEnAttente, SortieCarteCapacites, SortieReferences, SortieFiche, SortieFlash, SortieFlashProfil, SortieNoterVisite, SortieListe, SortieMatrice, SortieArbreEnjeux, SortieApercuDepreciationEnjeu, SortieMatriceTime, SortieHistoriqueObjet, SortieResumes, SortieVersions } from './sorties.ts'
 import { decrire } from './catalogue.ts'
 import { lecture, repondre } from './routes-aide.ts'
 import type { DepsRoutes } from './routes-aide.ts'
@@ -19,6 +19,7 @@ export const enregistrerRoutesLectures = (serveur: FastifyInstance, deps: DepsRo
     return c.listerObjets({ type, statut, enjeu, signal, finSupportAvant, statutBudget, filtres })
   })
   lecture(serveur, deps, '/stakes/tree', z.strictObject({}), SortieArbreEnjeux, (c) => c.lireArbreEnjeux())
+  lecture(serveur, deps, '/stakes/:id/deprecation/preview', z.object({ id: EnjId }), SortieApercuDepreciationEnjeu, (c, e) => c.apercuDepreciationEnjeu(e))
   lecture(serveur, deps, '/flash', z.object({}), SortieFlash, (c) => c.flash())
   // Flash par profil (LLD flash-profil) : aucun paramètre (un paramètre `profil` est ignoré), le profil vient des rôles de la session ; ajout en fin de bloc
   lecture(serveur, deps, '/flash-profile', z.object({}), SortieFlashProfil, (c) => c.flashProfil())

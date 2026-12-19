@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, rename, rmdir, writeFile } from 'node:fs/promises'
 import { parse } from 'yaml'
 import type { Horloge } from '@cadre/application'
-import { Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Initiative, type Nc, type Objet } from '@cadre/domaine'
+import { Initiative, LotInitiative, statutLotImplicite, Decision, DecisionId, CORRESPONDANCE_ECHELLE_WSJF, MAX_RESULTATS_CLES, resultatsActifs, TypeInstance, Enjeu, dependancesDeclarees, erreursDependances, IniId, InstanceId, resoudreCible, tjmDesNiveaux, tjmInterne, validationDepuisStatut, type TjmDesNiveaux, type Nc, type Objet } from '@cadre/domaine'
 import { cheminObjet, DOSSIER_PAR_TYPE, sousRacine } from './chemins.ts'
 import { versCamelCase } from './casse.ts'
 import { convertirCalendrierAncien } from './calendrier-ancien.ts'
@@ -695,7 +695,8 @@ const traiterEnjeu = (ctx: ContexteMigration): Traitement => async (id, { texte,
   const idKr = `KR-${enjeu.resultatsCles.reduce((m, r) => Math.max(m, Number(r.id.slice(3))), 0) + 1}`
   // Contrôlé avant toute écriture, et aussi à blanc : le journal à blanc annonce exactement ce que fera la migration réelle.
   const valide = Enjeu.safeParse(candidatEnjeu(enjeu, idKr))
-  if (!valide.success) {
+  // RG-ENJ-04 : 5 résultats clés actifs au plus (UX-E42 : le schéma en garde davantage, dépréciés compris).
+  if (!valide.success || resultatsActifs(valide.data).length > MAX_RESULTATS_CLES) {
     entrees.push(erreur(etape, id, 'schema_invalide'))
     return
   }
@@ -719,6 +720,79 @@ export const etapeEnjeuxOkr: EtapeMigration = {
   appliquer: async (ctx) => {
     const dossier = dossierOuRefus(ctx.racine, 'enjeux')
     return parcourir('enjeux_okr', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterEnjeu(ctx))
+  },
+}
+
+const traiterDepreciation = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'depreciation_enjeux'
+  // Un fichier sans trace ancienne n'est ni écrit ni journalisé.
+  if (brut['statut'] !== 'abandonne') return
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'enjeu') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: 'abandonne>deprecie' })
+}
+
+/**
+ * UX-E42 (LLD depreciation § 4) : un enjeu `abandonne` devient `valide` et déprécié (date et auteur de sa dernière modification, motif fixe), ses
+ * résultats clés actifs emportés. La conversion est celle de la lecture tolérante (`depreciationDepuisAbandon`). Idempotente, à blanc possible.
+ */
+export const etapeDepreciationEnjeux: EtapeMigration = {
+  code: 'depreciation_enjeux',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'enjeux')
+    return parcourir('depreciation_enjeux', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterDepreciation(ctx))
+  },
+}
+
+/** Un enjeu (en-tête brut, clés du fichier) qui tient encore sa dépréciation dans un champ à côté du statut (avant UX-E42-F06). */
+const deprecieHorsStatut = (brut: Record<string, unknown>): boolean => {
+  const porte = (o: unknown): boolean => o !== null && typeof o === 'object' && (o as Record<string, unknown>)['depreciation'] != null
+  const krs = Array.isArray(brut['resultats_cles']) ? brut['resultats_cles'] : []
+  return (porte(brut) && brut['statut'] !== 'deprecie') || krs.some((r) => porte(r) && (r as Record<string, unknown>)['statut'] !== 'deprecie')
+}
+
+const traiterDeprecieStatut = (ctx: ContexteMigration): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'deprecie_statut'
+  const kr = (r: unknown): boolean => r !== null && typeof r === 'object' && (r as Record<string, unknown>)['depreciation'] != null
+  const portee = brut['depreciation'] != null || brut['statut'] === 'deprecie' || (Array.isArray(brut['resultats_cles']) && brut['resultats_cles'].some(kr))
+  // Un fichier sans dépréciation n'est ni écrit ni journalisé.
+  if (!portee) return
+  if (!deprecieHorsStatut(brut)) {
+    entrees.push({ etape, id, action: 'ignore', detail: 'deja_migre' })
+    return
+  }
+  // La lecture tolérante (`deprecieEnStatut`) rend l'objet au modèle courant ; le contrôle du schéma (invariant compris) passe avant toute écriture, à blanc aussi.
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'enjeu') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, lu.valeur)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: 'statut_deprecie' })
+}
+
+/**
+ * UX-E42-F06 (LLD depreciation § 9.4) : « déprécié » devient un statut. Un enjeu dont la dépréciation est tenue à côté du statut est réécrit
+ * `statut: deprecie` (`depreciation.avant` = l'ancien statut) ; un résultat clé déprécié, `statut: deprecie`. La conversion est celle de la lecture
+ * tolérante. Idempotente (`ignore` / `deja_migre`), à blanc possible ; un fichier sans dépréciation n'est ni écrit ni journalisé.
+ */
+export const etapeDeprecieStatut: EtapeMigration = {
+  code: 'deprecie_statut',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'enjeux')
+    return parcourir('deprecie_statut', ctx.racine, 'enjeux', await noms(dossier), (nom) => NOM_ENJEU.exec(nom)?.[1], traiterDeprecieStatut(ctx))
   },
 }
 
@@ -1022,7 +1096,6 @@ export const etapeTjmParametrage: EtapeMigration = {
   },
 }
 
-/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
 // --- UX-E29 : options structurées (LLD geste-decision-serveur § 6) ---
 
 const VERBES_OPTION: Readonly<Record<string, string>> = { decaler: 'Décaler', avancer: 'Avancer', decouper: 'Découper', abandonner: 'Abandonner' }
@@ -1071,7 +1144,121 @@ export const etapeOptionsDecision: EtapeMigration = {
   },
 }
 
-export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage]
+// --- UX-E39 : demandes budgétaires (LLD demandes-budgetaires § 4) ---
+
+const porteAncienneRallonge = (brut: Record<string, unknown>): boolean =>
+  'rallonge' in brut || (Array.isArray(brut['options']) && (brut['options'] as unknown[]).some((o) => typeof o === 'object' && o !== null && (o as { effet?: { code?: unknown } | null }).effet?.code === 'rallonge'))
+
+/** Exercice ouvert le plus récent, sinon rien : l'exercice d'une ancienne rallonge est celui qui était ouvert, jamais deviné autrement. */
+const exerciceOuvertDeLaRacine = async (racine: string): Promise<string | null> => {
+  const dossier = dossierOuRefus(racine, 'exercices')
+  const ouverts: string[] = []
+  for (const nom of await noms(dossier)) {
+    const id = NOM_EXERCICE.exec(nom)?.[1]
+    if (id === undefined) continue
+    const fichier = await lireFichier(racine, 'exercices', nom)
+    if (typeof fichier !== 'string' && fichier.brut['statut'] !== 'clos') ouverts.push(id)
+  }
+  return ouverts.toSorted().at(-1) ?? null
+}
+
+const traiterDemandesBudgetaires = (ctx: ContexteMigration, exercice: string | null): Traitement => async (id, { texte, brut }, entrees) => {
+  const etape = 'demandes_budgetaires'
+  // Rien à convertir (déjà migrée, ou pas une rallonge) : aucune entrée de journal.
+  if (!porteAncienneRallonge(brut)) return
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'decision') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const d = lu.valeur
+  const bloc = d.demandeBudgetaire
+  const candidat = Decision.safeParse(bloc === null ? d : { ...d, demandeBudgetaire: { ...bloc, exercice } })
+  if (!candidat.success) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, candidat.data)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: bloc === null ? 'effet_accorder' : `rallonge_vers_demande:${exercice ?? 'sans_exercice'}` })
+  if (bloc !== null && exercice === null) entrees.push({ etape, id, action: 'a_saisir', detail: 'exercice' })
+}
+
+/** La rallonge (UX-E36) devient une demande budgétaire (UX-E39). Idempotente ; à blanc, rien n'est écrit. L'exercice posé est l'exercice ouvert (sinon « à saisir »). */
+export const etapeDemandesBudgetaires: EtapeMigration = {
+  code: 'demandes_budgetaires',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'decisions')
+    return parcourir('demandes_budgetaires', ctx.racine, 'decisions', await noms(dossier), (nom) => NOM_DECISION.exec(nom)?.[1], traiterDemandesBudgetaires(ctx, await exerciceOuvertDeLaRacine(ctx.racine)))
+  },
+}
+
+// --- UX-E40 : lot par défaut et budget rattaché aux lots (LLD planning-budget-lots § 4) ---
+
+/** Montant réparti au prorata des poids, à l'euro, le reste sur le dernier : la somme est exacte. */
+const repartirAuProrata = (montant: number, poids: readonly number[]): number[] => {
+  const total = poids.reduce((a, b) => a + b, 0)
+  let reste = montant
+  return poids.map((p, k) => {
+    const part = k === poids.length - 1 ? reste : Math.round((montant * p) / total)
+    reste -= part
+    return part
+  })
+}
+
+/** Conversion pure d'une initiative : lot par défaut, ou répartition du budget non rattaché sur ses lots. `null` : rien à convertir. Partagée avec le générateur des seeds. */
+export const convertirLotParDefaut = (i: Initiative): { readonly candidat: Initiative; readonly detail: string } | null => {
+  const libres = i.sousEnveloppes.filter((s) => s.lot === undefined && s.rallonge === undefined)
+  if (i.lots.length === 0) {
+    const lot = LotInitiative.parse({ id: `${i.id}-L1`, titre: 'Réalisation', statut: statutLotImplicite(i.statut), dureeTrimestres: i.dureeTrimestres, parDefaut: true })
+    const sousEnveloppes = i.sousEnveloppes.map((s) => (s.lot === undefined && s.rallonge === undefined ? { ...s, lot: lot.id } : s))
+    return { candidat: { ...i, lots: [lot], compteurLots: Math.max(i.compteurLots, 1), sousEnveloppes }, detail: 'lot_par_defaut' }
+  }
+  if (libres.length === 0) return null
+  const actifs = i.lots.filter((l) => l.statut !== 'abandonne')
+  if (actifs.length === 0) return null
+  const poids = actifs.map((l) => l.dureeTrimestres ?? 1)
+  const reparties = libres.flatMap((s) => repartirAuProrata(s.montant, poids).map((montant, k) => ({ ...s, montant, lot: actifs[k]?.id })))
+  const gardees = i.sousEnveloppes.filter((s) => !(s.lot === undefined && s.rallonge === undefined))
+  return { candidat: { ...i, budgetReparti: true, sousEnveloppes: [...gardees, ...reparties.filter((s) => s.montant > 0)] as typeof i.sousEnveloppes }, detail: `budget_reparti:${String(actifs.length)}` }
+}
+
+const traiterLotParDefaut = (ctx: ContexteMigration): Traitement => async (id, { texte }, entrees) => {
+  const etape = 'lot_par_defaut'
+  const lu = analyser(texte)
+  if (!lu.ok || lu.valeur.type !== 'initiative') {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const converti = convertirLotParDefaut(lu.valeur)
+  if (converti === null) return
+  const verifie = Initiative.safeParse(converti.candidat)
+  if (!verifie.success) {
+    entrees.push(erreur(etape, id, 'schema_invalide'))
+    return
+  }
+  const echec = await reecrire(ctx, verifie.data)
+  if (echec !== null) {
+    entrees.push(erreur(etape, id, echec))
+    return
+  }
+  entrees.push({ etape, id, action: 'modifie', detail: converti.detail })
+}
+
+/** Toute initiative a au moins un lot (« Réalisation » par défaut) ; le budget d'avant, non rattaché, se répartit sur les lots au prorata des durées. Idempotente ; à blanc, rien n'est écrit. */
+export const etapeLotParDefaut: EtapeMigration = {
+  code: 'lot_par_defaut',
+  appliquer: async (ctx) => {
+    const dossier = dossierOuRefus(ctx.racine, 'initiatives')
+    return parcourir('lot_par_defaut', ctx.racine, 'initiatives', await noms(dossier), idInitiative, traiterLotParDefaut(ctx))
+  },
+}
+
+/** Étapes dans l'ordre d'exécution. L4-E07 y a ajouté `decisions_et_instances`, L4-E10 `validation`, L4-E02 `dependances`, UX-E08 `valeur_sur_5`, la suppression des dérogations `sans_derogation`, les enjeux en OKR `enjeux_okr`, la dépréciation des enjeux `depreciation_enjeux` (UX-E42) puis, en fin de liste, « déprécié » en statut `deprecie_statut` (UX-E42-F06), la capacité staffée par les équipes `capacite_equipes`, le calendrier et le coût uniques de la fiche initiative `calendrier_initiative` (UX-E20, placée **en tête** pour journaliser avant les autres réécritures) (l'étape L4-E05 `priorisation` est retirée par UX-E12-L4 : un fichier qui porte `rang` est refusé, aucune migration). */
+export const ETAPES_MIGRATION: readonly EtapeMigration[] = [etapeCalendrierInitiative, etapeInitiatives, etapeDecisionsEtInstances, etapeDecideurPersonne, etapeValidation, etapeDependances, etapeValeurSur5, etapeSansDerogation, etapeEnjeuxOkr, etapeDepreciationEnjeux, etapeCapaciteEquipes, etapeOptionsDecision, etapeTjmParametrage, etapeDemandesBudgetaires, etapeLotParDefaut, etapeDeprecieStatut]
 
 const resumer = (entrees: readonly EntreeJournal[]): Record<ActionJournal, number> =>
   Object.fromEntries(ACTIONS_JOURNAL.map((a) => [a, entrees.filter((e) => e.action === a).length])) as Record<ActionJournal, number>

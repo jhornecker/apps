@@ -9,12 +9,12 @@ indicateur: null
 horizon: 2027
 resultats_cles:
   - id: KR-1
-    libelle: Applications supportées sur des versions maintenues
+    libelle: Part des applications sur technologie hors support
     mode: calcule
     unite: pourcentage
     depart: null
     actuel: null
-    cible: 100
+    cible: 0
     echeance: null
     calcul:
       code: part_applications_hors_support

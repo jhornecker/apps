@@ -18,7 +18,7 @@ import type { Ligne } from '~/utils/tableau'
  * (dossier de décision, avancement, action), puis une place pour les autres points. La catégorie (`categorie`) et l'avancement du dossier sont servis par `lireSeanceGeste` ;
  * « Replanifier » déplace le point (`replanifierPoint`) vers l'une des séances possibles que la lecture du geste de la décision sert, pour toute décision.
  */
-const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean; membres?: readonly unknown[]; noms?: NomsApi | undefined }>()
+const props = defineProps<{ revue: string; cle: string; retrait: boolean; occupe: boolean; membres?: readonly unknown[]; noms?: NomsApi | undefined; categories?: readonly CategoriePointApi[]; aide?: string }>()
 const emit = defineEmits<{ retirer: [id: string]; change: [] }>()
 const { t } = useI18n()
 const api = useApiInstances()
@@ -95,7 +95,7 @@ const demarrer = async (): Promise<void> => {
     dire(e)
   }
 }
-const blocs = computed(() => ORDRE.map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
+const blocs = computed(() => (props.categories ?? ORDRE).map((type) => ({ type, points: (seance.value?.points ?? []).filter((p) => p.categorie === type) })).filter((b) => b.points.length > 0 || b.type !== 'autres'))
 const colonnes = computed<readonly Colonne[]>(() => [
   { cle: 'decision', libelle: t('seance.blocs.col_decision') },
   { cle: 'dossier', libelle: t('seance.blocs.col_dossier') },
@@ -316,7 +316,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         </Tableau>
       </section>
       <p class="note resume">
-        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }) }}
+        {{ t('geste_decision.seance.avancement', { rendus: String(seance.avancement.rendus), total: String(seance.avancement.total) }, seance.avancement.rendus) }}
         · {{ t('geste_decision.seance.duree_totale', { n: String(seance.dureePoints), prevu: String(seance.dureeMin) }) }}
         <progress
           :class="{ depasse: deborde }"
@@ -331,7 +331,7 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
         >{{ t('geste_decision.seance.depassement', { n: String(seance.depassement) }) }}</strong>
       </p>
       <p class="note">
-        {{ t('seance.blocs.aide') }}
+        {{ aide ?? t('seance.blocs.aide') }}
       </p>
     </template>
   </div>
@@ -339,10 +339,12 @@ const pretes = (l: readonly PointSeanceApi[]): number => l.filter((p) => p.dossi
 
 <style scoped>
 .blocs { display: grid; gap: 0.75rem; }
+@media (max-width: 56.25rem) { .blocs { grid-template-columns: minmax(0, 1fr); } }
 .presences { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+@media (max-width: 56.25rem) { .presences { grid-template-columns: minmax(0, 1fr); } }
 .haut { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
 .haut > :last-child { margin-left: auto; }
-.bloc { border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
+.bloc { overflow-x: auto; border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 0.75rem 1rem; background: var(--surface); }
 header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
 h3 { margin: 0; font-size: 1.05rem; }
 .avance { white-space: nowrap; }

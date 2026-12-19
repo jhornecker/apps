@@ -46,6 +46,7 @@ describe('Flash par profil', () => {
     expect(mount(CarteBlocFlash, { props: { bloc: lecture }, global }).text()).toContain('Consulter')
     const vide: BlocFlash = { code: 'changements', largeur: 6, lien: null, type: 'liste', lignes: [] }
     expect(mount(CarteBlocFlash, { props: { bloc: vide }, global }).get('.vide').text()).toBe('Rien de nouveau depuis votre dernière visite.')
+    expect(mount(CarteBlocFlash, { props: { bloc: vide, derniereVisite: '2026-12-09' }, global }).get('.vide').text()).toBe('Rien de nouveau depuis le 2026-12-09.')
   })
 
   it('une barre est décrite par un texte (segments et nombres), sans style en ligne', () => {

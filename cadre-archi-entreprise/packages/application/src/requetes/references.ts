@@ -1,4 +1,4 @@
-import { codesEnjeux, err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
+import { estActif, codesEnjeux, err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
 import { estDecidable, validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -9,7 +9,7 @@ export const REFERENCES_MAX = 20
 export const REFERENCES_DEFAUT = 10
 
 /** Suggestion d'un champ de recherche d'objet lié. `date` et `instance` : revues seulement (elles se retrouvent par leur date). */
-export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined; /** Recherche par synonyme du client : `V360 → CRM` (F03). */ readonly via?: string | undefined }
+export type ResumeReference = ResumeObjet & { readonly date?: DateIso | undefined; readonly instance?: string | undefined; readonly code?: string | undefined; /** Recherche par synonyme du client : `V360 → CRM` (F03). */ readonly via?: string | undefined; /** Capacité : ses ancêtres, du plus haut au plus proche (`Zone › Quartier`), pour la situer sans lire son code. */ readonly chemin?: string | undefined }
 
 /** Codes calculés des enjeux (S1, O1.1…), par identifiant : une seule définition, celle du domaine (UX-E20-F08, RG-INI-063). */
 export const codesEnjeuxIndex = async (deps: DepsRequete): Promise<ReadonlyMap<string, string>> => codesEnjeux(await tous(deps.index, 'enjeu'))
@@ -21,10 +21,20 @@ const normaliser = (s: string): string =>
   s.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/\s+/g, ' ').trim()
 
 /** Textes sous lesquels une revue se retrouve : `2026-12-03`, `3 decembre 2026`, `decembre 2026`. */
-const formesDeDate = (date: DateIso): string[] => {
+export const formesDeDate = (date: DateIso): string[] => {
   const [a = '', m = '', j = ''] = date.split('-')
   const mois = MOIS[Number(m) - 1] ?? ''
   return [date, `${String(Number(j))} ${mois} ${a}`, `${mois} ${a}`, `${j} ${mois}`]
+}
+
+/** Texte de recherche normalisé (sans accents, en minuscules), partagé avec la recherche globale. */
+export const normaliserRecherche = normaliser
+
+/** Date en clair, à la française : `2027-01-14` → `14 janvier 2027` (accents rendus ; jamais d'ISO à l'écran). */
+export const dateEnClair = (date: DateIso): string => {
+  const [a = '', m = '', j = ''] = date.split('-')
+  const mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][Number(m) - 1] ?? ''
+  return `${String(Number(j))}${Number(j) === 1 ? 'er' : ''} ${mois} ${a}`
 }
 
 type Candidat = { readonly resume: ResumeReference; readonly cle: string; readonly titre: string; readonly id: string; readonly autres: readonly string[] }
@@ -60,6 +70,11 @@ const estEcarte = async (
     const o = await deps.index.lire(r.id)
     if (o !== null && !objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensionsActives(deps))) return true
   }
+  // UX-E42 (RG-DEP-06) : un enjeu déprécié ne reçoit plus de lien, il n'est donc plus proposé.
+  if (type === 'enjeu') {
+    const enjeu = await deps.index.lire(r.id)
+    if (enjeu?.type === 'enjeu' && !estActif(enjeu)) return true
+  }
   if (type === 'capacite' && entree.niveaux !== undefined) {
     const capacite = await deps.index.lire(r.id)
     if (capacite?.type !== 'capacite' || !entree.niveaux.includes(capacite.niveau)) return true
@@ -80,6 +95,16 @@ const candidatDe = async (deps: DepsRequete, type: TypeObjet, r: ResumeObjet, co
   if (code !== undefined) {
     resume = { ...r, code }
     autres = [normaliser(code)]
+  }
+  if (type === 'capacite') {
+    const ancetres: string[] = []
+    let courant = await deps.index.lire(r.id)
+    // Au plus 5 niveaux ; un cycle de données ne boucle pas.
+    for (let n = 0; n < 5 && courant?.type === 'capacite' && courant.parent !== null; n++) {
+      courant = await deps.index.lire(courant.parent)
+      if (courant?.type === 'capacite') ancetres.unshift(courant.titre)
+    }
+    if (ancetres.length > 0) resume = { ...r, chemin: ancetres.join(' › ') }
   }
   if (type === 'instance') {
     const revue = await deps.index.lire(r.id)

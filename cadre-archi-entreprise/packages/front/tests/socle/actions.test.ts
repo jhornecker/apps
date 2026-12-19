@@ -79,10 +79,15 @@ describe('construireCorps', () => {
 describe('visibilité', () => {
   it('selon le rôle et l’état : décider un ADR proposé', () => {
     // Proposer un brouillon se fait d'un clic sur son statut (`changerStatut`), plus par un bouton.
-    expect(actionsVisibles('decision', obj('decision', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
-    expect(actionsVisibles('decision', obj('decision', 'soumise'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide'])
+    expect(actionsVisibles('decision', obj('decision', 'brouillon'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide', 'telecharger_slide'])
+    expect(actionsVisibles('decision', obj('decision', 'soumise'), ['architecte']).map((a) => a.cle)).toEqual(['generer_slide', 'telecharger_slide'])
     expect(actionsVisibles('decision', obj('decision', 'soumise'), ['decideur']).map((a) => a.cle)).toEqual(['decider'])
     expect(actionsVisibles('decision', obj('decision', 'soumise'), ['lecteur'])).toEqual([])
+  })
+  it('« Télécharger seulement » : commande sans écriture, fichier téléchargé', () => {
+    const a = actionsVisibles('decision', obj('decision', 'soumise'), ['architecte']).find((x) => x.cle === 'telecharger_slide')
+    expect(a?.commande).toBe('exporterSlideDecision')
+    expect(a?.telecharge).toBe(true)
   })
   it('création : porteur pour une initiative, pas pour une règle', () => {
     expect(creationVisible('initiative', ['porteur'])?.commande).toBe('creerInitiative')

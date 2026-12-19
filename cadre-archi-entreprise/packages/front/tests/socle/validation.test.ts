@@ -149,7 +149,7 @@ describe('onglet Gouvernance (revues d\'engagement)', () => {
     expect(lignes[0]?.text()).toContain('Note de cadrage')
     expect(lignes[1]?.text()).toContain('HLD')
     expect(lignes[1]?.text()).toContain('Aucun lien renseigné')
-    expect(lignes[1]?.find('button').text()).toBe('Ajouter le lien')
+    expect(lignes[1]?.find('a').text()).toBe('Ajouter le lien')
     expect(lignes[2]?.find('button').exists()).toBe(false)
   })
   it('forcer un attendu : seulement si le serveur le permet, avec un motif', async () => {

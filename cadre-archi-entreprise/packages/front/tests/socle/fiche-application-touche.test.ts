@@ -35,7 +35,8 @@ describe('ce que touche l\'application', () => {
     const f = { ...fiche, sections: (fiche as unknown as { sections: { cle: string }[] }).sections.map((x) => (x.cle === 'sortant_sert_capacite' ? { ...x, gerable } : x)) } as unknown as FicheVue
     const w = mount(CeQueToucheApplication, { props: { fiche: f }, global })
     await flushPromises()
-    await w.get('[data-testid="pastille-sortant_sert_capacite"]').trigger('click')
+    // Les capacités servies sont dépliées d'emblée quand on peut en rattacher : le geste se voit sans chercher.
+    expect(w.get('[data-testid="pastille-sortant_sert_capacite"]').attributes('aria-expanded')).toBe('true')
     await w.get('.rattacher button').trigger('click')
     await flushPromises()
     expect(listerReferences).toHaveBeenCalledWith(expect.objectContaining({ types: ['capacite'], limite: 20 }))

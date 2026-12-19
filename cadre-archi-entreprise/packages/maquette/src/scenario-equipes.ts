@@ -62,6 +62,7 @@ export const jouerScenarioEquipes = async (routeur: Routeur, horloge: HorlogeMaq
   await lot(r.indicateurs, { chargeJh: 270 })
   await lot(r.tableaux, { chargeJh: 60 })
   await lot(r.zone, { chargeJh: 150 })
+  await lot('INI-003-L1', { chargeJh: 210 }) // Plateforme : 25 % de ses 4 personnes sur 4 trimestres (sous-occupée, orange)
   await lot(r.bascule, { chargeJh: 200 })
 
   horloge.regler('2026-11-29T09:55:00.000Z')

@@ -220,14 +220,17 @@ const defaut = (c: CleNumerique): number => {
 <style scoped>
 .seuils { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 1fr); gap: 1rem; align-items: start; }
 .formulaire, .colonne { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 56.25rem) { .formulaire, .colonne { grid-template-columns: minmax(0, 1fr); } }
 .aide { margin: 0 0 0.4rem; color: var(--texte-secondaire); font-size: 0.84rem; }
 .erreur, .alerte { margin: 0.4rem 0 0; color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-size: 0.86rem; }
 .eol { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; }
 .interrupteur { display: flex; gap: 0.6rem; align-items: flex-start; flex: 1 1 18rem; }
 .interrupteur span, .etat-eol { display: grid; gap: 0.2rem; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { .interrupteur span, .etat-eol { grid-template-columns: minmax(0, 1fr); } }
 .interrupteur input { margin-top: 0.2rem; width: 1.1rem; height: 1.1rem; accent-color: var(--couleur-accent); }
 small { color: var(--texte-secondaire); font-size: 0.8rem; font-weight: 400; }
 .motif { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
+@media (max-width: 56.25rem) { .motif { grid-template-columns: minmax(0, 1fr); } }
 .motif textarea { font: inherit; font-weight: 400; min-height: 3.5rem; resize: vertical; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 .pied { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .etat { color: var(--texte-secondaire); font-size: 0.85rem; }

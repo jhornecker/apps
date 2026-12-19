@@ -28,30 +28,39 @@ export type EtatSynchronisationApi = {
   reglage: boolean
   frequenceJours: number
   derniere: (JournalSynchronisationApi & Record<string, unknown>) | null
+  /** Date du dernier passage abouti (« à jour le … »), nulle sinon. */
+  aJourLe: string | null
   erreur: 'journal_invalide' | null
 }
-export type ChangementEcran = {
-  technologie: string
-  titre: string
-  cycle: string
-  champs: { champ: string; avant: string | boolean | null; apres: string | boolean | null; surValeurSource: boolean }[]
-  aRevoir: { id: string; titre: string }[]
-}
-export type LigneManuelle = {
-  technologie: string
+/** Origine des dates d'une version, calculée par le serveur (UX-E43). */
+export type OrigineVersionApi = 'source' | 'corrigee' | 'manuelle'
+export type TypeATraiterApi = 'erreur_synchronisation' | 'hors_support' | 'source_changee' | 'position_a_confirmer' | 'sans_position' | 'rattachement' | 'relecture'
+export type GesteATraiterApi = 'choisirProduit' | 'pasSuivi' | 'revenirALaSource' | 'garderCorrection' | 'positionner' | 'marquerRelue' | 'ouvrir'
+/** Entrée du bloc « À traiter » : tout vient du serveur (type, raison en code neutre et paramètres, applications touchées, gestes permis). */
+export type EntreeATraiterApi = {
+  type: TypeATraiterApi
+  technologie: string | null
   titre: string
   cycle: string | null
-  etat: 'saisie' | 'sans_calendrier' | 'a_saisir'
-  finRetenue: string | null
-  motif: string | null
-  produitEndoflife: string | null
-  produitPropose: string | null
+  raison: { code: string; parametres: Record<string, string | null> }
+  applications: { id: string; titre: string; criticite: 'basse' | 'moyenne' | 'haute' }[]
+  proposition: PropositionProduitApi | null
+  gestes: Partial<Record<GesteATraiterApi, Geste>>
+}
+export type ATraiterApi = { total: number; entrees: EntreeATraiterApi[] }
+/** Suivi d'une technologie : « endoflife.date · redis · à jour le … » ou « suivie à la main ». */
+export type SuiviTechnologieApi = { mode: 'endoflife' | 'manuel' | 'non_rattachee'; produit: string | null; aJourLe: string | null }
+/** Versions que la source connaît pour une technologie rattachée (dialogue « + Ajouter une version »). */
+export type CyclesSourceApi = {
+  etat: 'lu' | 'indisponible' | 'desactive' | 'non_rattachee'
+  cycles: { cycle: string; sortie: string | null; finRetenue: string | null; niveau: NiveauFin | null; auCatalogue: boolean }[]
 }
 /** Rattachement à endoflife.date (UX-E10-F15) : types rendus par le serveur (contrat de l'API). */
 export type EtatRattachementApi = 'rattachee' | 'manuel' | 'non_rattachee'
 /** `non_lue` : aucune technologie à proposer, la liste n'a pas été lue ; `lueLe` et `nombre` ne sont rendus que pour `verifiee`. */
 export type ListeProduitsApi = { etat: 'verifiee' | 'libre' | 'non_lue'; raison: 'desactivee' | 'indisponible' | null; ancienne: boolean; lueLe: string | null; nombre: number | null }
-export type PropositionProduitApi = { produit: string; verifie: boolean }
+/** `exacte` : le nom figure tel quel dans la liste (rattachement d'office) ; sinon seulement une proposition. */
+export type PropositionProduitApi = { produit: string; verifie: boolean; exacte: boolean }
 export type LigneRattachementApi = {
   technologie: string
   titre: string
@@ -91,12 +100,9 @@ export type EcranTechnologiesApi = {
     classees: number
     dates: { endoflife: number; manuelle: number }
   }
-  alerte: { avant: string; versions: number; applications: number; criticiteHaute: number }
   synchronisation: EtatSynchronisationApi
-  changements: ChangementEcran[]
-  nouvellesVersions: { technologie: string; titre: string; cycle: string }[]
-  manuelles: LigneManuelle[]
   rattachement: BlocRattachementApi
+  aTraiter: ATraiterApi
   gestes: { creer: Geste; modifier: Geste; synchroniser: Geste; rattacher: Geste }
 }
 export type DatesVersionApi = {
@@ -119,12 +125,22 @@ export type VersionApi = DatesVersionApi & {
   valeurSource: DatesVersionApi | null
   synchroniseeLe: string | null
   finModifieeLe: string | null
+  positionAConfirmer: boolean
+  sourceChangeeLe: string | null
 }
+export type ApplicationImpacteeApi = { id: string; titre: string; criticite: 'basse' | 'moyenne' | 'haute'; versions: string[]; raison: 'hors_support' | 'moins_de_2_ans' | 'a_decommissionner'; finRetenue: string | null }
 export type LectureTechnologieApi = {
   technologie: { id: string; titre: string; statut: 'active' | 'retiree'; categorie: CategorieTechnologie; produitEndoflife: string | null; versions: VersionApi[] } & Record<string, unknown>
   produitPropose: string | null
   synchroniseeLe: string | null
-  versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; niveauLibelle?: string | null; applications: { id: string; titre: string }[] }[]
+  suivi: SuiviTechnologieApi
+  gesteMettreAJour: Geste
+  /** Calculé par le serveur : gravité puis criticité. */
+  applicationsImpactees: ApplicationImpacteeApi[]
+  versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; niveauLibelle?: string | null; applications: { id: string; titre: string }[]
+    origine: OrigineVersionApi; datesEnAttente: boolean; positionAConfirmer: boolean; sourceChangeeLe: string | null
+    gestes: { positionner: Geste; revenirALaSource: Geste; garderCorrection: Geste }
+  }[]
 }
 /** Ligne du tableau du catalogue : un en-tête de catégorie (`groupe`), puis ses lignes dans l'ordre du serveur (aucun tri ici). */
 export type LigneTableauCatalogue = Record<string, unknown> & { cle: string; groupe: CategorieTechnologie | null; ligne: LigneCatalogue | null }
