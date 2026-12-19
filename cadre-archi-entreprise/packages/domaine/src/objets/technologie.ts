@@ -62,11 +62,15 @@ export const VersionTechnologie = z.strictObject({
   /** Pourquoi la date est saisie à la main (« contrat éditeur ») ; requis pour corriger une version synchronisée (LLD N4-5). */
   motif: z.string().trim().min(1).max(500).nullable().default(null),
   position: PositionTechnologie.nullable().default(null),
+  /** Position reprise de la version précédente à l'ajout (UX-E43 R3) : à confirmer par l'architecte. */
+  positionAConfirmer: z.boolean().default(false),
   /** Dates de la source gardées à côté d'une correction à la main ; mises à jour par la synchronisation, jamais retenues. */
   valeurSource: DatesVersion.nullable().default(null),
   synchroniseeLe: DateIso.nullable().default(null),
   /** Fait daté (LLD N4-6) : dernier changement effectif de la fin de sécurité, du support actif ou du « sans calendrier ». Posé par le code. */
   finModifieeLe: DateIso.nullable().default(null),
+  /** Version corrigée à la main dont la source a changé une date depuis la correction (UX-E43 R4) ; posé par le code. */
+  sourceChangeeLe: DateIso.nullable().default(null),
 })
 export type VersionTechnologie = z.infer<typeof VersionTechnologie>
 
@@ -83,6 +87,8 @@ export const Technologie = z
     /** `manuel` : choix explicite « pas suivi par endoflife.date » (UX-E10-F15) ; exclusif d'un produit. Nul : rien de choisi. */
     suiviEndoflife: SuiviEndoflife.nullable().default(null),
     versions: z.array(VersionTechnologie).max(MAX_VERSIONS_TECHNOLOGIE).default([]),
+    /** Dernière relecture des dates d'une technologie suivie à la main (UX-E43 R6). */
+    relueLe: DateIso.nullable().default(null),
     ...champsCommuns,
   })
   .superRefine((t, ctx) => {
@@ -98,3 +104,10 @@ export type EtatRattachement = z.infer<typeof EtatRattachement>
 
 export const etatRattachement = (t: Pick<Technologie, 'produitEndoflife' | 'suiviEndoflife'>): EtatRattachement =>
   t.produitEndoflife !== null ? 'rattachee' : t.suiviEndoflife === 'manuel' ? 'manuel' : 'non_rattachee'
+
+/** Origine d'une version (UX-E43, calculée, jamais stockée) : `source` (dates de la source), `corrigee` (saisie qui remplace la source), `manuelle`. */
+export const OrigineVersion = z.enum(['source', 'corrigee', 'manuelle'])
+export type OrigineVersion = z.infer<typeof OrigineVersion>
+
+export const origineVersion = (v: Pick<VersionTechnologie, 'source' | 'valeurSource'>): OrigineVersion =>
+  v.source === 'endoflife' ? 'source' : v.valeurSource !== null ? 'corrigee' : 'manuelle'

@@ -231,6 +231,9 @@ import { rattacherTechnologie } from './commandes/rattacher-technologie.ts'
 import { rechercherProduitsEndoflife } from './requetes/rechercher-produits.ts'
 import { enregistrerVersion } from './commandes/enregistrer-version.ts'
 import { positionnerVersion } from './commandes/positionner-version.ts'
+import { garderCorrection } from './commandes/garder-correction.ts'
+import { marquerRelue } from './commandes/marquer-relue.ts'
+import { lireCyclesSource } from './requetes/lire-cycles-source.ts'
 import { retirerVersion } from './commandes/retirer-version.ts'
 import { synchroniserTechnologies } from './commandes/synchroniser-technologies.ts'
 import { lireCatalogueTechnologies } from './requetes/catalogue-technologies.ts'
@@ -603,6 +606,9 @@ const composerBase = (deps: DepsApplication) => {
     rechercherProduitsEndoflife: rechercherProduitsEndoflife(deps),
     enregistrerVersion: enregistrerVersion(deps),
     positionnerVersion: positionnerVersion(deps),
+    garderCorrection: garderCorrection(deps),
+    marquerRelue: marquerRelue(deps),
+    lireCyclesSource: lireCyclesSource(deps),
     retirerVersion: retirerVersion(deps),
     lireCatalogueTechnologies: lireCatalogueTechnologies(deps),
     lireTechnologie: lireTechnologie(deps),

@@ -368,12 +368,6 @@ export const ecranRattachement: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -439,138 +433,12 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-014",
-      "titre": "Apache Tomcat",
-      "produitEndoflife": null,
-      "produitPropose": "apache-tomcat",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-013",
-      "titre": "Taurus",
-      "produitEndoflife": null,
-      "produitPropose": "taurus",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "verifiee",
@@ -594,7 +462,8 @@ export const ecranRattachement: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "apache-tomcat",
-          "verifie": true
+          "verifie": true,
+          "exacte": true
         },
         "fin": {
           "le": null,
@@ -670,6 +539,185 @@ export const ecranRattachement: EcranTechnologiesApi = {
           "le": null,
           "atteinte": false,
           "enAttente": false
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 7,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "apache-tomcat"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": true,
+          "exacte": true
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
         }
       }
     ]
@@ -1061,12 +1109,6 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -1132,138 +1174,12 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-014",
-      "titre": "Apache Tomcat",
-      "produitEndoflife": null,
-      "produitPropose": "apache-tomcat",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-013",
-      "titre": "Taurus",
-      "produitEndoflife": null,
-      "produitPropose": "taurus",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "verifiee",
@@ -1287,7 +1203,8 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "apache-tomcat",
-          "verifie": true
+          "verifie": true,
+          "exacte": true
         },
         "fin": {
           "le": null,
@@ -1461,6 +1378,185 @@ export const ecranRattachementRattachees: EcranTechnologiesApi = {
           "le": "2027-01-12",
           "atteinte": false,
           "enAttente": true
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 7,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "apache-tomcat"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": true,
+          "exacte": true
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
         }
       }
     ]
@@ -1852,12 +1948,6 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -1923,138 +2013,12 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-014",
-      "titre": "Apache Tomcat",
-      "produitEndoflife": null,
-      "produitPropose": "apache-tomcat",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-013",
-      "titre": "Taurus",
-      "produitEndoflife": null,
-      "produitPropose": "taurus",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "verifiee",
@@ -2078,7 +2042,8 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "apache-tomcat",
-          "verifie": true
+          "verifie": true,
+          "exacte": true
         },
         "fin": {
           "le": null,
@@ -2154,6 +2119,185 @@ export const ecranRattachementLecteur: EcranTechnologiesApi = {
           "le": null,
           "atteinte": false,
           "enAttente": false
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 7,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "apache-tomcat"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": true,
+          "exacte": true
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": false,
+            "raison": "role"
+          },
+          "pasSuivi": {
+            "permis": false,
+            "raison": "role"
+          }
         }
       }
     ]
@@ -2545,12 +2689,6 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "inactif",
     "verrouille": true,
@@ -2616,138 +2754,12 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-014",
-      "titre": "Apache Tomcat",
-      "produitEndoflife": null,
-      "produitPropose": "apache-tomcat",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-013",
-      "titre": "Taurus",
-      "produitEndoflife": null,
-      "produitPropose": "taurus",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "libre",
@@ -2771,7 +2783,8 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "apache-tomcat",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -2788,7 +2801,8 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "ged-documentaire",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2029-06-30",
@@ -2805,7 +2819,8 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "kafka",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -2822,7 +2837,8 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
         "suiviEndoflife": "manuel",
         "proposition": {
           "produit": "kubernetes-manage",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -2839,7 +2855,8 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "progiciel-erp",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2028-06-30",
@@ -2856,12 +2873,208 @@ export const ecranRattachementLibre: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "taurus",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
           "atteinte": false,
           "enAttente": false
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 7,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "apache-tomcat"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "ged-documentaire"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "ged-documentaire",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "kafka"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "kafka",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "progiciel-erp"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "progiciel-erp",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "taurus"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "taurus",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
         }
       }
     ]
@@ -3253,12 +3466,6 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -3324,138 +3531,12 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-014",
-      "titre": "Apache Tomcat",
-      "produitEndoflife": null,
-      "produitPropose": "apache-tomcat",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-013",
-      "titre": "Taurus",
-      "produitEndoflife": null,
-      "produitPropose": "taurus",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "libre",
@@ -3479,7 +3560,8 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "apache-tomcat",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -3496,7 +3578,8 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "ged-documentaire",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2029-06-30",
@@ -3513,7 +3596,8 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "kafka",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -3530,7 +3614,8 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
         "suiviEndoflife": "manuel",
         "proposition": {
           "produit": "kubernetes-manage",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
@@ -3547,7 +3632,8 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "progiciel-erp",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": "2028-06-30",
@@ -3564,12 +3650,208 @@ export const ecranRattachementIndisponible: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "taurus",
-          "verifie": false
+          "verifie": false,
+          "exacte": false
         },
         "fin": {
           "le": null,
           "atteinte": false,
           "enAttente": false
+        }
+      }
+    ]
+  },
+  "aTraiter": {
+    "total": 7,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "apache-tomcat"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "ged-documentaire"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "ged-documentaire",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "kafka"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "kafka",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "progiciel-erp"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "progiciel-erp",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "taurus"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "taurus",
+          "verifie": false,
+          "exacte": false
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
         }
       }
     ]
@@ -3722,12 +4004,6 @@ export const ecranNonRattachees: EcranTechnologiesApi = {
       "manuelle": 3
     }
   },
-  "alerte": {
-    "avant": "2028-12-06",
-    "versions": 5,
-    "applications": 4,
-    "criticiteHaute": 3
-  },
   "synchronisation": {
     "etat": "actif",
     "verrouille": false,
@@ -3793,138 +4069,12 @@ export const ecranNonRattachees: EcranTechnologiesApi = {
           "produit": "postgresql",
           "cycle": "18"
         }
-      ]
+      ],
+      "rattachements": []
     },
+    "aJourLe": "2026-12-06",
     "erreur": null
   },
-  "changements": [
-    {
-      "technologie": "TEC-001",
-      "titre": "Node.js",
-      "cycle": "22",
-      "champs": [
-        {
-          "champ": "supportActifTermine",
-          "avant": false,
-          "apres": true,
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": [
-        {
-          "id": "APP-002",
-          "titre": "Portail distributeurs"
-        }
-      ]
-    },
-    {
-      "technologie": "TEC-009",
-      "titre": "Windows Server",
-      "cycle": "2016",
-      "champs": [
-        {
-          "champ": "finSecurite",
-          "avant": "2027-01-31",
-          "apres": "2027-01-12",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    },
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "17",
-      "champs": [
-        {
-          "champ": "derniereVersion",
-          "avant": "17.1",
-          "apres": "17.2",
-          "surValeurSource": false
-        }
-      ],
-      "aRevoir": []
-    }
-  ],
-  "nouvellesVersions": [
-    {
-      "technologie": "TEC-002",
-      "titre": "PostgreSQL",
-      "cycle": "18"
-    }
-  ],
-  "manuelles": [
-    {
-      "technologie": "TEC-014",
-      "titre": "Apache Tomcat",
-      "produitEndoflife": null,
-      "produitPropose": "apache-tomcat",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-006",
-      "titre": "GED documentaire",
-      "produitEndoflife": null,
-      "produitPropose": "ged-documentaire",
-      "cycle": "7",
-      "etat": "saisie",
-      "motif": "Calendrier de l'éditeur",
-      "finRetenue": "2029-06-30"
-    },
-    {
-      "technologie": "TEC-010",
-      "titre": "Kafka",
-      "produitEndoflife": null,
-      "produitPropose": "kafka",
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": "Pas de calendrier publié",
-      "finRetenue": null
-    },
-    {
-      "technologie": "TEC-011",
-      "titre": "Kubernetes managé",
-      "produitEndoflife": null,
-      "produitPropose": "kubernetes-manage",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-003",
-      "titre": "Progiciel ERP",
-      "produitEndoflife": null,
-      "produitPropose": "progiciel-erp",
-      "cycle": "6",
-      "etat": "saisie",
-      "motif": "Contrat éditeur",
-      "finRetenue": "2028-06-30"
-    },
-    {
-      "technologie": "TEC-013",
-      "titre": "Taurus",
-      "produitEndoflife": null,
-      "produitPropose": "taurus",
-      "cycle": null,
-      "etat": "a_saisir",
-      "finRetenue": null,
-      "motif": null
-    },
-    {
-      "technologie": "TEC-005",
-      "titre": "Vue",
-      "produitEndoflife": "vue",
-      "produitPropose": null,
-      "cycle": "3",
-      "etat": "sans_calendrier",
-      "motif": null,
-      "finRetenue": null
-    }
-  ],
   "rattachement": {
     "liste": {
       "etat": "verifiee",
@@ -3948,7 +4098,8 @@ export const ecranNonRattachees: EcranTechnologiesApi = {
         "suiviEndoflife": null,
         "proposition": {
           "produit": "apache-tomcat",
-          "verifie": true
+          "verifie": true,
+          "exacte": true
         },
         "fin": {
           "le": null,
@@ -4028,6 +4179,185 @@ export const ecranNonRattachees: EcranTechnologiesApi = {
       }
     ]
   },
+  "aTraiter": {
+    "total": 7,
+    "entrees": [
+      {
+        "type": "hors_support",
+        "technologie": "TEC-008",
+        "titre": "Java",
+        "cycle": "8",
+        "raison": {
+          "code": "hors_support",
+          "parametres": {
+            "fin": "2026-11-30"
+          }
+        },
+        "applications": [
+          {
+            "id": "APP-006",
+            "titre": "Facturation clients",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "ouvrir": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "sans_position",
+        "technologie": "TEC-005",
+        "titre": "Vue",
+        "cycle": "3",
+        "raison": {
+          "code": "sans_position",
+          "parametres": {}
+        },
+        "applications": [
+          {
+            "id": "APP-002",
+            "titre": "Portail distributeurs",
+            "criticite": "haute"
+          }
+        ],
+        "proposition": null,
+        "gestes": {
+          "positionner": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-014",
+        "titre": "Apache Tomcat",
+        "cycle": null,
+        "raison": {
+          "code": "proposition_approchee",
+          "parametres": {
+            "produit": "apache-tomcat"
+          }
+        },
+        "applications": [],
+        "proposition": {
+          "produit": "apache-tomcat",
+          "verifie": true,
+          "exacte": true
+        },
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-006",
+        "titre": "GED documentaire",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-010",
+        "titre": "Kafka",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-003",
+        "titre": "Progiciel ERP",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      },
+      {
+        "type": "rattachement",
+        "technologie": "TEC-013",
+        "titre": "Taurus",
+        "cycle": null,
+        "raison": {
+          "code": "sans_proposition",
+          "parametres": {
+            "produit": null
+          }
+        },
+        "applications": [],
+        "proposition": null,
+        "gestes": {
+          "choisirProduit": {
+            "permis": true,
+            "raison": null
+          },
+          "pasSuivi": {
+            "permis": true,
+            "raison": null
+          }
+        }
+      }
+    ]
+  },
   "gestes": {
     "creer": {
       "permis": true,
@@ -4056,7 +4386,8 @@ export const rechercheAccentuee: RechercheProduitsApi = {
   },
   "proposition": {
     "produit": "redis",
-    "verifie": true
+    "verifie": true,
+    "exacte": true
   },
   "resultats": [
     "redis"
@@ -4074,7 +4405,8 @@ export const rechercheProposition: RechercheProduitsApi = {
   },
   "proposition": {
     "produit": "nodejs",
-    "verifie": true
+    "verifie": true,
+    "exacte": true
   },
   "resultats": [
     "nodejs"
@@ -4094,7 +4426,8 @@ export const rechercheInconnue: RechercheProduitsApi = {
   },
   "proposition": {
     "produit": "nodejs",
-    "verifie": true
+    "verifie": true,
+    "exacte": true
   },
   "resultats": [],
   "connu": false,
@@ -4112,7 +4445,8 @@ export const rechercheVide: RechercheProduitsApi = {
   },
   "proposition": {
     "produit": "apache-tomcat",
-    "verifie": true
+    "verifie": true,
+    "exacte": true
   },
   "resultats": [
     "apache-tomcat"
@@ -4143,7 +4477,8 @@ export const rechercheLibre: RechercheProduitsApi = {
   },
   "proposition": {
     "produit": "nodejs",
-    "verifie": false
+    "verifie": false,
+    "exacte": false
   },
   "resultats": [],
   "connu": true,

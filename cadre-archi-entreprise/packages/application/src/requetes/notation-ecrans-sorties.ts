@@ -15,7 +15,7 @@ import { SortieNoms } from './noms.ts'
  */
 export const RaisonGeste = z.enum([
   'role', 'a_venir', 'desactivee', 'validee', 'contradictions', 'graphe_vide', 'graphe_valide', 'graphe_non_valide', 'extension_inactive', 'aucune_nc', 'aucun_point', 'adr_deja_redige',
-  'assistant_inactif', 'valeur_non_declaree', 'qualification_vide',
+  'assistant_inactif', 'valeur_non_declaree', 'qualification_vide', 'sans_objet',
 ])
 export type RaisonGeste = z.infer<typeof RaisonGeste>
 export const Geste = z.strictObject({ permis: z.boolean(), raison: RaisonGeste.nullable() })

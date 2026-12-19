@@ -67,7 +67,11 @@ describe('UX-E10-F05 : synchronisation d\'une technologie', () => {
       { technologie: 'TEC-001', cycle: '22', champ: 'derniereVersion', avant: '22.11.0', apres: '22.12.0', surValeurSource: false, signal: false },
       { technologie: 'TEC-001', cycle: '20', champ: 'finSecurite', avant: '2026-04-30', apres: '2026-06-30', surValeurSource: true, signal: false },
     ])
-    expect(r.nouvellesVersions).toEqual(['24'])
+    // La version 20 est corrigée et sa date de fin de sécurité a changé dans la source : à traiter (UX-E43 R4).
+    expect(v20?.sourceChangeeLe).toBe(JOUR)
+    expect(v22?.sourceChangeeLe).toBeNull()
+    // Rien n'est ajouté depuis la source (UX-E43 R2).
+    expect(r.technologie.versions.map((v) => v.cycle)).toEqual(['22', '20', '18'])
   })
 
   it('un changement de fin de sécurité pose un signal ; idempotent : un second passage ne change rien', () => {
@@ -77,12 +81,6 @@ describe('UX-E10-F05 : synchronisation d\'une technologie', () => {
     const second = synchroniserTechnologie(r.technologie, avance, '2026-12-13')
     expect(second.changements).toEqual([])
     expect(second.technologie).toBe(r.technologie)
-  })
-
-  it('nouvelle version signalée : sans sortie au catalogue, la plus récente de la source seulement', () => {
-    const sansDate = Technologie.parse({ ...NODE, versions: [{ cycle: '18', source: 'endoflife' }] })
-    expect(synchroniserTechnologie(sansDate, source, JOUR).nouvellesVersions).toEqual(['24'])
-    expect(synchroniserTechnologie(sansDate, [cycle({ cycle: '18' })], JOUR).nouvellesVersions).toEqual([])
   })
 
   it('changementSignale et synchronisationDue', () => {

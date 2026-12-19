@@ -121,6 +121,72 @@ describe('bloc À traiter (maquette)', () => {
   })
 })
 
+describe('bloc À traiter : entrées et gestes servis (UX-E43)', () => {
+  const entree = (e: object) => ({ type: 'source_changee', technologie: 'TEC-003', titre: 'Node.js', cycle: '18', raison: { code: 'source_changee', parametres: { fin: '2026-12-31', finSource: '2025-05-30' } }, applications: [], proposition: null, gestes: {}, ...e })
+  const avec = (entrees: object[]) => ({ ...F.ecranTechnologies, aTraiter: { total: entrees.length, entrees } })
+  it('affiche la raison du serveur, la date au format du pays ; « Garder ma correction » et « Revenir à la source » appellent les commandes', async () => {
+    preparer({})
+    const e = avec([entree({ gestes: { revenirALaSource: permis, garderCorrection: permis } })])
+    api(async (c) => (c.startsWith('technologies/ecran') ? e : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    const bloc = w.get('section.a-traiter')
+    expect(bloc.text()).toContain('Node.js 18')
+    expect(bloc.text()).toContain('la source annonce le 30/05/2025 (vous : 31/12/2026)')
+    const boutons = bloc.findAll('button.bouton')
+    await boutons.find((b) => b.text() === 'Garder ma correction')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/garderCorrection', 'POST', { id: 'TEC-003', cycle: '18' })
+    await bloc.findAll('button.bouton').find((b) => b.text() === 'Revenir à la source')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/enregistrerVersion', 'POST', { id: 'TEC-003', cycle: '18', suivreSource: true })
+  })
+  it('« Confirmer » une position reprise envoie la position servie ; « Relue » marque la technologie ; un geste refusé n\'a pas de bouton', async () => {
+    preparer({})
+    const e = avec([
+      entree({ type: 'position_a_confirmer', technologie: 'TEC-007', titre: 'Redis', cycle: '7.4', raison: { code: 'position_a_confirmer', parametres: { position: 'strategic' } }, gestes: { positionner: permis } }),
+      entree({ type: 'relecture', technologie: 'TEC-010', titre: 'Progiciel RH', cycle: null, raison: { code: 'relecture', parametres: { depuis: '2025-10-01' } }, gestes: { marquerRelue: permis } }),
+      entree({ type: 'hors_support', technologie: 'TEC-001', titre: 'Node.js', cycle: '16', raison: { code: 'hors_support', parametres: { fin: '2023-09-11' } }, gestes: { ouvrir: permis }, applications: [{ id: 'APP-002', titre: 'Portail', criticite: 'haute' }] }),
+    ])
+    api(async (c) => (c.startsWith('technologies/ecran') ? e : F.technologieNode))
+    const w = mount(PageTechnologies, { global: global() })
+    await flushPromises()
+    const bloc = w.get('section.a-traiter')
+    expect(bloc.text()).toContain('hors support depuis 11/09/2023')
+    await bloc.findAll('button.bouton').find((b) => b.text() === 'Confirmer')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/positionnerVersion', 'POST', { id: 'TEC-007', cycle: '7.4', position: 'strategic' })
+    await bloc.findAll('button.bouton').find((b) => b.text() === 'Relue')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/marquerRelue', 'POST', { id: 'TEC-010' })
+    expect(bloc.findAll('button.bouton').map((b) => b.text())).toEqual(['Confirmer', 'Relue'])
+  })
+})
+
+describe('panneau : date de fin libellée et origine servie (UX-E43)', () => {
+  it('« fin de support : jj/mm/aaaa » avec l\'origine des dates ; « à confirmer » et « source changée » avec leurs gestes', async () => {
+    const v = F.technologieNode.versions[0]
+    if (v === undefined) throw new Error('données fictives sans version')
+    const lu = { ...F.technologieNode, versions: [{ ...v, finRetenue: '2027-03-31', finAtteinte: false, niveau: 'moins_de_2_ans' as const, origine: 'corrigee' as const, positionAConfirmer: true, sourceChangeeLe: '2026-12-10', gestes: { positionner: permis, revenirALaSource: permis, garderCorrection: permis } }] }
+    api(async () => lu)
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    const ligne = w.get('.versions li')
+    expect(ligne.text()).toContain('fin de support : 31/03/2027')
+    expect(ligne.text()).toContain('corrigée à la main')
+    expect(ligne.text()).toContain('Position reprise de la version précédente : à confirmer.')
+    await ligne.findAll('button').find((b) => b.text() === 'Garder ma correction')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/garderCorrection', 'POST', { id: 'TEC-001', cycle: v.cycle })
+  })
+  it('suivi servi : suivie à la main, ou pas encore rattachée', async () => {
+    api(async () => ({ ...F.technologieNode, suivi: { mode: 'manuel' as const, produit: null, aJourLe: null } }))
+    const w = mount(DetailTechnologie, { props: { id: 'TEC-001', modifier: permis }, global: global() })
+    await flushPromises()
+    expect(w.text()).toContain('suivie à la main')
+  })
+})
+
 describe('détail d’une technologie et écritures', () => {
   it('change une position sans décision (positionnerVersion), puis relit', async () => {
     const lire = api(async () => F.technologieNode)

@@ -137,8 +137,8 @@
     "detail": {
       "positions": "Position par version",
       "positions_aide": "Une position change sans décision ; elle est tracée dans l'historique de la technologie.",
-      "fin": "fin {date}",
-      "fin_depassee": "fin dépassée ({date})",
+      "fin": "fin de support : {date}",
+      "fin_depassee": "fin de support dépassée : {date}",
       "aucune_application": "aucune application",
       "changer_position": "Changer la position de {titre} {cycle}",
       "menu_position": "Positions",
@@ -167,6 +167,13 @@
       "suivi_main": "suivie à la main",
       "origine_source": "date de la source",
       "origine_corrigee": "corrigée à la main",
+      "origine_manuelle": "saisie à la main",
+      "suivi_non_rattachee": "pas encore rattachée à endoflife.date",
+      "a_confirmer": "Position reprise de la version précédente : à confirmer.",
+      "confirmer": "Confirmer",
+      "source_changee": "La source a changé une date le {le}.",
+      "revenir_source": "Revenir à la source",
+      "garder_correction": "Garder ma correction",
       "versions": "Versions",
       "modifier": "Modifier",
       "historique": "Historique",
@@ -284,12 +291,43 @@
     "a_traiter": {
       "titre": "À traiter",
       "rien": "Rien à traiter : la source est à jour et toutes les versions utilisées sont positionnées.",
-      "hors_support": "{n} version hors support encore utilisée | {n} versions hors support encore utilisées",
-      "sans_position": "{n} version utilisée sans position confirmée | {n} versions utilisées sans position confirmée",
-      "rattachements": "{n} rattachement à trancher | {n} rattachements à trancher",
       "applications": "{n} application | {n} applications",
       "aide_legende": "Légende : positions et effet sur les applications",
-      "maj": "endoflife.date · à jour le {le}"
+      "maj": "endoflife.date · à jour le {le}",
+      "type": {
+        "erreur_synchronisation": "{n} erreur de synchronisation | {n} erreurs de synchronisation",
+        "hors_support": "{n} version hors support encore utilisée | {n} versions hors support encore utilisées",
+        "source_changee": "{n} date corrigée que la source a changée | {n} dates corrigées que la source a changées",
+        "position_a_confirmer": "{n} position à confirmer | {n} positions à confirmer",
+        "sans_position": "{n} version utilisée sans position | {n} versions utilisées sans position",
+        "rattachement": "{n} rattachement à trancher | {n} rattachements à trancher",
+        "relecture": "{n} technologie à relire | {n} technologies à relire"
+      },
+      "raison": {
+        "journal_invalide": "le journal des synchronisations est illisible",
+        "produit_inconnu": "le produit « {produit} » est inconnu de la source",
+        "reponse_invalide": "la source a répondu de façon invalide pour « {produit} »",
+        "indisponible": "la source est injoignable",
+        "catalogue_versions_plein": "le catalogue de versions est plein",
+        "hors_support": "hors support depuis {fin}",
+        "fin_atteinte": "hors support (fin atteinte, date non publiée)",
+        "source_changee": "la source annonce le {finSource} (vous : {fin})",
+        "source_changee_autre": "la source a changé une date le {depuis}",
+        "position_a_confirmer": "position reprise de la version précédente",
+        "sans_position": "aucune position",
+        "sans_proposition": "aucun produit proposé",
+        "proposition_approchee": "produit proche proposé : « {produit} »",
+        "relecture": "dates non relues depuis le {depuis}"
+      },
+      "geste": {
+        "choisir": "Choisir…",
+        "relue": "Relue",
+        "choisir_libelle": "Choisir le produit de {titre}",
+        "revenir_libelle": "Revenir à la source pour {titre}",
+        "garder_libelle": "Garder ma correction pour {titre}",
+        "confirmer_libelle": "Confirmer la position de {titre}",
+        "relue_libelle": "Relue : {titre}"
+      }
     },
     "source_menu": "endoflife.date · à jour le {le}",
     "source_menu_jamais": "endoflife.date · jamais synchronisé"

@@ -1,6 +1,6 @@
 import { err, ok, ProduitEndoflife, type Result } from '@cadre/domaine'
 import { validation, type ErreurCommande } from './commun.ts'
-import { reglageSynchronisation, type DepsCycleDeVie } from './synchroniser-technologies.ts'
+import { reglageSynchronisation, type DepsCycleDeVie } from './reglage-synchronisation.ts'
 import type { DepsSeuilsNotation } from '../requetes/notation.ts'
 
 /**

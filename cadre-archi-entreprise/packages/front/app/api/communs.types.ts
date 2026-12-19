@@ -8,5 +8,7 @@ export type RaisonGeste =
   | 'revue_tranchee' | 'decision_ouverte' | 'decision_soumise' | 'avis_deja_demande' | 'forcage_sans_cause' | 'decision_rendue' | 'decision_non_soumise' | 'decision_figee' | 'role_rendre'
   | 'revue_non_tranchee' | 'aucune_decision_en_vigueur' | 'aucun_dossier' | 'etat' | 'decision_sans_texte'
   | 'chiffre_manquant' | 'partiel_sans_budget' | 'choix_hors_type' | 'issue_non_parametree' | 'budget_non_visible'
+  // Suivi des technologies (UX-E43) : geste sans objet pour cette version (rien à garder, technologie retirée)
+  | 'sans_objet'
 
 export type Geste = { permis: boolean; raison: RaisonGeste | null }
