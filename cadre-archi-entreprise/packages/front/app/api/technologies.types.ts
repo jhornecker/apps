@@ -134,6 +134,7 @@ export type LectureTechnologieApi = {
   produitPropose: string | null
   synchroniseeLe: string | null
   suivi: SuiviTechnologieApi
+  gesteMettreAJour: Geste
   /** Calculé par le serveur : gravité puis criticité. */
   applicationsImpactees: ApplicationImpacteeApi[]
   versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; niveauLibelle?: string | null; applications: { id: string; titre: string }[]

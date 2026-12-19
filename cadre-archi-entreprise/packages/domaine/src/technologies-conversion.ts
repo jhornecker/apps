@@ -2,7 +2,7 @@ import { CHAMPS_DATE_SOURCE, datesDeCycleSource, type CycleSource } from './cycl
 import { type DatesVersion, type Technologie, type VersionTechnologie } from './objets/technologie.ts'
 import { rattachementsAutomatiques } from './rattachement.ts'
 
-// Conversion des données vers le suivi automatique (UX-E43 §6) : fonction pure, jouée à blanc d'abord par le script `migrer-technologies-endoflife`.
+// Conversion des données vers le suivi automatique (UX-E43 §6) : fonction pure, jouée par la mise à jour depuis endoflife.date (toutes les technologies ou une seule).
 
 /** Motif posé sur une version saisie avant le suivi automatique et qui diffère de la source. */
 export const MOTIF_REPRISE = 'Saisie reprise avant le suivi automatique'

@@ -30,6 +30,8 @@ export const LectureTechnologie = z.strictObject({
   })),
   /** Suivi de la technologie : « endoflife.date · redis · à jour le … » ou « suivie à la main » (UX-E43). */
   suivi: SuiviTechnologie,
+  /** « Mettre à jour depuis endoflife.date » sur cette seule technologie (rattachée et active) ; mêmes droits et même réglage que la mise à jour générale. */
+  gesteMettreAJour: Geste,
   /** Dernière synchronisation d'une de ses versions avec la source (UX-E10-F10, détail « Voir la source »), `null` jamais. */
   synchroniseeLe: DateIso.nullable(),
   /** Applications qui utilisent une version hors support, en fin de support sous 2 ans, ou sont à décommissionner (gravité puis criticité). */
@@ -68,6 +70,7 @@ export const lireTechnologie =
     })
     return ok({
       technologie, ...detail, versions, synchroniseeLe, suivi: suiviTechnologie(technologie, { derniere: journal.dernier }),
+      gesteMettreAJour: active && technologie.produitEndoflife !== null ? geste(acces.valeur, 'synchroniserTechnologies') : SANS_OBJET,
       applicationsImpactees: applicationsImpactees(technologie, applications, deps.horloge.aujourdhui()),
     })
   }
