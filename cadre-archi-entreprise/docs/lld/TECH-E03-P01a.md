@@ -17,7 +17,7 @@ packages/e2e/
     jeu.ts               rechargerJeu() : copie du jeu de référence, API relancée dessus
     factices.ts          AssistantFactice HTTP (compatible OpenAI) et miroir endoflife
     processus.ts         lancement, attente, arrêt des processus
-    test.ts              `test` des parcours : beforeAll → rechargerJeu()
+    test.ts              `test` des parcours : fixture automatique → rechargerJeu() à chaque nouveau fichier
     lancer-pile.ts       `pnpm --filter @cadre/e2e pile` : la pile seule, pour écrire un parcours à la main
   parcours/<parcours>.spec.ts   un fichier par parcours métier
   tests/*.test.ts        tests Vitest de l'outillage (script du faux modèle)
@@ -32,7 +32,7 @@ packages/e2e/
 
 ## 3. Jeu de données rechargé avant chaque fichier
 
-- `rechargerJeu()` (appelé par `test.beforeAll` dans `outillage/test.ts`) : arrêt de l'API précédente (fichier pid), copie de `seeds/referentiel` dans un dossier neuf, API relancée depuis ses sources (`node --import tsx`, comme `pnpm dev`) avec `CADRE_REFERENTIEL`, index, conversations, lots, traces et préparation sous ce dossier. Environ 2 s par fichier.
+- `rechargerJeu()` (appelé par la fixture automatique `jeuDuFichier` de `outillage/test.ts` au premier test de chaque fichier ; un `beforeAll` qui ouvre une page appelle d'abord `assurerJeuDuFichier`) : arrêt de l'API précédente (fichier pid), copie de `seeds/referentiel` dans un dossier neuf, API relancée depuis ses sources (`node --import tsx`, comme `pnpm dev`) avec `CADRE_REFERENTIEL`, index, conversations, lots, traces et préparation sous ce dossier. Environ 2 s par fichier.
 - Les fichiers partagent une API : `workers: 1`. Les tests d'un même fichier s'enchaînent sur le même jeu (`describe.serial` quand l'un s'appuie sur l'autre).
 - **Après la bascule SQLite** (TECH-E03 S0x), `rechargerJeu()` appellera `pnpm jdd:charger seeds/referentiel` : seul ce fichier change, pas les parcours.
 

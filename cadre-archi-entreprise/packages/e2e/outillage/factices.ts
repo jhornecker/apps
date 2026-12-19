@@ -48,6 +48,8 @@ export const scriptModele = (messages: readonly Message[]): { texte?: string; ap
     const segment = { genre: 'liste', ids: cibles }
     const priorite = /priorit[ée]\s+(P[1-4])/i.exec(texte)
     if (priorite !== null) return { appels: [{ nom: 'proposer_masse', entree: { segment, changements: [{ champ: 'priorite', valeur: priorite[1] }] } }] }
+    const demarrage = /d[ée]marrage\b.*?\b(T[1-4]\s+\d{4})/i.exec(texte)
+    if (demarrage !== null) return { appels: [{ nom: 'proposer_masse', entree: { segment, changements: [{ champ: 'demarrage', valeur: demarrage[1] }] } }] }
     if (/d[ée]cale/i.test(texte)) return { appels: [{ nom: 'proposer_masse', entree: { segment, changements: [{ champ: 'demarrage', regle: { genre: 'decalage', trimestres: 1 } }] } }] }
     const tag = /tag\s+«\s*([^»]+?)\s*»/i.exec(texte)
     if (tag !== null) return { appels: [{ nom: 'proposer_masse', entree: { segment, changements: [{ champ: 'tags', valeur: tag[1] }], mode: 'ajouter' } }] }
