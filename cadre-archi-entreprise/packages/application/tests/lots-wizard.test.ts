@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { IniId } from '@cadre/domaine'
+import { buildDeInitiative, type IniId } from '@cadre/domaine'
 import { chiffrerInitiative, completerOpportunite, creerInitiative, enregistrerLots } from '../src/index.ts'
 import { avecEquipes, monde, objets } from './outils.ts'
 
@@ -23,7 +23,8 @@ describe('enregistrerLots (planning et lots, une écriture)', () => {
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.valeur.lots.map((l) => l.id)).toEqual(['INI-001-L1', 'INI-001-L2'])
-    expect(r.valeur.sousEnveloppes).toMatchObject([{ montant: 310_000, nature: 'capex', source: 'interne' }])
+    expect(r.valeur.sousEnveloppes).toMatchObject([{ montant: 90_000, nature: 'capex', source: 'interne', lot: 'INI-001-L1' }, { montant: 220_000, lot: 'INI-001-L2' }])
+    expect(buildDeInitiative(r.valeur)).toMatchObject({ montant: 310_000, origine: 'lots', lotsSansBudget: 0 })
     expect(r.valeur.dureeTrimestres).toBe(2)
     expect(r.valeur.compteurLots).toBe(2)
   })
@@ -36,7 +37,7 @@ describe('enregistrerLots (planning et lots, une écriture)', () => {
     expect(b.ok).toBe(true)
     if (!b.ok) return
     expect(b.valeur.lots.map((l) => [l.id, l.titre])).toEqual([['INI-001-L2', 'B bis']])
-    expect(b.valeur.sousEnveloppes[0]?.montant).toBe(70)
+    expect(b.valeur.sousEnveloppes).toMatchObject([{ montant: 70, lot: 'INI-001-L2' }])
     expect(b.valeur.compteurLots).toBe(2)
   })
 

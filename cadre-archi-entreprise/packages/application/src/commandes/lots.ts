@@ -1,6 +1,6 @@
 import {
-  calendrierApresChangementDeLots, tailleApresChangementDeLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
-  type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type StatutLot,
+  calendrierDepuisLots, ChargeJh, MontantEuros, DureeTrimestres, EquipeLot, err, idLotSuivant, LienLot, LotIniId, ok, statutInitialLot, suppressionLotPermise, Trimestre, typeDepuisId, verifierTransitionLot,
+  type IniId, type Initiative, type LotInitiative, type NoteModification, type ObjetId, type Result, type SousEnveloppe, type StatutLot,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -8,6 +8,7 @@ import type { Action } from '../securite/permissions.ts'
 import { charger, ecrireObjet, enEcriture, preparer, refuserSiFinal, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { roleSurObjet } from './modifier-objet.ts'
 import { verifierEquipeDeclaree } from './equipes.ts'
+import { etendueSousBorne, verifierDureeLot } from '../requetes/planning.ts'
 import { exigerCapacite } from '../extensions.ts'
 
 const FINALS: readonly Initiative['statut'][] = ['cloturee', 'abandonnee']
@@ -55,12 +56,15 @@ export const modifierLotsSousVerrou = async (
   if (!final.ok) return final
   const modifiee = await transformer(lue.valeur)
   if (!modifiee.ok) return modifiee
-  // La taille de l'initiative ne descend jamais sous la somme de ses lots (elle peut la dépasser : reste à découper).
-  const taille = tailleApresChangementDeLots(lue.valeur, modifiee.valeur)
-  const tailleOk = taille === null ? modifiee.valeur : { ...modifiee.valeur, dureeTrimestres: taille }
-  // Un lot qui démarre avant le chantier avance le démarrage de l'initiative, dans la même écriture (l'historique garde le changement de démarrage) ; la fin suit l'étendue des lots.
-  const avance = calendrierApresChangementDeLots(tailleOk)
-  const candidat = avance === null ? tailleOk : { ...tailleOk, demarrage: avance.demarrage, dureeTrimestres: avance.dureeTrimestres }
+  // RG-LOT-02/03 : la période est l'étendue des lots (un lot avant le démarrage l'avance, dans la même écriture), sous la borne.
+  const lotsChanges = JSON.stringify(lue.valeur.lots) !== JSON.stringify(modifiee.valeur.lots)
+  // Le premier lot d'une initiative sans lot reprend sa durée (le lot implicite devient L1, RG-LOT-01) quand il n'en porte pas.
+  const [premier] = modifiee.valeur.lots
+  const reprend = lue.valeur.lots.length === 0 && modifiee.valeur.lots.length === 1 && premier?.dureeTrimestres === null && lue.valeur.dureeTrimestres !== null
+  const apresLots: Initiative = reprend && premier !== undefined ? { ...modifiee.valeur, lots: [{ ...premier, dureeTrimestres: lue.valeur.dureeTrimestres }] } : modifiee.valeur
+  const etendu = await etendueSousBorne(deps, lue.valeur, apresLots, lotsChanges ? calendrierDepuisLots(apresLots) : null)
+  if (!etendu.ok) return etendu
+  const candidat = etendu.valeur
   const prepare = await preparer(deps, candidat, utilisateur.id)
   if (!prepare.ok) return prepare
   const verifies = await verifierCibles(deps, lue.valeur, prepare.valeur as Initiative)
@@ -88,6 +92,12 @@ const verifierCibles = async (deps: DepsEcriture, avant: Initiative, initiative:
   }
   return ok(null)
 }
+
+/** Budget d'un lot saisi en un montant (RG-BUD-01) : une ligne `capex, interne` rattachée au lot, qui remplace ses lignes d'avant ; nul ou zéro : le lot n'a plus de ligne. */
+export const avecBudgetDeLot = (sous: readonly SousEnveloppe[], lot: LotIniId, montant: number | null): SousEnveloppe[] => [
+  ...sous.filter((s) => s.lot !== lot),
+  ...(montant === null || montant === 0 ? [] : [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const, lot }]),
+]
 
 const lotEntree = LienLot.array().max(50)
 
@@ -170,6 +180,8 @@ export const ajouterLot =
     if (!liens.success) return err(validation('liens', 'invalide'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
+    const borne = await verifierDureeLot(deps, duree.data)
+    if (!borne.ok) return borne
     const budget = MontantEuros.nullable().safeParse(entree.budget ?? null)
     if (!budget.success) return err(validation('budget', 'valeur_invalide'))
     const dates = lireDates(entree)
@@ -179,8 +191,8 @@ export const ajouterLot =
     return modifierLots(deps, 'ajouterLot', entree.initiative, (i) => {
       // Le premier lot reprend la taille de l'initiative (elle ne change donc pas tant que l'on n'en ajoute pas d'autre).
       const dureeLot = duree.data ?? (i.lots.length === 0 ? i.dureeTrimestres : null)
-      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null, chargeJh: dates.valeur.chargeJh ?? null, budget: budget.data }
-      return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1 } as Initiative)
+      const lot = { id: idLotSuivant(i), titre: entree.titre, statut: statutInitialLot(i), livrables: entree.livrables ?? null, dureeTrimestres: dureeLot, liens: liens.data, demarrage: dates.valeur.demarrage ?? null, equipe: dates.valeur.equipe ?? null, chargeJh: dates.valeur.chargeJh ?? null, budget: null }
+      return ok({ ...i, lots: [...i.lots, lot], compteurLots: i.compteurLots + 1, sousEnveloppes: avecBudgetDeLot(i.sousEnveloppes, lot.id, budget.data) } as Initiative)
     })
   }
 
@@ -196,6 +208,8 @@ export const modifierLot =
     if (!budget.success) return err(validation('budget', 'valeur_invalide'))
     const duree = DureeTrimestres.nullable().safeParse(entree.dureeTrimestres ?? null)
     if (!duree.success) return err(validation('dureeTrimestres', 'valeur_invalide'))
+    const borne = await verifierDureeLot(deps, entree.dureeTrimestres === undefined ? null : duree.data)
+    if (!borne.ok) return borne
     const dates = lireDates(entree)
     if (!dates.ok) return dates
     const verifiee = await verifierSaisieLot(deps, dates.valeur)
@@ -215,10 +229,10 @@ export const modifierLot =
         ...(entree.livrables === undefined ? {} : { livrables: entree.livrables }),
         ...(entree.dureeTrimestres === undefined ? {} : { dureeTrimestres: duree.data }),
         ...(liens === undefined ? {} : { liens }),
-        ...(entree.budget === undefined ? {} : { budget: budget.data }),
+        ...(entree.budget === undefined ? {} : { budget: null }),
         ...dates.valeur,
       }
-      return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)) })
+      return ok({ ...i, lots: i.lots.map((l) => (l.id === lot.id ? modifie : l)), ...(entree.budget === undefined ? {} : { sousEnveloppes: avecBudgetDeLot(i.sousEnveloppes, lot.id, budget.data) }) })
     })
   }
 

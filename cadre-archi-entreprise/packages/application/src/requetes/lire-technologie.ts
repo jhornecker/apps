@@ -7,12 +7,12 @@ import { tous, type DepsRequete } from './commun.ts'
 import { Geste } from './notation-ecrans-sorties.ts'
 import { geste } from './notation-parc.ts'
 import { suiviTechnologie, SuiviTechnologie } from './suivi-technologies.ts'
-import { libelleNiveauFinSupport } from './libelles-sortie.ts'
+import { delaiEnClair, niveauEnClair } from './fin-support.ts'
 
 export const LectureTechnologie = z.strictObject({
   technologie: Technologie,
   ...DetailTechnologie.shape,
-  /** Chaque version porte son niveau en clair (`niveauLibelle`) à côté du code. */
+  /** Chaque version porte son niveau en clair (`niveauLibelle`) à côté du code ; sous deux ans il porte le délai (« fin de support dans 3 mois »), comme la liste des applications (rejeu du 16 décembre, Q25). */
   versions: z.array(DetailTechnologie.shape.versions.element.extend({
     niveauLibelle: z.string().nullable(),
     /** Origine des dates, calculée par le serveur (UX-E43) : `source`, `corrigee` ou `manuelle`. */
@@ -52,7 +52,7 @@ export const lireTechnologie =
       const stockee = technologie.versions.find((x) => x.cycle === v.cycle)
       const origine = stockee === undefined ? 'manuelle' : origineVersion(stockee)
       return {
-        ...v, niveauLibelle: libelleNiveauFinSupport(v.niveau), origine, positionAConfirmer: stockee?.positionAConfirmer ?? false, sourceChangeeLe: stockee?.sourceChangeeLe ?? null,
+        ...v, niveauLibelle: niveauEnClair(v.niveau, v.finRetenue === null ? null : delaiEnClair(v.finRetenue, deps.horloge.aujourdhui())), origine, positionAConfirmer: stockee?.positionAConfirmer ?? false, sourceChangeeLe: stockee?.sourceChangeeLe ?? null,
         gestes: {
           positionner: active ? geste(acces.valeur, 'positionnerVersion') : SANS_OBJET,
           revenirALaSource: active && origine === 'corrigee' ? geste(acces.valeur, 'enregistrerVersion') : SANS_OBJET,

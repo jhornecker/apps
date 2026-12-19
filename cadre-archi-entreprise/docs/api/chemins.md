@@ -1,6 +1,6 @@
 # Chemins des commandes par ressource
 
-Généré du catalogue (`pnpm catalogue:api`) : 274 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
+Généré du catalogue (`pnpm catalogue:api`) : 276 commandes, rangées par ressource cible puis par type (créer, modifier, retirer, geste).
 Chemins en anglais (les noms d'opérations restent en français : dernière colonne). Un geste est le dernier segment du chemin, à l'infinitif ; les ADR sont sous `/decisions/adr/{id}/…`. Les anciens chemins `/commandes/<nom>` (colonne « Ancien chemin ») sont retirés ; seules restent sur `/commandes/` les commandes de fichiers et de gros volumes.
 
 **Lire les paramètres de chemin** : `{id}` est l'objet visé ; sinon le nom dit le rôle (`{source}`/`{cible}` d'une dépendance, `{exercice}`, `{campagne}`…). Exception : `{a}`/`{b}` des adhérences sont les DEUX initiatives de la paire, sans ordre (le lien est rangé sous le plus petit identifiant) ; le sens d'une dépendance est un champ du corps (`sens` : `a_depend_de_b` ou `b_depend_de_a`).
@@ -70,11 +70,12 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Modifier | PATCH `/budget/fiscal-years/{id}/parameters` | `POST /commandes/definirParametresExercice` | definirParametresExercice |
 | Modifier | PATCH `/budget/fiscal-years/{id}/portfolios/{portefeuille}` | `POST /commandes/definirParametresPortefeuilleExercice` | definirParametresPortefeuilleExercice |
 
-## `/budget/initiatives` (18)
+## `/budget/initiatives` (19)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/budget/initiatives/{id}/modulate-quarters` | `POST /commandes/modulerTrimestres` | modulerTrimestres |
+| Créer | POST `/budget/initiatives/{id}/overrun` | `POST /commandes/declarerDepassement` | declarerDepassement |
 | Créer | POST `/budget/initiatives/{id}/record-actuals` | `POST /commandes/releverConsomme` | releverConsomme |
 | Créer | POST `/budget/initiatives/{id}/record-adjustment` | `POST /commandes/acterAjustement` | acterAjustement |
 | Créer | POST `/budget/initiatives/{id}/remove-from-campaign` | `POST /commandes/retirerDeCampagne` | retirerDeCampagne |
@@ -364,12 +365,13 @@ Chemins en anglais (les noms d'opérations restent en français : dernière colo
 | Créer | POST `/rules` | `POST /commandes/creerRegle` | creerRegle |
 | Modifier | PATCH `/rules/{id}` | `POST /commandes/modifierRegle` | modifierRegle |
 
-## `/settings` (3)
+## `/settings` (4)
 
 | Type | Nouveau chemin | Ancien chemin | Opération |
 | --- | --- | --- | --- |
 | Créer | POST `/settings/production-checklist/reset` | `POST /commandes/reinitialiserChecklistMep` | reinitialiserChecklistMep |
 | Modifier | PUT `/settings/directions` | `POST /commandes/definirDirections` | definirDirections |
+| Modifier | PUT `/settings/planning` | `POST /commandes/definirPlanning` | definirPlanning |
 | Modifier | PATCH `/settings/production-checklist` | `POST /commandes/modifierChecklistMep` | modifierChecklistMep |
 
 ## `/slides` (13)

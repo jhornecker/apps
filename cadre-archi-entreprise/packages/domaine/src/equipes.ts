@@ -115,7 +115,13 @@ export const choixEquipes = (equipes: readonly Equipe[], portefeuille: string | 
 
 // --- Charge ---------------------------------------------------------------------------------------------------------------------
 
-export type LotACharger = LotDate & { readonly equipe: string | null; readonly chargeJh: number | null; readonly budget?: number | null | undefined }
+export type LotACharger = LotDate & {
+  readonly equipe: string | null
+  readonly chargeJh: number | null
+  readonly budget?: number | null | undefined
+  /** Part interne du budget du lot quand il est rattaché à des sous-enveloppes (budget interne ÷ budget total) ; absente : la part de l'initiative s'applique. */
+  readonly ratioInterne?: number | undefined
+}
 export type InitiativeACharger = {
   readonly id: IniId
   readonly statut: string
@@ -188,9 +194,9 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
   }
   for (const i of initiatives) {
     const placements = placementsDeInitiative({ ...i, lots: i.lots })
-    const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh, budget: l.budget ?? null }))
+    const explicites = i.lots.map((l) => ({ cle: l.id as string, statut: l.statut, equipe: l.equipe, chargeJh: l.chargeJh, budget: l.budget ?? null, ratioInterne: l.ratioInterne }))
     // UX-E20-F07 : la charge de l'initiative est calculée (budget), plus saisie : sans lot, le lot implicite n'a pas d'estimation (1 ETP, ou la charge budgétaire).
-    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null, budget: i.budget ?? null }]
+    const lots = explicites.length > 0 ? explicites : [{ cle: i.id as string, statut: statutLotImplicite(i.statut), equipe: null, chargeJh: null, budget: i.budget ?? null, ratioInterne: undefined }]
     trimestres.forEach((q, k) => {
       const actifs = lots.flatMap((l) => {
         const p = placements[l.cle]
@@ -201,7 +207,7 @@ export const chargeDesEquipes = (initiatives: readonly InitiativeACharger[], equ
       if (actifs.length === 0) return
       const base = i.chargeBudgetEtp?.[k]
       if (base === undefined || base === null) {
-        for (const l of actifs) verser(l.equipe ?? i.equipe, k, etpDuLot(joursDuLot(l, l.duree, i.tjInterne, i.ratioInterne), joursTrimestre))
+        for (const l of actifs) verser(l.equipe ?? i.equipe, k, etpDuLot(joursDuLot(l, l.duree, i.tjInterne, l.ratioInterne ?? i.ratioInterne), joursTrimestre))
         return
       }
       const estimes = actifs.every((l) => l.chargeJh !== null && l.chargeJh > 0)

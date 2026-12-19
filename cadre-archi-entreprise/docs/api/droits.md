@@ -93,6 +93,8 @@
 | PATCH | `/budget/initiatives/:id/estimate` | commande | chiffrerInitiative | architecte, porteur |
 | GET | `/budget/initiatives/:id/landing` | lecture | lireAtterrissageInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/modulate-quarters` | commande | modulerTrimestres | architecte, decideur, porteur |
+| POST | `/budget/initiatives/:id/overrun` | commande | declarerDepassement | architecte, porteur |
+| GET | `/budget/initiatives/:id/planning-budget` | lecture | lirePlanningBudgetInitiative | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/budget/initiatives/:id/record-actuals` | commande | releverConsomme | architecte, decideur, porteur |
 | POST | `/budget/initiatives/:id/record-adjustment` | commande | acterAjustement | architecte, decideur |
 | GET | `/budget/initiatives/:id/remaining-work` | lecture | previsualiserResteAFaire | architecte, decideur, porteur, lecteur, responsable_production |
@@ -383,6 +385,8 @@
 | DELETE | `/settings/people/:id` | commande | retirerAccesPersonne | architecte |
 | PATCH | `/settings/people/:id` | commande | changerRolePersonne | architecte |
 | GET | `/settings/people/access` | lecture | — | — |
+| GET | `/settings/planning` | lecture | lirePlanning | architecte, decideur, porteur, lecteur, responsable_production |
+| PUT | `/settings/planning` | commande | definirPlanning | architecte |
 | GET | `/settings/production-checklist` | lecture | lireChecklistMep | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/settings/production-checklist` | commande | modifierChecklistMep | architecte, responsable_production |
 | POST | `/settings/production-checklist/reset` | commande | reinitialiserChecklistMep | architecte, responsable_production |

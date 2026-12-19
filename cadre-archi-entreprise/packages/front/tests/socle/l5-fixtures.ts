@@ -1462,7 +1462,7 @@ export const technologieNode: LectureTechnologieApi = {
           "titre": "Portail distributeurs"
         }
       ],
-      "niveauLibelle": "fin de support dans moins de 2 ans",
+      "niveauLibelle": "fin de support dans 4 mois",
       "origine": "source",
       "positionAConfirmer": false,
       "sourceChangeeLe": null,
@@ -1487,7 +1487,7 @@ export const technologieNode: LectureTechnologieApi = {
       "finAtteinte": false,
       "niveau": "moins_de_2_ans",
       "applications": [],
-      "niveauLibelle": "fin de support dans moins de 2 ans",
+      "niveauLibelle": "fin de support dans 16 mois",
       "origine": "source",
       "positionAConfirmer": false,
       "sourceChangeeLe": null,

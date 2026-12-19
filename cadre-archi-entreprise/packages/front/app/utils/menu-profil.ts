@@ -61,7 +61,7 @@ export const groupeReplieParDefaut = (profil: ProfilMenu, groupe: Rubrique['grou
 /** Onglets de fiche masqués par profil et par type d'objet (le détail d'architecture pour la gouvernance, le budget pour l'architecte). */
 const ONGLETS_MASQUES: Readonly<Record<ProfilMenu, Readonly<Record<string, readonly string[]>>>> = {
   admin: {},
-  architecte: { initiative: ['planning-budget'] },
+  architecte: { initiative: ['budget'] },
   decideur: { application: ['adequation-technique'] },
   gouvernance: { initiative: ['architecture'], application: ['adequation-technique'] },
   manager: {},

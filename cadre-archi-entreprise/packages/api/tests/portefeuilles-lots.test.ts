@@ -83,23 +83,23 @@ describe('lots', () => {
     const a = await post('ajouterLot', { initiative: 'INI-001', titre: 'Souscription', livrables: 'Parcours' })
     expect(a.statusCode).toBe(200)
     expect(Objet.safeParse(a.json()).success).toBe(true)
-    expect(a.json().lots[0]).toMatchObject({ id: 'INI-001-L1', statut: 'a_planifier' })
-    expect((await post('changerStatutLot', { lot: 'INI-001-L1', vers: 'planifie' })).statusCode).toBe(200)
-    const saut = await post('changerStatutLot', { lot: 'INI-001-L1', vers: 'livre' })
+    expect(a.json().lots[1]).toMatchObject({ id: 'INI-001-L2', statut: 'a_planifier' })
+    expect((await post('changerStatutLot', { lot: 'INI-001-L2', vers: 'planifie' })).statusCode).toBe(200)
+    const saut = await post('changerStatutLot', { lot: 'INI-001-L2', vers: 'livre' })
     expect(saut.statusCode).toBe(422)
     expect(saut.json().erreur).toMatchObject({ code: 'transition_lot_interdite', de: 'planifie', vers: 'livre' })
-    expect((await get('/lots?initiative=INI-001')).json()).toEqual([{ id: 'INI-001-L1', parent: 'INI-001', titre: 'Souscription', statut: 'planifie' }])
-    expect((await post('supprimerLot', { lot: 'INI-001-L1' })).statusCode).toBe(409)
-    await post('changerStatutLot', { lot: 'INI-001-L1', vers: 'abandonne' })
-    expect((await post('supprimerLot', { lot: 'INI-001-L1' })).statusCode).toBe(200)
-    expect((await post('ajouterLot', { initiative: 'INI-001', titre: 'Autre' })).json().lots[0].id).toBe('INI-001-L2')
+    expect((await get('/lots?initiative=INI-001')).json()).toEqual([{ id: 'INI-001-L1', parent: 'INI-001', titre: 'Réalisation', statut: 'a_planifier' }, { id: 'INI-001-L2', parent: 'INI-001', titre: 'Souscription', statut: 'planifie' }])
+    expect((await post('supprimerLot', { lot: 'INI-001-L2' })).statusCode).toBe(409)
+    await post('changerStatutLot', { lot: 'INI-001-L2', vers: 'abandonne' })
+    expect((await post('supprimerLot', { lot: 'INI-001-L2' })).statusCode).toBe(200)
+    expect((await post('ajouterLot', { initiative: 'INI-001', titre: 'Autre' })).json().lots[1].id).toBe('INI-001-L3')
   })
   it('modifie un lot, refuse une période (champ inconnu), un ID mal formé, un lecteur', async () => {
     await post('creerInitiative', { titre: 'Portail', categorie: 'evolution' })
     await post('ajouterLot', { initiative: 'INI-001', titre: 'Souscription' })
-    const m = await post('modifierLot', { lot: 'INI-001-L1', titre: 'Nouveau', liens: [{ type: 'depend_de', cible: 'INI-001' }] })
+    const m = await post('modifierLot', { lot: 'INI-001-L2', titre: 'Nouveau', liens: [{ type: 'depend_de', cible: 'INI-001' }] })
     expect(m.statusCode).toBe(200)
-    expect(m.json().lots[0]).toMatchObject({ titre: 'Nouveau', liens: [{ type: 'depend_de', cible: 'INI-001', nature: 'fin_debut', criticite: 'bloquante' }] })
+    expect(m.json().lots[1]).toMatchObject({ titre: 'Nouveau', liens: [{ type: 'depend_de', cible: 'INI-001', nature: 'fin_debut', criticite: 'bloquante' }] })
     for (const corps of [{ lot: 'INI-001-L1', debut: '2027-T1' }, { lot: 'INI-001', titre: 'x' }, { lot: 'INI-001-L1/..', titre: 'x' }]) {
       expect((await post('modifierLot', corps)).statusCode, JSON.stringify(corps)).toBe(400)
     }
@@ -121,7 +121,7 @@ describe('lecture consolidée des lots (F03)', () => {
     expect(r.statusCode).toBe(200)
     expect(r.json()).toMatchObject({
       initiative: 'INI-001', modifiable: false,
-      consolidation: { etat: 'en_cours', avancement: { livres: 0, total: 2 }, periode: null, alerte: 'orange', implicite: false },
+      consolidation: { etat: 'en_cours', avancement: { livres: 0, total: 3 }, periode: null, alerte: 'orange', implicite: false },
     })
     expect(r.json().lots[0]).toMatchObject({ id: 'INI-001-L1', statut: 'en_cours', statutsAtteignables: ['livre', 'abandonne'], supprimable: false, periode: null })
     expect((await get('/objets/INI-001/lots', 'arch')).json().modifiable).toBe(true)

@@ -819,3 +819,45 @@ export type SaisieInitiative =
   | ['definirTransversesInitiative', { transversesPct: Readonly<Record<string, number>> }]
   | ['definirDemarrage', { demarrage: string | null; dureeTrimestres?: number }]
   | ['definirStatutBudget', { statut: StatutBudget | null }]
+
+/** Onglets Planning et Budget par lot (UX-E40) : lecture calculée par le serveur (`GET /budget/initiatives/:id/planning-budget`). */
+export type LotPlanningBudgetApi = {
+  id: string; titre: string; parDefaut: boolean; statut: string; equipe: string | null; debut: string | null; fin: string | null; duree: number
+  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number; interne: number
+}
+export type VuePlanningBudgetApi = {
+  periode: { debut: string; fin: string; duree: number } | null
+  lots: LotPlanningBudgetApi[]
+  build: { capex: number; opex: number; total: number; externe: number; accompagnement: number }
+  run: { annuel: number; debut: string | null } | null
+  demande: number
+  etat: { demande: number; retenu: number | null; consomme: number; atterrissage: number; releves: number }
+  repartition: { trimestre: string; lots: string[]; prevu: number; consomme: number | null }[]
+  parAnnee: Record<string, number>
+  alertes: string[]
+  charge: { lot: string; equipe: string | null; tj: number; origineTj: 'equipe' | 'portefeuille' | 'global'; jours: number; etp: number; duree: number; interne: number }[]
+  dureeMaxTrimestres: number
+  /** Jour où le TJ a été figé (exercice clos) ; nul sur un exercice ouvert : le TJ en vigueur sert. */
+  tjmFigeLe: string | null
+}
+
+export type EffetDepassementApi = { build: VuePlanningBudgetApi['build']; demande: number; charge: VuePlanningBudgetApi['charge'] }
+/** Réponse de « Je dépasse » : `decision` direct (appliquée sauf simulation) ou comité (demande budgétaire créée sauf simulation). */
+export type DepassementApi = {
+  decision: 'direct' | 'comite'
+  appliquee: boolean
+  demande: string | null
+  accorde: number
+  demandeEnCours: boolean
+  controle: { ecart: number; direct: boolean; plafondKeur: number | null; plafondPct: number | null; bloquant: 'keur' | 'pct' | 'les_deux' | null }
+  avant: EffetDepassementApi
+  apres: EffetDepassementApi
+}
+
+export type ReglagePlanningApi = {
+  dureeMaxTrimestres: number
+  seuilDepassementKeur: number | null
+  seuilDepassementPct: number | null
+  seuilsEffectifs: { keur: number | null; pct: number | null }
+  erreur?: string | null
+}

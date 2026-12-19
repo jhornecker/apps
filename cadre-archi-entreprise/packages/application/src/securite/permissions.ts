@@ -155,6 +155,7 @@ export const PERMISSIONS = {
   lireSynthesePortefeuilles: TOUS,
   listerMontantsExercice: TOUS,
   definirSousEnveloppes: ARCHITECTE_PORTEUR,
+  declarerDepassement: ARCHITECTE_PORTEUR,
   definirRunInitiative: ARCHITECTE_PORTEUR,
   definirDemarrage: ARCHITECTE_PORTEUR,
   // Calendrier de l'initiative (UX-E20-F06) : mêmes droits que `definirDemarrage` ; l'aperçu est une lecture de la fiche
@@ -544,6 +545,9 @@ export const PERMISSIONS = {
   lirePerimetres: ARCHITECTE,
   lireDirections: TOUS,
   definirDirections: ARCHITECTE,
+  lirePlanning: TOUS,
+  lirePlanningBudgetInitiative: TOUS,
+  definirPlanning: ARCHITECTE,
   definirPerimetre: ARCHITECTE,
   // Dernière visite du Flash (LLD flash-profil 2.5) : notée par la personne connectée, tout rôle reconnu
   noterVisite: TOUS,

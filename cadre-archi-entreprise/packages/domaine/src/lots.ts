@@ -42,6 +42,8 @@ export const LotInitiative = z.strictObject({
   demarrage: Trimestre.nullable().default(null),
   /** Équipe (texte court, facultatif) ; nulle : aucune. Omise du fichier tant que nulle. */
   equipe: EquipeLot.nullable().default(null),
+  /** RG-LOT-01 : lot par défaut (« Réalisation »), un seul par initiative, posé à la création ou par la migration ; omis du fichier tant qu'il n'est pas posé. */
+  parDefaut: z.literal(true).optional(),
   /** Budget du lot (UX-E40, RG-PB-04) : montant simple en euros, sans nature ni source ; nul = non budgété. Clé de l'extension Budget, omise du fichier tant que nulle. */
   budget: MontantEuros.nullable().default(null),
   /** Date de livraison (UX-E10-F03) : posée par le code au passage à `livre` ; omise du fichier tant que nulle. */

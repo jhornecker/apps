@@ -309,6 +309,7 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         :budget="extensionActive('budget')"
         :exercice-id="exerciceDemande"
         @change="charger"
+        @ouvrir="onglet = $event"
         @retour="onglet = 'synthese'"
       />
       <OngletDecisions

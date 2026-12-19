@@ -1,5 +1,5 @@
 import {
-  alignerBuildSurLots, calendrierApresChangementDeLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, tailleApresChangementDeLots, Trimestre, verifierTransitionLot,
+  calendrierDepuisLots, ChargeJh, DureeTrimestres, err, idLotSuivant, IniId, LotIniId, MontantEuros, ok, statutInitialLot, suppressionLotPermise, Trimestre, verifierTransitionLot,
   type Initiative, type LotInitiative, type Result, type SousEnveloppe,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -8,6 +8,7 @@ import { alloueApresRechiffrage, exerciceModifiable, invalide, modifierInitiativ
 import { resoudreSurInitiative } from './calendrier-initiative.ts'
 import { validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 import { lireDates, verifierSaisieLot } from './lots.ts'
+import { etendueSousBorne, verifierDureeLot } from '../requetes/planning.ts'
 
 // Enregistrement atomique du planning et des lots d'une initiative (UX-E40, LLD wizards-porteur-serveur, W3 ; RG-PB-03, RG-PB-04).
 // Une seule écriture : calendrier, lots (ajoutés, modifiés, retirés) et build. Le serveur calcule ; l'écran n'a rien à recalculer.
@@ -54,11 +55,12 @@ const lotModifie = (l: LotInitiative, s: LotEntree): LotInitiative => ({
   ...(s.demarrage === undefined ? {} : { demarrage: s.demarrage }),
   ...(s.equipe === undefined ? {} : { equipe: s.equipe === '' ? null : s.equipe }),
   ...(s.chargeJh === undefined ? {} : { chargeJh: s.chargeJh }),
-  ...(s.budget === undefined ? {} : { budget: s.budget }),
+  ...(s.budget === undefined ? {} : { budget: null }),
 })
 
 /** Les lots après saisie : modifiés, retirés (à planifier), abandonnés (commencés) ou refusés (livrés) ; puis les nouveaux, ID outillés. */
-const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[]; compteur: number }, ErreurCommande> => {
+const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[]; compteur: number; budgets: Map<string, number | null> }, ErreurCommande> => {
+  const budgets = new Map<string, number | null>()
   const connus = new Set(i.lots.map((l) => l.id))
   const demandes = saisie.lots.flatMap((l) => (l.id === undefined ? [] : [l.id]))
   for (const id of demandes) if (!connus.has(id)) return err({ code: 'objet_introuvable', id })
@@ -66,7 +68,10 @@ const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[
   const lots: LotInitiative[] = []
   for (const l of i.lots) {
     const s = saisie.lots.find((x) => x.id === l.id)
-    if (s !== undefined) lots.push(lotModifie(l, s))
+    if (s !== undefined) {
+      lots.push(lotModifie(l, s))
+      if (s.budget !== undefined) budgets.set(l.id, s.budget)
+    }
     else if (!suppressionLotPermise(l)) {
       const t = verifierTransitionLot(l, 'abandonne')
       if (!t.ok) return err({ code: 'etat_incompatible', id: l.id, statut: l.statut })
@@ -78,12 +83,28 @@ const lotsApres = (i: Initiative, saisie: Saisie): Result<{ lots: LotInitiative[
     if (s.id !== undefined) continue
     const id = idLotSuivant({ ...i, compteurLots: compteur })
     compteur += 1
+    if (s.budget !== undefined) budgets.set(id, s.budget)
     lots.push({
       id, titre: s.titre, statut: statutInitialLot(i), livrables: s.livrables ?? null, dureeTrimestres: s.dureeTrimestres ?? null, liens: [],
-      taille: null, chargeJh: s.chargeJh ?? null, confiance: null, livreLe: null, demarrage: s.demarrage ?? null, equipe: s.equipe === '' ? null : (s.equipe ?? null), budget: s.budget ?? null,
+      taille: null, chargeJh: s.chargeJh ?? null, confiance: null, livreLe: null, demarrage: s.demarrage ?? null, equipe: s.equipe === '' ? null : (s.equipe ?? null), budget: null,
     })
   }
-  return ok({ lots, compteur })
+  return ok({ lots, compteur, budgets })
+}
+
+/**
+ * Budget d'un lot saisi en un montant (RG-BUD-01) : il devient la ligne `capex, interne` rattachée au lot, qui remplace ses lignes d'avant. Quand au moins un lot est budgété,
+ * le build n'est plus saisi à part : les lignes sans lot (hors rallonges accordées) disparaissent, la somme des lots les remplace. Les lignes d'un lot abandonné ou supprimé restent
+ * (historique) tant que le lot existe ; celles d'un lot retiré de la saisie (à planifier) partent avec lui : le build suit ce que l'écran montre.
+ */
+const budgetsParLot = (sous: readonly SousEnveloppe[], lots: readonly LotInitiative[], budgets: ReadonlyMap<string, number | null>): readonly SousEnveloppe[] => {
+  if (budgets.size === 0) return sous
+  const ids = new Set(lots.map((l) => l.id as string))
+  const gardees = sous
+    .filter((s) => budgets.size === 0 || s.lot !== undefined || s.rallonge !== undefined)
+    .filter((s) => s.lot === undefined || (ids.has(s.lot) && !budgets.has(s.lot)))
+  const posees: SousEnveloppe[] = [...budgets].flatMap(([lot, montant]) => (montant === null || montant === 0 ? [] : [{ libelle: null, montant, nature: 'capex' as const, source: 'interne' as const, lot: lot as LotIniId }]))
+  return [...gardees, ...posees]
 }
 
 export const enregistrerLots =
@@ -102,6 +123,12 @@ export const enregistrerLots =
       if (!dates.ok) return dates
       const verifiee = await verifierSaisieLot(deps, dates.valeur)
       if (!verifiee.ok) return verifiee
+      const borne = await verifierDureeLot(deps, l.dureeTrimestres ?? null)
+      if (!borne.ok) return borne
+    }
+    if (saisie.calendrier !== undefined) {
+      const borne = await verifierDureeLot(deps, saisie.calendrier.duree)
+      if (!borne.ok) return borne
     }
     return modifierInitiative(deps, 'enregistrerLots', saisie.id, saisie.empreinte, { ...SIENNES, sansBudget: true }, async (i) => {
       const nouveaux = lotsApres(i, saisie)
@@ -116,7 +143,7 @@ export const enregistrerLots =
           if (!b.ok) return b
           sous = b.valeur
         }
-      } else sous = alignerBuildSurLots({ lots: apres.lots, sousEnveloppes: i.sousEnveloppes })
+      } else sous = budgetsParLot(i.sousEnveloppes, apres.lots, nouveaux.valeur.budgets)
       if (JSON.stringify(sous) !== JSON.stringify(i.sousEnveloppes)) {
         const ouvert = await exerciceModifiable(deps, undefined)
         if (!ouvert.ok) return ouvert
@@ -127,11 +154,7 @@ export const enregistrerLots =
         if (!r.ok) return r
         return ok(r.valeur.apres)
       }
-      // Sans calendrier fourni, la durée ne descend pas sous la somme des lots.
-      const taille = tailleApresChangementDeLots(i, apres)
-      const base = taille === null ? apres : { ...apres, dureeTrimestres: taille }
-      // Un lot qui démarre avant le chantier avance son démarrage (même écriture) ; la fin suit l'étendue des lots.
-      const avance = calendrierApresChangementDeLots(base)
-      return ok(avance === null ? base : { ...base, demarrage: avance.demarrage, dureeTrimestres: avance.dureeTrimestres })
+      // Sans calendrier fourni, la période est l'étendue des lots (RG-LOT-02/03), sous la borne.
+      return etendueSousBorne(deps, i, apres, calendrierDepuisLots(apres))
     }, 'Planning et lots')
   }
