@@ -71,6 +71,8 @@ export type Fiche = {
   etats: Record<string, unknown> | null
   /** UX-E42 : liens de l'objet (actif) vers un enjeu déprécié, « à remplacer ou retirer » ; non bloquant. Vide sinon. */
   alertesLiens: readonly AlerteLienDeprecie[]
+  /** Règle seulement (rejeu 19/12, B3) : les applications qui la notent, avec leur verdict (les verdicts ne sont pas des liens). `null` pour un autre type. */
+  notations: readonly { application: string; titre: string; niveau: string }[] | null
   /** UX-E42, enjeu seulement : gestes permis à cet utilisateur dans l'état de l'enjeu (la commande revalide). `null` pour un autre type. */
   gestesEnjeu: { deprecier: boolean; retablir: boolean; supprimer: boolean } | null
 }
@@ -110,6 +112,13 @@ const personnesDeLaFiche = (objet: Objet): readonly (string | null)[] => [
                 : [],
   ),
 ]
+
+/** Applications visibles qui portent un verdict sur la règle (B3) : lecture des verdicts, triée par identifiant. */
+const notationsDeLaRegle = async (deps: DepsRequete, regle: string): Promise<{ application: string; titre: string; niveau: string }[]> =>
+  (await tousVisibles(deps, 'application')).flatMap((a) => {
+    const v = a.conformite.verdicts.find((x) => x.regle === regle)
+    return v === undefined ? [] : [{ application: a.id, titre: a.titre, niveau: v.niveau }]
+  }).toSorted((a, b) => a.application.localeCompare(b.application))
 
 /** Exercice que la fiche lit par défaut : le plus récent ouvert, à défaut le plus récent. */
 const exerciceParDefaut = async (deps: DepsRequete): Promise<Exercice | undefined> => {
@@ -203,6 +212,7 @@ export const lireFiche =
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
       finDeSupport: objet.type === 'application' ? finSupportDe(objet, await tous(deps.index, 'technologie'), deps.horloge.aujourdhui()) : null,
       alertesLiens: await (async () => { const c = await contexteEnjeux(deps); return alertesLiensDeprecies(objet, c.enjeux, c.codes) })(),
+      notations: objet.type === 'regle' ? await notationsDeLaRegle(deps, objet.id) : null,
       gestesEnjeu: objet.type === 'enjeu' ? gestesEnjeuDe(objet, acces.valeur, (await deps.index.liensEntrants(objet.id)).map((e) => ({ source: { id: e.source as string }, lien: { type: e.lien.type } }))) : null,
       etats: initiative !== null ? { qualification: etatsInitiative(initiative) } : objet.type === 'application' ? etatsApplication(objet) : objet.type === 'instance' ? etatsSeance(objet, null) : null,
     })

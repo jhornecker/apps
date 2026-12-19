@@ -52864,6 +52864,36 @@
                         "additionalProperties": false
                       }
                     },
+                    "notations": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "application": {
+                                "type": "string"
+                              },
+                              "titre": {
+                                "type": "string"
+                              },
+                              "niveau": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "application",
+                              "titre",
+                              "niveau"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "gestesEnjeu": {
                       "anyOf": [
                         {
@@ -52909,6 +52939,7 @@
                     "finDeSupport",
                     "etats",
                     "alertesLiens",
+                    "notations",
                     "gestesEnjeu"
                   ],
                   "additionalProperties": false

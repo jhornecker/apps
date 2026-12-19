@@ -49,6 +49,8 @@ export type FicheApi = {
   finDeSupport?: FinDeSupportApi | null
   /** UX-E42, enjeu seulement : gestes permis (déprécier, rétablir, supprimer) ; `null` pour un autre type. */
   gestesEnjeu?: GestesEnjeuApi | null
+  /** Règle seulement : applications qui la notent (rejeu 19/12, B3). */
+  notations?: readonly { application: string; titre: string; niveau: string }[] | null
 }
 export type AlerteLienApi = { lien: string; cible: string; titre: string; code: string | null; depreciele: string; motif: string }
 export type GestesEnjeuApi = { deprecier: boolean; retablir: boolean; supprimer: boolean }
@@ -115,4 +117,6 @@ export type FicheVue = {
   alertesLiens?: readonly AlerteLienApi[]
   finDeSupport?: FinDeSupportApi | null
   gestesEnjeu?: GestesEnjeuApi | null
+  /** Règle seulement : applications qui la notent (rejeu 19/12, B3). */
+  notations?: readonly { application: string; titre: string; niveau: string }[] | null
 }
