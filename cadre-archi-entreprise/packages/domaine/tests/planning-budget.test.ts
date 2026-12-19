@@ -15,17 +15,18 @@ describe('vue Planning et Budget par lot (RG-LOT-02, RG-BUD-01 à 04)', () => {
   it('le build est le cumul des lots, la période leur étendue, le run démarre après le dernier lot', () => {
     const v = vuePlanningBudget(base(), 15)
     expect(v.periode).toEqual({ debut: '2027-T3', fin: '2028-T2', duree: 4 })
-    expect(v.build).toMatchObject({ capex: 140_000, opex: 10_000, total: 150_000, externe: 10_000 })
+    expect(v.build).toMatchObject({ capex: 141_500, opex: 10_000, total: 151_500, externe: 10_000, accompagnement: 1_500 })
     expect(v.run).toEqual({ annuel: 15_000, debut: '2028-T3' })
-    expect(v.demande).toBe(165_000)
-    expect(v.etat).toEqual({ demande: 165_000, retenu: null, consomme: 0, atterrissage: 165_000, releves: 0 })
+    expect(v.demande).toBe(166_500)
+    expect(v.etat).toEqual({ demande: 166_500, retenu: null, consomme: 0, atterrissage: 166_500, releves: 0 })
   })
 
   it('la répartition suit les lots, à l\'euro, total exact', () => {
     const v = vuePlanningBudget(base(), 15)
-    expect(v.repartition.map((r) => [r.trimestre, r.prevu, r.lots])).toEqual([['2027-T3', 40_000, ['INI-020-L1']], ['2027-T4', 35_000, ['INI-020-L2']], ['2028-T1', 35_000, ['INI-020-L2']], ['2028-T2', 40_000, ['INI-020-L3']]])
+    expect(v.repartition.map((r) => [r.trimestre, r.prevu, r.lots])).toEqual([['2027-T3', 40_000, ['INI-020-L1']], ['2027-T4', 35_750, ['INI-020-L2']], ['2028-T1', 35_750, ['INI-020-L2']], ['2028-T2', 40_000, ['INI-020-L3']]])
     expect(v.repartition.reduce((t, r) => t + r.prevu, 0)).toBe(v.build.total)
-    expect(v.parAnnee).toEqual({ '2027': 75_000, '2028': 75_000 })
+    expect(v.lots.reduce((t, l) => t + l.total, 0)).toBe(v.build.total)
+    expect(v.parAnnee).toEqual({ '2027': 75_750, '2028': 75_750 })
     expect(repartirEnParts(100, 3)).toEqual([33, 33, 34])
   })
 
@@ -34,7 +35,7 @@ describe('vue Planning et Budget par lot (RG-LOT-02, RG-BUD-01 à 04)', () => {
     const v = vuePlanningBudget(avant, 15)
     expect(v.alertes).toContain('lot_avant_demarrage')
     const w = vuePlanningBudget(base({ campagneRetenue: 'CAM-1', coutTotalAlloue: 140_000, consomme: [{ trimestre: '2027-T3', euros: 30_000 }] }), 15)
-    expect(w.etat).toEqual({ demande: 165_000, retenu: 140_000, consomme: 30_000, atterrissage: 140_000, releves: 1 })
+    expect(w.etat).toEqual({ demande: 166_500, retenu: 140_000, consomme: 30_000, atterrissage: 140_000, releves: 1 })
     expect(w.repartition[0]?.consomme).toBe(30_000)
   })
 

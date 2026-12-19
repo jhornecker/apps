@@ -75,6 +75,35 @@ describe('declarerDepassement', () => {
   })
 })
 
+describe('declarerDepassement : les quatre causes', () => {
+  it('délais : le lot glisse, l’équipe prolongée coûte (budget interne par trimestre × trimestres), la fin recule', async () => {
+    const { deps } = await monter()
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'Retard fournisseur', simuler: true, delais: [{ lot: L1, trimestres: 1 }] }))
+    expect(v.deduit).toEqual([{ cause: 'delai', lot: L1, montant: 25_000 }])
+    expect(v).toMatchObject({ decalageFin: 1, decision: 'comite', apres: { demande: 125_000, periode: { duree: 5 } }, avant: { periode: { duree: 4 } } })
+  })
+  it('charge : un renfort coûte personnes × jours par trimestre × TJ × durée du lot', async () => {
+    const { deps } = await monter()
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'Renfort', simuler: true, renforts: [{ lot: L1, personnes: 1 }] }))
+    expect(v.deduit).toHaveLength(1)
+    expect(v.deduit[0]).toMatchObject({ cause: 'charge', lot: L1 })
+    expect(v.deduit[0]?.montant).toBeGreaterThan(0)
+    expect(v.apres.demande).toBe(100_000 + (v.deduit[0]?.montant ?? 0))
+  })
+  it('périmètre : coût estimé par le porteur ; une nouvelle application appelle l’avis d’un architecte', async () => {
+    const { m, deps } = await monter()
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'Site Est', perimetre: { description: 'Ajout du site Est', cout: 5_000, nouvelleApplication: true } }))
+    expect(v).toMatchObject({ decision: 'direct', appliquee: true, avisArchitecte: true, deduit: [{ cause: 'perimetre', lot: L1, montant: 5_000 }] })
+    expect((await lu(m)).sousEnveloppes[0].montant).toBe(105_000)
+  })
+  it('plusieurs causes se cumulent ; sans aucune cause, refus', async () => {
+    const { deps } = await monter()
+    const v = ok(await declarerDepassement(deps)({ id: I, motif: 'x', simuler: true, ajustements: [{ lot: L1, delta: 1_000 }], perimetre: { description: 'x', cout: 2_000 } }))
+    expect(v.apres.demande).toBe(103_000)
+    expect(await declarerDepassement(deps)({ id: I, motif: 'x' })).toMatchObject({ ok: false, erreur: { detail: 'aucune_cause' } })
+  })
+})
+
 describe('TJ de l’époque à la clôture (RG-TJM)', () => {
   it('exercice ouvert : jamais de photo ; exercice clos avec TJ figés : leur jour est rappelé et ils servent au calcul', async () => {
     const lire = async (exercice: object) => {

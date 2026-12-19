@@ -17932,17 +17932,58 @@
                     "type": "boolean"
                   },
                   "ajustements": {
-                    "minItems": 1,
                     "maxItems": 20,
                     "type": "array",
                     "items": {
                       "$ref": "#/components/schemas/S_a74e0e3fee37"
                     }
+                  },
+                  "delais": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_7088223caf2e"
+                    }
+                  },
+                  "renforts": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/S_d493a7e9d704"
+                    }
+                  },
+                  "perimetre": {
+                    "type": "object",
+                    "properties": {
+                      "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "cout": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "lot": {
+                        "type": "string"
+                      },
+                      "nouvelleApplication": {
+                        "type": "boolean"
+                      },
+                      "donneesSensibles": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "description",
+                      "cout"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
-                  "motif",
-                  "ajustements"
+                  "motif"
                 ],
                 "additionalProperties": false
               }
@@ -17991,6 +18032,42 @@
                     "demandeEnCours": {
                       "type": "boolean"
                     },
+                    "deduit": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "delai",
+                              "charge",
+                              "perimetre"
+                            ]
+                          },
+                          "lot": {
+                            "type": "string"
+                          },
+                          "montant": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "cause",
+                          "lot",
+                          "montant"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "avisArchitecte": {
+                      "type": "boolean"
+                    },
+                    "decalageFin": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "controle": {
                       "type": "object",
                       "properties": {
@@ -18038,10 +18115,10 @@
                       "additionalProperties": false
                     },
                     "avant": {
-                      "$ref": "#/components/schemas/S_914e6612907a"
+                      "$ref": "#/components/schemas/S_b94d42a9df12"
                     },
                     "apres": {
-                      "$ref": "#/components/schemas/S_914e6612907a"
+                      "$ref": "#/components/schemas/S_b94d42a9df12"
                     }
                   },
                   "required": [
@@ -18050,6 +18127,9 @@
                     "demande",
                     "accorde",
                     "demandeEnCours",
+                    "deduit",
+                    "avisArchitecte",
+                    "decalageFin",
                     "controle",
                     "avant",
                     "apres"
@@ -18219,6 +18299,9 @@
                           },
                           "interne": {
                             "type": "number"
+                          },
+                          "accompagnement": {
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -18236,7 +18319,8 @@
                           "opex",
                           "total",
                           "externe",
-                          "interne"
+                          "interne",
+                          "accompagnement"
                         ],
                         "additionalProperties": false
                       }
@@ -86704,6 +86788,24 @@
           "$ref": "#/components/schemas/S_13875f6a92ef"
         }
       },
+      "S_7088223caf2e": {
+        "type": "object",
+        "properties": {
+          "lot": {
+            "type": "string"
+          },
+          "trimestres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "lot",
+          "trimestres"
+        ],
+        "additionalProperties": false
+      },
       "S_70a03ac44c5c": {
         "type": "object",
         "properties": {
@@ -91075,101 +91177,6 @@
             "$ref": "#/components/schemas/S_a4291f0c9983bf2b"
           }
         ]
-      },
-      "S_914e6612907a": {
-        "type": "object",
-        "properties": {
-          "build": {
-            "type": "object",
-            "properties": {
-              "capex": {
-                "type": "number"
-              },
-              "opex": {
-                "type": "number"
-              },
-              "total": {
-                "type": "number"
-              },
-              "externe": {
-                "type": "number"
-              },
-              "accompagnement": {
-                "type": "number"
-              }
-            },
-            "required": [
-              "capex",
-              "opex",
-              "total",
-              "externe",
-              "accompagnement"
-            ],
-            "additionalProperties": false
-          },
-          "demande": {
-            "type": "number"
-          },
-          "charge": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "lot": {
-                  "type": "string"
-                },
-                "equipe": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "tj": {
-                  "type": "number"
-                },
-                "origineTj": {
-                  "type": "string",
-                  "enum": [
-                    "equipe",
-                    "portefeuille",
-                    "global"
-                  ]
-                },
-                "jours": {
-                  "type": "number"
-                },
-                "etp": {
-                  "type": "number"
-                },
-                "duree": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "interne": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "lot",
-                "equipe",
-                "tj",
-                "origineTj",
-                "jours",
-                "etp",
-                "duree",
-                "interne"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "build",
-          "demande",
-          "charge"
-        ],
-        "additionalProperties": false
       },
       "S_91a361c48f5d": {
         "type": "array",
@@ -95987,6 +95994,131 @@
           }
         ]
       },
+      "S_b94d42a9df12": {
+        "type": "object",
+        "properties": {
+          "build": {
+            "type": "object",
+            "properties": {
+              "capex": {
+                "type": "number"
+              },
+              "opex": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              },
+              "externe": {
+                "type": "number"
+              },
+              "accompagnement": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "capex",
+              "opex",
+              "total",
+              "externe",
+              "accompagnement"
+            ],
+            "additionalProperties": false
+          },
+          "demande": {
+            "type": "number"
+          },
+          "charge": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "lot": {
+                  "type": "string"
+                },
+                "equipe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tj": {
+                  "type": "number"
+                },
+                "origineTj": {
+                  "type": "string",
+                  "enum": [
+                    "equipe",
+                    "portefeuille",
+                    "global"
+                  ]
+                },
+                "jours": {
+                  "type": "number"
+                },
+                "etp": {
+                  "type": "number"
+                },
+                "duree": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "interne": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lot",
+                "equipe",
+                "tj",
+                "origineTj",
+                "jours",
+                "etp",
+                "duree",
+                "interne"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "periode": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "debut": {
+                    "$ref": "#/components/schemas/S_5609e847848e"
+                  },
+                  "fin": {
+                    "$ref": "#/components/schemas/S_5609e847848e"
+                  },
+                  "duree": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "debut",
+                  "fin",
+                  "duree"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "build",
+          "demande",
+          "charge",
+          "periode"
+        ],
+        "additionalProperties": false
+      },
       "S_b9d1327e28c3082d": {
         "type": "object",
         "properties": {
@@ -99019,6 +99151,24 @@
           "repere",
           "locuteur",
           "extrait"
+        ],
+        "additionalProperties": false
+      },
+      "S_d493a7e9d704": {
+        "type": "object",
+        "properties": {
+          "lot": {
+            "type": "string"
+          },
+          "personnes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "lot",
+          "personnes"
         ],
         "additionalProperties": false
       },

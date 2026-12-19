@@ -31,11 +31,11 @@ describe('faux serveur : « Je dépasse » (UX-E40, W8)', () => {
   it('simule sans écrire, puis applique sous le seuil de 10 % sans toucher au coût accordé', async () => {
     const s = creerFauxServeur()
     const sim = await declarer(s, 30_000, true)
-    expect(sim).toMatchObject({ decision: 'direct', appliquee: false, accorde: 460_000, controle: { ecart: 30_000 } })
-    expect((await s.fetcher<Vue>('/api/budget/initiatives/INI-004/planning-budget')).etat.demande).toBe(460_000)
+    expect(sim).toMatchObject({ decision: 'direct', appliquee: false, accorde: 496_000, controle: { ecart: 30_000 } })
+    expect((await s.fetcher<Vue>('/api/budget/initiatives/INI-004/planning-budget')).etat.demande).toBe(496_000)
     expect(await declarer(s, 30_000)).toMatchObject({ decision: 'direct', appliquee: true })
     const v = await s.fetcher<Vue>('/api/budget/initiatives/INI-004/planning-budget')
-    expect(v.etat).toMatchObject({ demande: 490_000, retenu: 460_000 })
+    expect(v.etat).toMatchObject({ demande: 526_000, retenu: 496_000 })
   })
 
   it('au-dessus du seuil, une demande part au comité et le build ne bouge pas', async () => {
@@ -45,5 +45,15 @@ describe('faux serveur : « Je dépasse » (UX-E40, W8)', () => {
     expect(r.demande).toMatch(/^DEC-/)
     expect((await s.fetcher<Vue>('/api/budget/initiatives/INI-003/planning-budget')).build.total).toBe(350_000)
   })
-})
 
+  it('quatre causes ensemble : le retard et le renfort coûtent, la fin recule, l\'avis d\'architecte est signalé', async () => {
+    const s = creerFauxServeur()
+    const r = await s.fetcher<Dep & { deduit: { cause: string }[]; avisArchitecte: boolean; decalageFin: number }>('/api/commandes/declarerDepassement', {
+      method: 'POST',
+      body: { id: 'INI-003', motif: 'Tout dépasse', simuler: true, ajustements: [{ lot: 'INI-003-L1', delta: 1_000 }], delais: [{ lot: 'INI-003-L1', trimestres: 1 }], renforts: [{ lot: 'INI-003-L2', personnes: 1 }], perimetre: { description: 'Site Est', cout: 2_000, nouvelleApplication: true } },
+    })
+    expect(r.deduit.map((d) => d.cause).toSorted()).toEqual(['charge', 'delai', 'perimetre'])
+    expect(r.avisArchitecte).toBe(true)
+    expect(r.decalageFin).toBe(1)
+  })
+})

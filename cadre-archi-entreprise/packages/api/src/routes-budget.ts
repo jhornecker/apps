@@ -104,7 +104,10 @@ export const enregistrerRoutesBudget = (serveur: FastifyInstance, deps: DepsRout
   // « Je dépasse » (UX-E40, W8) : ajustement du budget par lot ; `simuler` calcule l'effet sans rien écrire.
   commande(serveur, deps, 'declarerDepassement', strict({
     id: IniId, empreinte, motif: z.string().min(1).max(2000), simuler: optionnel(z.boolean()),
-    ajustements: z.array(z.strictObject({ lot: z.string(), delta: z.number().int() })).min(1).max(20),
+    ajustements: optionnel(z.array(z.strictObject({ lot: z.string(), delta: z.number().int() })).max(20)),
+    delais: optionnel(z.array(z.strictObject({ lot: z.string(), trimestres: z.number().int() })).max(20)),
+    renforts: optionnel(z.array(z.strictObject({ lot: z.string(), personnes: z.number().int() })).max(20)),
+    perimetre: optionnel(z.strictObject({ description: z.string().min(1).max(2000), cout: z.number().int(), lot: optionnel(z.string()), nouvelleApplication: optionnel(z.boolean()), donneesSensibles: optionnel(z.boolean()) })),
   }), SortieDepassement, (c, e) => c.declarerDepassement(e as never))
   commande(serveur, deps, 'retirerDemande', strict({ decision: DecisionId, motif: optionnel(z.string().max(500)) }), sortieDecision, (c, e) => c.retirerDemande(e))
   // Demandes budgétaires du comité d'investissement (UX-E39).
