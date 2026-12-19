@@ -302,6 +302,7 @@ const apresChangement = async (): Promise<void> => { await charger(); emit('chan
       <OngletPlanningBudget
         :id="id"
         :budget="true"
+        sans-doublons
         :exercice-id="exerciceId"
         @change="apresChangement"
       />

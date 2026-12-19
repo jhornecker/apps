@@ -40,6 +40,8 @@ describe('declarerDepassement', () => {
     const v = ok(await declarerDepassement(deps)({ id: I, motif: 'b', ajustements: [{ lot: L1, delta: 8_000 }] }))
     expect(v).toMatchObject({ decision: 'comite', appliquee: false, controle: { ecart: 16_000, bloquant: 'pct' } })
     expect(v.demande).toMatch(/^DEC-/)
+    const encore = ok(await declarerDepassement(deps)({ id: I, motif: 'c', simuler: true, ajustements: [{ lot: L1, delta: 8_000 }] }))
+    expect(encore).toMatchObject({ decision: 'comite', demandeEnCours: true })
     expect((await lu(m)).sousEnveloppes[0].montant).toBe(108_000)
   })
   it('retenue sans coût alloué saisi : l’accordé est figé avant l’ajustement', async () => {

@@ -127,6 +127,14 @@ const motifBloquant = computed(() => (apercu.value?.controle.bloquant === undefi
         </div>
       </div>
       <p
+        v-if="apercu?.decision === 'comite' && apercu.demandeEnCours"
+        class="erreur"
+        role="alert"
+        data-testid="depasse-en-cours"
+      >
+        {{ t('planning_lots.depasse.en_cours') }}
+      </p>
+      <p
         v-if="erreur !== ''"
         class="erreur"
         role="alert"
@@ -157,7 +165,7 @@ const motifBloquant = computed(() => (apercu.value?.controle.bloquant === undefi
         type="button"
         class="btn primaire"
         data-testid="depasse-envoyer"
-        :disabled="envoi"
+        :disabled="envoi || (apercu?.decision === 'comite' && apercu.demandeEnCours)"
         @click="envoyer"
       >
         {{ apercu?.decision === 'comite' ? t('planning_lots.depasse.envoyer_comite') : t('planning_lots.depasse.envoyer') }}
