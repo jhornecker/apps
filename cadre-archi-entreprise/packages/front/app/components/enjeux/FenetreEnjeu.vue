@@ -7,7 +7,7 @@ import DialogueRaison from '~/components/notation/DialogueRaison.vue'
 import GestesEnjeu from '~/components/enjeux/GestesEnjeu.vue'
 import { useEnvoi } from '~/composables/useEnvoi'
 import { libellePersonne, nomAffiche, type PersonneApi } from '~/utils/personnes'
-import { largeurProgression, valeurActuelle, valeurCibleFormatee, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type ResultatCleApi } from '~/utils/enjeux-okr'
+import { largeurProgression, raisonAMesurer, valeurActuelle, valeurCibleFormatee, type ArbreEnjeuxApi, type CibleResultat, type EnjeuOperationnelApi, type EnjeuStrategiqueApi, type ResultatCleApi } from '~/utils/enjeux-okr'
 import { datesIsoEnTexte } from '~/utils/dates'
 import { lienFiche } from '~/utils/ids'
 
@@ -136,6 +136,13 @@ const retablirKr = async (r: ResultatCleApi): Promise<void> => {
           <div class="kr-valeur">
             <b>{{ valeurActuelle(r) ?? t('enjeux.a_mesurer') }}</b> <span v-if="valeurCibleFormatee(r) !== null">{{ t('enjeux.cible', { cible: valeurCibleFormatee(r) }) }}</span>
           </div>
+          <p
+            v-if="raisonAMesurer(r) !== null"
+            class="muted raison-mesure"
+            data-testid="raison-a-mesurer"
+          >
+            {{ t(`enjeux.raison_a_mesurer.${raisonAMesurer(r)}`) }}
+          </p>
           <div
             class="barre"
             role="progressbar"
@@ -273,6 +280,7 @@ dialog.fenetre-enjeu { width: min(44rem, 94vw); }
 .kr-ligne { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .kr-libelle { font-size: 0.8rem; color: var(--texte-secondaire); }
 .kr-droite { display: inline-flex; align-items: center; gap: 0.5rem; }
+.raison-mesure { margin: 0; font-size: 0.8rem; }
 .kr-valeur b { font-size: 1.15rem; }
 .kr-valeur span { color: var(--texte-secondaire); font-size: 0.8rem; }
 .mode { font-size: 0.68rem; border: 1px solid; border-radius: 4px; padding: 0 0.4rem; white-space: nowrap; }

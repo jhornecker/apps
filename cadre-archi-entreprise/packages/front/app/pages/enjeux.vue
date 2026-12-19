@@ -131,6 +131,8 @@ const apresGap = async (): Promise<void> => {
       <BoutonPlus
         v-if="peutAjouter"
         :libelle="t('enjeux.ajouter_strategique')"
+        :infobulle="arbre.plafondAtteint ? t('enjeux.strategique_max', { max: arbre.maxStrategiques }) : undefined"
+        :inactif="arbre.plafondAtteint"
         @click="ouvrirStrategique"
       />
     </div>

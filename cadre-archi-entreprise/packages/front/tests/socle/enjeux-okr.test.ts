@@ -1,3 +1,4 @@
+import { raisonAMesurer } from '~/utils/enjeux-okr'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
@@ -212,5 +213,16 @@ describe('UX-E42 : déprécier, jamais supprimer un enjeu lié', () => {
     const sous = w.find('.erreur-champ')
     expect(sous.text()).toBe('Le nombre d\'étapes doit être d\'au moins 1.')
     expect(w.text()).not.toContain('resultat.cible')
+  })
+})
+
+describe('raison d’un résultat clé « À mesurer » (C5/H4)', () => {
+  const base = { mode: 'saisi' as const, depart: 10, actuel: 20, cible: 50, progression: 25 }
+  it('mesuré : aucune raison', () => expect(raisonAMesurer(base)).toBeNull())
+  it('dit ce qui manque', () => {
+    expect(raisonAMesurer({ ...base, progression: null, depart: null })).toBe('depart')
+    expect(raisonAMesurer({ ...base, progression: null, actuel: null })).toBe('actuel')
+    expect(raisonAMesurer({ ...base, progression: null, actuel: null, mode: 'calcule' })).toBe('calcul')
+    expect(raisonAMesurer({ ...base, progression: null, cible: null })).toBe('cible')
   })
 })
