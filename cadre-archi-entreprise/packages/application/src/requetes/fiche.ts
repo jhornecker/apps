@@ -11,7 +11,7 @@ import { budgetActif, capaciteActive, champsSansBudgetInactive, champsSansCapaci
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { voitArchivee } from './ideation.ts'
+import { voitArchivee } from './visibilite-idees.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'

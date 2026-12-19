@@ -5,7 +5,7 @@ import { budgetActif, extensionsActives, champsSansBudgetInactive, champsSansCap
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
-import { voitArchivee } from './ideation.ts'
+import { voitArchivee } from './visibilite-idees.ts'
 import { estType, resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 import { finSupportDe, type FinSupportLigne } from './fin-support.ts'

@@ -1,7 +1,7 @@
 import { err, ok, ObjetId as SchemaObjetId, typeDepuisId, type ErreurMetier, type ObjetId, type PieceJointe, type Result } from '@cadre/domaine'
 import { enEcriture, charger, enregistrer, validation, type DepsEcriture, type ErreurCommande } from '../commandes/commun.ts'
 import type { StockageDocuments } from '../ports/stockage-documents.ts'
-import { voitArchivee } from '../requetes/ideation.ts'
+import { voitArchivee } from '../requetes/visibilite-idees.ts'
 import { autoriser } from '../securite/autoriser.ts'
 
 /** Liste blanche des pièces jointes : extension → type de contenu. */
