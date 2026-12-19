@@ -26,6 +26,14 @@ Aucune ligne de la refonte avant que les parcours stables soient figés en Playw
 - **Puis, une fois corrigés** : campagne (ouvrir, lire, résorber, snapshot, clôture) après le correctif de la retenue ; conformité d'une application après l'enregistrement au clic ; budget et équipes après la spec Planning/Budget. Les portes, la création d'opportunité et les séances attendent la fin de leur refonte.
 - **Exigences** : jeu de données fictif chargé avant chaque parcours (même chemin que `jdd:charger` une fois le stockage migré) ; sélecteurs par rôle et libellé (accessibilité), jamais par classe CSS ; aucune connexion réelle à l'IdP (session de test) ; exécution en CI sur `epic/**` et `lot/**`.
 - **Règle de la refonte** : chaque lot de TECH-E03 n'est fusionnable que si toute la suite Playwright passe, sans modification des parcours (un parcours ne se réécrit que si le porteur a décidé d'un changement de comportement).
+- **Deux états, une seule suite (décision du porteur, 19/12).** Les écrans et le fonctionnement attendu sont connus : toute la suite s'écrit dès maintenant, y compris ce qui ne passe pas encore.
+  - **Vert** : le parcours passe aujourd'hui ; il entre dans le **filet** et bloque la fusion des lots.
+  - **Cible** (`test.fail()`) : le comportement voulu, pas encore livré. Chaque test cite sa source (spec ou constat : `UX-E42-F06`, `rapports-passe-2026-12-18-ko/corrections.md` A1…). La CI l'exécute sans bloquer ; le jour où il passe, Playwright le signale et le test rejoint le filet (retrait du `test.fail()`).
+  - Un test cible n'est écrit que pour une décision prise (spec ou maquette validée), jamais pour une idée. Le nombre de tests cibles mesure ce qui reste à corriger.
+- **Trois lots, lancés séparément** :
+  - **P01a** · socle (config, session de test sans IdP, jeu de données rechargé avant chaque fichier, CI) et **filet vert** : seul P01a bloque le démarrage de la refonte ;
+  - **P01b** · **scénarios cibles hors budget**, depuis les jeux de tests Haiku (nominal, compléments, hardening), les cas de test de `corrections.md`, les specs des wizards (portes, opportunité, séances) et UX-E42-F06 ;
+  - **P01c** · **budget et équipes**, depuis `spec-planning-budget-2026-12-18.md`, une fois le lot budget en cours livré.
 
 ## Stockage : de fichiers `.md` à une base transactionnelle (préalable)
 
@@ -161,8 +169,9 @@ Livrable par objet : le tableau de tri (dans la fiche de l'objet), puis la machi
 
 | Feature | Titre | Dépend de | Lot |
 | --- | --- | --- | --- |
-| TECH-E03-P01 | Socle Playwright (config, session de test, chargement du jeu, CI) et parcours stables | — | L-1 |
-| TECH-E03-P02 | Parcours redevenus stables après correctifs (campagne, conformité, budget et équipes) | P01, correctifs de la passe | L-1 (au fil de l'eau) |
+| TECH-E03-P01a | Socle Playwright (config, session de test, chargement du jeu, CI) et filet vert des parcours qui passent | — | L-1 |
+| TECH-E03-P01b | Scénarios cibles hors budget (`test.fail()` avec renvoi), promus au filet quand ils passent | P01a | L-1 (au fil de l'eau) |
+| TECH-E03-P01c | Scénarios budget et équipes, depuis la spec Planning/Budget | P01a, lot budget livré | L-1 (au fil de l'eau) |
 | TECH-E03-S01 | LLD du stockage SQLite source de vérité : schéma, WAL, concurrence optimiste, transaction, migrations SQL, sauvegarde (ports inchangés) | — (base tranchée le 19/12) | L0 |
 | TECH-E03-S02 | Adaptateur base pour `DepotObjets` et l'index (liens, listes, recherche), historique en table | S01 | L1 |
 | TECH-E03-S03 | Adaptateurs base pour le paramétrage, les conversations, les journaux et les réactions | S01 | L1 (parallèle) |
