@@ -47,7 +47,11 @@ const RETIRES_INITIATIVE = ['origine', 'dateSouhaitee', 'dureeTrimestres', 'eche
 const calendrier = computed(() => {
   const c = props.fiche.calendrier
   if (c === null || c === undefined || (c.debut === null && c.fin === null)) return ''
-  const plage = `${c.debut === null ? '—' : libelleTrimestre(c.debut)} → ${c.fin === null ? '—' : libelleTrimestre(c.fin)}`
+  const debut = c.debut === null ? '—' : libelleTrimestre(c.debut)
+  const fin = c.fin === null ? '—' : libelleTrimestre(c.fin)
+  // Un seul trimestre : pas de flèche vers le même trimestre (« T2 2027 · 1 trimestre »).
+  if (c.debut !== null && c.debut === c.fin) return t('fiche.calendrier_valeur_unique', { plage: debut, n: c.duree }, c.duree)
+  const plage = `${debut} → ${fin}`
   return c.debut === null ? plage : t('fiche.calendrier_valeur', { plage, n: c.duree }, c.duree)
 })
 /** Décision de porte (UX-E21) : la fiche refondue remplace description, caractéristiques, arbre et jurisprudence. */

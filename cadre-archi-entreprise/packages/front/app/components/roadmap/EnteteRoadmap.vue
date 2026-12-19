@@ -78,7 +78,9 @@ const surSelect = (e: Event, repondre: (v: string) => void): void => repondre((e
         <span class="lecture">{{ t('roadmap.lecture_seule') }}</span>
       </p>
       <div class="exports">
+        <!-- L'export pptx est celui de la vision simple : il n'est offert que sur cette vue (E1, rejeu 19/12). -->
         <button
+          v-if="vue === 'simple'"
           type="button"
           class="bouton-export"
           :disabled="occupe"

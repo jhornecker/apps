@@ -108,6 +108,8 @@
     "comment": "Comment ça se calcule : les règles notées donnent le niveau de leur famille ; les familles donnent la note globale sur 5 (conforme 5, moyennement 3, non conforme 1 ; N/A ne compte pas). Ici : familles {familles} → {note}. Un niveau forcé ou saisi à la main est marqué et l'emporte sur le calcul.",
     "comment_vide": "Aucune règle ni famille notée : pas encore de note globale.",
     "regle_niveau": "Verdict de {regle}",
+    "effacer": "Effacer",
+    "effacer_verdict": "Effacer le verdict de {regle}",
     "retiree": "(règle retirée)",
     "modifier": "Modifier",
     "enregistre": "enregistré",

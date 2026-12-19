@@ -2,6 +2,7 @@
   "titre": "Modifier",
   "enregistrer": "Enregistrer",
   "annuler": "Annuler",
+  "modifs_non_enregistrees": "Vous avez des modifications non enregistrées. Quitter sans enregistrer ?",
   "envoi": "Enregistrement…",
   "bouton": "Modifier",
   "non_modifiable": "Non modifiable",

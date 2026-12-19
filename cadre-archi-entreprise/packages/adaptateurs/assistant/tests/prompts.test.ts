@@ -42,6 +42,6 @@ describe('consigne cadre_valoriser_charge (UX-E34 F05)', () => {
   })
 
   it('les fichiers conversation*.md sont inchangés (empreintes figées)', () => {
-    expect({ conversation: sha('conversation.md'), conversation_cadre: sha('conversation_cadre.md') }).toEqual({ conversation: '45d8c1bc9248d6eea4f648bd24939741f72788a91a77d44e1689e567eff15cf0', conversation_cadre: '6052f3bd89c9a3b5014194dab334ba3cd03d0f19b67016fc0a4623347400b14b' })
+    expect({ conversation: sha('conversation.md'), conversation_cadre: sha('conversation_cadre.md') }).toEqual({ conversation: 'ded860252c61a4aca787de6e7d05aaa53c58961a2047b911a63bcca940427208', conversation_cadre: '6052f3bd89c9a3b5014194dab334ba3cd03d0f19b67016fc0a4623347400b14b' })
   })
 })

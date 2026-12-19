@@ -100,6 +100,24 @@ describe('écritures directes du parc et de l’onglet (m10)', () => {
     expect(ecrire).toHaveBeenCalledWith('commandes/gererLien', 'POST', { id: 'APP-002', action: 'retirer', lien: { type: 'utilise', cible: 'TEC-001' } })
   })
 
+  it('ajout de technologie : choisir une autre technologie garde la première cochée jusqu\'à « Ajouter » (rejeu 19/12, B2)', async () => {
+    const tomcat = { technologie: 'TEC-020', titre: 'Tomcat', dejaLiee: false, versionInconnue: false, versions: [{ cycle: '10.1', correspond: false, coche: false }] }
+    const pg = { technologie: 'TEC-021', titre: 'PostgreSQL', dejaLiee: false, versionInconnue: false, versions: [{ cycle: '16', correspond: false, coche: false }] }
+    api(async () => [tomcat, pg])
+    ecrire.mockClear()
+    const a = mount(AjoutTechnologie, { props: { application: 'APP-015', deja: [] }, global: global() })
+    await flushPromises()
+    await a.findAll('button.ajouter')[0]?.trigger('click')
+    await a.find('input[type="checkbox"]').setValue(true)
+    await a.findAll('button.ajouter')[0]?.trigger('click')
+    expect(a.text()).toContain('Tomcat')
+    await a.find('input[type="checkbox"]').setValue(true)
+    await a.find('button.valider').trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererLien', 'POST', { id: 'APP-015', action: 'ajouter', lien: { type: 'utilise', cible: 'TEC-020', versions: ['10.1'] } })
+    expect(ecrire).toHaveBeenCalledWith('commandes/gererLien', 'POST', { id: 'APP-015', action: 'ajouter', lien: { type: 'utilise', cible: 'TEC-021', versions: ['16'] } })
+  })
+
   it('ajout de technologie : le serveur rapproche « nom + version », les versions s’affichent en cases, une technologie déjà liée se modifie', async () => {
     const java = { technologie: 'TEC-008', titre: 'Java', dejaLiee: false, versionInconnue: false, versions: [{ cycle: '8', correspond: false, coche: false }, { cycle: '11', correspond: false, coche: false }, { cycle: '21', correspond: false, coche: false }] }
     const redis = { technologie: 'TEC-009', titre: 'Redis', dejaLiee: true, versionInconnue: false, versions: [{ cycle: '6.0', correspond: true, coche: false }, { cycle: '6.2', correspond: true, coche: false }, { cycle: '7.2', correspond: false, coche: true }] }

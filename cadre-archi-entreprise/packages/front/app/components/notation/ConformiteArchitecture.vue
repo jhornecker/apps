@@ -48,6 +48,8 @@ const poser = (regle: string, n: NiveauConformiteApi): void => {
   }
   void props.ecriture.ecrireVerdict(regle, actuel === n ? '' : n)
 }
+/** « Effacer le verdict » : la règle revient à « non notée » sur le serveur (niveau nul), puis la cascade est relue (rejeu 19/12, B1). */
+const effacer = (regle: string): void => { if (props.modifiable) void props.ecriture.ecrireVerdict(regle, '') }
 const modifierRaison = (regle: string): void => {
   raison.value = { cible: `regle:${regle}`, niveau: 'non_applicable', depart: brouillon.value.raisons[regle] ?? '', titre: t('adequation.raison.titre_na', { regle }) }
 }
@@ -308,7 +310,13 @@ const comment = computed(() => {
                 :disabled="!modifiable"
                 @click="poser(r.id, n)"
               >{{ n === 'non_applicable' ? t('adequation.niveau.non_applicable') : libelleCourt(n) }}</button>
-            </span></span>
+            </span><button
+              v-if="modifiable && brouillon.verdicts[r.id]"
+              type="button"
+              class="lien"
+              :aria-label="t('adequation.architecture.effacer_verdict', { regle: r.id })"
+              @click="effacer(r.id)"
+            >{{ t('adequation.architecture.effacer') }}</button></span>
             <span
               v-if="ligne(`regle:${r.id}`)"
               class="retour"
