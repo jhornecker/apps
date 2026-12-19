@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ErreurMetier } from './erreur.ts'
-import type { Depreciation, NiveauEnjeu, ResultatCle } from './objets/enjeu.ts'
+import type { DepreciationResultat, NiveauEnjeu, ResultatCle } from './objets/enjeu.ts'
 import type { Enjeu } from './objets/enjeu.ts'
 
 /** Nombre maximal d'enjeux stratégiques par défaut (paramétrable par client : `parametrage/enjeux.yaml`). */
@@ -57,9 +57,9 @@ export const PARAMETRAGE_ENJEUX_PAR_DEFAUT: ParametrageEnjeux = { maxStrategique
  * (rang dans l'ordre des identifiants). Un opérationnel non rattaché n'a pas de code. Calculé, jamais stocké (RG-ENJ-08) ; une seule définition,
  * partagée par l'arbre des enjeux, les références et la recherche (UX-E20-F08, RG-INI-063).
  */
-export const codesEnjeux = (enjeux: readonly Pick<Enjeu, 'id' | 'niveau' | 'liens' | 'depreciation'>[]): ReadonlyMap<string, string> => {
+export const codesEnjeux = (enjeux: readonly Pick<Enjeu, 'id' | 'niveau' | 'liens' | 'statut'>[]): ReadonlyMap<string, string> => {
   const parId = (a: Pick<Enjeu, 'id'>, b: Pick<Enjeu, 'id'>): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  const actifs = enjeux.filter((e) => e.depreciation === null)
+  const actifs = enjeux.filter(estActif)
   const strategiques = actifs.filter((e) => e.niveau === 'strategique').toSorted(parId)
   const idsStrategiques = new Set<string>(strategiques.map((s) => s.id))
   const parent = (e: Pick<Enjeu, 'liens'>): string | null => e.liens.find((l) => l.type === 'repond_a' && idsStrategiques.has(l.cible as string))?.cible ?? null
@@ -74,25 +74,50 @@ export const codesEnjeux = (enjeux: readonly Pick<Enjeu, 'id' | 'niveau' | 'lien
 
 // --- UX-E42 : déprécier un enjeu ou un résultat clé, jamais le supprimer (LLD `docs/lld/depreciation.md`) ---
 
-/** Une dépréciation posée par le code : jour, auteur, motif nettoyé, enjeu qui l'a emportée (nul : dépréciée seule). */
-export const nouvelleDepreciation = (le: string, par: string, motif: string, cascade: Enjeu['id'] | null = null): Depreciation => ({ le, par, motif: motif.trim(), cascade })
+/**
+ * UX-E42-F06 (LLD § 9) : **le seul prédicat** qui dit si un enjeu est actif. L'état est le statut ; `depreciation` n'en est que la donnée.
+ * Aucun autre test de dépréciation ne doit exister (garde par test `garde-etat-deprecie`).
+ */
+export const estActif = (enjeu: { readonly statut: string }): boolean => enjeu.statut !== 'deprecie'
+/** UX-E42-F06 : le seul prédicat qui dit si un résultat clé est actif. */
+export const estResultatActif = (resultat: { readonly statut: string }): boolean => resultat.statut !== 'deprecie'
 
-/** RG-DEP-03 : déprécie l'enjeu et, par cascade, ses résultats clés encore actifs (`cascade` = l'enjeu). Les déjà dépréciés gardent la leur. */
-export const avecDepreciation = (enjeu: Enjeu, d: Depreciation): Enjeu => ({
-  ...enjeu,
-  depreciation: d,
-  resultatsCles: enjeu.resultatsCles.map((r) => (r.depreciation === null ? { ...r, depreciation: { ...d, cascade: enjeu.id } } : r)),
-})
+/** Données d'une dépréciation posée par le code : jour, auteur, motif nettoyé, enjeu qui l'a emportée (nul : dépréciée seule). */
+export const nouvelleDepreciation = (le: string, par: string, motif: string, cascade: Enjeu['id'] | null = null): DepreciationResultat => ({ le, par, motif: motif.trim(), cascade })
 
-/** RG-DEP-02, 03 : rétablit l'enjeu (statut inchangé) et les seuls résultats clés que sa dépréciation avait emportés. */
-export const sansDepreciation = (enjeu: Enjeu): Enjeu => ({
-  ...enjeu,
-  depreciation: null,
-  resultatsCles: enjeu.resultatsCles.map((r) => (r.depreciation !== null && r.depreciation.cascade === enjeu.id ? { ...r, depreciation: null } : r)),
-})
+/** Déprécie un résultat clé (statut `deprecie` et ses données). */
+export const resultatDeprecie = (r: ResultatCle, d: DepreciationResultat): ResultatCle => ({ ...r, statut: 'deprecie', depreciation: d })
+/** Rétablit un résultat clé : il redevient `actif`. */
+export const resultatRetabli = (r: ResultatCle): ResultatCle => ({ ...r, statut: 'actif', depreciation: null })
+
+/**
+ * RG-DEP-03, 16 : déprécie l'enjeu (statut `deprecie`, `avant` = son statut) et, par cascade, ses résultats clés encore actifs (`cascade` = l'enjeu).
+ * Les déjà dépréciés gardent leurs données. Un enjeu déjà déprécié est rendu tel quel.
+ */
+export const avecDepreciation = (enjeu: Enjeu, d: DepreciationResultat): Enjeu => {
+  if (!estActif(enjeu)) return enjeu
+  return {
+    ...enjeu,
+    statut: 'deprecie',
+    depreciation: { ...d, avant: enjeu.statut === 'propose' ? 'propose' : 'valide' },
+    resultatsCles: enjeu.resultatsCles.map((r) => (estResultatActif(r) ? resultatDeprecie(r, { ...d, cascade: enjeu.id }) : r)),
+  }
+}
+
+/** RG-DEP-02, 03 : rétablit l'enjeu dans son statut d'avant et les seuls résultats clés que sa dépréciation avait emportés. */
+export const sansDepreciation = (enjeu: Enjeu): Enjeu => {
+  const donnees = enjeu.depreciation
+  if (estActif(enjeu) || !donnees) return enjeu
+  return {
+    ...enjeu,
+    statut: donnees.avant,
+    depreciation: null,
+    resultatsCles: enjeu.resultatsCles.map((r) => (!estResultatActif(r) && r.depreciation?.cascade === enjeu.id ? resultatRetabli(r) : r)),
+  }
+}
 
 /** RG-DEP-05 : résultats clés actifs (ceux qui comptent dans la progression, le plafond et le Flash). */
-export const resultatsActifs = (enjeu: Pick<Enjeu, 'resultatsCles'>): readonly ResultatCle[] => enjeu.resultatsCles.filter((r) => r.depreciation === null)
+export const resultatsActifs = (enjeu: Pick<Enjeu, 'resultatsCles'>): readonly ResultatCle[] => enjeu.resultatsCles.filter(estResultatActif)
 
 /** M1 (test H4) : alertes non bloquantes d'un résultat clé saisi ou jalon : cible égale à la valeur de départ, valeur négative. */
 export type AlerteResultat = 'cible_egale_depart' | 'valeur_negative'

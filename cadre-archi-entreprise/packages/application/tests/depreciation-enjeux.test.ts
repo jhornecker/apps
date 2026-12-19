@@ -1,9 +1,10 @@
-import type { ObjetId } from '@cadre/domaine'
+import { estActif, Objet, statutsDirects, type ObjetId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
 import {
-  ajouterResultatCle, apercuDepreciationEnjeu, creerEnjeu, deprecierEnjeu, deprecierResultatCle, gererLien, lireArbreEnjeux, lireFiche, lireFlashProfil,
+  ajouterResultatCle, apercuDepreciationEnjeu, changerStatut, creerEnjeu, deprecierEnjeu, deprecierResultatCle, gererLien, lireArbreEnjeux, lireFiche, lireFlashProfil,
   ParametrageEnjeuxMemoire, retablirEnjeu, retablirResultatCle, supprimerEnjeu,
 } from '../src/index.ts'
+import { enregistrer } from '../src/commandes/commun.ts'
 import { monde, objets } from './outils.ts'
 
 // UX-E42 (LLD docs/lld/depreciation.md) : déprécier un enjeu ou un résultat clé, jamais le supprimer ; suppression d'un enjeu rattaché à rien.
@@ -24,12 +25,12 @@ const scene = async () => {
 }
 
 describe('déprécier puis rétablir', () => {
-  it('motif obligatoire, statut inchangé, trace dans l’historique, cascade sur les résultats clés puis retour', async () => {
+  it('motif obligatoire, statut déprécié puis statut d’avant, trace dans l’historique, cascade sur les résultats clés puis retour', async () => {
     const m = await scene()
     expect(await deprecierEnjeu(m.deps)({ id: id('ENJ-02'), motif: '  ' })).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'motif_requis' } })
     await deprecierResultatCle(m.deps)({ enjeu: id('ENJ-02'), resultat: 'KR-2', motif: 'Mesure retirée' })
     const d = await deprecierEnjeu(m.deps)({ id: id('ENJ-02'), motif: 'Remplacé par un autre enjeu' })
-    expect(d.ok && d.valeur).toMatchObject({ statut: 'valide', depreciation: { le: expect.any(String), par: 'a.durand', motif: 'Remplacé par un autre enjeu', cascade: null } })
+    expect(d.ok && d.valeur).toMatchObject({ statut: 'deprecie', depreciation: { le: expect.any(String), par: 'a.durand', motif: 'Remplacé par un autre enjeu', cascade: null, avant: 'valide' } })
     expect(d.ok && d.valeur.resultatsCles.map((r) => r.depreciation?.cascade ?? null)).toEqual(['ENJ-02', null])
     expect(await deprecierEnjeu(m.deps)({ id: id('ENJ-02'), motif: 'x' })).toMatchObject({ ok: false, erreur: { code: 'etat_incompatible' } })
     const r = await retablirEnjeu(m.deps)({ id: id('ENJ-02') })
@@ -60,7 +61,7 @@ describe('liens vers un enjeu déprécié', () => {
     expect(await gererLien(m.deps)({ id: 'INI-002' as ObjetId, action: 'ajouter', lien: { type: 'sert', cible: 'ENJ-02' } } as never)).toMatchObject({ ok: false, erreur: { code: 'validation', detail: 'cible_depreciee' } })
     // Un objet clos ne porte pas d'alerte.
     const lecteur = monde(['lecteur'])
-    await lecteur.poser(objets.enjeu({ depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } }), objets.gap({ statut: 'abandonne', liens: [{ type: 'sert', cible: 'ENJ-02' }] }))
+    await lecteur.poser(objets.enjeu({ statut: 'deprecie', depreciation: { le: '2026-12-01', par: 'a', motif: 'x', avant: 'valide' } }), objets.gap({ statut: 'abandonne', liens: [{ type: 'sert', cible: 'ENJ-02' }] }))
     const close = await lireFiche(lecteur.deps)({ id: 'G-03' as ObjetId })
     expect(close.ok && close.valeur.alertesLiens).toEqual([])
   })
@@ -167,3 +168,57 @@ describe('M1 : messages et bornes des résultats clés', () => {
     expect(krs?.[3]?.alertes).toEqual([])
   })
 })
+
+// UX-E42-F06 (LLD depreciation § 9) : « déprécié » est le statut de l'enjeu ; un seul état, lu par `estActif`.
+describe('« Déprécié » est un statut (UX-E42-F06)', () => {
+  it('déprécier puis relire la fiche : le statut dit deprecie, la fiche sert les données de l’état ; l’arbre et la fiche concordent', async () => {
+    const m = await scene()
+    await deprecierEnjeu(m.deps)({ id: id('ENJ-02'), motif: 'Plus suivi' })
+    const fiche = await lireFiche(m.deps)({ id: 'ENJ-02' as ObjetId })
+    expect(fiche.ok && [fiche.valeur.objet.statut, fiche.valeur.depreciation?.motif, fiche.valeur.gestesEnjeu?.retablir]).toEqual(['deprecie', 'Plus suivi', true])
+    const arbre = await lireArbreEnjeux(m.deps)()
+    expect(arbre.ok && arbre.valeur.deprecies.map((e) => e.id)).toEqual(['ENJ-02'])
+    expect(arbre.ok && arbre.valeur.strategiques.flatMap((s) => s.operationnels.map((o) => o.id))).toEqual([])
+  })
+
+  it('rétablir rend le statut d’avant : propose reste propose, valide reste valide', async () => {
+    const m = monde()
+    await m.poser(objets.enjeu({ id: 'ENJ-02', statut: 'propose' }), objets.enjeu({ id: 'ENJ-03', statut: 'valide' }))
+    for (const [e, avant] of [['ENJ-02', 'propose'], ['ENJ-03', 'valide']] as const) {
+      const d = await deprecierEnjeu(m.deps)({ id: id(e), motif: 'x' })
+      expect(d.ok && [d.valeur.statut, d.valeur.depreciation?.avant]).toEqual(['deprecie', avant])
+      const r = await retablirEnjeu(m.deps)({ id: id(e) })
+      expect(r.ok && [r.valeur.statut, r.valeur.depreciation, estActif(r.valeur)]).toEqual([avant, null, true])
+    }
+  })
+
+  it('changerStatut vers ou depuis deprecie est refusé (commande dédiée nommée) ; la pastille ne le propose pas', async () => {
+    const m = monde()
+    await m.poser(objets.enjeu({ id: 'ENJ-02', statut: 'propose' }))
+    expect(statutsDirects('enjeu', 'propose')).toEqual(['valide'])
+    expect(statutsDirects('enjeu', 'valide')).toEqual([])
+    expect(statutsDirects('enjeu', 'deprecie')).toEqual([])
+    expect(await changerStatut(m.deps)({ id: 'ENJ-02' as ObjetId, vers: 'deprecie' })).toMatchObject({ ok: false, erreur: { code: 'transition_par_commande_dediee', commande: 'deprecierEnjeu' } })
+    await deprecierEnjeu(m.deps)({ id: id('ENJ-02'), motif: 'x' })
+    expect(await changerStatut(m.deps)({ id: 'ENJ-02' as ObjetId, vers: 'propose' })).toMatchObject({ ok: false, erreur: { code: 'transition_par_commande_dediee', commande: 'retablirEnjeu' } })
+  })
+
+  it('invariant : statut deprecie sans dépréciation, ou dépréciation sans statut deprecie, est refusé (enjeu et résultat clé)', () => {
+    const base = objets.enjeu()
+    const d = { le: '2026-12-01', par: 'a', motif: 'x', cascade: null }
+    expect(Objet.safeParse({ ...base, statut: 'deprecie', depreciation: null }).success).toBe(false)
+    expect(Objet.safeParse({ ...base, statut: 'valide', depreciation: { ...d, avant: 'valide' } }).success).toBe(false)
+    expect(Objet.safeParse({ ...base, statut: 'deprecie', depreciation: { ...d, avant: 'valide' } }).success).toBe(true)
+    const kr = { id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }
+    expect(Objet.safeParse({ ...base, resultatsCles: [{ ...kr, depreciation: d }] }).success).toBe(false)
+    expect(Objet.safeParse({ ...base, resultatsCles: [{ ...kr, statut: 'deprecie' }] }).success).toBe(false)
+    expect(Objet.safeParse({ ...base, resultatsCles: [{ ...kr, statut: 'deprecie', depreciation: d }] }).success).toBe(true)
+  })
+
+  it('une écriture qui contredit l’invariant est refusée (validation avant le dépôt)', async () => {
+    const m = monde()
+    const ecrit = await enregistrer(m.deps, { ...objets.enjeu(), statut: 'deprecie' }, 'a.durand')
+    expect(ecrit).toMatchObject({ ok: false, erreur: { code: 'validation', chemin: 'depreciation' } })
+  })
+})
+

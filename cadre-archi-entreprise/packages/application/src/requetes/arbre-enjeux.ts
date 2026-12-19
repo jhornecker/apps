@@ -1,5 +1,5 @@
 import {
-  alertesResultat, codesEnjeux, critereFinDeSupport, type AlerteResultat, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
+  alertesResultat, codesEnjeux, estActif, estResultatActif, type ResultatCle, critereFinDeSupport, type AlerteResultat, finDeSupportApplication, MAX_STRATEGIQUES_DEFAUT, ok, progressionResultat,
   type Application, type PersonneDesignee, type CodeCalcul, type Enjeu, type ModeMesure, type Result, type Technologie, type UniteResultat,
 } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -30,13 +30,15 @@ export type ResultatCleApi = {
   /** Pourcentage entier de 0 à 100, ou nul : « à mesurer » (RG-ENJ-07). */
   progression: number | null
   misAJourLe: string | null
-  /** UX-E42 : nulle pour un résultat clé actif. Un déprécié n'entre ni dans les alertes ni dans le plafond de 5. */
+  /** UX-E42-F06 : l'état du résultat clé. Un déprécié n'entre ni dans les alertes ni dans le plafond de 5. */
+  statut: ResultatCle['statut']
+  /** Données de l'état déprécié (quand, qui, pourquoi) ; nulles pour un résultat clé actif. */
   depreciation: DepreciationApi | null
   /** M1 : alertes non bloquantes (cible égale au départ, valeur négative). */
   alertes: AlerteResultat[]
 }
-/** UX-E42 : quand, par qui (identifiant), pourquoi ; `cascade` : enjeu dont la dépréciation l'a emporté. */
-export type DepreciationApi = { le: string; par: string; motif: string; cascade: string | null }
+/** UX-E42 : quand, par qui (identifiant), pourquoi ; `cascade` : enjeu dont la dépréciation l'a emporté ; `avant` (enjeu) : statut que « Rétablir » rend. */
+export type DepreciationApi = { le: string; par: string; motif: string; cascade: string | null; avant?: 'propose' | 'valide' | undefined }
 export type EnjeuOperationnelApi = {
   code: string
   id: string
@@ -100,14 +102,15 @@ const calculer = (calcul: CodeCalcul, ref: Referentiel): number | null => {
   }
 }
 
-const depreciationApi = (d: Enjeu['depreciation']): DepreciationApi | null => (d === null ? null : { le: d.le, par: d.par, motif: d.motif, cascade: d.cascade })
+const depreciationApi = (d: ResultatCle['depreciation'] | Enjeu['depreciation']): DepreciationApi | null =>
+  d ? { le: d.le, par: d.par, motif: d.motif, cascade: d.cascade, ...('avant' in d ? { avant: d.avant } : {}) } : null
 
 const resultat = (e: Enjeu, ref: Referentiel, deprecies = false): ResultatCleApi[] =>
-  e.resultatsCles.filter((r) => (r.depreciation !== null) === deprecies).map((r) => {
+  e.resultatsCles.filter((r) => estResultatActif(r) !== deprecies).map((r) => {
     const actuel = r.mode === 'calcule' && r.calcul !== null ? calculer(r.calcul, ref) : r.actuel
     return {
       id: r.id, code: r.id, libelle: r.libelle, mode: r.mode, unite: r.mode === 'calcule' ? 'pourcentage' : r.unite, depart: r.depart, actuel, cible: r.cible,
-      echeance: r.echeance ?? (e.horizon === null ? null : `${e.horizon}-12-31`), calcul: r.calcul, progression: progressionResultat(r, actuel), misAJourLe: r.misAJourLe, depreciation: depreciationApi(r.depreciation), alertes: alertesResultat({ depart: r.depart, actuel, cible: r.cible, unite: r.unite }),
+      echeance: r.echeance ?? (e.horizon === null ? null : `${e.horizon}-12-31`), calcul: r.calcul, progression: progressionResultat(r, actuel), misAJourLe: r.misAJourLe, statut: r.statut, depreciation: depreciationApi(r.depreciation), alertes: alertesResultat({ depart: r.depart, actuel, cible: r.cible, unite: r.unite }),
     }
   })
 
@@ -134,7 +137,7 @@ export const lireArbreEnjeux =
       for (const l of g.liens) if (l.type === 'sert') nbGaps.set(l.cible, (nbGaps.get(l.cible) ?? 0) + 1)
     }
     const parId = (a: Enjeu, b: Enjeu): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-    const actifs = enjeux.filter((e) => e.depreciation === null)
+    const actifs = enjeux.filter(estActif)
     const strategiques = actifs.filter((e) => e.niveau === 'strategique').toSorted(parId)
     const ids = new Set<string>(strategiques.map((s) => s.id))
     const parent = (e: Enjeu): string | null => e.liens.find((l) => l.type === 'repond_a' && ids.has(l.cible as string))?.cible ?? null
@@ -157,7 +160,7 @@ export const lireArbreEnjeux =
         operationnels: operationnels.filter((o) => parent(o) === s.id).map((o) => ({ code: codeDe(o), ...lecture(o, true) })),
       })),
       nonRattaches: operationnels.filter((o) => parent(o) === null).map((o) => lecture(o, false)),
-      deprecies: enjeux.filter((e) => e.depreciation !== null).toSorted(parId).flatMap((e) => {
+      deprecies: enjeux.filter((e) => !estActif(e)).toSorted(parId).flatMap((e) => {
         const d = depreciationApi(e.depreciation)
         return d === null ? [] : [{ id: e.id, titre: e.titre, niveau: e.niveau, strategique: e.liens.find((l) => l.type === 'repond_a')?.cible ?? null, depreciation: d }]
       }),

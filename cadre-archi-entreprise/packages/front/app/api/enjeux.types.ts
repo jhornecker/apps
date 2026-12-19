@@ -24,13 +24,15 @@ export type ResultatCleApi = {
   /** Pourcentage entier de 0 à 100, ou nul : « à mesurer ». */
   progression: number | null
   misAJourLe: string | null
-  /** UX-E42 : nul tant que le résultat clé est actif. */
+  /** UX-E42-F06 : l'état du résultat clé, servi par le serveur. */
+  statut: 'actif' | 'deprecie'
+  /** Données de l'état déprécié (quand, qui, pourquoi) ; nulles pour un résultat clé actif. */
   depreciation: DepreciationApi | null
   /** Alertes non bloquantes calculées par le serveur (M1). */
   alertes: AlerteResultatCle[]
 }
 /** Dépréciation d'un enjeu ou d'un résultat clé (UX-E42) : `cascade` = enjeu dont la dépréciation l'a entraîné. */
-export type DepreciationApi = { le: string; par: string; motif: string; cascade: string | null }
+export type DepreciationApi = { le: string; par: string; motif: string; cascade: string | null; /** Enjeu : statut que « Rétablir » rend. */ avant?: 'propose' | 'valide' }
 export type AlerteResultatCle = 'cible_egale_depart' | 'valeur_negative'
 export type AlerteEnjeu = 'non_rattache' | 'sans_resultat_cle' | 'resultat_sans_valeur' | 'sans_gap'
 export type EnjeuOperationnelApi = {

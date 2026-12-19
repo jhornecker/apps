@@ -49,7 +49,10 @@ export type FicheApi = {
   finDeSupport?: FinDeSupportApi | null
   /** UX-E42, enjeu seulement : gestes permis (déprécier, rétablir, supprimer) ; `null` pour un autre type. */
   gestesEnjeu?: GestesEnjeuApi | null
+  /** UX-E42-F06, enjeu déprécié seulement : données de l'état (date, auteur, motif) pour le bandeau ; `null` sinon. */
+  depreciation?: DepreciationFicheApi | null
 }
+export type DepreciationFicheApi = { le: string; par: string; motif: string }
 export type AlerteLienApi = { lien: string; cible: string; titre: string; code: string | null; depreciele: string; motif: string }
 export type GestesEnjeuApi = { deprecier: boolean; retablir: boolean; supprimer: boolean }
 /** Calendrier d'une initiative tel que le serveur le calcule (fin jamais saisie). */
@@ -115,4 +118,5 @@ export type FicheVue = {
   alertesLiens?: readonly AlerteLienApi[]
   finDeSupport?: FinDeSupportApi | null
   gestesEnjeu?: GestesEnjeuApi | null
+  depreciation?: DepreciationFicheApi | null
 }

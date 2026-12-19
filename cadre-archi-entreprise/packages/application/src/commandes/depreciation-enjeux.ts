@@ -1,5 +1,5 @@
 import {
-  avecDepreciation, err, liensBloquantSuppression, MAX_RESULTATS_CLES, MotifDepreciation, nouvelleDepreciation, ok, resultatsActifs, sansDepreciation,
+  avecDepreciation, err, estActif, estResultatActif, liensBloquantSuppression, MAX_RESULTATS_CLES, MotifDepreciation, nouvelleDepreciation, ok, resultatDeprecie, resultatRetabli, resultatsActifs, sansDepreciation,
   type EnjId, type Enjeu, type Result,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
@@ -25,7 +25,7 @@ const lireMotif = (motif: string | undefined, requis: boolean): Result<string | 
   return lu.success ? ok(lu.data) : err(validation('motif', 'trop_long'))
 }
 
-const etatDeprecie = (e: Enjeu): ErreurCommande => ({ code: 'etat_incompatible', id: e.id, statut: e.depreciation === null ? 'actif' : 'deprecie' })
+const etatDeprecie = (e: Enjeu): ErreurCommande => ({ code: 'etat_incompatible', id: e.id, statut: e.statut })
 
 /** L'enjeu à jour (l'empreinte, si donnée, doit être celle du fichier lu). */
 const chargerEnjeu = async (deps: DepsEcriture, id: string, empreinte: string | undefined): Promise<Result<Enjeu, ErreurCommande>> => {
@@ -48,7 +48,7 @@ const traiterOperationnels = async (deps: DepsEcriture, strategique: Enjeu, acti
     const vers = await charger(deps.depot, choix.vers, 'enjeu')
     if (!vers.ok) return vers
     if (vers.valeur.niveau !== 'strategique') return err(validation('operationnels.vers', 'repond_a_hors_strategique'))
-    if (vers.valeur.depreciation !== null) return err(validation('operationnels.vers', 'cible_depreciee'))
+    if (!estActif(vers.valeur)) return err(validation('operationnels.vers', 'cible_depreciee'))
   }
   for (const o of actifs) {
     const candidat = choix.mode === 'rattacher'
@@ -61,7 +61,7 @@ const traiterOperationnels = async (deps: DepsEcriture, strategique: Enjeu, acti
 }
 
 /**
- * Déprécie un enjeu (RG-DEP-01 à 03, 09) : motif obligatoire, statut inchangé, résultats clés actifs emportés (`cascade`). Un stratégique qui a encore des
+ * Déprécie un enjeu (RG-DEP-01 à 03, 09, 16) : motif obligatoire, statut `deprecie` (le statut d'avant est gardé pour « Rétablir »), résultats clés actifs emportés (`cascade`). Un stratégique qui a encore des
  * opérationnels actifs exige un choix (`choix_operationnels_requis` sinon) : les déprécier aussi, ou les rattacher à un autre stratégique actif.
  */
 export const deprecierEnjeu =
@@ -76,10 +76,10 @@ export const deprecierEnjeu =
       const lu = await chargerEnjeu(deps, entree.id, entree.empreinte)
       if (!lu.ok) return lu
       const enjeu = lu.valeur
-      if (enjeu.depreciation !== null) return err(etatDeprecie(enjeu))
+      if (!estActif(enjeu)) return err(etatDeprecie(enjeu))
       const texte = motif.valeur ?? ''
       if (enjeu.niveau === 'strategique') {
-        const actifs = (await operationnelsDe(deps, enjeu.id)).filter((o) => o.depreciation === null)
+        const actifs = (await operationnelsDe(deps, enjeu.id)).filter(estActif)
         if (actifs.length > 0) {
           if (entree.operationnels === undefined) return err({ code: 'choix_operationnels_requis', id: enjeu.id, operationnels: actifs.map((o) => o.id) })
           const traite = await traiterOperationnels(deps, enjeu, actifs, entree.operationnels, auteur, texte)
@@ -92,7 +92,7 @@ export const deprecierEnjeu =
   }
 
 /**
- * Rétablit un enjeu (RG-DEP-02, 08, 10) : stratégique refusé au plafond (`maximum_strategiques_atteint`) ; ses opérationnels emportés par sa dépréciation
+ * Rétablit un enjeu dans son statut d'avant (RG-DEP-02, 08, 10, 16) : stratégique refusé au plafond (`maximum_strategiques_atteint`) ; ses opérationnels emportés par sa dépréciation
  * reviennent avec lui. Opérationnel refusé sous un stratégique encore déprécié (`strategique_deprecie`).
  */
 export const retablirEnjeu =
@@ -107,7 +107,7 @@ export const retablirEnjeu =
     // Le plafond se lit avant de prendre le verrou (non réentrant), comme à la création.
     const avant = await charger(deps.depot, entree.id, 'enjeu')
     if (!avant.ok) return avant
-    if (avant.valeur.niveau === 'strategique' && avant.valeur.depreciation !== null) {
+    if (avant.valeur.niveau === 'strategique' && !estActif(avant.valeur)) {
       const plafond = await plafondStrategiques(deps)
       if (!plafond.ok) return plafond
     }
@@ -115,16 +115,16 @@ export const retablirEnjeu =
       const lu = await chargerEnjeu(deps, entree.id, entree.empreinte)
       if (!lu.ok) return lu
       const enjeu = lu.valeur
-      if (enjeu.depreciation === null) return err(etatDeprecie(enjeu))
+      if (estActif(enjeu)) return err(etatDeprecie(enjeu))
       if (enjeu.niveau === 'operationnel') {
         const parent = enjeu.liens.find((l) => l.type === 'repond_a')
         const lu2 = parent === undefined ? undefined : await deps.depot.lire(parent.cible)
-        if (lu2?.ok === true && lu2.valeur.type === 'enjeu' && lu2.valeur.depreciation !== null) return err(validation('liens', 'strategique_deprecie'))
+        if (lu2?.ok === true && lu2.valeur.type === 'enjeu' && !estActif(lu2.valeur)) return err(validation('liens', 'strategique_deprecie'))
       }
       const ecrit = await enregistrer(deps, sansDepreciation(enjeu), auteur, note)
       if (!ecrit.ok) return ecrit
       if (enjeu.niveau === 'strategique') {
-        for (const o of (await operationnelsDe(deps, enjeu.id)).filter((x) => x.depreciation?.cascade === enjeu.id)) {
+        for (const o of (await operationnelsDe(deps, enjeu.id)).filter((x) => !estActif(x) && x.depreciation?.cascade === enjeu.id)) {
           const remis = await enregistrer(deps, sansDepreciation(o), auteur, note)
           if (!remis.ok) return remis
         }
@@ -189,11 +189,11 @@ export const deprecierResultatCle =
   (deps: DepsEcriture) =>
   async (entree: EntreeDeprecierResultatCle): Promise<Result<Enjeu, ErreurCommande>> =>
     surResultat(deps, 'deprecierResultatCle', entree, (e, jour, auteur, motif) => {
-      if (e.depreciation !== null) return err(validation('enjeu', 'parent_deprecie'))
+      if (!estActif(e)) return err(validation('enjeu', 'parent_deprecie'))
       const r = e.resultatsCles.find((x) => x.id === entree.resultat)
-      if (r?.depreciation !== null) return err(validation('resultat', 'deja_deprecie'))
+      if (r === undefined || !estResultatActif(r)) return err(validation('resultat', 'deja_deprecie'))
       const d = nouvelleDepreciation(jour, auteur, motif ?? '')
-      return ok({ ...e, resultatsCles: e.resultatsCles.map((x) => (x.id === entree.resultat ? { ...x, depreciation: d } : x)) })
+      return ok({ ...e, resultatsCles: e.resultatsCles.map((x) => (x.id === entree.resultat ? resultatDeprecie(x, d) : x)) })
     })
 
 /** Rétablit un résultat clé : refusé sous un enjeu déprécié (`parent_deprecie`) ou si l'enjeu a déjà 5 résultats clés actifs. */
@@ -201,9 +201,9 @@ export const retablirResultatCle =
   (deps: DepsEcriture) =>
   async (entree: EntreeRetablirResultatCle): Promise<Result<Enjeu, ErreurCommande>> =>
     surResultat(deps, 'retablirResultatCle', entree, (e) => {
-      if (e.depreciation !== null) return err(validation('enjeu', 'parent_deprecie'))
+      if (!estActif(e)) return err(validation('enjeu', 'parent_deprecie'))
       const r = e.resultatsCles.find((x) => x.id === entree.resultat)
-      if (r?.depreciation === null) return err(validation('resultat', 'deja_actif'))
+      if (r === undefined || estResultatActif(r)) return err(validation('resultat', 'deja_actif'))
       if (resultatsActifs(e).length >= MAX_RESULTATS_CLES) return err(validation('resultatsCles', 'maximum_resultats_cles'))
-      return ok({ ...e, resultatsCles: e.resultatsCles.map((x) => (x.id === entree.resultat ? { ...x, depreciation: null } : x)) })
+      return ok({ ...e, resultatsCles: e.resultatsCles.map((x) => (x.id === entree.resultat ? resultatRetabli(x) : x)) })
     })

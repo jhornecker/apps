@@ -44,9 +44,10 @@ const enteteDeBase = (objet: Objet): Record<string, unknown> => {
   if (objet.type === 'initiative') return { ...sansCorps, valeur: sans(objet.valeur, (k, v) => k === 'cout' && v === null) }
   if (objet.type === 'gap') return sans(sansCorps, (k, v) => k === 'echeance' && v === null)
   if (objet.type === 'enjeu') {
-    // UX-E42 : `depreciation` omise tant qu'elle est nulle, sur l'enjeu et sur chaque résultat clé (un fichier d'avant se réécrit à l'identique).
+    // UX-E42 : `depreciation` omise tant qu'elle est nulle, sur l'enjeu et sur chaque résultat clé, et `statut: actif` d'un résultat clé (défaut, UX-E42-F06) :
+    // un fichier d'avant se réécrit à l'identique.
     const compact = sans(sansCorps, (k, v) => (k === 'resultatsCles' && Array.isArray(v) && v.length === 0) || (k === 'depreciation' && v === null))
-    if (objet.resultatsCles.length > 0) compact['resultatsCles'] = objet.resultatsCles.map((r) => sans(r, (k, v) => k === 'depreciation' && v === null))
+    if (objet.resultatsCles.length > 0) compact['resultatsCles'] = objet.resultatsCles.map((r) => sans(r, (k, v) => (k === 'depreciation' && v === null) || (k === 'statut' && v === 'actif')))
     return compact
   }
   if (objet.type === 'decision') {
@@ -215,8 +216,8 @@ export const demandeDepuisRallonge = (entete: Record<string, unknown>): Record<s
 export const MOTIF_ABANDON_CONVERTI = 'Abandonné avant le 18 décembre 2026'
 
 /**
- * UX-E42 : `abandonne` n'est plus un statut d'enjeu. Un ancien enjeu abandonné se lit validé et déprécié (date et auteur de sa dernière modification,
- * motif fixe), ses résultats clés actifs emportés avec lui. Le fichier est réécrit par la migration ou par toute écriture suivante.
+ * UX-E42 : `abandonne` n'est plus un statut d'enjeu. Un ancien enjeu abandonné se lit déprécié, rétabli en validé (date et auteur de sa dernière
+ * modification, motif fixe), ses résultats clés actifs emportés avec lui (`deprecieEnStatut` en fait ensuite le statut, UX-E42-F06). Le fichier est réécrit par la migration ou par toute écriture suivante.
  */
 export const depreciationDepuisAbandon = (entete: Record<string, unknown>): Record<string, unknown> => {
   if (entete['type'] !== 'enjeu' || entete['statut'] !== 'abandonne') return entete
@@ -230,8 +231,26 @@ export const depreciationDepuisAbandon = (entete: Record<string, unknown>): Reco
   }
 }
 
+const estUnObjet = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+/**
+ * UX-E42-F06 (LLD depreciation § 9.4) : « déprécié » est un statut. Un fichier d'avant (dépréciation tenue dans un champ à côté du statut) se lit
+ * `statut: deprecie`, `depreciation.avant` = l'ancien statut ; un résultat clé qui porte une dépréciation se lit `statut: deprecie`. Un fichier déjà
+ * au modèle courant est rendu tel quel. Rejouée par l'étape `deprecie_statut`, qui réécrit le fichier.
+ */
+export const deprecieEnStatut = (entete: Record<string, unknown>): Record<string, unknown> => {
+  if (entete['type'] !== 'enjeu') return entete
+  const d = entete['depreciation']
+  const statut = entete['statut']
+  const enjeu = estUnObjet(d) && (statut === 'propose' || statut === 'valide') ? { ...entete, statut: 'deprecie', depreciation: { ...d, avant: statut } } : entete
+  if (!Array.isArray(enjeu['resultatsCles'])) return enjeu
+  const krs: unknown[] = enjeu['resultatsCles']
+  if (!krs.some((r) => estUnObjet(r) && estUnObjet(r['depreciation']) && r['statut'] !== 'deprecie')) return enjeu
+  return { ...enjeu, resultatsCles: krs.map((r) => (estUnObjet(r) && estUnObjet(r['depreciation']) ? { ...r, statut: 'deprecie' } : r)) }
+}
+
 const tolerer = (entete: Record<string, unknown>, avecCout = false): Record<string, unknown> => {
-  if (entete['type'] === 'enjeu') return depreciationDepuisAbandon(entete)
+  if (entete['type'] === 'enjeu') return deprecieEnStatut(depreciationDepuisAbandon(entete))
   const courant = decisionOuInstanceDuMvp(entete)
   // Un ADR du MVP peut porter un `agit_sur` d'action `deroge` : il passe aussi par la suppression de la dérogation.
   if (courant !== entete) return courant['type'] === 'decision' ? demandeDepuisRallonge(sansDerogation(courant)) : courant

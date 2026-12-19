@@ -1,4 +1,4 @@
-import { codesEnjeux, err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
+import { estActif, codesEnjeux, err, objetVisible, ok, TYPES_OBJET, type DateIso, type NiveauCapacite, type Result, type TypeObjet } from '@cadre/domaine'
 import { estDecidable, validation, type ErreurCommande } from '../commandes/commun.ts'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -73,7 +73,7 @@ const estEcarte = async (
   // UX-E42 (RG-DEP-06) : un enjeu déprécié ne reçoit plus de lien, il n'est donc plus proposé.
   if (type === 'enjeu') {
     const enjeu = await deps.index.lire(r.id)
-    if (enjeu?.type === 'enjeu' && enjeu.depreciation !== null) return true
+    if (enjeu?.type === 'enjeu' && !estActif(enjeu)) return true
   }
   if (type === 'capacite' && entree.niveaux !== undefined) {
     const capacite = await deps.index.lire(r.id)
