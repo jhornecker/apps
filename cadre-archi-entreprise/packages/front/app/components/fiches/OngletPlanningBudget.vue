@@ -65,6 +65,7 @@ const { libelle, charger: chargerParametrage } = useParametrage()
 const droitChiffrer = computed(() => lecture.value?.complements.droits.chiffrer === true)
 const sousEnveloppes = computed<readonly SousEnveloppeApi[]>(() => (Array.isArray(objet.value['sousEnveloppes']) ? (objet.value['sousEnveloppes'] as SousEnveloppeApi[]) : []))
 const run = computed<RunApi | null>(() => (objet.value['run'] as RunApi | null | undefined) ?? null)
+const transversesEnPlus = computed<boolean>(() => objet.value['transversesEnPlus'] === true)
 const surcharges = computed<Record<string, number>>(() => (objet.value['transversesPct'] ?? {}) as Record<string, number>)
 const portefeuille = computed(() => (typeof objet.value['portefeuille'] === 'string' ? libelle(objet.value['portefeuille']) : ''))
 const sansBudget = computed(() => lecture.value !== undefined && lecture.value.montants.coutTotalDemande === 0)
@@ -167,6 +168,7 @@ const surcharger = (code: string, pourcentage: number | null): Promise<void> => 
   const autres = Object.fromEntries(Object.entries(surcharges.value).filter(([c]) => c !== code))
   return ecrire('definirTransversesInitiative', { transversesPct: pourcentage === null ? autres : { ...autres, [code]: pourcentage } })
 }
+const basculerEnPlus = (e: Event): Promise<void> => ecrire('definirTransversesInitiative', { enPlus: (e.target as HTMLInputElement).checked })
 const ouvrirMontants = (): void => { mode.value = 'edition'; montantsOuverts.value = !montantsOuverts.value }
 const racine = ref<HTMLElement | null>(null)
 /** « Chiffrer » du bandeau « Sans budget » : ouvre toujours la saisie (jamais la ferme) et place le curseur sur le premier montant, ou sur le « + » quand il n'y a encore aucune ligne. */
@@ -371,6 +373,18 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
             </Carte>
           </div>
         </div>
+        <label
+          v-if="transverseOuverte && droitChiffrer"
+          class="transverses-en-plus"
+        >
+          <input
+            type="checkbox"
+            :checked="transversesEnPlus"
+            @change="basculerEnPlus"
+          >
+          <span>{{ t('fiche.planning_budget.transverses_en_plus') }}</span>
+          <small>{{ t('fiche.planning_budget.transverses_en_plus_aide') }}</small>
+        </label>
         <ChargesInitiative
           v-if="transverseOuverte"
           :montants="lecture.montants"
@@ -435,6 +449,8 @@ const consomme = ref<InstanceType<typeof ConsommeAtterrissage> | null>(null)
 .au-dela { color: var(--texte-ecart); font-weight: 600; }
 .enregistre { min-height: 1.3rem; margin: 0; font-size: 0.85rem; color: var(--statut-conforme, var(--texte-secondaire)); font-weight: 600; }
 .phrases { margin: 0; line-height: 1.6; }
+.transverses-en-plus { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.6rem; align-items: start; }
+.transverses-en-plus small { grid-column: 2; color: var(--texte-secondaire); }
 .charge { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1rem; margin: 0; }
 .charge dt { color: var(--texte-secondaire); }
 .charge dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }

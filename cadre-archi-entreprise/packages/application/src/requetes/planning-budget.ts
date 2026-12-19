@@ -1,4 +1,4 @@
-import { err, ok, vuePlanningBudget, type ContexteCharge, type Exercice, type Initiative, type IniId, type Result, type VuePlanningBudget } from '@cadre/domaine'
+import { err, ok, transversesEnPlusPct, vuePlanningBudget, type ContexteCharge, type Exercice, type Initiative, type IniId, type Result, type VuePlanningBudget } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -30,7 +30,8 @@ export const vuePlanningBudgetDe = async (deps: DepsRequete & DepsPlanning, i: I
   const max = await dureeMaxCourante(deps)
   const contexte = await contexteChargeDe(deps, i, exercice)
   // Exercice clos : le TJ de l'époque (figé à la clôture) sert au calcul et son jour est rappelé ; exercice ouvert : jamais de photo, le TJ en vigueur.
-  return { ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max, tjmFigeLe: exercice?.tjmFige?.le ?? null }
+  const transversesPct = exercice === undefined ? 0 : transversesEnPlusPct(i, { transverses: exercice.transverses.filter((f) => f.active) })
+  return { ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte, transversesPct), dureeMaxTrimestres: max, tjmFigeLe: exercice?.tjmFige?.le ?? null }
 }
 
 /** RG-CHG-01 : contexte de la charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée. */

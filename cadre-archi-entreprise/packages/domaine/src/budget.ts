@@ -193,6 +193,8 @@ export const champsBudgetInitiative = {
   statutBudget: StatutBudget.nullable().default(null),
   /** Surcharge du % des fonctions transverses (code → %) ; `{}` : % de l'exercice. */
   transversesPct: z.record(CodeParametre, Pourcentage).default({}),
+  /** Vrai : le coût des fonctions transverses (architecture comprise) s'ajoute au coût saisi ; faux (défaut) : déjà inclus dans ce qui est saisi. */
+  transversesEnPlus: z.literal(true).optional(),
   /** RG-BUD-01 : la migration a réparti le budget d'avant sur les lots au prorata des durées ; levé à la première écriture des sous-enveloppes. Omis du fichier tant qu'il n'est pas posé. */
   budgetReparti: z.literal(true).optional(),
   /** Note libre posée à l'arbitrage (F07), 500 caractères au plus ; nulle par défaut. */

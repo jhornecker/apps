@@ -1,6 +1,7 @@
 import {
   compositionAllouee, err, IniId, DecisionId, ok, DemandeBudgetaire, ExerciceId, type ContexteMontants,
   type Decision, type Initiative, type Result, type SensDemande, type SituationDemande,
+  transversesEnPlusPct,
 } from '@cadre/domaine'
 import { z } from 'zod'
 import { empreinteObjet } from './empreinte.ts'
@@ -70,7 +71,7 @@ export const appliquerDemande = (
 /** Situation de l'initiative figée dans une demande : coût alloué (ou demandé à défaut), avec sa part capex et opex ; atterrissage et écart seulement pour une rallonge. */
 export const situationInitiative = (i: Initiative, ctx: ContexteMontants | null, rallonge: { readonly atterrissage: number; readonly ecart: number } | null): SituationDemande => {
   const taux = ctx?.accompagnementExternePct ?? 0
-  const comp = compositionAllouee(i, taux)
+  const comp = compositionAllouee(i, taux, ctx === null ? 0 : transversesEnPlusPct(i, ctx))
   const total = i.coutTotalAlloue ?? Math.round(comp.capex + comp.opex)
   return {
     budget: Math.max(0, Math.round(total)), budgetCapex: Math.round(comp.capex), budgetOpex: Math.round(comp.opex),

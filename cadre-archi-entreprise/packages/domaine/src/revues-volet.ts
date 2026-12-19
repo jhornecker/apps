@@ -1,4 +1,4 @@
-import { coutTotalDemande, type ContexteMontants } from './budget-montants.ts'
+import { coutTotalDemande, transversesEnPlusPct, type ContexteMontants } from './budget-montants.ts'
 import { err, ok, type Result } from './result.ts'
 import type { ErreurMetier } from './erreur.ts'
 import type { LotIniId } from './id.ts'
@@ -140,7 +140,7 @@ export type DemandeProposee = {
  */
 export const demandeDepuisChiffrage = (i: Initiative, revue: Pick<RevueEngagement, 'type' | 'perimetre'>, contexte: ContexteMontants | null, valide: SyntheseRevue): DemandeProposee | null => {
   if (revue.type === 'a' || contexte === null) return null
-  const montant = Math.round(coutTotalDemande(i, contexte.accompagnementExternePct))
+  const montant = Math.round(coutTotalDemande(i, contexte.accompagnementExternePct, transversesEnPlusPct(i, contexte)))
   if (montant <= 0) return null
   const dejaMontant = valide.montant ?? 0
   if (revue.type === 'intermediaire' && montant <= dejaMontant) return null

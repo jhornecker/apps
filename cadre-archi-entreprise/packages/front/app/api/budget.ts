@@ -138,7 +138,7 @@ export const creerApiBudget = (t: TransportApi) => ({
     t.lire<ApercuDemandeApi>(`budget/initiatives/${encodeURIComponent(e.id)}/budget-requests/preview${e.exercice === undefined ? '' : `?exercice=${encodeURIComponent(e.exercice)}`}`),
   definirSousEnveloppes: (e: SurInitiative & { exercice?: string; sousEnveloppes: readonly SousEnveloppeApi[] }): Promise<void> => t.ecrire<undefined>('commandes/definirSousEnveloppes', 'POST', e),
   definirRunInitiative: (e: SurInitiative & { exercice?: string; run: RunApi | null }): Promise<void> => t.ecrire<undefined>('commandes/definirRunInitiative', 'POST', e),
-  definirTransversesInitiative: (e: SurInitiative & { exercice?: string; transversesPct: Readonly<Record<string, number>> }): Promise<void> =>
+  definirTransversesInitiative: (e: SurInitiative & { exercice?: string; transversesPct?: Readonly<Record<string, number>>; enPlus?: boolean }): Promise<void> =>
     t.ecrire<undefined>('commandes/definirTransversesInitiative', 'POST', e),
   /** Le démarrage et la durée d'une initiative (sans `exercice` ni `empreinte` depuis la fiche des lots ou le planning). */
   definirDemarrage: (e: { id: string; empreinte?: string; exercice?: string; demarrage: string | null; dureeTrimestres?: number }): Promise<void> =>
