@@ -24,6 +24,20 @@ const ok = <T>(r: { ok: true; valeur: T } | { ok: false; erreur: unknown }): T =
 }
 
 describe('archiverIdees et restaurerIdee', () => {
+  it('une idée archivée est aussi introuvable par les routes génériques (fiche, liste, documents) pour qui n’est ni l’architecte ni le demandeur', async () => {
+    const w = await mondeMenage()
+    const a = ok(await w.cas('c.lefevre', 'porteur').deposerIdee({ titre: 'Idée à ranger' })).id
+    ok(await w.admin.archiverIdees({ ids: [a] }))
+    const intrus = w.cas('k.leroy', 'lecteur')
+    expect(await intrus.lireFiche({ id: a })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    expect(ok(await intrus.listerObjets({ type: 'idee' })).map((l) => l.id)).not.toContain(a)
+    expect(await intrus.telechargerPieceJointe({ id: a, chemin: 'documents/x.pdf' })).toMatchObject({ ok: false, erreur: { code: 'objet_introuvable' } })
+    for (const qui of [w.admin, w.cas('c.lefevre', 'porteur')]) {
+      expect(await qui.lireFiche({ id: a })).toMatchObject({ ok: true })
+      expect(ok(await qui.listerObjets({ type: 'idee' })).map((l) => l.id)).toContain(a)
+    }
+  })
+
   it('l’architecte archive les idées une à une, motif facultatif ; elles sortent des onglets et restent lisibles de lui et du demandeur', async () => {
     const w = await mondeMenage()
     const a = ok(await w.cas('c.lefevre').deposerIdee({ titre: 'Première idée' })).id

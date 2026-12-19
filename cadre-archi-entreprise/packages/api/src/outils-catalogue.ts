@@ -18,6 +18,9 @@ export const DOMAINES_JAMAIS_EXPOSES: readonly string[] = ['chat', 'administrati
 /** Préfixes de chemin jamais offerts (annuaire des personnes, identité). */
 export const CHEMINS_JAMAIS_EXPOSES: readonly string[] = ['/settings/', '/me', '/sante']
 
+/** Restent lisibles en REST pour un client MCP (qui suis-je, l'API répond-elle), mais ne sont pas offerts comme tools. */
+const CHEMINS_REST_LIBRES: readonly string[] = ['/me', '/sante']
+
 export type ContexteOutils = {
   readonly roles: readonly Role[]
   readonly provenance: Provenance
@@ -32,11 +35,14 @@ const roleAutorise = (e: EntreeCatalogue, roles: readonly Role[]): boolean => {
   return roles.some((r) => permis.includes(r))
 }
 
+/** Route fermée aux modèles et aux clients externes (provenances `autre` et `assistant`) : domaine ou chemin jamais exposé, ou sortie en fichier ou en flux. Le hook de provenance de l'API l'applique aussi aux appels REST directs, pas seulement aux tools. */
+export const routeFermeeAuxModeles = (e: Pick<EntreeCatalogue, 'domaine' | 'chemin' | 'sortie'>): boolean =>
+  // `/me` (sa propre identité) et `/sante` restent lisibles en REST : un client MCP s'en sert pour savoir qui il est ; les tools, eux, ne les offrent pas (voir `operationVisible`).
+  DOMAINES_JAMAIS_EXPOSES.includes(e.domaine) || (!CHEMINS_REST_LIBRES.includes(e.chemin) && CHEMINS_JAMAIS_EXPOSES.some((p) => e.chemin.startsWith(p))) || e.sortie === 'fichier' || e.sortie === 'flux'
+
 /** Une opération est visible si : hors listes « jamais exposés », sans fichier en sortie, nature permise à la provenance, rôle autorisé, et **lecture ou aperçu** (les commandes passent par F08). */
 export const operationVisible = (e: EntreeCatalogue, ctx: Pick<ContexteOutils, 'roles' | 'provenance' | 'reglageAutre'>): boolean => {
-  if (DOMAINES_JAMAIS_EXPOSES.includes(e.domaine)) return false
-  if (CHEMINS_JAMAIS_EXPOSES.some((p) => e.chemin.startsWith(p))) return false
-  if (e.sortie === 'fichier' || e.sortie === 'flux') return false
+  if (routeFermeeAuxModeles(e) || CHEMINS_JAMAIS_EXPOSES.some((p) => e.chemin.startsWith(p))) return false
   if (e.nature === 'commande') return false
   if (!naturePermise(ctx.provenance, e.nature, ctx.reglageAutre)) return false
   return roleAutorise(e, ctx.roles)

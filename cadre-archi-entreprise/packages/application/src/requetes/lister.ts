@@ -5,6 +5,7 @@ import { budgetActif, extensionsActives, champsSansBudgetInactive, champsSansCap
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { avecStatutsAtteignables, type ResumeModifiable } from '../commandes/changer-statut.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { voitArchivee } from './visibilite-idees.ts'
 import { estType, resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { nomsDesDesignees, type NomsAffiches } from './noms.ts'
 import { finSupportDe, type FinSupportLigne } from './fin-support.ts'
@@ -237,7 +238,8 @@ export const calculerListe = async (
 
   const parametrage = entree.signal === 'porte_bloquee' ? await parametrageDe(deps) : undefined
   const lignes: LigneEtObjet[] = []
-  const visibles = await tousVisibles(deps, entree.type, entree.statut)
+  // Une idée archivée n'existe que pour l'architecte et son demandeur (LLD idéation § 5 bis.1), aussi par la liste générique.
+  const visibles = (await tousVisibles(deps, entree.type, entree.statut)).filter((o) => o.type !== 'idee' || o.statut !== 'archivee' || voitArchivee(utilisateur, o))
   const noms = await nomsDesDesignees(deps, visibles.flatMap(personnesDe))
   for (const o of visibles) {
     if (retenus !== undefined && !retenus.has(o.id)) continue

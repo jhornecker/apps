@@ -5,6 +5,7 @@ import rateLimit from '@fastify/rate-limit'
 import { enregistrerRoutes, type DepsRoutes } from './routes.ts'
 import { catalogueDe, decrire, noterRouteFastify, type EntreeCatalogue } from './catalogue.ts'
 import { ENTETE_INTERNE, enteteInterneValide, naturePermise, verifierJetonAssistant, type Provenance, type ReglageProvenanceAutre, type SecretsInternes } from './provenance.ts'
+import { routeFermeeAuxModeles } from './outils-catalogue.ts'
 import { enregistrerSwagger, estRouteSwagger } from './swagger.ts'
 import { activerAssistantMcp } from './registre-assistant.ts'
 import { CHEMIN_MCP_API, enregistrerMcpApi, type AppelOutilJournal } from './mcp-api.ts'
@@ -169,7 +170,7 @@ export const creerServeur = async (options: OptionsServeur = {}): Promise<Fastif
     if (gabarit === undefined || (req.method === 'POST' && gabarit === CHEMIN_MCP_API)) return
     naturesParRoute ??= new Map(catalogueDe(serveur).map((e): [string, EntreeCatalogue] => [`${e.methode} ${e.chemin}`, e]))
     const entree = naturesParRoute.get(`${req.method === 'HEAD' ? 'GET' : req.method} ${gabarit}`)
-    if (entree !== undefined && naturePermise(req.provenance, entree.nature, reglageAutre)) return
+    if (entree !== undefined && !routeFermeeAuxModeles(entree) && naturePermise(req.provenance, entree.nature, reglageAutre)) return
     options.refusProvenance?.({ provenance: req.provenance, nature: entree?.nature ?? 'hors_catalogue', operation: entree?.operation ?? 'hors_catalogue' })
     return reponse.code(403).send({ erreur: 'provenance_non_permise' })
   })
