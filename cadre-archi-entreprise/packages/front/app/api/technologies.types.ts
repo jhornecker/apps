@@ -137,7 +137,7 @@ export type LectureTechnologieApi = {
   /** Calculé par le serveur : gravité puis criticité. */
   applicationsImpactees: ApplicationImpacteeApi[]
   versions: { cycle: string; finRetenue: string | null; finAtteinte: boolean; niveau: NiveauFin | null; niveauLibelle?: string | null; applications: { id: string; titre: string }[]
-    origine: OrigineVersionApi; positionAConfirmer: boolean; sourceChangeeLe: string | null
+    origine: OrigineVersionApi; datesEnAttente: boolean; positionAConfirmer: boolean; sourceChangeeLe: string | null
     gestes: { positionner: Geste; revenirALaSource: Geste; garderCorrection: Geste }
   }[]
 }

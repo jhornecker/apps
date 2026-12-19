@@ -170,6 +170,7 @@
       "origine_manuelle": "saisie à la main",
       "suivi_non_rattachee": "pas encore rattachée à endoflife.date",
       "a_confirmer": "Position reprise de la version précédente : à confirmer.",
+      "dates_en_attente": "Dates en attente : la source était injoignable, le prochain passage les complète.",
       "confirmer": "Confirmer",
       "source_changee": "La source a changé une date le {le}.",
       "revenir_source": "Revenir à la source",
