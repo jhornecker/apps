@@ -3,8 +3,10 @@ import flashTextes from '../../front/app/locales/fr/flash.json' with { type: 'js
 import { creerFauxServeur } from '../src/serveur.ts'
 import type { BlocFlash as Bloc, FlashProfil } from '@cadre/domaine'
 
+// Un seul faux serveur pour les lectures du fichier : sa création coûte environ une seconde, et ces lectures ne changent que le rôle courant.
+let serveurPartage: ReturnType<typeof creerFauxServeur> | undefined
 const lire = async (role: string, profil?: string): Promise<FlashProfil> => {
-  const s = creerFauxServeur()
+  const s = (serveurPartage ??= creerFauxServeur())
   s.definirRole(role)
   return s.fetcher<FlashProfil>(`/api/flash-profil${profil === undefined ? '' : `?profil=${profil}`}`)
 }
@@ -41,7 +43,7 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
       expect((await lire('architecte', demande)).profil).toBe('architecte')
     }
     expect((await lire('lecteur', 'gouvernance_dsi')).lectureSeule).toBe(true)
-  }, 60_000) // 10 lectures complètes du Flash : 26 à 29 s en CI sur lot/mobile-pwa, au ras des 30 s par défaut
+  }, 60_000) // garde-fou : 10 lectures complètes du Flash coûtaient 26 à 29 s en CI avant le partage du faux serveur
 
   it('lecture seule : lecteur et directeur n’ont aucun geste d’action, seulement « consulter » ou un lien de navigation', async () => {
     for (const f of [await lire('lecteur')]) {
