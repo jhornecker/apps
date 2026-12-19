@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiNotation } from '~/api/notation'
 import Dialogue from '~/components/socle/Dialogue.vue'
@@ -24,7 +24,15 @@ const dialogue = ref<InstanceType<typeof Dialogue> | null>(null)
 const saisie = ref('')
 const trouvees = ref<readonly TechnologieRechercheeApi[]>([])
 const choisie = ref<string | null>(null)
-const versions = ref<string[]>([])
+/** Versions cochées par technologie : choisir une autre technologie garde les cases déjà cochées jusqu'à « Ajouter » (rejeu 19/12, B2). */
+const selections = ref<Record<string, string[]>>({})
+const connues = new Map<string, TechnologieRechercheeApi>()
+const versions = computed<string[]>({
+  get: () => (choisie.value === null ? [] : selections.value[choisie.value] ?? []),
+  set: (v) => { if (choisie.value !== null) selections.value = { ...selections.value, [choisie.value]: v } },
+})
+const aEnregistrer = computed(() => Object.entries(selections.value).filter(([, v]) => v.length > 0))
+const autresCochees = computed(() => aEnregistrer.value.filter(([k]) => k !== choisie.value).map(([k]) => connues.get(k)?.titre ?? k))
 const charge = ref(false)
 let minuteur: ReturnType<typeof setTimeout> | undefined
 let courante = 0
@@ -35,6 +43,7 @@ const chercher = async (): Promise<void> => {
     const r = await apiNotation.rechercherTechnologies({ id: props.application, q: saisie.value.trim() })
     if (numero !== courante) return
     trouvees.value = r
+    for (const x of r) connues.set(x.technologie, x)
     const unique = r.length === 1 ? r[0] : undefined
     // Un seul résultat : il est retenu d'office, avec les versions que le serveur pré-coche.
     if (unique !== undefined) retenir(unique)
@@ -49,17 +58,20 @@ const saisir = (): void => {
 }
 const retenir = (tec: TechnologieRechercheeApi): void => {
   choisie.value = tec.technologie
-  versions.value = tec.versions.filter((v) => v.coche).map((v) => v.cycle)
+  if (selections.value[tec.technologie] === undefined) selections.value = { ...selections.value, [tec.technologie]: tec.versions.filter((v) => v.coche).map((v) => v.cycle) }
 }
 const courante_ = (): TechnologieRechercheeApi | undefined => trouvees.value.find((x) => x.technologie === choisie.value)
 onMounted(() => void chercher())
 onBeforeUnmount(() => clearTimeout(minuteur))
 
 const valider = async (): Promise<void> => {
-  const tec = courante_()
-  if (tec === undefined || versions.value.length === 0) return
-  const action = tec.dejaLiee ? 'modifier' : 'ajouter'
-  const ok = await executer(() => api.gererLien({ id: props.application, action, lien: { type: 'utilise', cible: tec.technologie, versions: versions.value } }))
+  if (aEnregistrer.value.length === 0) return
+  const ok = await executer(async () => {
+    for (const [cle, vers] of aEnregistrer.value) {
+      const action = connues.get(cle)?.dejaLiee === true ? 'modifier' : 'ajouter'
+      await api.gererLien({ id: props.application, action, lien: { type: 'utilise', cible: cle, versions: vers } })
+    }
+  })
   if (ok) emit('ajoute')
 }
 </script>
@@ -154,12 +166,19 @@ const valider = async (): Promise<void> => {
         </fieldset>
       </li>
     </ul>
+    <p
+      v-if="autresCochees.length > 0"
+      class="aide"
+      role="status"
+    >
+      {{ t('notation.technologies.autres_cochees', { liste: autresCochees.join(', ') }) }}
+    </p>
     <MessageErreur :message="erreur" />
     <template #pied>
       <button
         type="button"
         class="valider"
-        :disabled="envoi || choisie === null || versions.length === 0"
+        :disabled="envoi || aEnregistrer.length === 0"
         @click="valider"
       >
         {{ courante_()?.dejaLiee === true ? t('notation.technologies.enregistrer') : t('notation.technologies.valider') }}
