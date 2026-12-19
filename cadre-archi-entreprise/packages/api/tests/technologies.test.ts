@@ -115,13 +115,14 @@ describe('synchronisation endoflife.date (UX-E10-F05)', () => {
   it('passage à la demande : journal rendu et lu ; lecteur refusé ; corps strict', async () => {
     await post('creerTechnologie', { titre: 'Node.js', categorie: 'socle_execution', produitEndoflife: 'nodejs' })
     await post('enregistrerVersion', { id: 'TEC-001', cycle: '22', suivreSource: true })
-    expect((await get('/technologies/synchronisation', 'lecteur')).json()).toEqual({ etat: 'actif', verrouille: false, reglage: true, frequenceJours: 7, derniere: null, erreur: null })
+    expect((await get('/technologies/synchronisation', 'lecteur')).json()).toEqual({ etat: 'actif', verrouille: false, reglage: true, frequenceJours: 7, derniere: null, aJourLe: null, erreur: null })
     expect((await post('synchroniserTechnologies', {}, 'lecteur')).statusCode).toBe(403)
     expect((await post('synchroniserTechnologies', { force: true })).statusCode).toBe(400)
     const s = await post('synchroniserTechnologies', {})
     expect(s.statusCode).toBe(200)
-    expect(s.json()).toMatchObject({ par: 'a.durand', produits: [{ produit: 'nodejs', statut: 'lu' }], nouvellesVersions: [{ technologie: 'TEC-001', cycle: '24' }] })
-    expect(source.appels).toEqual(['nodejs'])
+    expect(s.json()).toMatchObject({ par: 'a.durand', produits: [{ produit: 'nodejs', statut: 'lu' }], rattachements: [] })
+    // Un appel à l'ajout de la version (UX-E43 R2), un au passage.
+    expect(source.appels).toEqual(['nodejs', 'nodejs'])
     expect((await get('/technologies/synchronisation')).json()).toMatchObject({ etat: 'actif', derniere: { par: 'a.durand' } })
     expect((await get('/technologies/TEC-001')).json()).toMatchObject({ technologie: { versions: [{ cycle: '22', finSecurite: '2027-04-30', derniereVersion: '22.12.0' }] } })
   })
@@ -157,7 +158,7 @@ describe('planification hebdomadaire (LLD N5-1, N5-4)', () => {
       // Premier passage au démarrage : aucun passage antérieur.
       await vi.waitFor(() => expect(deps.journalSynchronisation.journaux).toHaveLength(1))
       expect(deps.journalSynchronisation.journaux[0]?.par).toBe('systeme')
-      expect(JSON.parse(lignes[0] ?? '{}')).toEqual({ evenement: 'synchronisation_technologies', produits: 0, erreurs: 0, changements: 0, nouvellesVersions: 0 })
+      expect(JSON.parse(lignes[0] ?? '{}')).toEqual({ evenement: 'synchronisation_technologies', produits: 0, erreurs: 0, changements: 0, rattachements: 0 })
       // Moins de 7 jours après : rien ; 7 jours après : un nouveau passage.
       horloge.avancer(7 * 86_400 - 1)
       expect(await p.verifier()).toBe('pas_du')

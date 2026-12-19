@@ -10,18 +10,17 @@ import { objets } from './outils.ts'
 const lecteur = (m: Awaited<ReturnType<typeof mondeL5>>) => ({ ...m.deps, identite: IdentiteMemoire.avecRoles('l.lecteur', 'lecteur') })
 
 describe('lireEcranTechnologies (F10)', () => {
-  it('groupe le catalogue par catégorie, compte, regroupe les changements et annonce les gestes', async () => {
+  it('groupe le catalogue par catégorie, compte, sert « À traiter » et annonce les gestes', async () => {
     const m = await mondeL5()
     const r = await lireEcranTechnologies(m.deps)({})
     if (!r.ok) throw new Error(JSON.stringify(r.erreur))
     const e = r.valeur
     expect(e.groupes.map((g) => g.categorie)).toEqual(['socle_execution', 'base_de_donnees', 'systeme', 'integration_plateforme', 'framework', 'progiciel', 'autre'])
     expect(e.compteurs.parPosition).toEqual({ invest: 3, strategic: 3, tolerate: 4, decommission: 3 })
-    expect(e.changements.map((c) => `${c.titre} ${c.cycle}:${c.aRevoir.map((a) => a.id).join(',')}`)).toEqual(['Node.js 22:APP-002', 'Windows Server 2016:', 'PostgreSQL 17:'])
-    expect(e.nouvellesVersions).toEqual([{ technologie: 'TEC-002', titre: 'PostgreSQL', cycle: '18' }])
-    expect(e.manuelles.map((x) => `${x.titre}:${x.cycle ?? '-'}:${x.etat}:${x.produitPropose ?? '-'}`)).toEqual([
-      'GED documentaire:7:saisie:ged-documentaire', 'Kafka:3:sans_calendrier:kafka', 'Kubernetes managé:-:a_saisir:kubernetes-manage', 'Progiciel ERP:6:saisie:progiciel-erp', 'Vue:3:sans_calendrier:-',
+    expect(e.aTraiter.entrees.map((x) => `${x.type}:${x.technologie}:${x.cycle}`)).toEqual([
+      'hors_support:TEC-008:8', 'sans_position:TEC-005:3', 'rattachement:TEC-006:null', 'rattachement:TEC-010:null', 'rattachement:TEC-011:null', 'rattachement:TEC-003:null',
     ])
+    expect(e.aTraiter.total).toBe(6)
     expect(e.gestes).toEqual({ creer: { permis: true, raison: null }, modifier: { permis: true, raison: null }, synchroniser: { permis: true, raison: null }, rattacher: { permis: true, raison: null } })
   })
 

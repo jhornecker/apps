@@ -6,6 +6,7 @@ import DialogueVersion from '~/components/technologies/DialogueVersion.vue'
 import PastillePosition from '~/components/technologies/PastillePosition.vue'
 import DialogueModification from '~/components/technologies/DialogueModification.vue'
 import OngletHistorique from '~/components/fiches/OngletHistorique.vue'
+import { useEnvoi } from '~/composables/useEnvoi'
 import { useFormat } from '~/composables/useFormat'
 import type { Geste } from '~/utils/notation'
 import { COULEUR_POSITION, POSITIONS_TECHNOLOGIE, type LectureTechnologieApi, type VersionApi } from '~/utils/technologies'
@@ -19,12 +20,13 @@ const emit = defineEmits<{ fermer: []; change: [] }>()
 const { t } = useI18n()
 const { date } = useFormat()
 const api = useApiTechnologies()
+const { erreur, executer } = useEnvoi()
 const lu = ref<LectureTechnologieApi | null>(null)
 const etat = ref<'chargement' | 'erreur' | 'pret'>('chargement')
 const correction = ref<VersionApi | null>(null)
 const ajout = ref(false)
 const modification = ref(false)
-const versionVide = (): VersionApi => ({ cycle: '', source: 'manuelle', motif: null, position: null, valeurSource: null, synchroniseeLe: null, finModifieeLe: null, sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false })
+const versionVide = (): VersionApi => ({ cycle: '', source: 'manuelle', motif: null, position: null, valeurSource: null, synchroniseeLe: null, finModifieeLe: null, positionAConfirmer: false, sourceChangeeLe: null, sortie: null, finSupportActif: null, finSecurite: null, supportEtendu: null, lts: false, derniereVersion: null, sansCalendrier: false, finAtteinte: false, supportActifTermine: false, supportEtenduTermine: false })
 let numero = 0
 const charger = async (): Promise<void> => {
   numero += 1
@@ -50,7 +52,15 @@ const positionner = async (cycle: string, valeur: string): Promise<void> => {
 const impactees = computed(() => lu.value?.applicationsImpactees ?? [])
 const raison = (a: { raison: string; finRetenue: string | null }): string =>
   t(`technologie.ecran.detail.raison_${a.raison}`, { date: a.finRetenue ? date(a.finRetenue, 'mois') : '' })
-const origine = (v: VersionApi): string => (v.source === 'manuelle' || v.finModifieeLe !== null ? t('technologie.ecran.detail.origine_corrigee') : t('technologie.ecran.detail.origine_source'))
+/** L'origine des dates vient du serveur (`source`, `corrigee`, `manuelle`) : le front ne la déduit plus. */
+const origine = (cycle: string): string => t(`technologie.ecran.detail.origine_${lecture(cycle)?.origine ?? 'manuelle'}`)
+/** Gestes du panneau : un refus du serveur est affiché (message traduit) au lieu d'être perdu ; la relecture ne suit qu'un succès. */
+const faire = async (appel: () => Promise<unknown>): Promise<void> => {
+  if (await executer(appel)) await apres()
+}
+const confirmer = (cycle: string, position: string | null): Promise<void> => faire(() => api.positionnerVersion({ id: props.id, cycle, position }))
+const revenir = (cycle: string): Promise<void> => faire(() => api.enregistrerVersion({ id: props.id, cycle, suivreSource: true }))
+const garder = (cycle: string): Promise<void> => faire(() => api.garderCorrection({ id: props.id, cycle }))
 const apres = async (): Promise<void> => {
   await charger()
   emit('change')
@@ -108,14 +118,18 @@ const apres = async (): Promise<void> => {
       </ul>
       <h3>{{ t('technologie.ecran.detail.suivi') }}</h3>
       <p class="suivi">
-        <template v-if="tec.produitEndoflife">
-          {{ lu.synchroniseeLe ? t('technologie.ecran.detail.suivi_source', { produit: tec.produitEndoflife, le: date(lu.synchroniseeLe) }) : t('technologie.ecran.detail.suivi_source_jamais', { produit: tec.produitEndoflife }) }}
+        <template v-if="lu.suivi.mode === 'endoflife'">
+          {{ lu.suivi.aJourLe ? t('technologie.ecran.detail.suivi_source', { produit: lu.suivi.produit, le: date(lu.suivi.aJourLe) }) : t('technologie.ecran.detail.suivi_source_jamais', { produit: lu.suivi.produit }) }}
+        </template>
+        <template v-else-if="lu.suivi.mode === 'manuel'">
+          {{ t('technologie.ecran.detail.suivi_main') }}
         </template>
         <template v-else>
-          {{ t('technologie.ecran.detail.suivi_main') }}
+          {{ t('technologie.ecran.detail.suivi_non_rattachee') }}
         </template>
       </p>
       <h3>{{ t('technologie.ecran.detail.versions') }}</h3>
+      <MessageErreur :message="erreur" />
       <p class="discret">
         {{ t('technologie.ecran.detail.positions_aide') }}
       </p>
@@ -169,8 +183,53 @@ const apres = async (): Promise<void> => {
               v-if="lecture(v.cycle)?.finRetenue"
               class="fin ecart"
               :class="lecture(v.cycle)?.niveau"
-            > {{ t(lecture(v.cycle)?.finAtteinte || lecture(v.cycle)?.niveau === 'hors_support' ? 'technologie.ecran.detail.fin_depassee' : 'technologie.ecran.detail.fin', { date: date(lecture(v.cycle)?.finRetenue, 'mois') }) }}</span>
-            <span class="discret origine"> · {{ origine(v) }}</span>
+            > {{ t(lecture(v.cycle)?.finAtteinte || lecture(v.cycle)?.niveau === 'hors_support' ? 'technologie.ecran.detail.fin_depassee' : 'technologie.ecran.detail.fin', { date: date(lecture(v.cycle)?.finRetenue) }) }}</span>
+            <span class="discret origine"> · {{ origine(v.cycle) }}</span>
+            <p
+              v-if="lecture(v.cycle)?.datesEnAttente"
+              class="a-confirmer"
+            >
+              {{ t('technologie.ecran.detail.dates_en_attente') }}
+            </p>
+            <p
+              v-if="lecture(v.cycle)?.positionAConfirmer"
+              class="a-confirmer"
+            >
+              {{ t('technologie.ecran.detail.a_confirmer') }}
+              <button
+                v-if="lecture(v.cycle)?.gestes.positionner.permis && v.position"
+                type="button"
+                class="bouton petit"
+                :aria-label="t('technologie.ecran.a_traiter.geste.confirmer_libelle', { titre: `${tec.titre} ${v.cycle}` })"
+                @click="confirmer(v.cycle, v.position)"
+              >
+                {{ t('technologie.ecran.detail.confirmer') }}
+              </button>
+            </p>
+            <p
+              v-if="lecture(v.cycle)?.sourceChangeeLe"
+              class="source-changee"
+            >
+              {{ t('technologie.ecran.detail.source_changee', { le: date(lecture(v.cycle)?.sourceChangeeLe) }) }}
+              <button
+                v-if="lecture(v.cycle)?.gestes.revenirALaSource.permis"
+                type="button"
+                class="bouton petit"
+                :aria-label="t('technologie.ecran.a_traiter.geste.revenir_libelle', { titre: `${tec.titre} ${v.cycle}` })"
+                @click="revenir(v.cycle)"
+              >
+                {{ t('technologie.ecran.detail.revenir_source') }}
+              </button>
+              <button
+                v-if="lecture(v.cycle)?.gestes.garderCorrection.permis"
+                type="button"
+                class="bouton petit"
+                :aria-label="t('technologie.ecran.a_traiter.geste.garder_libelle', { titre: `${tec.titre} ${v.cycle}` })"
+                @click="garder(v.cycle)"
+              >
+                {{ t('technologie.ecran.detail.garder_correction') }}
+              </button>
+            </p>
             <div class="apps">
               <IdLink
                 v-for="a in lecture(v.cycle)?.applications ?? []"
@@ -253,6 +312,7 @@ p { margin: 0 0 0.5rem; font-size: 0.86rem; }
 .versions { list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.86rem; }
 .versions li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--bordure); }
 .versions li:first-child { border-top: 0; }
+.a-confirmer, .source-changee { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: baseline; margin: 0.3rem 0 0; font-size: 0.82rem; color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); }
 .apps { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
 .fin.hors_support { color: color-mix(in srgb, var(--statut-ecart) 70%, var(--texte)); font-weight: 700; }
 .fin.moins_de_2_ans { color: color-mix(in srgb, var(--statut-attente) 70%, var(--texte)); font-weight: 600; }

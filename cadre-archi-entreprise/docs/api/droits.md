@@ -433,9 +433,12 @@
 | GET | `/technologies/:id` | lecture | lireTechnologie | architecte, decideur, porteur, lecteur, responsable_production |
 | PATCH | `/technologies/:id` | commande | modifierTechnologie | architecte |
 | POST | `/technologies/:id/attach` | commande | rattacherTechnologie | architecte |
+| POST | `/technologies/:id/reviewed` | commande | marquerRelue | architecte |
+| GET | `/technologies/:id/source-cycles` | lecture | lireCyclesSource | architecte |
 | POST | `/technologies/:id/versions` | commande | enregistrerVersion | architecte |
 | DELETE | `/technologies/:id/versions/:cycle` | commande | retirerVersion | architecte |
 | PATCH | `/technologies/:id/versions/:cycle` | commande | positionnerVersion | architecte |
+| POST | `/technologies/:id/versions/:cycle/keep-correction` | commande | garderCorrection | architecte |
 | GET | `/technologies/products` | lecture | rechercherProduitsEndoflife | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/technologies/screen` | lecture | lireEcranTechnologies | architecte, decideur, porteur, lecteur, responsable_production |
 | GET | `/technologies/synchronization` | lecture | lireSynchronisationTechnologies | architecte, decideur, porteur, lecteur, responsable_production |

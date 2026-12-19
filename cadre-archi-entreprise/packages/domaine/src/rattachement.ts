@@ -58,18 +58,37 @@ export const vouliezVousDire = (liste: readonly string[], saisie: string, max = 
     .map((x) => x.p)
 }
 
-export const PropositionProduit = z.strictObject({ produit: ProduitEndoflife, verifie: z.boolean() })
+export const PropositionProduit = z.strictObject({ produit: ProduitEndoflife, verifie: z.boolean(), exacte: z.boolean() })
 export type PropositionProduit = z.infer<typeof PropositionProduit>
 
 /**
- * Produit proposé pour un nom (RG-RAT-02), jamais posé d'office. Liste connue : le nom deviné s'il y figure (vérifié), sinon le plus proche,
+ * Produit proposé pour un nom (RG-RAT-02). `exacte` : le nom deviné figure tel quel dans la liste, seul cas de rattachement d'office (UX-E43 R1). Liste connue : le nom deviné s'il y figure (vérifié), sinon le plus proche,
  * sinon aucun. Liste absente (mode libre) : le nom deviné, non vérifié.
  */
 export const propositionProduit = (nom: string, liste: readonly string[] | null): PropositionProduit | null => {
   const devine = proposerProduit(nom)
   if (devine === null) return null
-  if (liste === null) return { produit: devine, verifie: false }
-  if (liste.includes(devine)) return { produit: devine, verifie: true }
+  if (liste === null) return { produit: devine, verifie: false, exacte: false }
+  if (liste.includes(devine)) return { produit: devine, verifie: true, exacte: true }
   const proche = vouliezVousDire(liste, devine, 1)[0]
-  return proche === undefined ? null : { produit: proche, verifie: true }
+  return proche === undefined ? null : { produit: proche, verifie: true, exacte: false }
+}
+
+type CandidatRattachement = { readonly id: string; readonly titre: string; readonly statut: string; readonly produitEndoflife: string | null; readonly suiviEndoflife: string | null }
+
+/**
+ * Rattachements d'office (UX-E43 R1) : les technologies actives « non rattachées » dont le nom deviné figure tel quel dans la liste officielle.
+ * Jamais d'office : une technologie `manuel` (choix explicite), un produit proche seulement, un produit que deux technologies donneraient (ex.
+ * « Java » et « Java SE ») ou qu'une autre technologie active porte déjà.
+ */
+export const rattachementsAutomatiques = (technologies: readonly CandidatRattachement[], liste: readonly string[]): { technologie: string; produit: string }[] => {
+  const actives = technologies.filter((t) => t.statut === 'active')
+  const dejaPris = new Set(actives.map((t) => t.produitEndoflife).filter((p): p is string => p !== null))
+  const propositions = actives
+    .filter((t) => t.produitEndoflife === null && t.suiviEndoflife === null)
+    .flatMap((t) => {
+      const p = propositionProduit(t.titre, liste)
+      return p?.exacte === true ? [{ technologie: t.id, produit: p.produit }] : []
+    })
+  return propositions.filter((p) => !dejaPris.has(p.produit) && propositions.filter((q) => q.produit === p.produit).length === 1)
 }

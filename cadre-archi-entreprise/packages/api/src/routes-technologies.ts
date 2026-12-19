@@ -1,5 +1,5 @@
 import {
-  CleTriCatalogue, EcranTechnologies, FiltreFinCatalogue, FiltrePosition, FiltreRattachement, LectureTechnologie, SortieRechercheProduits,
+  CleTriCatalogue, EcranTechnologies, FiltreFinCatalogue, FiltrePosition, FiltreRattachement, LectureCyclesSource, LectureTechnologie, SortieRechercheProduits,
 } from '@cadre/application'
 import {
   AppId, CatalogueTechnologies, CategorieTechnologie, CorrespondanceStack, CycleTechnologie, DateIso, DerniereVersion, EtatSynchronisation,
@@ -28,6 +28,8 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   commande(serveur, deps, 'rattacherTechnologie', strict({ id: TecId, produitEndoflife: ProduitEndoflife.nullable(), suiviEndoflife: SuiviEndoflife.nullable() }), Objet, (c, e) => c.rattacherTechnologie(e))
   commande(serveur, deps, 'enregistrerVersion', strict({ id: TecId, cycle: CycleTechnologie, suivreSource: z.boolean().optional(), ajout: z.boolean().optional(), dates: dates.optional(), motif: nul(motif) }), Objet, (c, e) => c.enregistrerVersion(e))
   commande(serveur, deps, 'positionnerVersion', strict({ id: TecId, cycle: CycleTechnologie, position: PositionTechnologie.nullable() }), Objet, (c, e) => c.positionnerVersion(e))
+  commande(serveur, deps, 'garderCorrection', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.garderCorrection(e), { bodyLimit: 1024 })
+  commande(serveur, deps, 'marquerRelue', strict({ id: TecId }), Objet, (c, e) => c.marquerRelue(e), { bodyLimit: 1024 })
   commande(serveur, deps, 'retirerVersion', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.retirerVersion(e))
   commande(serveur, deps, 'synchroniserTechnologies', strict({}), JournalSynchronisation, (c) => c.synchroniserTechnologies(), { bodyLimit: 1024 })
   // Route statique avant la route paramétrée : Fastify la préfère quel que soit l'ordre, l'ordre la rend lisible.
@@ -40,6 +42,7 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   }), EcranTechnologies, (c, e) => c.lireEcranTechnologies(e))
   // Recherche d'un produit endoflife.date (UX-E10-F15, N15-7) : nom et saisie bornés à 80 caractères, tout rôle reconnu.
   lecture(serveur, deps, '/technologies/products', z.object({ nom: court(80), q: court(80) }), SortieRechercheProduits, (c, e) => c.rechercherProduitsEndoflife(e))
+  lecture(serveur, deps, '/technologies/:id/source-cycles', z.object({ id: TecId }), LectureCyclesSource, (c, e) => c.lireCyclesSource(e))
   lecture(serveur, deps, '/technologies/synchronization', z.object({}), EtatSynchronisation, (c) => c.lireSynchronisationTechnologies())
   lecture(serveur, deps, '/technologies', z.object({}), CatalogueTechnologies, (c) => c.lireCatalogueTechnologies())
   lecture(serveur, deps, '/technologies/:id', z.object({ id: TecId }), LectureTechnologie, (c, e) => c.lireTechnologie(e))

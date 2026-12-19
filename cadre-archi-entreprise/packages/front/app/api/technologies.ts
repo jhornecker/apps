@@ -1,5 +1,5 @@
 import type { CategorieTechnologie } from '~/utils/technologies'
-import type { EcranTechnologiesApi, LectureTechnologieApi, RechercheProduitsApi } from './technologies.types'
+import type { CyclesSourceApi, EcranTechnologiesApi, LectureTechnologieApi, RechercheProduitsApi } from './technologies.types'
 import type { TransportApi } from './transport'
 
 /** Client d'API du référentiel des technologies (UX-E10-L2, L5, L7) : seul endroit où les chemins `technologies/…` et les commandes ci-dessous sont écrits. */
@@ -13,6 +13,9 @@ export const creerApiTechnologies = (t: TransportApi) => ({
     t.lire<EcranTechnologiesApi>(avecRequete('technologies/ecran', e.requete)),
   lireTechnologie: (e: { id: string }): Promise<LectureTechnologieApi> =>
     t.lire<LectureTechnologieApi>(`technologies/${encodeURIComponent(e.id)}`),
+  /** Versions que la source connaît pour une technologie rattachée (architecte). */
+  lireCyclesSource: (e: { id: string }): Promise<CyclesSourceApi> =>
+    t.lire<CyclesSourceApi>(`technologies/${encodeURIComponent(e.id)}/source-cycles`),
   /** `requete` : `nom=…&q=…`, déjà encodés et bornés. */
   rechercherProduits: (e: { requete: string }): Promise<RechercheProduitsApi> =>
     t.lire<RechercheProduitsApi>(`technologies/produits?${e.requete}`),
@@ -26,6 +29,10 @@ export const creerApiTechnologies = (t: TransportApi) => ({
     t.ecrire<undefined>('commandes/modifierTechnologie', 'POST', e),
   positionnerVersion: (e: { id: string; cycle: string; position: string | null }): Promise<void> =>
     t.ecrire<undefined>('commandes/positionnerVersion', 'POST', e),
+  garderCorrection: (e: { id: string; cycle: string }): Promise<void> =>
+    t.ecrire<undefined>('commandes/garderCorrection', 'POST', e),
+  marquerRelue: (e: { id: string }): Promise<void> =>
+    t.ecrire<undefined>('commandes/marquerRelue', 'POST', e),
   synchroniserTechnologies: (): Promise<{ produits: unknown[] }> =>
     t.ecrire<{ produits: unknown[] }>('commandes/synchroniserTechnologies', 'POST', {}),
 })

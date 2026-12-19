@@ -401,6 +401,10 @@ export const PERMISSIONS = {
   rechercherProduitsEndoflife: TOUS,
   enregistrerVersion: ARCHITECTE,
   positionnerVersion: ARCHITECTE,
+  // UX-E43 : suivi automatique, versions de la source, gestes de « À traiter » (architecte)
+  garderCorrection: ARCHITECTE,
+  marquerRelue: ARCHITECTE,
+  lireCyclesSource: ARCHITECTE,
   retirerVersion: ARCHITECTE,
   lireCatalogueTechnologies: TOUS,
   lireTechnologie: TOUS,

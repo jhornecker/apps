@@ -151,6 +151,7 @@
       "assistant_inactif": "L'assistant n'est pas configuré : la saisie manuelle reste entière.",
       "valeur_non_declaree": "On n'engage pas sans valeur : notez les quatre axes de valeur pour franchir la porte B.",
       "qualification_vide": "Répondez d'abord à la Qualification.",
+      "sans_objet": "Rien à faire sur cette version.",
       "statut": "Impossible dans le statut actuel de l'idée.",
       "perimetre": "Cette idée ne relève pas de votre périmètre.",
       "sans_perimetre": "Aucun périmètre ne vous est attribué.",

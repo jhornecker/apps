@@ -20,7 +20,9 @@ export const positionnerVersion =
       if (!lu.ok) return lu
       if (lu.valeur.statut !== 'active') return err({ code: 'etat_incompatible', id: lu.valeur.id, statut: lu.valeur.statut })
       const valeur = position === null ? null : position.data
-      if (lu.valeur.versions.find((v) => v.cycle === entree.cycle)?.position === valeur) return ok(lu.valeur)
+      const actuelle = lu.valeur.versions.find((v) => v.cycle === entree.cycle)
+      // Même position, déjà confirmée : rien à écrire ; « Confirmer » une position reprise de la version précédente écrit (UX-E43 R3).
+      if (actuelle?.position === valeur && !actuelle.positionAConfirmer) return ok(lu.valeur)
       const apres = positionnerVersionDans(lu.valeur, entree.cycle, valeur)
       if (!apres.ok) return apres
       const ecrit = await enregistrer(deps, apres.valeur, acces.valeur.id, noteAction('positionnerVersion'))
