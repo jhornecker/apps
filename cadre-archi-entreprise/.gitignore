@@ -19,3 +19,5 @@ calibrage-prive/
 .nuxt-maquette/
 .output-maquette/
 packages/front/dist
+packages/e2e/rapport/
+packages/e2e/resultats/

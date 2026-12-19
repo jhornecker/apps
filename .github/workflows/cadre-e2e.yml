@@ -1,0 +1,73 @@
+name: cadre-e2e
+
+# Filet de non-régression Playwright (TECH-E03-P01a) : l'application complète (front construit en session d'essai, API, rendu Python,
+# assistant et endoflife factices) sur le jeu fictif de référence, rechargé avant chaque fichier de parcours.
+# Bloquant pour les branches d'epic et de lot : un lot de TECH-E03 n'est fusionnable que si toute la suite passe.
+
+on:
+  push:
+    branches: ['epic/**', 'lot/**']
+    paths: ['cadre-archi-entreprise/**', '.github/workflows/cadre-e2e.yml']
+  pull_request:
+    branches: ['epic/**', 'lot/**', develop-cadre]
+    paths: ['cadre-archi-entreprise/**', '.github/workflows/cadre-e2e.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadre-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cadre-archi-entreprise
+
+jobs:
+  parcours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: cadre-archi-entreprise/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: cadre-archi-entreprise/pnpm-lock.yaml
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: cadre-archi-entreprise/services/rendu-python/requirements.txt
+      - run: pnpm install --frozen-lockfile
+      - name: Service de rendu (python-pptx)
+        run: pip install -r services/rendu-python/requirements.txt
+      - name: Chromium de Playwright
+        run: pnpm --filter @cadre/e2e exec playwright install --with-deps chromium
+      - name: Parcours (front construit, jeu rechargé avant chaque fichier)
+        run: pnpm e2e
+        env:
+          CADRE_E2E_PYTHON: python
+          CADRE_E2E_DOSSIER: ${{ runner.temp }}/cadre-e2e
+      - name: Rapport HTML
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: |
+            cadre-archi-entreprise/packages/e2e/rapport/
+            cadre-archi-entreprise/packages/e2e/resultats/
+          retention-days: 14
+      - name: Journaux des services
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-banc
+          path: ${{ runner.temp }}/cadre-e2e/journaux/
+          retention-days: 14

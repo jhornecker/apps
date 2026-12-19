@@ -45,5 +45,6 @@ pnpm test           # vitest sur tous les packages
 pnpm typecheck
 pnpm lint
 pnpm depcruise      # règles de dépendances hexagonales
+pnpm e2e            # filet Playwright (front construit, jeu fictif rechargé par fichier ; CADRE_E2E_PORT si 3000 est pris)
 docker compose up   # stack complète
 ```

@@ -4,6 +4,7 @@ import { ErreurConfigurationBff } from '../bff/config'
 export default defineNitroPlugin(() => {
   try {
     useBff()
+    useSessionEssai()
   } catch (e) {
     if (e instanceof ErreurConfigurationBff) {
       console.error(e.message)

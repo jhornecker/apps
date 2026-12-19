@@ -40,6 +40,13 @@ module.exports = {
       to: { dependencyTypes: ['core'] },
     },
     {
+      name: 'e2e-boite-noire',
+      comment: 'Le filet Playwright (TECH-E03-P01a) joue l’application de l’extérieur, par HTTP et le navigateur : il n’importe aucun paquet de Cadre.',
+      severity: 'error',
+      from: { path: '^packages/e2e/' },
+      to: { path: '^packages/', pathNot: '^packages/e2e/' },
+    },
+    {
       name: 'api-sans-front',
       severity: 'error',
       from: { path: '^packages/api/' },

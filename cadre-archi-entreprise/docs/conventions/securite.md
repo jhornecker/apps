@@ -8,6 +8,14 @@
 - **API non exposée au navigateur** : le BFF l'appelle avec le jeton d'accès de l'utilisateur. L'API vérifie le jeton (signature, audience, expiration) à chaque appel.
 - Lot 3 : les clients MCP appelleront l'API avec un jeton OAuth (bearer) émis par le même IdP.
 
+### Session d'essai (filet Playwright, TECH-E03-P01a) : développement et CI seulement
+
+- **But** : jouer les parcours de bout en bout sans IdP réel, sans jamais saisir d'identifiant. Activée par `CADRE_SESSION_ESSAI=actif` sur le BFF.
+- **Refusée hors essai local** : le BFF **refuse de démarrer** si `CADRE_SESSION_ESSAI=actif` et `NODE_ENV=production`, ou si `CADRE_URL_PUBLIQUE` n'est pas `http://localhost` / `http://127.0.0.1` (donc jamais derrière une URL https publique). Toute autre valeur que `actif` / `inactif` est refusée. Couvert par `packages/front/tests/server/session-essai.test.ts`. Sans la variable, les routes `/auth/essai/*` répondent 404.
+- **Fonctionnement** : le BFF joue un émetteur OIDC minimal sous `<url publique>/auth/essai` (découverte et JWKS ; clé ES256 tirée au démarrage, en mémoire, jamais écrite). `GET /auth/essai/session?role=<rôle>` signe un jeton d'accès pour l'utilisateur fictif `essai.<rôle>` (groupe `cadre-essai-<rôle>`) et pose la session comme un retour d'IdP : nouvelle session, cookie scellé, redirection interne seulement. Le navigateur ne voit toujours aucun jeton.
+- **L'API ne change pas** : configurée avec `CADRE_OIDC_ISSUER=<url publique>/auth/essai` et `CADRE_GROUPES_<RÔLE>=cadre-essai-<rôle>`, elle vérifie ce jeton comme tout autre (signature asymétrique, `iss`, `aud`, `exp`, groupes). Aucune route ni aucun contrôle de l'API ne connaît le mode d'essai.
+- La clé de session du banc (`CADRE_SESSION_CLE`) est tirée à chaque passage ; aucun secret n'est versionné.
+
 ## Autorisations
 
 - Rôles (architecte, décideur, porteur, lecteur) issus des **groupes de l'IdP**.
