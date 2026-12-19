@@ -47,7 +47,8 @@ describe('connexion OIDC', () => {
     const ctx = monter(fauxOidc({ echanger: async () => { throw erreur } }))
     const debut = await ctx.bff.connexion(requete('/auth/connexion'))
     const r = await ctx.bff.retour(requete('/auth/retour?code=x&state=s1', debut.cookies))
-    expect(r.statut).toBe(401)
+    expect(r.statut).toBe(302)
+    expect(r.entetes['location']).toBe('/connexion-impossible?motif=echec')
     const ligne = String(journal.mock.calls.at(-1)?.[0])
     expect(JSON.parse(ligne)).toEqual({ evenement: 'connexion_refusee', cause: 'OAUTH_RESPONSE_BODY_ERROR', erreur: 'invalid_client', aadsts: 'AADSTS7000215' })
     expect(ligne).not.toMatch(/Byb8Q|Trace|login/)
@@ -90,11 +91,12 @@ describe('connexion OIDC', () => {
 
   it('refuse un retour sans cookie d\'état, ou dont l\'échange échoue', async () => {
     const { bff } = monter()
-    expect((await bff.retour(requete('/auth/retour?code=x&state=s1'))).statut).toBe(400)
+    const sansEtat = await bff.retour(requete('/auth/retour?code=x&state=s1'))
+    expect([sansEtat.statut, sansEtat.entetes['location']]).toEqual([302, '/connexion-impossible?motif=echec'])
     const ctx = monter(fauxOidc({ echanger: async () => { throw new Error('state invalide') } }))
     const debut = await ctx.bff.connexion(requete('/auth/connexion'))
     const r = await ctx.bff.retour(requete('/auth/retour?code=x&state=faux', debut.cookies))
-    expect(r.statut).toBe(401)
+    expect(r.statut).toBe(302)
     expect(r.cookies.join()).not.toContain('cadre_session=')
   })
 

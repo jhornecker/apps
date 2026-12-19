@@ -183,7 +183,8 @@ export const creerBff = (deps: DepsBff) => {
         typeof charge['nonce'] !== 'string' ||
         typeof charge['verifier'] !== 'string'
       ) {
-        return json(400, { erreur: 'connexion_invalide' }, [effacerConnexion])
+        // Jamais de JSON brut au navigateur (securite.md) : une page lisible, avec un bouton pour réessayer (rejeu 19/12, F1).
+        return redirection('/connexion-impossible?motif=echec', [effacerConnexion])
       }
       const etat: EtatConnexion = { state: charge['state'], nonce: charge['nonce'], verifier: charge['verifier'] }
       let jetons
@@ -192,7 +193,7 @@ export const creerBff = (deps: DepsBff) => {
       } catch (e) {
         // Sans cette ligne, un secret erroné, une URI de redirection inconnue ou un scope refusé sont indiscernables.
         console.error(JSON.stringify({ evenement: 'connexion_refusee', ...diagnosticEchange(e) }))
-        return json(401, { erreur: 'connexion_refusee' }, [effacerConnexion])
+        return redirection('/connexion-impossible?motif=echec', [effacerConnexion])
       }
       const ancienne = await sessionDe(req)
       if (ancienne !== undefined) await magasin.supprimer(ancienne.id)
