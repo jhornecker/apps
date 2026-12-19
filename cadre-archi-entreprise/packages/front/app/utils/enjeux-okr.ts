@@ -37,6 +37,14 @@ export const formaterValeur = (valeur: number, unite: UniteResultat): string => 
 /** `3 / 4` pour un jalon, sinon la valeur avec son unité ; nul : `null` (à mesurer). */
 export const valeurActuelle = (r: Pick<ResultatCleApi, 'mode' | 'unite' | 'actuel' | 'cible'>): string | null =>
   r.actuel === null ? null : r.mode === 'jalon' ? `${nombre.format(r.actuel)}${NBSP}/${NBSP}${r.cible === null ? '?' : nombre.format(r.cible)}` : formaterValeur(r.actuel, r.unite)
+/** Pourquoi un résultat clé est « À mesurer » (clé de libellé), ou `null` s'il est mesuré. Aucune progression globale n'est calculée (décision H4). */
+export const raisonAMesurer = (r: Pick<ResultatCleApi, 'mode' | 'depart' | 'actuel' | 'cible' | 'progression'>): 'cible' | 'depart' | 'actuel' | 'calcul' | null => {
+  if (r.progression !== null) return null
+  if (r.cible === null) return 'cible'
+  if (r.mode !== 'jalon' && r.depart === null) return 'depart'
+  if (r.actuel === null) return r.mode === 'calcule' ? 'calcul' : 'actuel'
+  return null
+}
 export const valeurCibleFormatee = (r: Pick<ResultatCleApi, 'mode' | 'unite' | 'cible'>): string | null =>
   r.cible === null || r.mode === 'jalon' ? null : formaterValeur(r.cible, r.unite)
 /** État actuel ou cible d'un gap, repris d'un résultat clé : « Précision du stock magasin : 91 % ». */

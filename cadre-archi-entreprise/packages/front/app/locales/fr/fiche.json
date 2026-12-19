@@ -375,6 +375,7 @@
     "aucun": "Sans portefeuille"
   },
   "calendrier_valeur": "{plage} ({n} trimestre) | {plage} ({n} trimestres)",
+  "notations_regle": { "titre": "Applications qui notent cette règle ({n})", "aucune": "Aucune application ne la note encore : le verdict se pose depuis l'onglet Adéquation technique d'une application." },
   "calendrier_valeur_unique": "{plage} · {n} trimestre | {plage} · {n} trimestres",
   "planning_budget": {
     "calendrier": "Calendrier",

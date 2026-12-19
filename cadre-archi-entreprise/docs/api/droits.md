@@ -173,6 +173,7 @@
 | GET | `/decisions/:id/presented-file` | lecture | telechargerDossierPresente | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/:id/render` | commande | rendreDecision | architecte, decideur |
 | POST | `/decisions/adr/:id/decide` | commande | deciderAdr | decideur |
+| POST | `/decisions/adr/:id/export-slide` | lecture | exporterSlideDecision | architecte, decideur, porteur, lecteur, responsable_production |
 | POST | `/decisions/adr/:id/generate-review-pack` | commande | genererPackRevue | architecte |
 | POST | `/decisions/adr/:id/generate-slide` | commande | genererSlideDecision | architecte |
 | POST | `/decisions/adr/:id/register-for-review` | commande | inscrireAdrARevue | architecte |

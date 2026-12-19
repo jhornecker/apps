@@ -130,6 +130,7 @@ export const CHEMINS: Readonly<Record<string, CheminCommande>> = {
   redigerBrouillonDecision: P('/decisions/adr/draft'),
   genererPackRevue: P('/decisions/adr/:id/generate-review-pack'),
   genererSlideDecision: P('/decisions/adr/:id/generate-slide'),
+  exporterSlideDecision: P('/decisions/adr/:id/export-slide'),
 
   // Instances et revues
   planifierRevue: P('/reviews'),

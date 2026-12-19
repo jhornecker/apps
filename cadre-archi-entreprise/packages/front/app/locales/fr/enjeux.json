@@ -14,6 +14,12 @@
   "cible": "→ {cible}",
   "progression_atteinte": "· {n} % atteint",
   "a_mesurer": "À mesurer",
+  "raison_a_mesurer": {
+    "cible": "Aucune cible n'est fixée.",
+    "depart": "La valeur de départ manque : sans elle, la progression ne se calcule pas.",
+    "actuel": "Aucune valeur actuelle n'est saisie.",
+    "calcul": "Le calcul n'a pas encore de valeur (aucune application concernée, ou valeur de départ manquante)."
+  },
   "mode": {
     "calcule": "Calculé par Cadre",
     "saisi": "Saisi",

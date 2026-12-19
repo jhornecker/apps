@@ -45,6 +45,7 @@ export const SortieFiche = z.object({
   finDeSupport: SortieFinSupport.nullable(),
   etats: z.record(z.string(), z.unknown()).nullable(),
   alertesLiens: z.array(z.object({ lien: z.string(), cible: z.string(), titre: z.string(), code: z.string().nullable(), depreciele: DateIso, motif: z.string() })),
+  notations: z.array(z.object({ application: z.string(), titre: z.string(), niveau: z.string() })).nullable(),
   gestesEnjeu: z.object({ deprecier: z.boolean(), retablir: z.boolean(), supprimer: z.boolean() }).nullable(),
   depreciation: z.object({ le: DateIso, par: z.string(), motif: z.string() }).nullable(),
 }) satisfies z.ZodType<Fiche>

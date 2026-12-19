@@ -66,6 +66,8 @@ export type ActionConfig = {
   /** Types d'objets dont le titre doit rester unique : le formulaire refuse un titre déjà pris (comparaison sans casse) avant d'envoyer. */
   titreUniqueParmi?: readonly TypeObjet[]
   /** Seconde commande envoyée juste après la première (p. ex. créer un écart puis le rattacher à la non-conformité) : elle reçoit le résultat de la première. */
+  /** La commande renvoie un fichier (nom, type, contenuBase64) : on le télécharge sans rien enregistrer. */
+  telecharge?: boolean
   puis?: (resultat: unknown, idObjet: string | undefined) => { commande: string; corps: Record<string, unknown> } | undefined
   /** Action réservée à une extension : masquée tant qu'elle est inactive. */
   extension?: 'architecture'
@@ -110,6 +112,7 @@ export const ACTIONS: Readonly<Record<TypeObjet, readonly ActionConfig[]>> = {
     // Décision : par la configuration commune (`utils/decision.ts`), en séance depuis l'ordre du jour ou hors séance depuis la fiche.
     { ...configDecision(), champs: [{ cle: 'revue', kind: 'reference', types: ['instance'], statuts: ['ordre_du_jour_valide'] }, ...configDecision().champs.map((c) => (c.cle === 'issue' ? { ...c, options: ['accepte', 'refuse', 'reporte', 'complement_demande'] } : c))], visible: (o) => o.statut === 'soumise' || o.statut === 'acceptee' },
     { cle: 'generer_slide', commande: 'genererSlideDecision', roles: ARCH, champs: [] },
+    { cle: 'telecharger_slide', commande: 'exporterSlideDecision', roles: ARCH, champs: [], telecharge: true },
     { cle: 'remplacer', commande: 'remplacerAdr', roles: ARCH, champs: [requis({ cle: 'remplacePar', kind: 'reference', types: ['decision'] })], visible: (o) => o.statut === 'acceptee' },
   ],
   nc: [

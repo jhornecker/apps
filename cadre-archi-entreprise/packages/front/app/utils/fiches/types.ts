@@ -49,6 +49,8 @@ export type FicheApi = {
   finDeSupport?: FinDeSupportApi | null
   /** UX-E42, enjeu seulement : gestes permis (déprécier, rétablir, supprimer) ; `null` pour un autre type. */
   gestesEnjeu?: GestesEnjeuApi | null
+  /** Règle seulement : applications qui la notent (rejeu 19/12, B3). */
+  notations?: readonly { application: string; titre: string; niveau: string }[] | null
   /** UX-E42-F06, enjeu déprécié seulement : données de l'état (date, auteur, motif) pour le bandeau ; `null` sinon. */
   depreciation?: DepreciationFicheApi | null
 }
@@ -118,5 +120,7 @@ export type FicheVue = {
   alertesLiens?: readonly AlerteLienApi[]
   finDeSupport?: FinDeSupportApi | null
   gestesEnjeu?: GestesEnjeuApi | null
+  /** Règle seulement : applications qui la notent (rejeu 19/12, B3). */
+  notations?: readonly { application: string; titre: string; niveau: string }[] | null
   depreciation?: DepreciationFicheApi | null
 }
