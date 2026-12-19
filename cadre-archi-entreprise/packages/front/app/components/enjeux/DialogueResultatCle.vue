@@ -137,6 +137,7 @@ const enregistrer = async (): Promise<void> => {
             v-model="critiques"
             type="checkbox"
           >{{ t('enjeux.resultat.critiques') }}
+          <small class="aide">{{ t('enjeux.resultat.critiques_aide') }}</small>
         </label>
         <label v-else>{{ t('enjeux.resultat.regle') }}
           <input
@@ -218,6 +219,7 @@ label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.88rem; }
 @media (max-width: 56.25rem) { label { grid-template-columns: minmax(0, 1fr); } }
 input, select { font: inherit; font-weight: 400; padding: 0.45rem 0.6rem; color: var(--texte); background: var(--surface); border: 1px solid var(--bordure-controle); border-radius: var(--rayon-petit); }
 label.case { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.aide { color: var(--texte-secondaire); font-size: 0.85rem; }
 .erreur-champ { font-weight: 400; font-size: 0.8rem; color: color-mix(in srgb, var(--statut-ecart) 75%, var(--texte)); }
 .note { margin: 0; color: var(--texte-secondaire); font-size: 0.78rem; }
 </style>

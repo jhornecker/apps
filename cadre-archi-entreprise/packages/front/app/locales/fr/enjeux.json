@@ -108,6 +108,7 @@
     },
     "etiquette": "Étiquette",
     "critiques": "Applications critiques seulement",
+    "critiques_aide": "Ne compte que les applications de criticité haute.",
     "regle": "Identifiant de la règle (REG-…)",
     "note_calcule": "La valeur actuelle est calculée par Cadre à chaque lecture.",
     "valider_creation": "Créer le résultat clé",
