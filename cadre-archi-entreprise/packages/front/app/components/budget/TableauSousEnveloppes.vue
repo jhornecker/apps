@@ -25,7 +25,7 @@ const lignes = computed(() => props.tableau.map((l) => ({
   cle: l.ligne, libelle: t(`budget.initiative.tableau.${l.ligne}`, { pct: props.accompagnementPct }),
   total: formaterK(l.total), anterieur: formaterK(l.anterieur), exercice: formaterK(l.exercice), report: formaterK(l.report),
 })))
-const classe = (l: Readonly<Record<string, unknown>>): string | undefined => (String(l['cle']).startsWith('total') ? 'total' : l['cle'] === 'accompagnement' ? 'accompagnement' : undefined)
+const classe = (l: Readonly<Record<string, unknown>>): string | undefined => (String(l['cle']).startsWith('total') ? 'total' : l['cle'] === 'accompagnement' || l['cle'] === 'transverses' ? 'accompagnement' : undefined)
 </script>
 
 <template>

@@ -170,7 +170,7 @@ export type ComplementsInitiativeApi = {
   /** UX-E36 : la même lecture que `GET /budget/initiatives/:id/landing` (l'en-tête y lit la part projetée et le dépassement). */
   atterrissage?: LectureAtterrissageApi
 }
-export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement'; total: number; anterieur: number; exercice: number; report: number }
+export type LigneSousEnveloppesApi = { ligne: 'capex' | 'opex' | 'total_nature' | 'interne' | 'externe' | 'total_realisation' | 'accompagnement' | 'transverses'; total: number; anterieur: number; exercice: number; report: number }
 export type BornesApi = { debut: string; fin: string }
 // --- Consommé et atterrissage d'une initiative (UX-E36) : réponses de `GET /budget/initiatives/:id/landing`, rien n'est recalculé ici ---
 

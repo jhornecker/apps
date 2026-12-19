@@ -411,6 +411,7 @@
     "ligne_opex": "Fonctionnement (opex)",
     "ligne_build": "Coût de build",
     "ligne_accompagnement": "dont accompagnement ({pct} % de l'externe)",
+    "ligne_transverses": "dont transverses et architecture (en plus)",
     "ligne_run": "Coût de run, dès la livraison",
     "run_valeur": "{montant} k€ par an",
     "run_aucun": "aucun",

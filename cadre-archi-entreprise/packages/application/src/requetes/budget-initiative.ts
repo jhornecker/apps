@@ -1,7 +1,7 @@
 import {
   agregatsCapexOpex, tjmInterne, type OrigineTjm, tableauSousEnveloppes, type TableauSousEnveloppes, bornesDuPhasage, buildParTrimestre, chargeDeLExercice, grouperTransverses, trimestresDuPhasage, chargeInterne, compositionAllouee, chargeTransverse, comparerIds, contexteMontants, coutTotalAlloue, err, ExerciceId, montantsInitiative, ok, trimestresDeLExercice, pourcentageTransverse, ratiosComposition,
   type AgregatsCapexOpex, type BornesTrimestres, type GroupeTransverse, type TrimestrePhasage, type CodeParametre, type IniId, type CompositionMontants, type Exercice, type ExerciceCalcul, type Initiative, type MontantsInitiative, type Result, type TrimestreMontants,
-  transversesEnPlusPct,
+  transversesEnPlusPct, supplementTransverses, facteurAlloue,
 } from '@cadre/domaine'
 import { libelleValeur } from '../chat/modele/libelles-modele.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -147,7 +147,7 @@ const complementsInitiative = (initiative: Initiative, exercice: ExerciceCalcul,
     accompagnementPct: taux,
     composition: { interne: r(comp.interne), externe: r(comp.externe), accompagnement: r(comp.accompagnement), capex: r(comp.capex), opex: r(comp.opex) },
     partsExercice: { sousEnveloppes: m.sousEnveloppesAllouees.map((x) => r(x.montant * partDeLExercice)), accompagnement: r(m.accompagnement.alloue * partDeLExercice) },
-    tableau: tableauSousEnveloppes(comp, { anterieur: m.partAnterieure, exercice: m.buildExercice, report: m.report }),
+    tableau: tableauSousEnveloppes(comp, { anterieur: m.partAnterieure, exercice: m.buildExercice, report: m.report }, supplementTransverses(initiative, taux, tr) * facteurAlloue(initiative, taux, tr)),
     chargeInterne: { euros: r(charge.euros), jh: Math.round(charge.jh * 100) / 100 },
     transverses,
     transversesAffichees: grouperTransverses(transverses).map((g) => ({ ...g, jh: r2(g.jh) })),

@@ -35,6 +35,16 @@ describe('faux serveur : transverses en plus du coût saisi (RG-BUD-23)', () => 
     expect(apres.build.total).toBe(avant.build.total + apres.build.transverses)
     expect(apres.etat.demande).toBe(avant.etat.demande + apres.build.transverses)
   })
+
+  it('« Je dépasse » : la base inclut les transverses, l\'écart compte le supplément sur la hausse', async () => {
+    const s = creerFauxServeur()
+    await s.fetcher('/api/commandes/definirTransversesInitiative', { method: 'POST', body: { id: 'INI-004', exercice: 'EXE-2027', enPlus: true } })
+    const r = await s.fetcher<{ accorde: number; controle: { ecart: number }; avant: { build: { transverses: number } }; apres: { build: { transverses: number } } }>(
+      '/api/commandes/declarerDepassement', { method: 'POST', body: { id: 'INI-004', motif: 'Prix des licences', ajustements: [{ lot: 'INI-004-L1', delta: 30_000 }], simuler: true } })
+    expect(r.avant.build.transverses).toBeGreaterThan(0)
+    expect(r.apres.build.transverses).toBeGreaterThan(r.avant.build.transverses)
+    expect(r.controle.ecart).toBeGreaterThan(30_000)
+  })
 })
 
 describe('faux serveur : « Je dépasse » (UX-E40, W8)', () => {
