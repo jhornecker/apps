@@ -186,6 +186,12 @@ const apres = async (): Promise<void> => {
             > {{ t(lecture(v.cycle)?.finAtteinte || lecture(v.cycle)?.niveau === 'hors_support' ? 'technologie.ecran.detail.fin_depassee' : 'technologie.ecran.detail.fin', { date: date(lecture(v.cycle)?.finRetenue) }) }}</span>
             <span class="discret origine"> · {{ origine(v.cycle) }}</span>
             <p
+              v-if="lecture(v.cycle)?.datesEnAttente"
+              class="a-confirmer"
+            >
+              {{ t('technologie.ecran.detail.dates_en_attente') }}
+            </p>
+            <p
               v-if="lecture(v.cycle)?.positionAConfirmer"
               class="a-confirmer"
             >

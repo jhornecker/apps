@@ -1464,6 +1464,7 @@ export const technologieNode: LectureTechnologieApi = {
       ],
       "niveauLibelle": "fin de support dans 4 mois",
       "origine": "source",
+      "datesEnAttente": false,
       "positionAConfirmer": false,
       "sourceChangeeLe": null,
       "gestes": {
@@ -1489,6 +1490,7 @@ export const technologieNode: LectureTechnologieApi = {
       "applications": [],
       "niveauLibelle": "fin de support dans 16 mois",
       "origine": "source",
+      "datesEnAttente": false,
       "positionAConfirmer": false,
       "sourceChangeeLe": null,
       "gestes": {
@@ -1514,6 +1516,7 @@ export const technologieNode: LectureTechnologieApi = {
       "applications": [],
       "niveauLibelle": "hors support",
       "origine": "source",
+      "datesEnAttente": false,
       "positionAConfirmer": false,
       "sourceChangeeLe": null,
       "gestes": {

@@ -67781,6 +67781,9 @@
                           "positionAConfirmer": {
                             "type": "boolean"
                           },
+                          "datesEnAttente": {
+                            "type": "boolean"
+                          },
                           "sourceChangeeLe": {
                             "anyOf": [
                               {
@@ -67821,6 +67824,7 @@
                           "niveauLibelle",
                           "origine",
                           "positionAConfirmer",
+                          "datesEnAttente",
                           "sourceChangeeLe",
                           "gestes"
                         ],

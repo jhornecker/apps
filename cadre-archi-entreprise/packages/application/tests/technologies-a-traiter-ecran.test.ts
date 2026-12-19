@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Application, Objet } from '@cadre/domaine'
-import { IdentiteMemoire, JournalSynchronisationMemoire, lireEcranTechnologies, lireTechnologie, SourceCycleDeVieMemoire, synchroniserTechnologies } from '../src/index.ts'
+import { enregistrerVersion, IdentiteMemoire, JournalSynchronisationMemoire, lireEcranTechnologies, lireTechnologie, SourceCycleDeVieMemoire, synchroniserTechnologies } from '../src/index.ts'
 import { monde } from './outils.ts'
 
 // UX-E43 T4 : bloc « À traiter » de l'écran, suivi et origine du panneau, servis par le serveur ; données fictives.
@@ -69,5 +69,13 @@ describe('lireTechnologie : suivi, origine et gestes (UX-E43)', () => {
     await m.poser(tec('TEC-002', 'Maison', { suiviEndoflife: 'manuel' }), tec('TEC-003', 'Autre'))
     expect((await lireTechnologie(m.deps)({ id: 'TEC-002' }))).toMatchObject({ ok: true, valeur: { suivi: { mode: 'manuel', produit: null, aJourLe: null } } })
     expect((await lireTechnologie(m.deps)({ id: 'TEC-003' }))).toMatchObject({ ok: true, valeur: { suivi: { mode: 'non_rattachee' } } })
+  })
+  it('version ajoutée sans date (source injoignable) : « dates en attente », levé dès que la source a répondu', async () => {
+    const m = monde()
+    await m.poser(tec('TEC-005', 'Redis', { produitEndoflife: 'redis', versions: [{ cycle: '7.2', source: 'endoflife', position: 'strategic', finSecurite: '2027-08-15' }] }))
+    await enregistrerVersion(m.deps)({ id: 'TEC-005', cycle: '7.4', suivreSource: true })
+    const r = await lireTechnologie(m.deps)({ id: 'TEC-005' })
+    const attente = r.ok ? r.valeur.versions.map((v) => [v.cycle, v.datesEnAttente]) : []
+    expect(attente).toEqual(expect.arrayContaining([['7.4', true], ['7.2', false]]))
   })
 })

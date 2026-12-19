@@ -9,6 +9,10 @@ import { geste } from './notation-parc.ts'
 import { suiviTechnologie, SuiviTechnologie } from './suivi-technologies.ts'
 import { delaiEnClair, niveauEnClair } from './fin-support.ts'
 
+const datesEnAttente = (t: Technologie, v: Technologie['versions'][number]): boolean =>
+  t.produitEndoflife !== null && v.synchroniseeLe === null && v.valeurSource === null
+  && v.sortie === null && v.finSupportActif === null && v.finSecurite === null && v.supportEtendu === null && !v.sansCalendrier && !v.finAtteinte
+
 export const LectureTechnologie = z.strictObject({
   technologie: Technologie,
   ...DetailTechnologie.shape,
@@ -18,6 +22,8 @@ export const LectureTechnologie = z.strictObject({
     /** Origine des dates, calculée par le serveur (UX-E43) : `source`, `corrigee` ou `manuelle`. */
     origine: OrigineVersion,
     positionAConfirmer: z.boolean(),
+    /** Version ajoutée sans date (source injoignable) : le prochain passage la complète (UX-E43 R2). */
+    datesEnAttente: z.boolean(),
     /** Version corrigée dont la source a changé une date depuis la correction : date du constat, sinon nulle. */
     sourceChangeeLe: DateIso.nullable(),
     gestes: z.strictObject({ positionner: Geste, revenirALaSource: Geste, garderCorrection: Geste }),
@@ -52,7 +58,7 @@ export const lireTechnologie =
       const stockee = technologie.versions.find((x) => x.cycle === v.cycle)
       const origine = stockee === undefined ? 'manuelle' : origineVersion(stockee)
       return {
-        ...v, niveauLibelle: niveauEnClair(v.niveau, v.finRetenue === null ? null : delaiEnClair(v.finRetenue, deps.horloge.aujourdhui())), origine, positionAConfirmer: stockee?.positionAConfirmer ?? false, sourceChangeeLe: stockee?.sourceChangeeLe ?? null,
+        ...v, niveauLibelle: niveauEnClair(v.niveau, v.finRetenue === null ? null : delaiEnClair(v.finRetenue, deps.horloge.aujourdhui())), origine, datesEnAttente: stockee !== undefined && datesEnAttente(technologie, stockee), positionAConfirmer: stockee?.positionAConfirmer ?? false, sourceChangeeLe: stockee?.sourceChangeeLe ?? null,
         gestes: {
           positionner: active ? geste(acces.valeur, 'positionnerVersion') : SANS_OBJET,
           revenirALaSource: active && origine === 'corrigee' ? geste(acces.valeur, 'enregistrerVersion') : SANS_OBJET,
