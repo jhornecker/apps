@@ -147,7 +147,7 @@ describe('NC depuis un verdict', () => {
     const m = await preparer()
     await noter(m)
     await ouvrirNcDepuisVerdict(m.deps)({ id: 'APP-001', gravite: 'majeure' })
-    const f = await lireFiche(m.deps)({ id: 'REG-INT-01' })
+    const f = await lireFiche(m.deps)({ id: 'REG-INT-01' as ObjetId })
     expect(f.ok).toBe(true)
     if (!f.ok) return
     expect(f.valeur.notations).toEqual([{ application: 'APP-001', titre: expect.any(String), niveau: 'non_conforme' }])
