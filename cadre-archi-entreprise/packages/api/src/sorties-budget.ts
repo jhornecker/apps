@@ -302,7 +302,7 @@ export const SortiePlanningBudget = z.strictObject({
   periode: z.strictObject({ debut: Trimestre, fin: Trimestre, duree: z.number().int() }).nullable(),
   lots: z.array(z.strictObject({
     id: z.string(), titre: z.string(), parDefaut: z.boolean(), statut: z.string(), equipe: z.string().nullable(), debut: Trimestre.nullable(), fin: Trimestre.nullable(), duree: z.number().int(),
-    dependDe: z.array(z.string()), avantDemarrage: z.boolean(), capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), interne: z.number(),
+    dependDe: z.array(z.string()), avantDemarrage: z.boolean(), capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), interne: z.number(), accompagnement: z.number(),
   })),
   build: z.strictObject({ capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), accompagnement: z.number() }),
   run: z.strictObject({ annuel: z.number(), debut: Trimestre.nullable() }).nullable(),
@@ -320,6 +320,7 @@ const EffetDepassement = z.strictObject({
   build: z.strictObject({ capex: z.number(), opex: z.number(), total: z.number(), externe: z.number(), accompagnement: z.number() }),
   demande: z.number(),
   charge: SortiePlanningBudget.shape.charge,
+  periode: SortiePlanningBudget.shape.periode,
 })
 export const SortieDepassement = z.strictObject({
   decision: z.enum(['direct', 'comite']),
@@ -327,6 +328,9 @@ export const SortieDepassement = z.strictObject({
   demande: z.string().nullable(),
   accorde: z.number(),
   demandeEnCours: z.boolean(),
+  deduit: z.array(z.strictObject({ cause: z.enum(['delai', 'charge', 'perimetre']), lot: z.string(), montant: z.number() })),
+  avisArchitecte: z.boolean(),
+  decalageFin: z.number().int(),
   controle: z.strictObject({ ecart: z.number(), direct: z.boolean(), plafondKeur: z.number().nullable(), plafondPct: z.number().nullable(), bloquant: z.enum(['keur', 'pct', 'les_deux']).nullable() }),
   avant: EffetDepassement,
   apres: EffetDepassement,

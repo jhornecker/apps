@@ -1,4 +1,4 @@
-import { err, ok, vuePlanningBudget, type Initiative, type IniId, type Result, type VuePlanningBudget } from '@cadre/domaine'
+import { err, ok, vuePlanningBudget, type ContexteCharge, type Exercice, type Initiative, type IniId, type Result, type VuePlanningBudget } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { budgetActif, exigerBudget } from '../extensions.ts'
 import { autoriser } from '../securite/autoriser.ts'
@@ -28,9 +28,15 @@ export const lirePlanningBudgetInitiative =
 export const vuePlanningBudgetDe = async (deps: DepsRequete & DepsPlanning, i: Initiative): Promise<VuePlanningBudget & { readonly dureeMaxTrimestres: number; readonly tjmFigeLe: string | null }> => {
   const exercice = budgetActif(deps) ? exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui()) : undefined
   const max = await dureeMaxCourante(deps)
-  // RG-CHG-01 : charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée.
-  const calcul = exercice === undefined ? undefined : await exerciceCalcul(deps, exercice)
-  const contexte = calcul === undefined ? undefined : { tjm: calcul.tjm, joursTrimestre: joursTrimestreDe(calcul), portefeuille: i.portefeuille, equipeInitiative: i.equipe }
+  const contexte = await contexteChargeDe(deps, i, exercice)
   // Exercice clos : le TJ de l'époque (figé à la clôture) sert au calcul et son jour est rappelé ; exercice ouvert : jamais de photo, le TJ en vigueur.
   return { ...vuePlanningBudget(i, exercice?.accompagnementExternePct ?? 0, max, contexte), dureeMaxTrimestres: max, tjmFigeLe: exercice?.tjmFige?.le ?? null }
+}
+
+/** RG-CHG-01 : contexte de la charge indicative au TJ en vigueur (équipe, portefeuille, global) ; le budget reste maître, aucune affectation n'est stockée. */
+export const contexteChargeDe = async (deps: DepsRequete, i: Initiative, exercice?: Exercice | undefined): Promise<ContexteCharge | undefined> => {
+  const e = exercice ?? (budgetActif(deps) ? exerciceDuJour(await tousVisibles(deps, 'exercice'), deps.horloge.aujourdhui()) : undefined)
+  if (e === undefined) return undefined
+  const calcul = await exerciceCalcul(deps, e)
+  return { tjm: calcul.tjm, joursTrimestre: joursTrimestreDe(calcul), portefeuille: i.portefeuille, equipeInitiative: i.equipe }
 }

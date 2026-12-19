@@ -37,7 +37,10 @@ export type LotPlanningBudget = {
   readonly opex: number
   readonly total: number
   readonly externe: number
+  /** Interne, accompagnement compris (RG-BUD-05). */
   readonly interne: number
+  /** Accompagnement interne de l'externe du lot, déjà compris dans `total`, `capex` et `interne`. */
+  readonly accompagnement: number
 }
 
 /** RG-CHG-01 : charge indicative d'un lot (jamais une affectation) : budget interne ÷ TJ résolu, répartie sur la durée du lot. */
@@ -86,18 +89,20 @@ export const vuePlanningBudget = (i: InitiativePlanningBudget, accompagnementPct
   const lots: LotPlanningBudget[] = i.lots.map((l) => {
     const p = placements[l.id]
     const b = budgetDuLot(i.sousEnveloppes, l)
+    // RG-BUD-02 et 05 : l'accompagnement interne de l'externe (taux de l'exercice × externe du lot) s'ajoute au build du lot, en interne et en capex.
+    const acc = Math.round((b.externe * accompagnementPct) / 100)
     return {
       id: l.id, titre: l.titre, parDefaut: l.parDefaut === true, statut: l.statut, equipe: l.equipe,
       debut: p?.debut ?? null, fin: p === undefined ? null : trimestreDe(indexDe(p.debut) + p.duree - 1), duree: p?.duree ?? l.dureeTrimestres ?? 1,
       dependDe: l.liens.filter((x) => x.type === 'depend_de').map((x) => x.cible),
-      avantDemarrage: avant.has(l.id), capex: b.capex, opex: b.opex, total: b.total, externe: b.externe, interne: b.interne,
+      avantDemarrage: avant.has(l.id), capex: b.capex + acc, opex: b.opex, total: b.total + acc, externe: b.externe, interne: b.interne + acc, accompagnement: acc,
     }
   })
   const compte = lots.filter((l) => l.statut !== 'abandonne')
   const build = {
     capex: compte.reduce((t, l) => t + l.capex, 0), opex: compte.reduce((t, l) => t + l.opex, 0),
     total: compte.reduce((t, l) => t + l.total, 0), externe: compte.reduce((t, l) => t + l.externe, 0),
-    accompagnement: Math.round((compte.reduce((t, l) => t + l.externe, 0) * accompagnementPct) / 100),
+    accompagnement: compte.reduce((t, l) => t + l.accompagnement, 0),
   }
   const etendue = calendrierDepuisLots(datee)
   const places = Object.values(placements)

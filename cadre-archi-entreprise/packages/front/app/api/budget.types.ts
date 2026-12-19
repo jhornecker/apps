@@ -823,7 +823,7 @@ export type SaisieInitiative =
 /** Onglets Planning et Budget par lot (UX-E40) : lecture calculée par le serveur (`GET /budget/initiatives/:id/planning-budget`). */
 export type LotPlanningBudgetApi = {
   id: string; titre: string; parDefaut: boolean; statut: string; equipe: string | null; debut: string | null; fin: string | null; duree: number
-  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number; interne: number
+  dependDe: string[]; avantDemarrage: boolean; capex: number; opex: number; total: number; externe: number; interne: number; accompagnement: number
 }
 export type VuePlanningBudgetApi = {
   periode: { debut: string; fin: string; duree: number } | null
@@ -841,7 +841,7 @@ export type VuePlanningBudgetApi = {
   tjmFigeLe: string | null
 }
 
-export type EffetDepassementApi = { build: VuePlanningBudgetApi['build']; demande: number; charge: VuePlanningBudgetApi['charge'] }
+export type EffetDepassementApi = { build: VuePlanningBudgetApi['build']; demande: number; charge: VuePlanningBudgetApi['charge']; periode: VuePlanningBudgetApi['periode'] }
 /** Réponse de « Je dépasse » : `decision` direct (appliquée sauf simulation) ou comité (demande budgétaire créée sauf simulation). */
 export type DepassementApi = {
   decision: 'direct' | 'comite'
@@ -849,6 +849,9 @@ export type DepassementApi = {
   demande: string | null
   accorde: number
   demandeEnCours: boolean
+  deduit: { cause: 'delai' | 'charge' | 'perimetre'; lot: string; montant: number }[]
+  avisArchitecte: boolean
+  decalageFin: number
   controle: { ecart: number; direct: boolean; plafondKeur: number | null; plafondPct: number | null; bloquant: 'keur' | 'pct' | 'les_deux' | null }
   avant: EffetDepassementApi
   apres: EffetDepassementApi
@@ -860,4 +863,16 @@ export type ReglagePlanningApi = {
   seuilDepassementPct: number | null
   seuilsEffectifs: { keur: number | null; pct: number | null }
   erreur?: string | null
+}
+
+/** Les quatre causes de « Je dépasse » ; au moins une. Montants en euros, variation signée par lot. */
+export type EntreeDepassementApi = {
+  id: string
+  motif: string
+  empreinte?: string
+  ajustements?: readonly { lot: string; delta: number }[]
+  delais?: readonly { lot: string; trimestres: number }[]
+  renforts?: readonly { lot: string; personnes: number }[]
+  perimetre?: { description: string; cout: number; lot?: string; nouvelleApplication?: boolean; donneesSensibles?: boolean }
+  simuler?: boolean
 }

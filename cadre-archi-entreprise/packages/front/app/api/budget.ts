@@ -1,7 +1,7 @@
 import type { HistoriqueExerciceApi } from '~/utils/historique'
 import type {
   ApercuArbitrageApi, ApercuClotureApi, ApercuOuvertureApi, ApercuResteAFaireApi, CoutValeurApi, EntreeAppliquerLissage, EntreeOuvrirCampagne, EntreeModifierCampagne,
-  FicheArbitrageApi, GrilleCampagneApi, LectureMontantsInitiativeApi, VuePlanningBudgetApi, DepassementApi, ReglagePlanningApi, ResultatCampagneApi, ResultatProposerLissageApi, RoadmapBudgetApi, RoadmapCampagneApi,
+  FicheArbitrageApi, GrilleCampagneApi, LectureMontantsInitiativeApi, VuePlanningBudgetApi, DepassementApi, EntreeDepassementApi, ReglagePlanningApi, ResultatCampagneApi, ResultatProposerLissageApi, RoadmapBudgetApi, RoadmapCampagneApi,
   RoadmapCapacitaireApi, SynthesesCampagnesApi, SyntheseCampagnePeriodeApi,
   ChampsFonctionTransverse, ChampsParametresExercice, ChampsParametresPortefeuille, ComparaisonSnapshotApi, DecisionActee, EntreeCloturerCampagne, EntreeCloturerExercice, EntreeReviserResteAFaire, FiltresHistoriqueExercice, LectureExerciceApi,
   LectureAtterrissageApi, SuiviConsommeApi, LigneArbitrageApi, ListeExercicesApi, RunApi, SousEnveloppeApi, StatutBudget, ListeSnapshotsApi, PassageExerciceApi, PrevisualisationActeApi, ResultatOuvertureApi,
@@ -120,7 +120,7 @@ export const creerApiBudget = (t: TransportApi) => ({
   definirPlanning: (e: { dureeMaxTrimestres?: number; seuilDepassementKeur?: number | null; seuilDepassementPct?: number | null }): Promise<ReglagePlanningApi> =>
     t.ecrire<ReglagePlanningApi>('commandes/definirPlanning', 'POST', e),
   // « Je dépasse » (UX-E40, W8) : `simuler` calcule l'effet sans rien écrire ; sinon applique en direct ou envoie la demande au comité.
-  declarerDepassement: (e: { id: string; motif: string; ajustements: readonly { lot: string; delta: number }[]; simuler?: boolean }): Promise<DepassementApi> =>
+  declarerDepassement: (e: EntreeDepassementApi): Promise<DepassementApi> =>
     t.ecrire<DepassementApi>('commandes/declarerDepassement', 'POST', e),
   // Consommé, modulation et rallonge (UX-E36) : le serveur calcule l'atterrissage et sert les gestes permis.
   lireAtterrissage: (e: { id: string; etalerJusqua?: string }): Promise<LectureAtterrissageApi> =>
