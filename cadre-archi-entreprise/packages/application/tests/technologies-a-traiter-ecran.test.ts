@@ -79,3 +79,40 @@ describe('lireTechnologie : suivi, origine et gestes (UX-E43)', () => {
     expect(attente).toEqual(expect.arrayContaining([['7.4', true], ['7.2', false]]))
   })
 })
+
+describe('synchroniserTechnologies : ligne par ligne et conversion en ligne (UX-E43 §6)', () => {
+  const REDIS = [{ cycle: '7.2', releaseDate: '2023-08-15', eol: '2027-08-15' }, { cycle: '6', releaseDate: '2020-09-01', eol: '2024-01-31' }]
+  const monter = async () => {
+    const m = monde()
+    await m.poser(
+      tec('TEC-010', 'Redis', { produitEndoflife: 'redis', versions: [
+        { cycle: '7.2', source: 'manuelle', finSecurite: '2027-08-15' },
+        { cycle: '6', source: 'manuelle', finSecurite: '2025-01-01' },
+      ] }),
+      tec('TEC-011', 'Autre', { produitEndoflife: 'redis2', versions: [{ cycle: '1', source: 'manuelle', finSecurite: '2030-01-01' }] }),
+    )
+    const source = new SourceCycleDeVieMemoire({ redis: REDIS, redis2: [{ cycle: '1', eol: '2031-01-01' }] }).produits(['redis', 'redis2'])
+    return { m, deps: { ...m.deps, sourceCycleDeVie: source, journalSynchronisation: new JournalSynchronisationMemoire() } }
+  }
+  it('une seule technologie : convertie (même date → source, date différente → corrigée), les autres intactes, passage général non daté', async () => {
+    const { m, deps } = await monter()
+    const r = await synchroniserTechnologies(deps)({ id: 'TEC-010' })
+    expect(r.ok).toBe(true)
+    const lu = await lireTechnologie(deps)({ id: 'TEC-010' })
+    expect(lu.ok && lu.valeur.versions.map((v) => [v.cycle, v.origine]).toSorted()).toEqual([['6', 'corrigee'], ['7.2', 'source']])
+    const autre = await lireTechnologie(deps)({ id: 'TEC-011' })
+    expect(autre.ok && autre.valeur.versions[0]?.origine).toBe('manuelle')
+    expect(await deps.journalSynchronisation.lire()).toMatchObject({ dernier: null })
+    expect(m).toBeDefined()
+  })
+  it('toutes à la fois, rejouée : rien ne change la seconde fois ; non rattachée : refus', async () => {
+    const { m, deps } = await monter()
+    await m.poser(tec('TEC-012', 'Maison'))
+    await synchroniserTechnologies(deps)()
+    const avant = await lireTechnologie(deps)({ id: 'TEC-011' })
+    await synchroniserTechnologies(deps)()
+    expect(await lireTechnologie(deps)({ id: 'TEC-011' })).toEqual(avant)
+    expect(avant.ok && avant.valeur.versions[0]?.origine).toBe('corrigee')
+    expect(await synchroniserTechnologies(deps)({ id: 'TEC-012' })).toMatchObject({ ok: false, erreur: { detail: 'technologie_non_rattachee' } })
+  })
+})

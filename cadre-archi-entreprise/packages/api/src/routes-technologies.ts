@@ -31,7 +31,7 @@ export const enregistrerRoutesTechnologies = (serveur: FastifyInstance, deps: De
   commande(serveur, deps, 'garderCorrection', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.garderCorrection(e), { bodyLimit: 1024 })
   commande(serveur, deps, 'marquerRelue', strict({ id: TecId }), Objet, (c, e) => c.marquerRelue(e), { bodyLimit: 1024 })
   commande(serveur, deps, 'retirerVersion', strict({ id: TecId, cycle: CycleTechnologie }), Objet, (c, e) => c.retirerVersion(e))
-  commande(serveur, deps, 'synchroniserTechnologies', strict({}), JournalSynchronisation, (c) => c.synchroniserTechnologies(), { bodyLimit: 1024 })
+  commande(serveur, deps, 'synchroniserTechnologies', strict({ id: TecId.optional() }), JournalSynchronisation, (c, e) => c.synchroniserTechnologies(e), { bodyLimit: 1024 })
   // Route statique avant la route paramétrée : Fastify la préfère quel que soit l'ordre, l'ordre la rend lisible.
   // Écran du référentiel (UX-E10-F10) : filtres, tri, groupes, changements et gestes rendus par le serveur.
   const court = (max: number) => z.string().max(max).optional()

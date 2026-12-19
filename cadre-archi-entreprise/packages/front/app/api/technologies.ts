@@ -33,8 +33,9 @@ export const creerApiTechnologies = (t: TransportApi) => ({
     t.ecrire<undefined>('commandes/garderCorrection', 'POST', e),
   marquerRelue: (e: { id: string }): Promise<void> =>
     t.ecrire<undefined>('commandes/marquerRelue', 'POST', e),
-  synchroniserTechnologies: (): Promise<{ produits: unknown[] }> =>
-    t.ecrire<{ produits: unknown[] }>('commandes/synchroniserTechnologies', 'POST', {}),
+  /** Sans `id` : toutes les technologies ; avec `id` : une seule (ligne par ligne). */
+  synchroniserTechnologies: (id?: string): Promise<{ produits: unknown[] }> =>
+    t.ecrire<{ produits: unknown[] }>('commandes/synchroniserTechnologies', 'POST', id === undefined ? {} : { id }),
 })
 export type ApiTechnologies = ReturnType<typeof creerApiTechnologies>
 export const useApiTechnologies = (): ApiTechnologies => creerApiTechnologies(useApi())

@@ -67870,6 +67870,9 @@
                       ],
                       "additionalProperties": false
                     },
+                    "gesteMettreAJour": {
+                      "$ref": "#/components/schemas/S_4e8ec9d7f7a0"
+                    },
                     "synchroniseeLe": {
                       "anyOf": [
                         {
@@ -67941,6 +67944,7 @@
                     "produitPropose",
                     "versions",
                     "suivi",
+                    "gesteMettreAJour",
                     "synchroniseeLe",
                     "applicationsImpactees"
                   ],
@@ -69893,7 +69897,12 @@
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
-                "properties": {},
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^TEC-\\d{3,}$"
+                  }
+                },
                 "additionalProperties": false,
                 "required": []
               }

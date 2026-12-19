@@ -1541,6 +1541,10 @@ export const technologieNode: LectureTechnologieApi = {
     "produit": "nodejs",
     "aJourLe": "2026-12-06"
   },
+  "gesteMettreAJour": {
+    "permis": true,
+    "raison": null
+  },
   "applicationsImpactees": [
     {
       "id": "APP-002",
