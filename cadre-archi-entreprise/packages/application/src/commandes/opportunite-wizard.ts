@@ -1,5 +1,5 @@
 import {
-  AppId, avecCompletude, CategorieInitiative, compacterWsjf, fusionnerWsjf, DateSouhaitee, DureeTrimestres, EnjId, err, IniId, ok, PersonneDesignee, QUESTIONS_QUALIFICATION, Valeur,
+  AppId, avecCompletude, CategorieInitiative, compacterWsjf, fusionnerWsjf, DateSouhaitee, DureeTrimestres, EnjId, err, estActif, IniId, ok, PersonneDesignee, QUESTIONS_QUALIFICATION, Valeur,
   type Initiative, type Lien, type Result,
 } from '@cadre/domaine'
 import { z } from 'zod'
@@ -45,7 +45,7 @@ export const verifierBlocs = async (deps: DepsEcriture, blocs: BlocsOpportunite)
     for (const id of blocs.enjeux) {
       const e = await deps.depot.lire(id)
       if (!e.ok) return err({ code: 'objet_introuvable', id })
-      if (e.valeur.type === 'enjeu' && e.valeur.depreciation !== null) return err(validation('enjeux', 'cible_depreciee'))
+      if (e.valeur.type === 'enjeu' && !estActif(e.valeur)) return err(validation('enjeux', 'cible_depreciee'))
     }
   }
   if (blocs.applications !== undefined) {

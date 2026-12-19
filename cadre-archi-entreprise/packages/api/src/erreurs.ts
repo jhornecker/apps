@@ -42,6 +42,7 @@ export const statutHttp = (erreur: ErreurCommande): number => {
     case 'maximum_strategiques_atteint':
     case 'choix_operationnels_requis':
     case 'enjeu_rattache':
+    case 'transition_par_commande_dediee':
     case 'titre_deja_pris':
     case 'plafond_donnees_maitres':
     case 'paire_deja_decidee':

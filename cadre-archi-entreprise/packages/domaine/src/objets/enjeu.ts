@@ -3,22 +3,39 @@ import { EnjId, RegId } from '../id.ts'
 import { DateIso } from '../temps.ts'
 import { champsCommuns, Personne, PersonneDesignee } from './commun.ts'
 
-/** UX-E42 : `abandonne` n'existe plus, remplacé par la dépréciation (champ `depreciation`, statut inchangé). Un ancien fichier est converti à la lecture. */
-export const StatutEnjeu = z.enum(['propose', 'valide'])
+/**
+ * UX-E42-F06 : `deprecie` est un statut (un objet a un seul état, son statut). Il ne se pose et ne se retire que par `deprecierEnjeu` / `retablirEnjeu`.
+ * `abandonne` (avant UX-E42) n'existe plus : un ancien fichier se lit `deprecie` (lecture tolérante).
+ */
+export const StatutEnjeu = z.enum(['propose', 'valide', 'deprecie'])
+export type StatutEnjeu = z.infer<typeof StatutEnjeu>
+/** Statut que « Rétablir » rend à un enjeu déprécié. */
+export const StatutAvantDepreciation = z.enum(['propose', 'valide'])
+/** UX-E42-F06 : un résultat clé est actif ou déprécié (sans cycle de vie propre : il n'est pas un objet). */
+export const StatutResultatCle = z.enum(['actif', 'deprecie'])
 
 /**
- * UX-E42 (LLD `docs/lld/depreciation.md`) : dépréciation d'un enjeu ou d'un résultat clé. Posée et retirée par les seules commandes
- * `deprecierEnjeu`, `retablirEnjeu`, `deprecierResultatCle`, `retablirResultatCle` ; jamais modifiable par `modifierObjet`.
+ * UX-E42 (LLD `docs/lld/depreciation.md` § 9) : **données de l'état déprécié** d'un enjeu ou d'un résultat clé, pas un état : l'état est `statut`.
+ * Non nulles si et seulement si `statut` vaut `deprecie` (invariant). Posées et retirées par les seules commandes `deprecierEnjeu`, `retablirEnjeu`,
+ * `deprecierResultatCle`, `retablirResultatCle` ; jamais modifiables par `modifierObjet`. Pour savoir si un enjeu est actif : `estActif`, jamais ce champ.
  */
 export const MotifDepreciation = z.string().trim().min(1).max(500)
-export const Depreciation = z.strictObject({
+export const DepreciationResultat = z.strictObject({
   le: DateIso,
   par: Personne,
   motif: MotifDepreciation,
   /** Enjeu dont la dépréciation a emporté celui-ci (résultat clé, opérationnel) ; nul : déprécié seul. */
   cascade: EnjId.nullable().default(null),
 })
+export type DepreciationResultat = z.infer<typeof DepreciationResultat>
+/** Données de l'état déprécié d'un enjeu : `avant` est le statut que « Rétablir » lui rend (RG-DEP-02). */
+export const Depreciation = DepreciationResultat.extend({ avant: StatutAvantDepreciation })
 export type Depreciation = z.infer<typeof Depreciation>
+
+/** Invariant UX-E42-F06 : les données de la dépréciation existent si et seulement si le statut est `deprecie`. */
+const etatCoherent = (o: { readonly statut: string; readonly depreciation: unknown }, ctx: z.RefinementCtx): void => {
+  if ((o.depreciation !== null) !== (o.statut === 'deprecie')) ctx.addIssue({ code: 'custom', path: ['depreciation'], message: 'etat_incoherent' })
+}
 export const OrigineEnjeu = z.enum(['sdsi', 'initiative'])
 /** Un enjeu stratégique se décline en enjeux opérationnels (lien `repond_a`), qui portent les résultats clés. */
 export const NiveauEnjeu = z.enum(['strategique', 'operationnel'])
@@ -76,10 +93,12 @@ export const ResultatCle = z
     echeance: DateIso.nullable().default(null),
     calcul: CodeCalcul.nullable().default(null),
     misAJourLe: DateIso.nullable().default(null),
-    depreciation: Depreciation.nullable().default(null),
+    statut: StatutResultatCle.default('actif'),
+    depreciation: DepreciationResultat.nullable().default(null),
   })
   .superRefine((r, ctx) => {
     for (const [path, message] of anomaliesResultat(r)) ctx.addIssue({ code: 'custom', path: [path], message })
+    etatCoherent(r, ctx)
   })
 export type ResultatCle = z.infer<typeof ResultatCle>
 
@@ -97,8 +116,5 @@ export const Enjeu = z.strictObject({
   resultatsCles: z.array(ResultatCle).max(MAX_RESULTATS_CLES_STOCKES).default([]),
   depreciation: Depreciation.nullable().default(null),
   ...champsCommuns,
-})
+}).superRefine(etatCoherent)
 export type Enjeu = z.infer<typeof Enjeu>
-
-/** UX-E42 : un enjeu ou un résultat clé est actif tant qu'il n'est pas déprécié. */
-export const enjeuActif = (o: { readonly depreciation: Depreciation | null }): boolean => o.depreciation === null

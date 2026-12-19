@@ -51,6 +51,7 @@
   "snapshot_deja_acte": "Cette image figée est déjà actée en décision.",
   "maximum_strategiques_atteint": "Le nombre maximal d'enjeux stratégiques est atteint.",
   "choix_operationnels_requis": "Cet enjeu stratégique a encore des enjeux opérationnels actifs : choisissez de les déprécier aussi ou de les rattacher à un autre enjeu stratégique.",
+  "transition_par_commande_dediee": "Ce statut ne se change pas ici : utilisez « Déprécier » ou « Rétablir ».",
   "enjeu_rattache": "Cet enjeu est rattaché à d'autres objets : il ne se supprime pas, dépréciez-le.",
   "annuelle_existante": "La campagne annuelle de cet exercice est déjà ouverte.",
   "campagne_existante": "Une campagne est déjà ouverte sur cette période : ajoutez-y le portefeuille.",

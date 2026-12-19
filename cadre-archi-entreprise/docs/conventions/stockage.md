@@ -190,6 +190,12 @@ CREATE VIRTUAL TABLE recherche USING fts5(id, titre, corps);
 - Dans les fichiers : `echeance` d'un gap omise tant qu'elle est nulle, `resultats_cles` d'un enjeu omis tant qu'il est vide.
 - `parametrage/enjeux.yaml` (`max_strategiques`) est relu à chaque lecture ; absent : le défaut (4) ; invalide : le dernier paramétrage valide reste servi.
 
+## « Déprécié » est un statut (étape `deprecie_statut`, UX-E42-F06)
+
+- Un enjeu déprécié s'écrit `statut: deprecie` avec le bloc `depreciation` (`le`, `par`, `motif`, `cascade`, `avant`) ; un résultat clé déprécié porte `statut: deprecie` et son bloc `depreciation` (sans `avant`). `statut: actif` d'un résultat clé et `depreciation: null` sont omis du fichier. Un fichier qui contredit l'invariant (statut `deprecie` sans bloc, ou l'inverse) est refusé à l'écriture et illisible à la lecture (`fichier_invalide`).
+- **Lecture tolérante** (`format.ts`, `deprecieEnStatut`) : un fichier d'avant (bloc `depreciation` à côté d'un statut `propose` ou `valide`) se lit `statut: deprecie`, `avant` = l'ancien statut ; un résultat clé qui porte un bloc se lit `deprecie`. Un ancien `abandonne` se lit `deprecie`, `avant: valide`.
+- Étape **`deprecie_statut`** (en fin d'`ETAPES_MIGRATION`), idempotente, à blanc possible : `modifie` / `statut_deprecie` ; `ignore` / `deja_migre`. Un fichier sans dépréciation n'est ni écrit ni journalisé. La note d'écriture `deprecierEnjeu` / `retablirEnjeu` ne change pas ; l'historique montre aussi le changement de statut.
+
 ## Capacité staffée par les équipes (étape `capacite_equipes`)
 
 - Une ligne de `portefeuilles` d'un exercice ne porte plus `capacite_etp` : la capacité en ETP d'un portefeuille se déduit, trimestre par trimestre, des `personnes` de ses équipes actives dans `parametrage/portefeuilles.yaml` (section `equipes`). Les fonctions `transverses` gardent leur `capacite_etp`.

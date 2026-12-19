@@ -1,4 +1,4 @@
-import {
+import { estActif,
   liensBloquantSuppression, avecCompletude, calendrierDe, err, etatsApplication, etatsInitiative, etatsSeance, estOrpheline, maturiteChiffrageRevues, objetVisible, ok, objetCible, reponsesDeduites, tailleDepuisCharge,
   type CalendrierInitiative, type Exercice, type Initiative, type MaturiteChiffrage, type TailleMacro, type CapId, type Capacite, type Lien, type LienGerable, type LienEntrant, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { LecteurParametragePortefeuilles } from '../ports/parametrage-portefeuilles.ts'
@@ -73,6 +73,8 @@ export type Fiche = {
   alertesLiens: readonly AlerteLienDeprecie[]
   /** UX-E42, enjeu seulement : gestes permis à cet utilisateur dans l'état de l'enjeu (la commande revalide). `null` pour un autre type. */
   gestesEnjeu: { deprecier: boolean; retablir: boolean; supprimer: boolean } | null
+  /** UX-E42-F06, enjeu déprécié seulement : données de l'état (date, auteur dont le nom est dans `noms`, motif) pour le bandeau de la fiche. `null` sinon. */
+  depreciation: { le: string; par: string; motif: string } | null
 }
 
 const permis = (u: Utilisateur, action: Action): boolean => u.roles.some((r) => (PERMISSIONS[action] as readonly string[]).includes(r))
@@ -82,8 +84,8 @@ const gestesEnjeuDe = (objet: Objet, u: Utilisateur, entrants: Fiche['entrants']
   if (objet.type !== 'enjeu') return null
   const bloquants = liensBloquantSuppression(objet, entrants.map((e) => ({ type: e.lien.type, id: e.source.id })))
   return {
-    deprecier: objet.depreciation === null && permis(u, 'deprecierEnjeu'),
-    retablir: objet.depreciation !== null && permis(u, 'retablirEnjeu'),
+    deprecier: estActif(objet) && permis(u, 'deprecierEnjeu'),
+    retablir: !estActif(objet) && permis(u, 'retablirEnjeu'),
     supprimer: bloquants.length === 0 && permis(u, 'supprimerEnjeu'),
   }
 }
@@ -203,6 +205,7 @@ export const lireFiche =
       qualificationDeduite: initiative === null ? null : reponsesDeduites(initiative),
       finDeSupport: objet.type === 'application' ? finSupportDe(objet, await tous(deps.index, 'technologie'), deps.horloge.aujourdhui()) : null,
       alertesLiens: await (async () => { const c = await contexteEnjeux(deps); return alertesLiensDeprecies(objet, c.enjeux, c.codes) })(),
+      depreciation: objet.type === 'enjeu' && !estActif(objet) && objet.depreciation ? { le: objet.depreciation.le, par: objet.depreciation.par, motif: objet.depreciation.motif } : null,
       gestesEnjeu: objet.type === 'enjeu' ? gestesEnjeuDe(objet, acces.valeur, (await deps.index.liensEntrants(objet.id)).map((e) => ({ source: { id: e.source as string }, lien: { type: e.lien.type } }))) : null,
       etats: initiative !== null ? { qualification: etatsInitiative(initiative) } : objet.type === 'application' ? etatsApplication(objet) : objet.type === 'instance' ? etatsSeance(objet, null) : null,
     })

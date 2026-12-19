@@ -1,4 +1,4 @@
-import { comparerCodes, err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
+import { estActif, comparerCodes, err, ok, ordreMatrice, CodeParametre, Priorite, StatutInitiative, type EnjId, type GapId, type IniId, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { validation } from '../commandes/commun.ts'
 import type { ErreurCommande } from '../commandes/commun.ts'
@@ -80,10 +80,10 @@ const comparerEnjeux = (rangs: ReadonlyMap<string, RangEnjeu>) => (a: string | n
 }
 
 /** Rang d'un enjeu dans l'arbre : (indice du stratégique, 0 pour lui-même, 1 + indice de l'opérationnel sous lui) ; les non rattachés n'ont pas de rang. */
-const rangsDesEnjeux = (enjeux: readonly { id: string; niveau: string; depreciation: unknown; liens: readonly { type: string; cible: unknown }[] }[]): ReadonlyMap<string, RangEnjeu> => {
+const rangsDesEnjeux = (enjeux: readonly { id: string; niveau: string; statut: string; liens: readonly { type: string; cible: unknown }[] }[]): ReadonlyMap<string, RangEnjeu> => {
   const parId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   // UX-E42 : un enjeu déprécié n'a plus de rang dans l'arbre.
-  const actifs = enjeux.filter((e) => e.depreciation === null)
+  const actifs = enjeux.filter(estActif)
   const strategiques = actifs.filter((e) => e.niveau === 'strategique').toSorted(parId)
   const rangs = new Map<string, RangEnjeu>()
   strategiques.forEach((st, i) => {

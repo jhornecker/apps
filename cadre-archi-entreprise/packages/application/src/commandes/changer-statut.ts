@@ -1,4 +1,4 @@
-import { err, ok, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Decision, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
+import { commandeDediee, err, ok, statutsDirects, typeDepuisId, verifierPassageInitiative, verifierTransition, type Decision, type Initiative, type Objet, type ObjetId, type Result } from '@cadre/domaine'
 import type { ResumeObjet } from '../ports/index-objets.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import type { Utilisateur } from '../ports/identite.ts'
@@ -67,6 +67,9 @@ export const changerStatut =
       if (!lu.ok) return lu
       const objet = lu.valeur as Objet
       if (entree.empreinte !== undefined && entree.empreinte !== empreinteObjet(objet)) return err({ code: 'conflit_modification', id: objet.id })
+      // UX-E42-F06 : « déprécié » se pose et se quitte par sa commande dédiée (motif, cascade, aperçu), jamais par un changement de statut.
+      const dediee = commandeDediee(type, objet.statut, entree.vers)
+      if (dediee !== null) return err({ code: 'transition_par_commande_dediee', type, de: objet.statut, vers: entree.vers, commande: dediee })
       if (!statutsDirects(type, objet.statut).includes(entree.vers)) return err(validation('vers', 'statut_non_direct'))
       const passage =
         objet.type === 'initiative'

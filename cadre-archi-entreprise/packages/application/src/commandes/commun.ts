@@ -1,4 +1,4 @@
-import { avecCompletude, numeroFinal,
+import { estActif, avecCompletude, numeroFinal,
   err,
   erreursTags,
   ok,
@@ -94,7 +94,7 @@ const controlerLiens = async (deps: DepsEcriture, objet: Objet, nouveaux: readon
     const cible = await deps.depot.lire(visee)
     if (!cible.ok) return { code: 'objet_introuvable', id: lien.cible }
     // UX-E42 RG-DEP-06 (remplace RG-IEJ-03) : un enjeu déprécié ne reçoit plus aucun nouveau lien ; les liens existants restent.
-    if (nouveaux.includes(lien) && cible.valeur.type === 'enjeu' && cible.valeur.depreciation !== null) return validation('lien.cible', 'cible_depreciee')
+    if (nouveaux.includes(lien) && cible.valeur.type === 'enjeu' && !estActif(cible.valeur)) return validation('lien.cible', 'cible_depreciee')
     // UX-E10-F04 (LLD N4-3) : une application n'utilise que des versions connues de la technologie.
     if (cible.valeur.type === 'technologie' && versionsInconnues(lien, cible.valeur).length > 0) return validation('lien.versions', 'version_inconnue')
   }

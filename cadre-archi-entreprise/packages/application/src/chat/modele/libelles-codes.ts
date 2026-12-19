@@ -125,7 +125,7 @@ export const LIBELLES_STATUTS: Readonly<Record<string, Readonly<Record<string, s
   "enjeu": {
     "propose": "Proposé",
     "valide": "Validé",
-    "abandonne": "Abandonné"
+    "deprecie": "Déprécié"
   },
   "gap": {
     "ouvert": "Ouvert",

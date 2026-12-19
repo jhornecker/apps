@@ -49,10 +49,12 @@ export const TRANSITIONS = {
     active: ['retiree'],
     retiree: [],
   },
-  // UX-E42 : plus d'abandon, l'enjeu se déprécie (champ `depreciation`, statut inchangé).
+  // UX-E42-F06 : `deprecie` est un statut, posé et retiré par `deprecierEnjeu` / `retablirEnjeu` seulement (`STATUTS_PAR_COMMANDE`) ;
+  // la sortie de `deprecie` ne va que vers le statut d'avant (`depreciation.avant`, RG-DEP-02), calculé par la commande.
   enjeu: {
-    propose: ['valide'],
-    valide: [],
+    propose: ['valide', 'deprecie'],
+    valide: ['deprecie'],
+    deprecie: ['propose', 'valide'],
   },
   capacite: {
     active: ['retiree'],

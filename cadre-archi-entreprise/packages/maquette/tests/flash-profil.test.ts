@@ -41,7 +41,7 @@ describe('Flash par profil (vrai serveur de l\'API sur le jeu fictif)', () => {
       expect((await lire('architecte', demande)).profil).toBe('architecte')
     }
     expect((await lire('lecteur', 'gouvernance_dsi')).lectureSeule).toBe(true)
-  })
+  }, 60_000) // 10 lectures complètes du Flash : 26 à 29 s en CI sur lot/mobile-pwa, au ras des 30 s par défaut
 
   it('lecture seule : lecteur et directeur n’ont aucun geste d’action, seulement « consulter » ou un lien de navigation', async () => {
     for (const f of [await lire('lecteur')]) {

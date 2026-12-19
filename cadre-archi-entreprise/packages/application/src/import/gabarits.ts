@@ -1,7 +1,7 @@
 import {
   ClassementInitiative, ClassementTime, CategorieInitiative, Criticite, ECHELLE_TAILLE, ECHELLE_VALEUR, FamilleRegle, ForceRegle, HebergementApplication,
   NatureApplication, NatureValeur, NiveauCapacite, NiveauCompletude, NiveauContournements, NiveauDette, NiveauRegle, NiveauSatisfaction, NiveauStabilite,
-  NiveauEnjeu, OrigineEnjeu, PrioriteGap, StatutApplication, StatutEnjeu, StatutGap, StatutInitiative, StatutLot, VerificationRegle,
+  NiveauEnjeu, OrigineEnjeu, PrioriteGap, StatutApplication, StatutAvantDepreciation, StatutGap, StatutInitiative, StatutLot, VerificationRegle,
   type Lien, type TypeObjet, type TypePrepare,
 } from '@cadre/domaine'
 
@@ -76,7 +76,7 @@ const enjeux: FeuilleGabarit = {
   nom: 'enjeux',
   type: 'enjeu',
   colonnes: [
-    col('id', 'id', true), col('titre', 'texte', true), code('origine', OrigineEnjeu.options, true), code('statut', StatutEnjeu.options),
+    col('id', 'id', true), col('titre', 'texte', true), code('origine', OrigineEnjeu.options, true), /* UX-E42-F06 : un enjeu ne s'importe pas déprécié (il lui faudrait les données de l'état). */ code('statut', StatutAvantDepreciation.options),
     code('niveau', NiveauEnjeu.options),
     col('strategique', 'id', false, { lien: { type: 'repond_a', cible: 'enjeu', attributs: {} } }),
     col('porteur', 'texte'), col('horizon', 'entier'), col('corps', 'texte'),
