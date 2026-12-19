@@ -62,7 +62,7 @@ const lotsAffiches: Afficheur = (brut) => (Array.isArray(brut) && brut.length > 
   ? { genre: 'liste', elements: (brut as { titre?: unknown; dureeTrimestres?: unknown }[]).slice(0, 50).map((l) => `${coupe(String(l.titre), 150)}${typeof l.dureeTrimestres === 'number' ? ` (${String(l.dureeTrimestres)} T)` : ''}`) }
   : VIDE)
 const listeTextes: Afficheur = (brut) => (Array.isArray(brut) ? { genre: 'liste', elements: brut.map((e) => coupe(String(e), 200)).slice(0, 50) } : VIDE)
-const run: Afficheur = (brut) => (estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: brut['nature'] as 'autre', debut: brut['debut'] as 'livraison' } : VIDE)
+const run: Afficheur = (brut) => (estBrut(brut) && typeof brut['annuel'] === 'number' ? { genre: 'run', annuel: brut['annuel'], nature: (brut['nature'] ?? 'autre') as 'autre', debut: (brut['debut'] ?? 'livraison') as 'livraison' } : VIDE)
 const reference: Afficheur = (brut) => ({ genre: 'reference', id: coupe(String(brut), 40), titre: null })
 const sousEnveloppes: Afficheur = (brut) => {
   const lignes = lignesDe(brut)
