@@ -3,17 +3,13 @@ import { comparerCodes,
   type Application, type ChangementVersion, type TecId, type CycleSource, type ErreurSourceCycleDeVie, type JournalSynchronisation, type ProduitLu, type Result, type Technologie,
 } from '@cadre/domaine'
 import { autoriser } from '../securite/autoriser.ts'
-import type { JournalSynchronisationPort } from '../ports/journal-synchronisation.ts'
-import type { SourceCycleDeVie } from '../ports/source-cycle-de-vie.ts'
 import { listeProduits } from './produits-endoflife.ts'
-import { etatSeuils, type DepsSeuilsNotation } from '../requetes/notation.ts'
+import { type DepsSeuilsNotation } from '../requetes/notation.ts'
 import { charger, enEcriture, enregistrer, noteAction, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
 
 /** Dépendances facultatives de F05 : sans source (ou source inactive), la synchronisation est refusée (`desactive`). */
-export type DepsCycleDeVie = { sourceCycleDeVie?: SourceCycleDeVie | undefined; journalSynchronisation?: JournalSynchronisationPort | undefined }
-
-/** Réglage de l'outil (`synchronisationAuto`, `parametrage/notation.yaml`) : activé par défaut, et aussi quand le fichier est illisible. */
-export const reglageSynchronisation = async (deps: DepsSeuilsNotation): Promise<boolean> => (await etatSeuils(deps)).seuils.synchronisationAuto
+export { reglageSynchronisation, type DepsCycleDeVie } from './reglage-synchronisation.ts'
+import { reglageSynchronisation, type DepsCycleDeVie } from './reglage-synchronisation.ts'
 
 /** Lectures simultanées de la source au plus (la commande à la demande reste courte sans charger la source). */
 export const LECTURES_SIMULTANEES = 4
