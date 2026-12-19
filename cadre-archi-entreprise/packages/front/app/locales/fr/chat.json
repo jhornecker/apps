@@ -355,6 +355,7 @@
       "statut_budget_incoherent": "Le statut budget « {statut} » ne correspond pas aux portes franchies.",
       "lot_avant_demarrage": "Le lot {lot} commencerait avant le démarrage de l'initiative.",
       "valeur_par_defaut": "{champ} a pris sa valeur par défaut ; dites-le pour en changer.",
+      "run_valeurs_par_defaut": "Run annuel : nature « autre » (sans nature précise) et démarrage « à la livraison » sont posés par défaut. Dites par exemple « nature licences » ou « run dès le démarrage du projet » pour les changer.",
       "fondee_sur_donnees": "Proposition fondée sur des données lues (fiche, document) : relisez-la.",
       "titre_existant": "Un objet du même type porte déjà ce titre : {id} (portefeuille {portefeuille}, {statut}).",
       "objet_a_valider": "L'enjeu sera créé « proposé » : il reste à valider.",

@@ -66,7 +66,7 @@ describe('normaliser : le code traduit, ne devine jamais', () => {
   })
   it('run : valeurs par défaut signalées par une information', () => {
     const r = normaliserValeur(champ('initiative', 'run'), { annuel: '20 k' }, opt)
-    expect(r).toMatchObject({ ok: true, valeur: { valeur: { annuel: 20_000, nature: 'autre', debut: 'livraison' }, infos: [{ code: 'valeur_par_defaut', parametres: { champ: 'run' } }] } })
+    expect(r).toMatchObject({ ok: true, valeur: { valeur: { annuel: 20_000, nature: 'autre', debut: 'livraison' }, infos: [{ code: 'run_valeurs_par_defaut', parametres: { champ: 'run', nature: 'autre', debut: 'livraison' } }] } })
   })
 })
 

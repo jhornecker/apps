@@ -197,7 +197,8 @@ const normaliserRun = (champ: ChampSaisie, brut: ValeurSaisie): Result<Normalise
     if (!d.ok) return d
     debut = d.valeur
   } else defauts.push('debut')
-  const infos: SignalSaisie[] = defauts.length === 0 ? [] : [{ code: 'valeur_par_defaut', parametres: { champ: champ.champ } }]
+  // A3 (rejeu 19/12) : le signal dit quelles valeurs ont été posées (nature « autre » = sans nature précise) et comment les changer.
+  const infos: SignalSaisie[] = defauts.length === 0 ? [] : [{ code: 'run_valeurs_par_defaut', parametres: { champ: champ.champ, nature: nature, debut: debut } }]
   const valeur = { annuel: m.valeur, nature: NatureRun.parse(nature), debut: DebutRun.parse(debut) }
   return ok({ valeur, infos })
 }
