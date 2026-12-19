@@ -168,6 +168,7 @@
       "origine_source": "date de la source",
       "origine_corrigee": "corrigée à la main",
       "origine_manuelle": "saisie à la main",
+      "mettre_a_jour": "Mettre à jour depuis endoflife.date",
       "suivi_non_rattachee": "pas encore rattachée à endoflife.date",
       "a_confirmer": "Position reprise de la version précédente : à confirmer.",
       "dates_en_attente": "Dates en attente : la source était injoignable, le prochain passage les complète.",

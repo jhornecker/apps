@@ -1,3 +1,4 @@
+import { raisonAMesurer } from '~/utils/enjeux-okr'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ArbreEnjeux from '~/components/enjeux/ArbreEnjeux.vue'
@@ -13,7 +14,7 @@ enableAutoUnmount(afterEach)
 const i18n = creerI18n()
 const stubs = { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } }
 const kr = (surcharge: Partial<ResultatCleApi>): ResultatCleApi => ({
-  id: 'KR-1', code: 'KR-1', libelle: 'Résultat', mode: 'saisi', unite: 'pourcentage', depart: 0, actuel: 40, cible: 100, echeance: null, calcul: null, progression: 40, misAJourLe: null, depreciation: null, alertes: [], ...surcharge,
+  id: 'KR-1', code: 'KR-1', libelle: 'Résultat', mode: 'saisi', unite: 'pourcentage', depart: 0, actuel: 40, cible: 100, echeance: null, calcul: null, progression: 40, misAJourLe: null, statut: 'actif', depreciation: null, alertes: [], ...surcharge,
 })
 const arbre = (): ArbreEnjeuxApi => ({
   maxStrategiques: 4,
@@ -155,7 +156,7 @@ describe('UX-E42 : déprécier, jamais supprimer un enjeu lié', () => {
     const s = a.strategiques[0]
     const e = s?.operationnels[0]
     if (s === undefined || e === undefined) throw new Error('attendu')
-    const enjeu = { ...e, resultatsClesDeprecies: [kr({ id: 'KR-2', libelle: 'Ancien indicateur', depreciation: { le: '2026-12-01', par: 'a.durand', motif: 'Remplacé', cascade: null } })] }
+    const enjeu = { ...e, resultatsClesDeprecies: [kr({ id: 'KR-2', libelle: 'Ancien indicateur', statut: 'deprecie', depreciation: { le: '2026-12-01', par: 'a.durand', motif: 'Remplacé', cascade: null } })] }
     const w = mount(FenetreEnjeu, { props: { arbre: a, strategique: s, enjeu, peutAjouter: true }, global: global() })
     await w.find('[data-testid="deprecier-resultat"]').trigger('click')
     const formulaire = w.findAll('form').at(-1)
@@ -212,5 +213,16 @@ describe('UX-E42 : déprécier, jamais supprimer un enjeu lié', () => {
     const sous = w.find('.erreur-champ')
     expect(sous.text()).toBe('Le nombre d\'étapes doit être d\'au moins 1.')
     expect(w.text()).not.toContain('resultat.cible')
+  })
+})
+
+describe('raison d’un résultat clé « À mesurer » (C5/H4)', () => {
+  const base = { mode: 'saisi' as const, depart: 10, actuel: 20, cible: 50, progression: 25 }
+  it('mesuré : aucune raison', () => expect(raisonAMesurer(base)).toBeNull())
+  it('dit ce qui manque', () => {
+    expect(raisonAMesurer({ ...base, progression: null, depart: null })).toBe('depart')
+    expect(raisonAMesurer({ ...base, progression: null, actuel: null })).toBe('actuel')
+    expect(raisonAMesurer({ ...base, progression: null, actuel: null, mode: 'calcule' })).toBe('calcul')
+    expect(raisonAMesurer({ ...base, progression: null, cible: null })).toBe('cible')
   })
 })

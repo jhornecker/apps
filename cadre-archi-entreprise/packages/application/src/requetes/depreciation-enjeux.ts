@@ -1,4 +1,4 @@
-import { codesEnjeux, err, liensBloquantSuppression, ok, type Enjeu, type Objet, type Result } from '@cadre/domaine'
+import { codesEnjeux, err, estActif, liensBloquantSuppression, ok, type Enjeu, type Objet, type Result } from '@cadre/domaine'
 import type { ErreurCommande } from '../commandes/commun.ts'
 import { autoriser } from '../securite/autoriser.ts'
 import { tous, type DepsRequete } from './commun.ts'
@@ -13,7 +13,7 @@ export type AlerteLienDeprecie = { lien: string; cible: string; titre: string; c
 export const objetActif = (o: Objet): boolean =>
   o.type === 'initiative' ? o.statut !== 'cloturee' && o.statut !== 'abandonnee'
     : o.type === 'gap' ? o.statut !== 'abandonne'
-      : o.type === 'enjeu' ? o.depreciation === null
+      : o.type === 'enjeu' ? estActif(o)
         : true
 
 /** Alertes de l'objet : un lien sortant vers un enjeu déprécié, par lien, dans l'ordre des liens (RG-DEP-07). */
@@ -21,7 +21,7 @@ export const alertesLiensDeprecies = (objet: Objet, enjeux: ReadonlyMap<string, 
   if (!objetActif(objet)) return []
   return objet.liens.flatMap((l) => {
     const cible = enjeux.get(l.cible as string)
-    if (cible?.depreciation === null || cible === undefined) return []
+    if (cible === undefined || estActif(cible) || !cible.depreciation) return []
     return [{ lien: l.type, cible: cible.id, titre: cible.titre, code: codes.get(cible.id) ?? null, depreciele: cible.depreciation.le, motif: cible.depreciation.motif }]
   })
 }
@@ -71,9 +71,9 @@ export const apercuDepreciationEnjeu =
     return ok({
       id: enjeu.id,
       niveau: enjeu.niveau,
-      deprecie: enjeu.depreciation !== null,
-      operationnels: strategique ? enjeux.filter((o) => o.depreciation === null && o.liens.some((l) => l.type === 'repond_a' && l.cible === enjeu.id)).toSorted((a, b) => a.id.localeCompare(b.id)).map(resumeEnjeu) : [],
-      strategiquesCibles: strategique ? enjeux.filter((s) => s.niveau === 'strategique' && s.depreciation === null && s.id !== enjeu.id).toSorted((a, b) => a.id.localeCompare(b.id)).map(resumeEnjeu) : [],
+      deprecie: !estActif(enjeu),
+      operationnels: strategique ? enjeux.filter((o) => estActif(o) && o.liens.some((l) => l.type === 'repond_a' && l.cible === enjeu.id)).toSorted((a, b) => a.id.localeCompare(b.id)).map(resumeEnjeu) : [],
+      strategiquesCibles: strategique ? enjeux.filter((s) => s.niveau === 'strategique' && estActif(s) && s.id !== enjeu.id).toSorted((a, b) => a.id.localeCompare(b.id)).map(resumeEnjeu) : [],
       liesActifs: liesActifs.toSorted((a, b) => a.id.localeCompare(b.id)),
       supprimable: bloquants.length === 0,
       bloquants: [...bloquants],

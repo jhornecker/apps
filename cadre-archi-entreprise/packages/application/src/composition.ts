@@ -166,7 +166,7 @@ import { listerLotsImport, lireLotImport, obtenirGabarit } from './requetes/impo
 import {
   configurerNotifications, definirPreferencesNotifications, envoyerAlertes, lirePreferencesNotifications, lireReglagesNotifications,
 } from './commandes/notifications.ts'
-import { genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
+import { exporterSlideDecision, genererPackRevue, genererSlideDecision } from './commandes/rendu.ts'
 import { genererBrouillonAdr, proposerQualification, qualifierDepuisEdb } from './commandes/assistant.ts'
 import { proposerMiseEnPageSchema } from './commandes/schemas-mise-en-page.ts'
 import { reconstruireSchemaDepuisFichier } from './commandes/schemas-import.ts'
@@ -718,6 +718,7 @@ const composerBase = (deps: DepsApplication) => {
     definirPreferencesNotifications: definirPreferencesNotifications(deps),
     // Sorties pptx
     genererSlideDecision: genererSlideDecision(deps),
+    exporterSlideDecision: exporterSlideDecision(deps),
     genererPackRevue: genererPackRevue(deps),
     // Schémas C1 et C2
     genererSchema: genererSchema(deps),

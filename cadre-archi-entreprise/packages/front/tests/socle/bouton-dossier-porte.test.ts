@@ -32,5 +32,12 @@ describe('dossier de la porte : bouton visible sur l\'onglet Gouvernance', () =>
   it('sans le droit, le bouton est visible mais désactivé avec sa raison', () => {
     const w = mount(BoutonDossierPorte, { props: { id: 'INI-001', revue: revue(false) }, global: { plugins: [i18n] } })
     expect(w.get('button').attributes('aria-disabled')).toBe('true')
+    expect(w.get('[data-testid="dossier-porte-raison"]').text()).not.toBe('')
+  })
+  it('porte tranchée : la raison est écrite à côté du bouton et le dossier figé reste téléchargeable (rejeu 19/12, E4/H5)', () => {
+    const r = { id: 'INI-001-E2', type: 'a', gestes: { preparerDossier: { permis: false, raison: 'revue_tranchee' }, telechargerDossier: { permis: true, decision: 'DEC-001' } } } as unknown as RevueApi
+    const w = mount(BoutonDossierPorte, { props: { id: 'INI-001', revue: r }, global: { plugins: [i18n] } })
+    expect(w.get('[data-testid="dossier-porte-raison"]').text()).toContain('tranchée')
+    expect(w.find('[data-testid="telecharger-dossier"]').exists()).toBe(true)
   })
 })

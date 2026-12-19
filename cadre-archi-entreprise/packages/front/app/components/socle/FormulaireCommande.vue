@@ -8,6 +8,8 @@ import ChoixPersonne from './ChoixPersonne.vue'
 import ChoixPersonnes from './ChoixPersonnes.vue'
 import Dialogue from '~/components/socle/Dialogue.vue'
 import MessageErreur from '~/components/socle/MessageErreur.vue'
+import type { FichierBase64Api } from '~/api/objets.types'
+import { declencherTelechargement, octetsDepuisBase64 } from '~/utils/telechargement'
 import type { NomsApi } from '~/utils/personnes'
 import BoutonGeste from '~/components/notation/BoutonGeste.vue'
 
@@ -100,6 +102,10 @@ const valider = async (): Promise<void> => {
       return
     }
     const resultat = await api.executerCommande(props.action.commande, corps)
+    if (props.action.telecharge) {
+      const f = resultat as FichierBase64Api
+      declencherTelechargement(f.nom, f.type, octetsDepuisBase64(f.contenuBase64))
+    }
     const suite = props.action.puis?.(resultat, props.idObjet)
     if (suite !== undefined) await api.executerCommande(suite.commande, suite.corps)
     emit('fait', resultat)

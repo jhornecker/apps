@@ -223,6 +223,7 @@
   "technologies": {
     "etiquette": "Technologies utilisées",
     "ajouter": "+ Ajouter une technologie",
+    "autres_cochees": "Déjà cochées, ajoutées avec « Ajouter » : {liste}.",
     "retirer": "Retirer {nom}",
     "dialogue": "Ajouter une technologie",
     "valider": "Ajouter",

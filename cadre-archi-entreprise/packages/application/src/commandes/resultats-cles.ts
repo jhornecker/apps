@@ -1,4 +1,4 @@
-import { err, MAX_RESULTATS_CLES, ok, ResultatCle, resultatsActifs, type Enjeu, type Result } from '@cadre/domaine'
+import { estActif, err, MAX_RESULTATS_CLES, ok, ResultatCle, resultatsActifs, type Enjeu, type Result } from '@cadre/domaine'
 import { z } from 'zod'
 import { autoriser } from '../securite/autoriser.ts'
 import { charger, enEcriture, enregistrer, validation, type DepsEcriture, type ErreurCommande } from './commun.ts'
@@ -40,7 +40,7 @@ const sur = async (deps: DepsEcriture, usecase: 'ajouterResultatCle' | 'modifier
     const enjeu = lu.valeur
     if (enjeu.niveau !== 'operationnel') return err(validation('enjeu', 'resultat_sur_strategique'))
     // UX-E42 : un enjeu déprécié ne reçoit ni ne modifie de résultat clé (on le rétablit d'abord).
-    if (enjeu.depreciation !== null) return err(validation('enjeu', 'parent_deprecie'))
+    if (!estActif(enjeu)) return err(validation('enjeu', 'parent_deprecie'))
     const apres = transformer(enjeu, deps.horloge.aujourdhui())
     if (!apres.ok) return apres
     const ecrit = await enregistrer(deps, { ...enjeu, resultatsCles: apres.valeur }, acces.valeur.id)

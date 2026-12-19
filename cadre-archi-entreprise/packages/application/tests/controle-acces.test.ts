@@ -32,7 +32,7 @@ import {
   JournalEnvoisMemoire, NotificationMemoire, ParametrageNotificationsMemoire,
   genererBrouillonAdr, qualifierDepuisEdb, proposerQualification, proposerDepuisTranscription, genererSchema, regenererSchema, enregistrerSchema, proposerMiseEnPageSchema, reconstruireSchemaDepuisFichier, retirerCibleSchema, lireSchema, genererDossier,
   importerTranscription, importerCommentaires, lireJurisprudence, proposerDecisionsComparables, lireFournisseursTranscription, proposerIssuesDepuisTranscription, validerPropositionsRevue, retenirCompteRendu, appliquerIssuesRetenues, lirePropositionsRevue, SourceTranscriptionsMemoire, lireTranscriptionRevue, lireInvitationRevue,
-  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
+  cloreRevue, gererActionRevue, redigerCompteRendu, gererTacheAdr, changerStatut, deciderAdr, desinscrireAdr, exporterSlideDecision, genererPackRevue, genererSlideDecision, inscrireAdrARevue, planifierRevue, soumettreDecision, proposerOrdreDuJour, redigerBrouillonDecision, remplacerAdr, validerOrdreDuJour,
 } from '../src/index.ts'
 
 import { jeuFictif, lecteurJson, ZIP } from './jeu-donnees-outils.ts'
@@ -280,9 +280,9 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   ajouterResultatCle: async (i, j) => application.ajouterResultatCle(await avec(i, j, objets.enjeu()))({ enjeu: 'ENJ-02', libelle: 'x', mode: 'saisi', cible: 5 }),
   modifierResultatCle: async (i, j) => application.modifierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02', resultat: 'KR-1', actuel: 2 }),
   deprecierResultatCle: async (i, j) => application.deprecierResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5 }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1', motif: 'x' }),
-  retablirResultatCle: async (i, j) => application.retablirResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5, depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1' }),
+  retablirResultatCle: async (i, j) => application.retablirResultatCle(await avec(i, j, objets.enjeu({ resultatsCles: [{ id: 'KR-1', libelle: 'x', mode: 'saisi', cible: 5, statut: 'deprecie', depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } }] })))({ enjeu: 'ENJ-02' as never, resultat: 'KR-1' }),
   deprecierEnjeu: async (i, j) => application.deprecierEnjeu(await avec(i, j, objets.enjeu()))({ id: 'ENJ-02' as never, motif: 'x' }),
-  retablirEnjeu: async (i, j) => application.retablirEnjeu(await avec(i, j, objets.enjeu({ depreciation: { le: '2026-12-01', par: 'a', motif: 'x' } })))({ id: 'ENJ-02' as never }),
+  retablirEnjeu: async (i, j) => application.retablirEnjeu(await avec(i, j, objets.enjeu({ statut: 'deprecie', depreciation: { le: '2026-12-01', par: 'a', motif: 'x', avant: 'valide' } })))({ id: 'ENJ-02' as never }),
   supprimerEnjeu: async (i, j) => application.supprimerEnjeu(await avec(i, j, objets.enjeu({ id: 'ENJ-09' })))({ id: 'ENJ-09' as never, motif: 'x' }),
   apercuDepreciationEnjeu: async (i, j) => application.apercuDepreciationEnjeu(await avec(i, j, objets.enjeu()))({ id: 'ENJ-02' }),
   lireArbreEnjeux: async (i, j) => application.lireArbreEnjeux(await base(i, j))(),
@@ -513,6 +513,7 @@ const USECASES: Readonly<Record<string, Lanceur>> = {
   lireFournisseursTranscription: async (i, j) => lireFournisseursTranscription(await base(i, j))(),
   lireInvitationRevue: async (i, j) => lireInvitationRevue({ ...(await avec(i, j, objets.revue())), courrier: { lienBase: 'https://cadre.exemple.fr', langue: 'fr' } })({ revue: REV }),
   genererSlideDecision: async (i, j) => genererSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
+  exporterSlideDecision: async (i, j) => exporterSlideDecision(await avec(i, j, objets.adr()))({ adr: 'ADR-001' as never }),
   genererPackRevue: async (i, j) => genererPackRevue(await avec(i, j, objets.revue()))({ revue: REV }),
   planifierRevue: async (i, j) => planifierRevue(await base(i, j))({ organe: 'design_authority', date: '2026-12-03', dureeMin: 60 }),
   proposerOrdreDuJour: async (i, j) => proposerOrdreDuJour(await avec(i, j, objets.revue()))({ revue: REV }),

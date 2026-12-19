@@ -1,6 +1,6 @@
 import type { DecisionId, InstanceId } from '@cadre/domaine'
 import { describe, expect, it } from 'vitest'
-import { genererPackRevue, genererSlideDecision } from '../src/index.ts'
+import { exporterSlideDecision, genererPackRevue, genererSlideDecision } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
 
 const ADR = 'ADR-001' as DecisionId
@@ -25,6 +25,16 @@ describe('GenererSlideDecision', () => {
     const lu = await m.depot.lire(ADR)
     expect(lu.ok && lu.valeur.piecesJointes).toHaveLength(1)
     if (r.ok) expect(await m.documents.lire(r.valeur.chemin)).toBeDefined()
+  })
+
+  it('« télécharger seulement » : la même slide est rendue et renvoyée, sans pièce jointe (rejeu 19/12, E5)', async () => {
+    const m = monde()
+    await m.poser(objets.adr({ statut: 'soumise', corps: CORPS }))
+    const r = await exporterSlideDecision({ ...m.deps, rendu: m.rendu })({ adr: ADR })
+    expect(r).toMatchObject({ ok: true, valeur: { nom: 'decision-ADR-001.pptx' } })
+    expect(m.rendu.slides).toHaveLength(1)
+    const lu = await m.depot.lire(ADR)
+    expect(lu.ok && lu.valeur.piecesJointes).toHaveLength(0)
   })
 
   it('les titres de section tolèrent espaces et fins de ligne ; un titre pathologique reste en temps linéaire (non-régression ReDoS)', async () => {

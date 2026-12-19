@@ -2,11 +2,13 @@
 
 **Décision du porteur, 18 décembre 2026** (tests H4, C8) : un enjeu ne se supprime pas. Une erreur de saisie se corrige en modifiant les champs ; un enjeu (ou un résultat clé) qui ne sert plus se **déprécie**, avec un motif, réversible par « Rétablir ». **Périmètre restreint par le porteur (18 décembre, 15h01) : « on ne fait ça que sur les enjeux »** : enjeux stratégiques et opérationnels, et leurs résultats clés. Les autres types et les suppressions existantes (`supprimerLot`, `supprimerCapacite`, `supprimerIdee`) ne changent pas. Epic et stories : `backlog/ux/UX-E42-deprecier-jamais-supprimer/`.
 
-**Branche** : `claude/project-thread-n9turf`, partie de `lot/mobile-pwa` (3090d3c7). Aucun code avant le feu vert du coordinateur. Conception close (question du § 7 tranchée).
+**Branche** : `claude/project-thread-n9turf`, partie de `lot/mobile-pwa` (3090d3c7), versée (PR 262). **UX-E42-F06** (statut `deprecie`, § 9) : branche `claude/project-thread-jibwsx`, partie de `lot/mobile-pwa` (cc4e92c7). Conception close (questions des § 7 et § 9.8 tranchées).
+
+> Les § 1 à 8 décrivent la conception du 18 décembre. Partout où ils disent « statut inchangé », « `depreciation === null` » ou « champ, pas statut », c'est le § 9 qui fait foi.
 
 ## 0. En bref
 
-- **Un champ, pas un statut de plus.** L'enjeu et le résultat clé gagnent `depreciation` : nul, ou `{ le, par, motif, cascade }`. Le **statut de l'enjeu ne bouge pas** : rétablir le rend exactement dans l'état où il était. Date, auteur et motif sont aussi dans l'historique (note d'écriture `deprecierEnjeu` / `retablirEnjeu` avec le motif), sans second journal.
+- **« Déprécié » est un statut (UX-E42-F06, décision du porteur du 19 décembre 2026, remplace « un champ, pas un statut de plus »).** `deprecie` est une valeur de `StatutEnjeu` ; le résultat clé gagne `statut: actif | deprecie`. Un objet a **un seul état, son statut** : `depreciation` reste, mais comme **donnée de l'état** (`{ le, par, motif, cascade, avant }` sur l'enjeu, `avant` = statut à rétablir ; sans `avant` sur le résultat clé), non nulle si et seulement si le statut est `deprecie` (invariant zod). Seules `deprecierEnjeu` et `retablirEnjeu` (et leurs pendants pour le résultat clé) changent cet état ; `changerStatut` le refuse. Un seul prédicat lit l'état : `estActif` / `estResultatActif`. Rétablir rend le statut d'avant. Détail au § 9. Date, auteur et motif sont aussi dans l'historique (note d'écriture `deprecierEnjeu` / `retablirEnjeu` avec le motif), qui montre désormais aussi le changement de statut.
 - **« Déprécié » remplace « abandonné »** : le statut `abandonne` de l'enjeu disparaît, les fichiers existants sont convertis (§ 5).
 - **Tout est calculé par le serveur** : gestes `deprecier` et `retablir` (avec leur raison quand ils sont refusés), aperçu de la fenêtre, alertes « lien vers un enjeu déprécié » calculées **à la lecture**, filtre des listes, exclusion des recherches de cible. Le front affiche ce qu'il reçoit.
 - **Un enjeu déprécié ne compte plus** : ni dans le plafond des stratégiques (déprécier libère une place), ni dans les codes `S1`, `O1.2`, ni dans le Flash ; un résultat clé déprécié sort de la progression de son enjeu et du plafond de 5. L'enjeu reste lisible partout, grisé, avec la pastille « déprécié ».
@@ -166,3 +168,76 @@ Tests demandés par le porteur : déprécier puis rétablir (D2) ; suppression p
 - 18 décembre 15h01 : périmètre restreint aux enjeux et à leurs résultats clés (« on ne fait ça que sur les enjeux »). Les questions sur les autres types, les statuts « retirée », les suppressions existantes et les droits tombent (droits : architecte, comme les autres gestes sur les enjeux).
 - 18 décembre 15h01 : « on autorise la suppression sur un enjeu rattaché à rien », « attention à l'arbre ! » → RG-DEP-11 à 13 (§ 2.3 bis) : aucun lien hors le `repond_a` de la feuille vers son stratégique ; un stratégique avec des opérationnels ne se supprime jamais.
 - 18 décembre 15h03 : Q1 tranchée, bloc « À revoir » du Flash : admin tout, porteur et manager portfolio les leurs, autres profils rien.
+
+## 9. UX-E42-F06 · « Déprécié » est un statut, pas un champ à côté (19 décembre 2026)
+
+**Origine** : rejeu Haiku H4 du 19 décembre (`rapports-passe-2026-12-18-ko/H4.md`, synthèse n° 10). La fiche d'`ENJ-01`, déprécié, affichait « Validé » après rechargement, alors que la liste le disait déprécié : l'état était porté par deux sources (`statut` et `depreciation`), et chaque écran choisissait l'une des deux. Story : `backlog/ux/UX-E42-deprecier-jamais-supprimer/UX-E42-F06-deprecie-statut.md`. Règle générale de l'EPIC machines à états (`backlog/technique/E03-machines-a-etats/EPIC.md`), appliquée ici à un seul objet ; les autres états tenus hors du statut (« à revoir » de la notation, état d'une release, situation retenue / projetée) restent en l'état.
+
+### 9.1 Modèle (`domaine/src/objets/enjeu.ts`)
+
+```ts
+export const StatutEnjeu = z.enum(['propose', 'valide', 'deprecie'])
+export const StatutAvantDepreciation = z.enum(['propose', 'valide'])
+/** Données de l'état « déprécié » d'un résultat clé (pas un état : l'état est `statut`). */
+export const DepreciationResultat = z.strictObject({ le, par, motif, cascade: EnjId.nullable().default(null) })
+/** Données de l'état « déprécié » d'un enjeu : `avant` est le statut que « Rétablir » rend. */
+export const Depreciation = DepreciationResultat.extend({ avant: StatutAvantDepreciation })
+export const StatutResultatCle = z.enum(['actif', 'deprecie'])
+// ResultatCle : statut: StatutResultatCle.default('actif'), depreciation: DepreciationResultat.nullable().default(null)
+// Enjeu      : statut: StatutEnjeu,                       depreciation: Depreciation.nullable().default(null)
+// Invariant (superRefine, enjeu et résultat clé) : (depreciation !== null) === (statut === 'deprecie'),
+// sinon issue `depreciation` / `etat_incoherent`.
+```
+
+- **Prédicats uniques** (`domaine/src/enjeux-okr.ts`) : `estActif(e) = e.statut !== 'deprecie'`, `estResultatActif(r) = r.statut !== 'deprecie'`. `enjeuActif` (ancien, lisait le champ) est retiré. Ils remplacent partout `depreciation === null` et `depreciation !== null`.
+- `avecDepreciation(enjeu, d)` pose `statut: 'deprecie'` et `depreciation: { ...d, avant: enjeu.statut }` ; ses résultats clés actifs passent `deprecie` (cascade). `sansDepreciation(enjeu)` rend `statut: depreciation.avant`, efface `depreciation` et rétablit les résultats clés emportés (`actif`).
+- **Un déprécié reste modifiable** (`STATUTS_MODIFIABLES.enjeu` gagne `deprecie`) : c'est le comportement d'avant, et RG-DEP-09 l'exige (on rattache un opérationnel déprécié à un stratégique actif avant de le rétablir). `statut` et `depreciation` restent hors des champs modifiables.
+- Écriture : le dépôt valide l'objet par le schéma ; un fichier qui contredit l'invariant est **refusé à l'écriture** (`validation`) et **signalé à la lecture** (comme tout fichier invalide : `fichier_invalide`, liste des fichiers en erreur de la Santé).
+
+### 9.2 Cycle de vie
+
+- `TRANSITIONS.enjeu` : `propose → valide | deprecie`, `valide → deprecie`, `deprecie → propose | valide`.
+- La transition sortant de `deprecie` n'est permise **que vers `depreciation.avant`** (RG-DEP-02) : la commande `retablirEnjeu` la calcule, elle ne se choisit pas.
+- `statutsDirects` (pastille de statut) : pour l'enjeu, `deprecie` n'est jamais proposé et rien n'est proposé depuis `deprecie` (nouvelle table `STATUTS_PAR_COMMANDE` : `enjeu: { deprecie: 'deprecierEnjeu' }`, lue dans les deux sens).
+- **`changerStatut`** : vers `deprecie` → `transition_par_commande_dediee` `{ commande: 'deprecierEnjeu' }` ; depuis `deprecie` → `{ commande: 'retablirEnjeu' }`. Nouveau code neutre dans `erreur.ts` : `{ code: 'transition_par_commande_dediee'; type; de; vers; commande }`, HTTP 409, message dans `locales/fr/erreur.json`. Le contrôle passe avant `statut_non_direct`, pour que la raison soit dite.
+- Résultat clé : pas de cycle de vie propre (il n'est pas un objet) ; `actif ↔ deprecie` par `deprecierResultatCle` / `retablirResultatCle` seulement, rétablir rend `actif`.
+
+### 9.3 Lecteurs repris
+
+Tous passent par `estActif` / `estResultatActif`, sans autre changement d'attendu : domaine (`codesEnjeux`, `resultatsActifs`, cycles de vie), commandes (`depreciation-enjeux.ts`, `changer-statut.ts`, `referentiel.ts` plafond, `gerer-lien.ts`, `commun.ts` `cible_depreciee`, `ideation.ts`, `resultats-cles.ts`, `opportunite-wizard.ts`), requêtes (`fiche.ts` gestes, `arbre-enjeux.ts`, `depreciation-enjeux.ts`, `enjeux-servis.ts`, `flash-profil.ts`, `matrice-gaps.ts`, `references.ts`, `ideation.ts`), migration (`enjeux_okr` : plafond de 5 actifs). `depreciation` n'est plus lu que **comme donnée** (date, auteur, motif, cascade, avant) : sortie de l'arbre, alerte de lien, bandeau de la fiche.
+
+- **Fiche** : `Fiche.depreciation: { le, par, motif } | null` (enjeu déprécié seulement, auteur résolu dans `noms`) → bandeau « Déprécié le …, par …, motif : … » au-dessus des onglets, avec « Rétablir » dans « Autres actions » (geste servi). La pastille de statut affiche le statut servi : « Déprécié », gris (`utils/statuts.ts` : `deprecie: 'brouillon'`, comme la décision dépréciée).
+- **Liste des enjeux** : le filtre « Statut » (options tirées de `statut.enjeu` dans `locales/fr`) propose « Déprécié » ; le serveur filtre sur le statut, sans critère à part.
+- **Sorties de l'API** : `statut` de l'enjeu vaut `deprecie` ; le résultat clé servi par l'arbre gagne `statut` ; `depreciation` des sorties gagne `avant` (enjeu).
+- **Import** : le gabarit des enjeux ne propose plus que `propose` et `valide` (un enjeu ne s'importe pas déprécié : il lui faudrait les données de l'état).
+- **Front** : il affiche le statut servi et les gestes servis ; il ne déduit plus rien de `depreciation` (types `ResultatCleApi.statut`, `DepreciationApi.avant`).
+- **Maquette** : `jeu-objets.ts` lit le jeu par le schéma, donc par la lecture tolérante (§ 9.4) ; scénarios et jeux de démonstration régénérés.
+
+### 9.4 Stockage, lecture tolérante et migration `deprecie_statut`
+
+- Fichier `.md` : `statut: deprecie` et le bloc `depreciation` (avec `avant`). Un résultat clé déprécié porte `statut: deprecie` ; `statut: actif` est omis à l'écriture (défaut), comme `depreciation: null`.
+- **Lecture tolérante** (`format.ts`, `deprecieEnStatut`) : enjeu avec `depreciation` non nulle et `statut` `propose` ou `valide` → `statut: deprecie`, `depreciation.avant` = l'ancien statut ; résultat clé avec `depreciation` non nulle sans `statut: deprecie` → `statut: deprecie`. Un ancien `abandonne` (avant le 18 décembre) se lit `deprecie` avec `avant: valide`.
+- **Étape `deprecie_statut`**, en fin d'`ETAPES_MIGRATION`, idempotente, jouable à blanc, journal par code et ID : `modifie` / `statut_deprecie` ; `ignore` / `deja_migre` (déjà `statut: deprecie`) ; `ignore` / `sans_depreciation` n'est **pas** journalisé (un fichier sans dépréciation n'est ni écrit ni journalisé, comme le demande la spec : le code existe pour le résultat clé d'un enjeu actif dont aucun résultat n'est déprécié).
+- `docs/conventions/stockage.md` (section « Enjeux à deux niveaux ») et `docs/conventions/typage.md` (section UX-E42) sont mis à jour.
+
+### 9.5 Garde par test
+
+Test d'architecture (`packages/application/tests/garde-etat-deprecie.test.ts`) : plus aucune occurrence de `depreciation === null`, `depreciation !== null`, `depreciation?.` comparé à `null`, ni `depreciation == null` dans `packages/*/src` et `packages/front/app`, hors `domaine/src/objets/enjeu.ts` (schéma), `adaptateurs/fichiers/src/format.ts` et `adaptateurs/fichiers/src/migration.ts`.
+
+### 9.6 Comportement inchangé
+
+Cascade, plafond des stratégiques (un déprécié libère une place), codes `S1` / `O1.2`, Flash, refus `cible_depreciee`, alertes « lien vers un enjeu déprécié », suppression d'un enjeu isolé (F05) : tests existants verts **sans changement d'attendu**, sauf le statut affiché et les objets de test qui doivent respecter l'invariant.
+
+### 9.7 Découpage
+
+| Étape | Contenu | Tests ciblés |
+|---|---|---|
+| F06-1 | Domaine : statut, invariant, transitions, `STATUTS_PAR_COMMANDE`, prédicats, `avecDepreciation` / `sansDepreciation`, erreur | domaine enjeux, cycles de vie, statuts directs |
+| F06-2 | Application et API : commandes, requêtes, fiche (`depreciation`), `changerStatut`, import, sorties, erreurs HTTP, garde par test | use cases enjeux, dépréciation, changer statut, fiche, routes |
+| F06-3 | Adaptateur fichiers : lecture tolérante, écriture, étape `deprecie_statut`, docs de conventions | format, migration |
+| F06-4 | Front et maquette : libellé, couleur, bandeau, types ; jeux régénérés | composants touchés, concordance enjeux |
+| F06-5 | `opportunite-wizard.ts` (une ligne, en dernier, après fusion de `lot/mobile-pwa` à jour, à cause du fil des wizards) ; versement dans `lot/mobile-pwa` | wizard opportunité |
+
+### 9.8 Question tranchée : garder le nom `depreciation`
+
+**On garde `depreciation`.** Le renommer (`etatDeprecie`) ne change aucun comportement et coûterait une seconde réécriture de tous les fichiers d'enjeu, une rupture des sorties de l'API (arbre, alertes) et du front, juste après la migration `depreciation_enjeux`. Ce qui empêche de le lire comme un état n'est pas son nom mais : l'invariant (il n'existe que si `statut = deprecie`), le prédicat unique `estActif`, et la garde par test (§ 9.5) qui interdit toute comparaison à `null` hors du schéma, de l'adaptateur et de la migration. Le schéma le documente comme « données de l'état déprécié ».

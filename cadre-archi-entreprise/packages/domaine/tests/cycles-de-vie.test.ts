@@ -7,7 +7,7 @@ const INITIAL: Record<TypeObjet, string> = {
 }
 
 const FINAUX: Record<TypeObjet, readonly string[]> = {
-  regle: ['retiree'], enjeu: ['valide'], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
+  regle: ['retiree'], enjeu: [], capacite: ['retiree'], gap: ['resorbe', 'abandonne'], application: ['decommissionnee'],
   initiative: ['cloturee', 'abandonnee'], decision: ['rejetee', 'remplacee', 'depreciee'], instance: ['close'], nc: ['levee'], exercice: ['clos'], technologie: [], idee: [], donnee_maitre: [],
 }
 

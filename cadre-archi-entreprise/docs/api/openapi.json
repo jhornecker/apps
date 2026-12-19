@@ -719,12 +719,12 @@
                       "additionalProperties": false
                     },
                     "initiative": {
-                      "$ref": "#/components/schemas/S_8bad80bc2215"
+                      "$ref": "#/components/schemas/S_f8096ad35183"
                     },
                     "decision": {
                       "anyOf": [
                         {
-                          "$ref": "#/components/schemas/S_8bad80bc2215"
+                          "$ref": "#/components/schemas/S_f8096ad35183"
                         },
                         {
                           "type": "null"
@@ -2356,7 +2356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -2532,7 +2532,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -2930,7 +2930,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -3012,7 +3012,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -3650,7 +3650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -3738,7 +3738,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -3823,7 +3823,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -3912,7 +3912,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -3984,7 +3984,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -4056,7 +4056,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -4158,7 +4158,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -6108,7 +6108,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -6656,7 +6656,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -6749,7 +6749,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -7050,7 +7050,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -7184,12 +7184,12 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_8bad80bc2215"
+                      "$ref": "#/components/schemas/S_f8096ad35183"
                     },
                     "nc": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_8bad80bc2215"
+                        "$ref": "#/components/schemas/S_f8096ad35183"
                       }
                     }
                   },
@@ -7376,7 +7376,7 @@
                   "type": "object",
                   "properties": {
                     "application": {
-                      "$ref": "#/components/schemas/S_75e480b1c20c9454"
+                      "$ref": "#/components/schemas/S_8a7d2efec2db70fa"
                     },
                     "retenues": {
                       "type": "array",
@@ -7595,7 +7595,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -7776,7 +7776,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -7859,7 +7859,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -10448,7 +10448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -14098,7 +14098,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -14579,7 +14579,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -14961,7 +14961,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -15066,7 +15066,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -16250,7 +16250,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -17442,7 +17442,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -17526,7 +17526,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -17680,7 +17680,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -17869,7 +17869,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -18666,7 +18666,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -18759,7 +18759,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19093,7 +19093,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19215,7 +19215,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19325,7 +19325,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19442,7 +19442,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19566,7 +19566,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19659,7 +19659,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19744,7 +19744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19836,7 +19836,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -19937,7 +19937,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -20043,7 +20043,7 @@
                           "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
                         },
                         {
-                          "$ref": "#/components/schemas/S_373167818c37968d"
+                          "$ref": "#/components/schemas/S_e0f68efe73814c79"
                         },
                         {
                           "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
@@ -20817,7 +20817,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -21471,7 +21471,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -21595,7 +21595,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -21761,7 +21761,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -22406,13 +22406,13 @@
                     "modifiable": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_523be0d4f3a3"
+                        "$ref": "#/components/schemas/S_8f7ecd1153d9"
                       }
                     },
                     "creation": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/S_523be0d4f3a3"
+                        "$ref": "#/components/schemas/S_8f7ecd1153d9"
                       }
                     }
                   },
@@ -25801,7 +25801,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -26476,7 +26476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -26649,7 +26649,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -26860,7 +26860,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -27137,7 +27137,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -29069,7 +29069,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -29148,7 +29148,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -30733,7 +30733,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -30844,7 +30844,101 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/erreur400"
+          },
+          "401": {
+            "$ref": "#/components/responses/erreur401"
+          },
+          "403": {
+            "$ref": "#/components/responses/erreur403"
+          },
+          "404": {
+            "$ref": "#/components/responses/erreur404"
+          },
+          "409": {
+            "$ref": "#/components/responses/erreur409"
+          },
+          "413": {
+            "$ref": "#/components/responses/erreur413"
+          },
+          "429": {
+            "$ref": "#/components/responses/erreur429"
+          }
+        }
+      }
+    },
+    "/decisions/adr/{id}/export-slide": {
+      "post": {
+        "operationId": "exporterSlideDecision",
+        "summary": "Exporter slide decision",
+        "tags": [
+          "decisions"
+        ],
+        "x-cadre-nature": "lecture",
+        "x-cadre-action": "exporterSlideDecision",
+        "x-cadre-roles": [
+          "architecte",
+          "decideur",
+          "porteur",
+          "lecteur",
+          "responsable_production"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:DEC|ADR)-\\d{3,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Succès.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "nom": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "contenuBase64": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "nom",
+                    "type",
+                    "contenuBase64"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -31137,7 +31231,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31214,7 +31308,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31292,7 +31386,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31371,7 +31465,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31545,7 +31639,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31662,7 +31756,7 @@
                   "type": "object",
                   "properties": {
                     "decision": {
-                      "$ref": "#/components/schemas/S_75e480b1c20c9454"
+                      "$ref": "#/components/schemas/S_8a7d2efec2db70fa"
                     },
                     "corps": {
                       "type": "string",
@@ -31756,7 +31850,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31838,7 +31932,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -31967,7 +32061,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -32050,7 +32144,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -32179,7 +32273,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -32260,7 +32354,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -32341,7 +32435,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -34546,7 +34640,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -39264,7 +39358,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -40242,7 +40336,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -40347,7 +40441,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -40669,7 +40763,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -40757,7 +40851,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -40880,7 +40974,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -41108,7 +41202,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -41180,7 +41274,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -41514,7 +41608,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -41598,7 +41692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -42824,7 +42918,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -42934,7 +43028,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -43122,7 +43216,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -43244,7 +43338,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -43518,7 +43612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -43653,7 +43747,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -43771,7 +43865,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -44224,7 +44318,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -44310,10 +44404,10 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_8bad80bc2215"
+                      "$ref": "#/components/schemas/S_f8096ad35183"
                     },
                     "decision": {
-                      "$ref": "#/components/schemas/S_8bad80bc2215"
+                      "$ref": "#/components/schemas/S_f8096ad35183"
                     }
                   },
                   "required": [
@@ -44407,7 +44501,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -44514,7 +44608,7 @@
                   "type": "object",
                   "properties": {
                     "adr": {
-                      "$ref": "#/components/schemas/S_75e480b1c20c9454"
+                      "$ref": "#/components/schemas/S_8a7d2efec2db70fa"
                     },
                     "degrade": {
                       "type": "boolean"
@@ -44765,7 +44859,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -44931,7 +45025,7 @@
                   "type": "object",
                   "properties": {
                     "initiative": {
-                      "$ref": "#/components/schemas/S_75e480b1c20c9454"
+                      "$ref": "#/components/schemas/S_8a7d2efec2db70fa"
                     }
                   },
                   "required": [
@@ -45816,7 +45910,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -45952,7 +46046,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_15de4ea9e0dc9860"
+                  "$ref": "#/components/schemas/S_026d2d69c34ff415"
                 }
               }
             }
@@ -46050,7 +46144,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_15de4ea9e0dc9860"
+                  "$ref": "#/components/schemas/S_026d2d69c34ff415"
                 }
               }
             }
@@ -49919,7 +50013,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -50002,7 +50096,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -50081,7 +50175,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -50153,7 +50247,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -50226,7 +50320,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -50305,7 +50399,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -50391,7 +50485,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -51355,7 +51449,7 @@
                           "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
                         },
                         {
-                          "$ref": "#/components/schemas/S_373167818c37968d"
+                          "$ref": "#/components/schemas/S_e0f68efe73814c79"
                         },
                         {
                           "type": "object",
@@ -52881,6 +52975,36 @@
                         "additionalProperties": false
                       }
                     },
+                    "notations": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "application": {
+                                "type": "string"
+                              },
+                              "titre": {
+                                "type": "string"
+                              },
+                              "niveau": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "application",
+                              "titre",
+                              "niveau"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "gestesEnjeu": {
                       "anyOf": [
                         {
@@ -52907,6 +53031,33 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "depreciation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "le": {
+                              "$ref": "#/components/schemas/S_80543b2a5e88"
+                            },
+                            "par": {
+                              "type": "string"
+                            },
+                            "motif": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "le",
+                            "par",
+                            "motif"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -52926,7 +53077,9 @@
                     "finDeSupport",
                     "etats",
                     "alertesLiens",
-                    "gestesEnjeu"
+                    "notations",
+                    "gestesEnjeu",
+                    "depreciation"
                   ],
                   "additionalProperties": false
                 }
@@ -53013,7 +53166,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -53180,7 +53333,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -58583,7 +58736,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -58656,7 +58809,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -58780,7 +58933,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -58853,7 +59006,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -58958,7 +59111,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59044,7 +59197,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59150,7 +59303,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59268,7 +59421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59348,7 +59501,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59476,7 +59629,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59676,7 +59829,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59755,7 +59908,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59847,7 +60000,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -59930,7 +60083,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -60236,7 +60389,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -60409,7 +60562,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -60488,7 +60641,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -60602,7 +60755,7 @@
                   "type": "object",
                   "properties": {
                     "revue": {
-                      "$ref": "#/components/schemas/S_75e480b1c20c9454"
+                      "$ref": "#/components/schemas/S_8a7d2efec2db70fa"
                     },
                     "adrNonPrets": {
                       "type": "array",
@@ -61762,7 +61915,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -61888,7 +62041,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -64916,7 +65069,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -64993,7 +65146,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -65076,7 +65229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -65164,7 +65317,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -65250,7 +65403,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -65458,7 +65611,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -65688,7 +65841,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -65810,10 +65963,10 @@
                                   "$ref": "#/components/schemas/S_52bd4d11b31f"
                                 },
                                 "resultatsCles": {
-                                  "$ref": "#/components/schemas/S_1533d119c8da"
+                                  "$ref": "#/components/schemas/S_914d0e3471d0"
                                 },
                                 "resultatsClesDeprecies": {
-                                  "$ref": "#/components/schemas/S_1533d119c8da"
+                                  "$ref": "#/components/schemas/S_914d0e3471d0"
                                 },
                                 "alertes": {
                                   "$ref": "#/components/schemas/S_91a361c48f5d"
@@ -65874,10 +66027,10 @@
                             "$ref": "#/components/schemas/S_52bd4d11b31f"
                           },
                           "resultatsCles": {
-                            "$ref": "#/components/schemas/S_1533d119c8da"
+                            "$ref": "#/components/schemas/S_914d0e3471d0"
                           },
                           "resultatsClesDeprecies": {
-                            "$ref": "#/components/schemas/S_1533d119c8da"
+                            "$ref": "#/components/schemas/S_914d0e3471d0"
                           },
                           "alertes": {
                             "$ref": "#/components/schemas/S_91a361c48f5d"
@@ -65922,7 +66075,7 @@
                             ]
                           },
                           "depreciation": {
-                            "$ref": "#/components/schemas/S_b0fc255e9d8b"
+                            "$ref": "#/components/schemas/S_24c3f4e9e6a4"
                           }
                         },
                         "required": [
@@ -67655,7 +67808,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -67971,6 +68124,9 @@
                       ],
                       "additionalProperties": false
                     },
+                    "gesteMettreAJour": {
+                      "$ref": "#/components/schemas/S_4e8ec9d7f7a0"
+                    },
                     "synchroniseeLe": {
                       "anyOf": [
                         {
@@ -68042,6 +68198,7 @@
                     "produitPropose",
                     "versions",
                     "suivi",
+                    "gesteMettreAJour",
                     "synchroniseeLe",
                     "applicationsImpactees"
                   ],
@@ -68144,7 +68301,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -68244,7 +68401,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -68316,7 +68473,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -68608,7 +68765,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -68689,7 +68846,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -68787,7 +68944,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -68868,7 +69025,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -69994,7 +70151,12 @@
               "schema": {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
                 "type": "object",
-                "properties": {},
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^TEC-\\d{3,}$"
+                  }
+                },
                 "additionalProperties": false,
                 "required": []
               }
@@ -70430,7 +70592,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -70581,7 +70743,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -70667,7 +70829,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/S_051990345cdecf62"
+                  "$ref": "#/components/schemas/S_eb5732d083824dd5"
                 }
               }
             }
@@ -71475,6 +71637,18 @@
         "minimum": 0,
         "maximum": 9007199254740991
       },
+      "S_026d2d69c34ff415": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_94f8842df94b69fa"
+        },
+        "required": [
+          "initiative",
+          "cycle"
+        ],
+        "additionalProperties": false
+      },
       "S_0278f7fde5a2": {
         "anyOf": [
           {
@@ -71649,50 +71823,6 @@
         "type": "integer",
         "minimum": 1,
         "maximum": 40
-      },
-      "S_051990345cdecf62": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_373167818c37968d"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_963fecd8484f8492"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_87055aa1dc1865be"
-          },
-          {
-            "$ref": "#/components/schemas/S_c08aed2bd70ed489"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
       },
       "S_0529595f9fee": {
         "type": "object",
@@ -72125,40 +72255,6 @@
         ],
         "additionalProperties": false
       },
-      "S_0bbfa061bc75": {
-        "type": "object",
-        "properties": {
-          "le": {
-            "$ref": "#/components/schemas/S_80543b2a5e88"
-          },
-          "par": {
-            "$ref": "#/components/schemas/S_aca162020323"
-          },
-          "motif": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 500
-          },
-          "cascade": {
-            "default": null,
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_723ccc12f754"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "le",
-          "par",
-          "motif",
-          "cascade"
-        ],
-        "additionalProperties": false
-      },
       "S_0bcd3a52b0ba12fa": {
         "type": "object",
         "properties": {
@@ -72489,6 +72585,14 @@
             "suspendu"
           ]
         }
+      },
+      "S_106ace4bcee6": {
+        "type": "string",
+        "enum": [
+          "propose",
+          "valide",
+          "deprecie"
+        ]
       },
       "S_10f60acb69e35dc0": {
         "anyOf": [
@@ -73026,12 +73130,6 @@
         ],
         "additionalProperties": false
       },
-      "S_1533d119c8da": {
-        "type": "array",
-        "items": {
-          "$ref": "#/components/schemas/S_75ebf4d82ddb"
-        }
-      },
       "S_1537a42eca0a": {
         "type": "string",
         "pattern": "^[0-9A-Za-z][0-9A-Za-z._-]{0,39}$"
@@ -73246,17 +73344,18 @@
         ],
         "additionalProperties": false
       },
-      "S_15de4ea9e0dc9860": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_53a5a3ec7814f8b2"
-        },
-        "required": [
-          "initiative",
-          "cycle"
-        ],
-        "additionalProperties": false
+      "S_15f6c48108dc": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_16165cb1e691": {
         "type": "object",
@@ -74617,58 +74716,6 @@
           "maximum": 9007199254740991
         }
       },
-      "S_1f8d42f17e86": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "$ref": "#/components/schemas/S_563247439030"
-          },
-          "libelle": {
-            "$ref": "#/components/schemas/S_379b3d4cc275"
-          },
-          "mode": {
-            "$ref": "#/components/schemas/S_6eb40ec8d9de"
-          },
-          "unite": {
-            "$ref": "#/components/schemas/S_04047543fb85"
-          },
-          "depart": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "actuel": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "cible": {
-            "$ref": "#/components/schemas/S_f67c53614b08"
-          },
-          "echeance": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          },
-          "calcul": {
-            "$ref": "#/components/schemas/S_94c3b32a4052"
-          },
-          "misAJourLe": {
-            "$ref": "#/components/schemas/S_eec8a78f55a9"
-          },
-          "depreciation": {
-            "$ref": "#/components/schemas/S_d21fb50fd9b3"
-          }
-        },
-        "required": [
-          "id",
-          "libelle",
-          "mode",
-          "unite",
-          "depart",
-          "actuel",
-          "cible",
-          "echeance",
-          "calcul",
-          "misAJourLe",
-          "depreciation"
-        ],
-        "additionalProperties": false
-      },
       "S_1f8e5f2f90d6": {
         "type": "object",
         "properties": {
@@ -75013,6 +75060,17 @@
               "cible"
             ],
             "additionalProperties": false
+          }
+        ]
+      },
+      "S_20f199701583": {
+        "default": null,
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/S_723ccc12f754"
+          },
+          {
+            "type": "null"
           }
         ]
       },
@@ -76035,6 +76093,40 @@
           }
         }
       },
+      "S_24c3f4e9e6a4": {
+        "type": "object",
+        "properties": {
+          "le": {
+            "$ref": "#/components/schemas/S_80543b2a5e88"
+          },
+          "par": {
+            "type": "string"
+          },
+          "motif": {
+            "type": "string"
+          },
+          "cascade": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "avant": {
+            "type": "string",
+            "enum": [
+              "propose",
+              "valide"
+            ]
+          }
+        },
+        "required": [
+          "le",
+          "par",
+          "motif",
+          "cascade"
+        ],
+        "additionalProperties": false
+      },
       "S_250c3363ba4b": {
         "type": "object",
         "properties": {
@@ -76403,6 +76495,137 @@
           "revue",
           "gestes",
           "noms"
+        ],
+        "additionalProperties": false
+      },
+      "S_27aa04c91a16": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "calcule",
+              "saisi",
+              "jalon"
+            ]
+          },
+          "unite": {
+            "type": "string",
+            "enum": [
+              "pourcentage",
+              "nombre",
+              "euros",
+              "heures",
+              "jours",
+              "minutes"
+            ]
+          },
+          "depart": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "actuel": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cible": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "echeance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calcul": {
+            "$ref": "#/components/schemas/S_ff509d3c5847c31b"
+          },
+          "progression": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "misAJourLe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statut": {
+            "type": "string",
+            "enum": [
+              "actif",
+              "deprecie"
+            ]
+          },
+          "depreciation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S_24c3f4e9e6a4"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alertes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cible_egale_depart",
+                "valeur_negative"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "libelle",
+          "mode",
+          "unite",
+          "depart",
+          "actuel",
+          "cible",
+          "echeance",
+          "calcul",
+          "progression",
+          "misAJourLe",
+          "statut",
+          "depreciation",
+          "alertes"
         ],
         "additionalProperties": false
       },
@@ -78825,35 +79048,6 @@
         ],
         "additionalProperties": false
       },
-      "S_373167818c37968d": {
-        "type": "object",
-        "properties": {
-          "$ref": "#/components/schemas/S_a2ef58c18f43b6f8"
-        },
-        "required": [
-          "id",
-          "type",
-          "statut",
-          "niveau",
-          "origine",
-          "porteur",
-          "indicateur",
-          "horizon",
-          "resultatsCles",
-          "depreciation",
-          "titre",
-          "tags",
-          "creeLe",
-          "creePar",
-          "modifieLe",
-          "modifiePar",
-          "liens",
-          "commentaires",
-          "piecesJointes",
-          "corps"
-        ],
-        "additionalProperties": false
-      },
       "S_3743cfef8129": {
         "type": "string",
         "pattern": "^COR-\\d{1,3}$"
@@ -80169,6 +80363,42 @@
             }
           ]
         }
+      },
+      "S_39724b68a6ac": {
+        "type": "string",
+        "const": "enjeu"
+      },
+      "S_3986ec1a5aa3": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "le": {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              "par": {
+                "$ref": "#/components/schemas/S_aca162020323"
+              },
+              "motif": {
+                "$ref": "#/components/schemas/S_f429e90f1b71"
+              },
+              "cascade": {
+                "$ref": "#/components/schemas/S_20f199701583"
+              }
+            },
+            "required": [
+              "le",
+              "par",
+              "motif",
+              "cascade"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "S_39886457f6d688a7": {
         "reconduit": {
@@ -81647,6 +81877,68 @@
         ],
         "additionalProperties": false
       },
+      "S_457b5e553161c863": {
+        "id": {
+          "$ref": "#/components/schemas/S_723ccc12f754"
+        },
+        "type": {
+          "$ref": "#/components/schemas/S_39724b68a6ac"
+        },
+        "statut": {
+          "$ref": "#/components/schemas/S_106ace4bcee6"
+        },
+        "niveau": {
+          "$ref": "#/components/schemas/S_ee1b3914565d"
+        },
+        "origine": {
+          "$ref": "#/components/schemas/S_9bd55cd39dcc"
+        },
+        "porteur": {
+          "$ref": "#/components/schemas/S_599c7a488fc8"
+        },
+        "indicateur": {
+          "$ref": "#/components/schemas/S_f97db935680e"
+        },
+        "horizon": {
+          "$ref": "#/components/schemas/S_15f6c48108dc"
+        },
+        "resultatsCles": {
+          "$ref": "#/components/schemas/S_6857d4dfdf82"
+        },
+        "depreciation": {
+          "$ref": "#/components/schemas/S_4dbede8eec60"
+        },
+        "titre": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "tags": {
+          "$ref": "#/components/schemas/S_0fd6b4d42abc"
+        },
+        "creeLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "creePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "modifieLe": {
+          "$ref": "#/components/schemas/S_80543b2a5e88"
+        },
+        "modifiePar": {
+          "$ref": "#/components/schemas/S_aca162020323"
+        },
+        "liens": {
+          "$ref": "#/components/schemas/S_4388edc780bd"
+        },
+        "commentaires": {
+          "$ref": "#/components/schemas/S_4f430312216b"
+        },
+        "piecesJointes": {
+          "$ref": "#/components/schemas/S_ba68356bded3"
+        },
+        "corps": {
+          "$ref": "#/components/schemas/S_3050a3ff1123"
+        }
+      },
       "S_461a35b562ac": {
         "type": "object",
         "properties": {
@@ -82337,6 +82629,46 @@
         ],
         "additionalProperties": false
       },
+      "S_4dbede8eec60": {
+        "default": null,
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "le": {
+                "$ref": "#/components/schemas/S_80543b2a5e88"
+              },
+              "par": {
+                "$ref": "#/components/schemas/S_aca162020323"
+              },
+              "motif": {
+                "$ref": "#/components/schemas/S_f429e90f1b71"
+              },
+              "cascade": {
+                "$ref": "#/components/schemas/S_20f199701583"
+              },
+              "avant": {
+                "type": "string",
+                "enum": [
+                  "propose",
+                  "valide"
+                ]
+              }
+            },
+            "required": [
+              "le",
+              "par",
+              "motif",
+              "cascade",
+              "avant"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "S_4df12636d88b": {
         "default": "saisi",
         "$ref": "#/components/schemas/S_31a22c63a81c"
@@ -82814,166 +83146,6 @@
         ],
         "additionalProperties": false
       },
-      "S_523be0d4f3a3": {
-        "type": "object",
-        "properties": {
-          "champ": {
-            "type": "string"
-          },
-          "libelle": {
-            "type": "string"
-          },
-          "genre": {
-            "type": "string",
-            "enum": [
-              "texte",
-              "texte_long",
-              "code",
-              "code_parametre",
-              "nombre",
-              "montant",
-              "trimestre",
-              "date",
-              "liste_textes",
-              "sous_enveloppes",
-              "run",
-              "lots",
-              "note_valeur",
-              "note_taille",
-              "statut",
-              "reference",
-              "pourcentages",
-              "repartition"
-            ]
-          },
-          "valeurs": {
-            "anyOf": [
-              {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "libelle": {
-                      "type": "string"
-                    },
-                    "synonymes": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "libelle",
-                    "synonymes"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "unite": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "euros",
-                  "euros_par_an",
-                  "trimestre",
-                  "trimestres",
-                  "note_1_5",
-                  "note_fibonacci"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ambiguites": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string",
-                  "enum": [
-                    "source_sous_enveloppe",
-                    "nature_sous_enveloppe",
-                    "ajout_ou_remplacement",
-                    "opex_projet_ou_run",
-                    "perimetre_budget"
-                  ]
-                },
-                "question": {
-                  "type": "string"
-                },
-                "choix": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "code": {
-                        "type": "string"
-                      },
-                      "libelle": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "code",
-                      "libelle"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": [
-                "code",
-                "question",
-                "choix"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "creation": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "obligatoire": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "obligatoire"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "champ",
-          "libelle",
-          "genre",
-          "valeurs",
-          "unite",
-          "ambiguites",
-          "creation"
-        ],
-        "additionalProperties": false
-      },
       "S_52430ca6d7b8": {
         "type": "object",
         "properties": {
@@ -83174,23 +83346,13 @@
         ],
         "additionalProperties": false
       },
-      "S_53a5a3ec7814f8b2": {
-        "initiative": {
-          "$ref": "#/components/schemas/S_75e480b1c20c9454"
-        },
-        "cycle": {
-          "anyOf": [
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
+      "S_53652f474035": {
+        "default": "actif",
+        "type": "string",
+        "enum": [
+          "actif",
+          "deprecie"
+        ]
       },
       "S_53c5912672bc": {
         "type": "object",
@@ -86068,6 +86230,14 @@
           "arrete"
         ]
       },
+      "S_6857d4dfdf82": {
+        "default": [],
+        "maxItems": 20,
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_b981ca9ffc32"
+        }
+      },
       "S_685f93636da7": {
         "default": [],
         "maxItems": 7,
@@ -87621,172 +87791,6 @@
         "required": [
           "fichier",
           "comptes"
-        ],
-        "additionalProperties": false
-      },
-      "S_75e480b1c20c9454": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_373167818c37968d"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_963fecd8484f8492"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_87055aa1dc1865be"
-          },
-          {
-            "$ref": "#/components/schemas/S_c08aed2bd70ed489"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
-          }
-        ]
-      },
-      "S_75ebf4d82ddb": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string"
-          },
-          "libelle": {
-            "type": "string"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "calcule",
-              "saisi",
-              "jalon"
-            ]
-          },
-          "unite": {
-            "type": "string",
-            "enum": [
-              "pourcentage",
-              "nombre",
-              "euros",
-              "heures",
-              "jours",
-              "minutes"
-            ]
-          },
-          "depart": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "actuel": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "cible": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "echeance": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_80543b2a5e88"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "calcul": {
-            "$ref": "#/components/schemas/S_ff509d3c5847c31b"
-          },
-          "progression": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "misAJourLe": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_80543b2a5e88"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "depreciation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/S_b0fc255e9d8b"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "alertes": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "cible_egale_depart",
-                "valeur_negative"
-              ]
-            }
-          }
-        },
-        "required": [
-          "id",
-          "code",
-          "libelle",
-          "mode",
-          "unite",
-          "depart",
-          "actuel",
-          "cible",
-          "echeance",
-          "calcul",
-          "progression",
-          "misAJourLe",
-          "depreciation",
-          "alertes"
         ],
         "additionalProperties": false
       },
@@ -89656,6 +89660,49 @@
         "default": 20,
         "$ref": "#/components/schemas/S_29794a15e461"
       },
+      "S_8a7d2efec2db70fa": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_e0f68efe73814c79"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_963fecd8484f8492"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_87055aa1dc1865be"
+          },
+          {
+            "$ref": "#/components/schemas/S_c08aed2bd70ed489"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
+      },
       "S_8a8b9a553d1f": {
         "type": "object",
         "properties": {
@@ -89841,49 +89888,6 @@
           },
           {
             "type": "null"
-          }
-        ]
-      },
-      "S_8bad80bc2215": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
-          },
-          {
-            "$ref": "#/components/schemas/S_373167818c37968d"
-          },
-          {
-            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
-          },
-          {
-            "$ref": "#/components/schemas/S_06dfc708954fc63d"
-          },
-          {
-            "$ref": "#/components/schemas/S_b77fe5088a02a544"
-          },
-          {
-            "$ref": "#/components/schemas/S_963fecd8484f8492"
-          },
-          {
-            "$ref": "#/components/schemas/S_5e8843b8614f3add"
-          },
-          {
-            "$ref": "#/components/schemas/S_2cb21140f5581c81"
-          },
-          {
-            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
-          },
-          {
-            "$ref": "#/components/schemas/S_87055aa1dc1865be"
-          },
-          {
-            "$ref": "#/components/schemas/S_c08aed2bd70ed489"
-          },
-          {
-            "$ref": "#/components/schemas/S_2ee457d71f40092e"
-          },
-          {
-            "$ref": "#/components/schemas/S_db7266cb82dab84c"
           }
         ]
       },
@@ -90590,6 +90594,168 @@
             "$ref": "#/components/schemas/S_c3946fc76756"
           }
         }
+      },
+      "S_8f7ecd1153d9": {
+        "type": "object",
+        "properties": {
+          "champ": {
+            "type": "string"
+          },
+          "libelle": {
+            "type": "string"
+          },
+          "genre": {
+            "type": "string",
+            "enum": [
+              "texte",
+              "texte_long",
+              "code",
+              "code_parametre",
+              "nombre",
+              "montant",
+              "trimestre",
+              "date",
+              "liste_textes",
+              "sous_enveloppes",
+              "run",
+              "lots",
+              "note_valeur",
+              "note_taille",
+              "statut",
+              "reference",
+              "pourcentages",
+              "repartition"
+            ]
+          },
+          "valeurs": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "libelle": {
+                      "type": "string"
+                    },
+                    "synonymes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "libelle",
+                    "synonymes"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "euros",
+                  "euros_par_an",
+                  "trimestre",
+                  "trimestres",
+                  "note_1_5",
+                  "note_fibonacci"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ambiguites": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "source_sous_enveloppe",
+                    "nature_sous_enveloppe",
+                    "ajout_ou_remplacement",
+                    "opex_projet_ou_run",
+                    "note_faible",
+                    "note_forte",
+                    "perimetre_budget"
+                  ]
+                },
+                "question": {
+                  "type": "string"
+                },
+                "choix": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "libelle": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "libelle"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "code",
+                "question",
+                "choix"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "creation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "obligatoire": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "obligatoire"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "champ",
+          "libelle",
+          "genre",
+          "valeurs",
+          "unite",
+          "ambiguites",
+          "creation"
+        ],
+        "additionalProperties": false
       },
       "S_8f98a4a34afd": {
         "type": "object",
@@ -91309,6 +91475,12 @@
           }
         ]
       },
+      "S_914d0e3471d0": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/S_27aa04c91a16"
+        }
+      },
       "S_91a361c48f5d": {
         "type": "array",
         "items": {
@@ -91603,6 +91775,24 @@
           "moyenne",
           "majeure"
         ]
+      },
+      "S_94f8842df94b69fa": {
+        "initiative": {
+          "$ref": "#/components/schemas/S_8a7d2efec2db70fa"
+        },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       },
       "S_950730db8825": {
         "default": null,
@@ -92415,6 +92605,13 @@
         ],
         "additionalProperties": false
       },
+      "S_9bd55cd39dcc": {
+        "type": "string",
+        "enum": [
+          "sdsi",
+          "initiative"
+        ]
+      },
       "S_9bdee70134e5": {
         "type": "object",
         "properties": {
@@ -92959,122 +93156,6 @@
         "type": "string",
         "minLength": 1,
         "maxLength": 2000
-      },
-      "S_a2ef58c18f43b6f8": {
-        "id": {
-          "$ref": "#/components/schemas/S_723ccc12f754"
-        },
-        "type": {
-          "type": "string",
-          "const": "enjeu"
-        },
-        "statut": {
-          "type": "string",
-          "enum": [
-            "propose",
-            "valide"
-          ]
-        },
-        "niveau": {
-          "default": "operationnel",
-          "type": "string",
-          "enum": [
-            "strategique",
-            "operationnel"
-          ]
-        },
-        "origine": {
-          "type": "string",
-          "enum": [
-            "sdsi",
-            "initiative"
-          ]
-        },
-        "porteur": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_b21d122de4ee"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "indicateur": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "horizon": {
-          "default": null,
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 2000,
-              "maximum": 2100
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "resultatsCles": {
-          "default": [],
-          "maxItems": 20,
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/S_1f8d42f17e86"
-          }
-        },
-        "depreciation": {
-          "default": null,
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/S_0bbfa061bc75"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "titre": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "tags": {
-          "$ref": "#/components/schemas/S_0fd6b4d42abc"
-        },
-        "creeLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "creePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "modifieLe": {
-          "$ref": "#/components/schemas/S_80543b2a5e88"
-        },
-        "modifiePar": {
-          "$ref": "#/components/schemas/S_aca162020323"
-        },
-        "liens": {
-          "$ref": "#/components/schemas/S_4388edc780bd"
-        },
-        "commentaires": {
-          "$ref": "#/components/schemas/S_4f430312216b"
-        },
-        "piecesJointes": {
-          "$ref": "#/components/schemas/S_ba68356bded3"
-        },
-        "corps": {
-          "$ref": "#/components/schemas/S_3050a3ff1123"
-        }
       },
       "S_a30f2d1559c9": {
         "type": "object",
@@ -95277,33 +95358,6 @@
         ],
         "additionalProperties": false
       },
-      "S_b0fc255e9d8b": {
-        "type": "object",
-        "properties": {
-          "le": {
-            "$ref": "#/components/schemas/S_80543b2a5e88"
-          },
-          "par": {
-            "type": "string"
-          },
-          "motif": {
-            "type": "string"
-          },
-          "cascade": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "le",
-          "par",
-          "motif",
-          "cascade"
-        ],
-        "additionalProperties": false
-      },
       "S_b15efe0e7108f098": {
         "regle": {
           "$ref": "#/components/schemas/S_4634de8da204"
@@ -96130,6 +96184,62 @@
             "type": "null"
           }
         ]
+      },
+      "S_b981ca9ffc32": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/S_563247439030"
+          },
+          "libelle": {
+            "$ref": "#/components/schemas/S_379b3d4cc275"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/S_6eb40ec8d9de"
+          },
+          "unite": {
+            "$ref": "#/components/schemas/S_04047543fb85"
+          },
+          "depart": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "actuel": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "cible": {
+            "$ref": "#/components/schemas/S_f67c53614b08"
+          },
+          "echeance": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          },
+          "calcul": {
+            "$ref": "#/components/schemas/S_94c3b32a4052"
+          },
+          "misAJourLe": {
+            "$ref": "#/components/schemas/S_eec8a78f55a9"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/S_53652f474035"
+          },
+          "depreciation": {
+            "$ref": "#/components/schemas/S_3986ec1a5aa3"
+          }
+        },
+        "required": [
+          "id",
+          "libelle",
+          "mode",
+          "unite",
+          "depart",
+          "actuel",
+          "cible",
+          "echeance",
+          "calcul",
+          "misAJourLe",
+          "statut",
+          "depreciation"
+        ],
+        "additionalProperties": false
       },
       "S_b9d1327e28c3082d": {
         "type": "object",
@@ -98563,17 +98673,6 @@
       "S_d17fb4d261f5": {
         "type": "string",
         "maxLength": 200
-      },
-      "S_d21fb50fd9b3": {
-        "default": null,
-        "anyOf": [
-          {
-            "$ref": "#/components/schemas/S_0bbfa061bc75"
-          },
-          {
-            "type": "null"
-          }
-        ]
       },
       "S_d276452d891b": {
         "anyOf": [
@@ -101711,6 +101810,35 @@
         ],
         "additionalProperties": false
       },
+      "S_e0f68efe73814c79": {
+        "type": "object",
+        "properties": {
+          "$ref": "#/components/schemas/S_457b5e553161c863"
+        },
+        "required": [
+          "id",
+          "type",
+          "statut",
+          "niveau",
+          "origine",
+          "porteur",
+          "indicateur",
+          "horizon",
+          "resultatsCles",
+          "depreciation",
+          "titre",
+          "tags",
+          "creeLe",
+          "creePar",
+          "modifieLe",
+          "modifiePar",
+          "liens",
+          "commentaires",
+          "piecesJointes",
+          "corps"
+        ],
+        "additionalProperties": false
+      },
       "S_e1108629791f": {
         "type": "object",
         "properties": {
@@ -103171,6 +103299,50 @@
           "$ref": "#/components/schemas/S_a7d41402b6141184"
         }
       },
+      "S_eb5732d083824dd5": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_e0f68efe73814c79"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_963fecd8484f8492"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_87055aa1dc1865be"
+          },
+          {
+            "$ref": "#/components/schemas/S_c08aed2bd70ed489"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
+      },
       "S_eb5e1f98e3bd": {
         "type": "string",
         "enum": [
@@ -103428,6 +103600,14 @@
           "libelle"
         ],
         "additionalProperties": false
+      },
+      "S_ee1b3914565d": {
+        "default": "operationnel",
+        "type": "string",
+        "enum": [
+          "strategique",
+          "operationnel"
+        ]
       },
       "S_eec8a78f55a9": {
         "default": null,
@@ -104319,6 +104499,11 @@
           }
         ]
       },
+      "S_f429e90f1b71": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      },
       "S_f4363f5bce10": {
         "type": "object",
         "properties": {
@@ -104970,6 +105155,49 @@
           "ecart"
         ],
         "additionalProperties": false
+      },
+      "S_f8096ad35183": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/S_7e1f54d4d3b5f0d2"
+          },
+          {
+            "$ref": "#/components/schemas/S_e0f68efe73814c79"
+          },
+          {
+            "$ref": "#/components/schemas/S_ad9fd293a75eccb1"
+          },
+          {
+            "$ref": "#/components/schemas/S_06dfc708954fc63d"
+          },
+          {
+            "$ref": "#/components/schemas/S_b77fe5088a02a544"
+          },
+          {
+            "$ref": "#/components/schemas/S_963fecd8484f8492"
+          },
+          {
+            "$ref": "#/components/schemas/S_5e8843b8614f3add"
+          },
+          {
+            "$ref": "#/components/schemas/S_2cb21140f5581c81"
+          },
+          {
+            "$ref": "#/components/schemas/S_898bd0321ebfbcc7"
+          },
+          {
+            "$ref": "#/components/schemas/S_87055aa1dc1865be"
+          },
+          {
+            "$ref": "#/components/schemas/S_c08aed2bd70ed489"
+          },
+          {
+            "$ref": "#/components/schemas/S_2ee457d71f40092e"
+          },
+          {
+            "$ref": "#/components/schemas/S_db7266cb82dab84c"
+          }
+        ]
       },
       "S_f80a095e475cb786": {
         "default": {

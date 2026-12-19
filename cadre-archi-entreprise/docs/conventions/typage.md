@@ -273,6 +273,14 @@ Chaque type de lien a son schéma d'attributs (`vise` → `niveau: 'reduit' | 'c
 - Plafond d'enjeux stratégiques par client : `parametrage/enjeux.yaml` (`max_strategiques`, de 1 à 6, 4 par défaut), contrôlé à la création (`maximum_strategiques_atteint`, 409). Abandonner un stratégique qui a des opérationnels actifs est refusé (`strategique_avec_operationnels`, 409).
 - `Gap.echeance` : date facultative, nulle par défaut. L'ancien `indicateur` de l'enjeu n'est plus modifiable ; il est lu et ignoré jusqu'à la migration.
 - Codes d'affichage (`S1`, `O1.2`, `KR-1`) : calculés par `lireArbreEnjeux` (`GET /enjeux/arbre`), jamais stockés ni acceptés en entrée.
+- **Un seul état, le statut (UX-E42-F06)** : `StatutEnjeu` = `propose | valide | deprecie` ; le résultat clé a `statut: actif | deprecie`. Voir la section UX-E42 ci-dessous.
+
+## Dépréciation des enjeux (UX-E42, LLD `docs/lld/depreciation.md` § 9)
+
+- Règle générale : **un objet a un seul état, et c'est son statut** ; un état ne vit jamais dans un champ à côté du statut (EPIC technique E03, machines à états, appliquée d'abord aux enjeux).
+- `deprecie` est une valeur de `StatutEnjeu` ; `StatutResultatCle` = `actif | deprecie` (défaut `actif`). `depreciation` est la **donnée de l'état** : `Depreciation` `{ le, par, motif, cascade, avant }` sur l'enjeu (`avant` : `StatutAvantDepreciation`, le statut que « Rétablir » rend), `DepreciationResultat` `{ le, par, motif, cascade }` sur le résultat clé. Invariant zod (`superRefine`, chemin `depreciation`, message `etat_incoherent`) : non nulle si et seulement si le statut vaut `deprecie`.
+- Transitions de l'enjeu : `propose → valide | deprecie`, `valide → deprecie`, `deprecie → propose | valide` (vers `avant` seulement). `deprecie` ne se pose et ne se quitte que par `deprecierEnjeu` / `retablirEnjeu` (`STATUTS_PAR_COMMANDE`, `commandeDediee`) : `statutsDirects` ne le propose jamais et `changerStatut` répond `transition_par_commande_dediee` (`{ type, de, vers, commande }`, 409). Un enjeu déprécié reste modifiable (`STATUTS_MODIFIABLES`).
+- Un seul prédicat lit l'état : `estActif(enjeu)` et `estResultatActif(resultat)` (`domaine/src/enjeux-okr.ts`). Une comparaison de `depreciation` à `null` est interdite hors du schéma, de l'adaptateur fichiers et de la migration (garde `garde-etat-deprecie.test.ts`). Le nom `depreciation` est gardé (LLD § 9.8).
 
 ## Lien direct initiative → enjeu, tags et export de la liste (LLD `docs/lld/initiative-enjeu-tags.md`)
 

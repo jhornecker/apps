@@ -11,6 +11,8 @@ import IssueDeIdee from '~/components/idees/IssueDeIdee.vue'
 import FilCapacite from '~/components/fiches/FilCapacite.vue'
 import GestesCapacite from '~/components/fiches/GestesCapacite.vue'
 import AlertesLiensDeprecies from '~/components/fiches/AlertesLiensDeprecies.vue'
+import NotationsRegle from '~/components/fiches/NotationsRegle.vue'
+import BandeauEnjeuDeprecie from '~/components/fiches/BandeauEnjeuDeprecie.vue'
 import GestesEnjeu from '~/components/enjeux/GestesEnjeu.vue'
 import { useApiEnjeux } from '~/api/enjeux'
 import { chargerCodesEnjeux, codeEnjeuAffiche, oublierCodesEnjeux } from '~/composables/useCodesEnjeux'
@@ -228,6 +230,15 @@ surSaisieEnregistree(() => id.value, () => { void charger() })
         </template>
       </ActionsFiche>
     </div>
+    <NotationsRegle
+      v-if="fiche.notations"
+      :notations="fiche.notations"
+    />
+    <BandeauEnjeuDeprecie
+      v-if="fiche.depreciation"
+      :depreciation="fiche.depreciation"
+      :noms="fiche.noms ?? {}"
+    />
     <AlertesLiensDeprecies
       v-if="(fiche.alertesLiens?.length ?? 0) > 0"
       :alertes="fiche.alertesLiens ?? []"

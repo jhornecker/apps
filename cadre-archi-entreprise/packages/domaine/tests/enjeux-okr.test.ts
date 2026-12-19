@@ -67,6 +67,6 @@ describe('enjeu OKR', () => {
   it('RG-ENJ-05 : un stratégique n’est jamais proposé ni d’origine initiative', () => {
     expect(erreursCoherence(enjeu({ niveau: 'strategique', statut: 'propose' }), ctx)).toMatchObject([{ detail: 'strategique_valide' }])
     expect(erreursCoherence(enjeu({ niveau: 'strategique', origine: 'initiative', statut: 'valide' }), ctx)).toMatchObject([{ detail: 'strategique_origine_sdsi' }])
-    expect(erreursCoherence(enjeu({ niveau: 'strategique', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné' } }), ctx)).toEqual([])
+    expect(erreursCoherence(enjeu({ niveau: 'strategique', statut: 'deprecie', depreciation: { le: '2026-11-28', par: 'a.durand', motif: 'Abandonné', avant: 'valide' } }), ctx)).toEqual([])
   })
 })

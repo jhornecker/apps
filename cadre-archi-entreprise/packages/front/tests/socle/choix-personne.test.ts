@@ -192,5 +192,8 @@ describe('personne désignée : formulaires et fiche', () => {
     expect(vue.attributs.find((a) => a.cle === 'porteur')?.valeur).toBe('Inès Roux')
     const libre = construireFiche({ ...fiche, objet: objet('Direction commerciale') })
     expect(libre.attributs.find((a) => a.cle === 'porteur')?.valeur).toBe('Direction commerciale')
+    // Rejeu 19/12 (F2) : un porteur resté en identifiant brut se lit par son nom, jamais par l'identifiant.
+    const brut = construireFiche({ ...fiche, objet: objet('59e14adf-8259-4b96-a3e8-3f23a95180d7'), noms: { '59e14adf-8259-4b96-a3e8-3f23a95180d7': { nom: 'Jean Hornecker', direction: null } } } as unknown as FicheApi)
+    expect(brut.attributs.find((a) => a.cle === 'porteur')?.valeur).toBe('Jean Hornecker')
   })
 })

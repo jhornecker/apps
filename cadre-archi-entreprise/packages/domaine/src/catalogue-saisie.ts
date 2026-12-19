@@ -52,6 +52,8 @@ export const AMBIGUITES_SAISIE = [
   'nature_sous_enveloppe', // capex ou opex ?
   'ajout_ou_remplacement', // l'initiative a déjà des sous-enveloppes : ajouter cette ligne ou remplacer le chiffrage ?
   'opex_projet_ou_run', // « opex » : sous-enveloppe opex du projet, ou run annuel après livraison ? (portée par les deux champs)
+  'note_faible', // « faible » sur une échelle de notes 1-5 : 1 ou 2 ? (H2 : faible = 1-2, moyenne = 3, forte = 4-5)
+  'note_forte', // « forte » : 4 ou 5 ?
   'perimetre_budget', // UX-E13-L4 : « les budgets » = sous-enveloppes capex, sous-enveloppes opex, ou run annuel ? (RG-SEG-09, masse seulement)
 ] as const
 export const AmbiguiteSaisie = z.enum(AMBIGUITES_SAISIE)
@@ -113,10 +115,10 @@ const statut = champ({ champ: 'statut', commande: 'changerStatut', genre: 'statu
 /** Champs dédiés de l'initiative : priorité, valeur, budget, démarrage, statut budget. */
 const CHAMPS_DEDIES_INITIATIVE: readonly ChampSaisie[] = [
   champ({ champ: 'priorite', commande: 'definirPriorite', genre: 'code', valeurs: [...PRIORITES] }),
-  champ({ champ: 'valeurMetier', commande: 'noterValeur', genre: 'note_valeur' }),
-  champ({ champ: 'urgence', commande: 'noterValeur', genre: 'note_valeur' }),
-  champ({ champ: 'reductionRisque', commande: 'noterValeur', genre: 'note_valeur' }),
-  champ({ champ: 'effetLevier', commande: 'noterValeur', genre: 'note_valeur' }),
+  champ({ champ: 'valeurMetier', commande: 'noterValeur', genre: 'note_valeur', ambiguites: ['note_faible', 'note_forte'] }),
+  champ({ champ: 'urgence', commande: 'noterValeur', genre: 'note_valeur', ambiguites: ['note_faible', 'note_forte'] }),
+  champ({ champ: 'reductionRisque', commande: 'noterValeur', genre: 'note_valeur', ambiguites: ['note_faible', 'note_forte'] }),
+  champ({ champ: 'effetLevier', commande: 'noterValeur', genre: 'note_valeur', ambiguites: ['note_faible', 'note_forte'] }),
   champ({ champ: 'taille', commande: 'noterValeur', genre: 'note_taille' }),
   champ({ champ: 'natureValeur', commande: 'noterValeur', genre: 'code', valeurs: [...NatureValeur.options] }),
   champ({ champ: 'valeurAttendue', commande: 'noterValeur', genre: 'texte_long' }),

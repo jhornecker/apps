@@ -1,4 +1,4 @@
-import {
+import { estActif,
   compareDatesIso, err, estModifiable, lienGerable, liensGerablesDansEtat, liensGerablesDuType, ok, typeDepuisId,
   type DecisionId, type IniId, type Lien, type LienGerable, type Objet, type ObjetId, type Result, type TypeObjet,
 } from '@cadre/domaine'
@@ -97,7 +97,7 @@ const controlerEnjeuServi = async ({ deps, objet, type, lien, existant }: Contex
   const enjeu = await deps.depot.lire(lien.cible)
   if (!enjeu.ok) return introuvable(lien.cible)
   // UX-E42 (RG-DEP-06) : un enjeu déprécié ne reçoit plus de lien.
-  if (enjeu.valeur.type === 'enjeu' && enjeu.valeur.depreciation !== null) return validation('lien.cible', 'cible_depreciee')
+  if (enjeu.valeur.type === 'enjeu' && !estActif(enjeu.valeur)) return validation('lien.cible', 'cible_depreciee')
   for (const vise of objet.liens.filter((l) => l.type === 'vise')) {
     const gap = await deps.depot.lire(vise.cible as ObjetId)
     if (gap.ok && gap.valeur.statut !== 'abandonne' && gap.valeur.liens.some((l) => l.type === 'sert' && l.cible === lien.cible)) return validation('lien.cible', 'deja_servi_via_gap')

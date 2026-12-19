@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import CreerOpportunite from '~/components/preparation/CreerOpportunite.vue'
@@ -106,6 +106,10 @@ const contexte = useContextePage(() => (config.value === undefined || etat.value
   : declarationListe({ type: config.value.type, rubrique: t(`navigation.${props.rubrique}`, props.rubrique), statut: statut.value, filtres: filtres.value, nombre: lignes.value.length })))
 // Un objet vient d'être enregistré par l'assistant : la liste se relit sur place (tri, filtre et focus gardés).
 watch(() => contexte.enregistre.value.n, () => { void charger(true) })
+// Une création faite ailleurs (autre onglet, autre conversation) : la liste se relit quand on y revient (rejeu 19/12, A5).
+const auRetour = (): void => { if (document.visibilityState === 'visible' && etat.value === 'pret') void charger(true) }
+onMounted(() => { document.addEventListener('visibilitychange', auRetour) })
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', auRetour) })
 
 const formater = (c: ChampVue): string => formaterChamp(c, { t, te, date, echeance, nombre, portefeuille: libellePortefeuille })
 /** Options d'un filtre : figées, ou tirées du paramétrage (portefeuilles ou origines). */

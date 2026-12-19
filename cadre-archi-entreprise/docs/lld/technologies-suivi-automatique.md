@@ -156,7 +156,7 @@ Les outils de l'assistant qui lisent l'écran des technologies (`outils-catalogu
 
 ## 6. Conversion des données
 
-Script `packages/api/scripts/migrer-technologies-endoflife.ts`, **à blanc par défaut** (`--appliquer` pour écrire), sur le dossier de données du client :
+**Pas de script (décision du porteur, 19 déc.)** : la conversion se fait dans l'application, par la commande « Mettre à jour depuis endoflife.date » (toutes les technologies, ou une seule depuis son panneau ; mêmes droits architecte, même réglage `synchronisationAuto`, trace dans la note de chaque technologie). Règles de conversion :
 
 1. **Rattacher** les technologies actives non rattachées dont la proposition est exacte et unique (R1). Ex. : Redis → `redis`.
 2. **Versions manuelles d'une technologie rattachée** (cas Redis « saisie manuelle alors que la source le suit ») : pour chaque version `manuelle` sans `valeurSource` dont le cycle existe dans la source :
@@ -177,7 +177,7 @@ Le rapport à blanc liste, par technologie : rattachement posé, versions passé
 | T2 Synchronisation | R1 dans le passage, journal (rattachements, `nouvellesVersions` lu et ignoré) | `application/commandes/synchroniser-technologies.ts`, `retirer-version.ts`, `adaptateurs/fichiers` (journal) | `application/tests/technologies.test.ts`, `rattachement-technologies.test.ts`, contrat du journal |
 | T3 Création et gestes | R1 à la création, R2 (`lireCyclesSource`, ajout qui lit la source), `garderCorrection`, `marquerRelue`, `positionnerVersion`, `enregistrerVersion` ; permissions ; routes | `creer-technologie.ts`, 2 nouvelles commandes, `positionner-version.ts`, `enregistrer-version.ts`, `permissions.ts`, `api/src/routes-technologies.ts` | tests des commandes, `controle-acces.test.ts`, `api/tests/technologies.test.ts` |
 | T4 Lectures | `aTraiter` et `aJourLe` dans l'écran, `suivi` et versions enrichies dans le panneau (anciens champs encore servis) | `requetes/ecran-technologies.ts`, `lire-technologie.ts`, `synchronisation-technologies.ts` | `application/tests/technologies.test.ts`, `ecrans-l5.test.ts` |
-| T5 Conversion | Script à blanc / `--appliquer`, jeux fictifs convertis | `api/scripts/migrer-technologies-endoflife.ts`, `infrastructure/jeux-demo/*/referentiel/technologies/`, `maquette` `jeu.json` | test du script sur un dossier fictif |
+| T5 Conversion | Conversion jouée par la mise à jour (toutes ou une seule), jeux fictifs | `application/src/commandes/synchroniser-technologies.ts`, `infrastructure/jeux-demo/*/referentiel/technologies/`, `maquette` `jeu.json` | test de la mise à jour sur une technologie fictive |
 | T6 Front et nettoyage | Versement de la maquette `6rc6sa` ; `BlocATraiter` lit `aTraiter`, panneau lit `suivi`/`origine`/gestes (fin du calcul de « corrigée » par `finModifieeLe`) ; `utils/a-traiter-technologies.ts` supprimé ; `alerte`, `changements`, `nouvellesVersions`, `manuelles` retirés du serveur et de l'outil assistant ; source mémoire fixe dans le faux serveur | front `technologies/*`, `api/technologies.types.ts`, `outils-catalogue.ts`, `maquette/src/serveur.ts` | `front/tests/socle/technologies-ecran.test.ts`, tests touchés |
 | T7 Relecture Opus | Sécurité, droits, règles serveur, accessibilité, tests | — | suite complète à la remontée seulement |
 

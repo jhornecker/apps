@@ -22,6 +22,7 @@
     "proposer": "Soumettre la décision",
     "inscrire": "Inscrire à une séance",
     "generer_slide": "Générer la slide de décision (jointe à la fiche et téléchargée)",
+    "telecharger_slide": "Télécharger seulement la slide (rien n'est joint à la fiche)",
     "generer_pack": "Générer le pack de la séance (ordre du jour et une slide par décision, joint à la séance et téléchargé)",
     "decider": "Décider",
     "remplacer": "Remplacer",

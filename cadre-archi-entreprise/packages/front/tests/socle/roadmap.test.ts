@@ -170,7 +170,7 @@ describe('page de la roadmap', () => {
     const w = monter(Page, {})
     await flushPromises()
     await w.find('[data-testid="autres-vues"]').trigger('click')
-    expect(w.findAll('[role="menuitemradio"]').map((b) => b.find('strong').text().replace('✓', '').trim())).toEqual(['Quand livre-t-on ?', 'Que contient chaque initiative ?', 'Qu\'est-ce qui bloque ?', 'A-t-on le monde ?'])
+    expect(w.findAll('[role="menuitemradio"]').map((b) => b.find('strong').text().replace('✓', '').trim())).toEqual(['Quand livre-t-on ?', 'Que contient chaque initiative ?', 'Qu\'est-ce qui bloque ?', 'Les équipes suffisent-elles ?'])
     await w.find('[data-cle="dependances"]').trigger('click')
     expect(w.find('h2').text()).toBe('Qu\'est-ce qui bloque ?')
   })
@@ -225,6 +225,12 @@ describe('page de la roadmap', () => {
     await flushPromises()
     expect(w.find('.etp-stub').exists()).toBe(false)
     expect(w.find('[data-testid="charge-equipes"]').exists()).toBe(true)
+  })
+  it('l\'export de la vision simple n\'est offert que sur la vue simple (rejeu 19/12, E1)', async () => {
+    requete = { vue: 'detaillee' }
+    const w = monter(Page, {})
+    await flushPromises()
+    expect(w.find('[data-testid="exporter-roadmap"]').exists()).toBe(false)
   })
   it('exporter : le seul appel d\'écriture, avec l\'exercice affiché ; le fichier est téléchargé', async () => {
     const telecharge = vi.fn()

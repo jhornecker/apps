@@ -34,6 +34,13 @@ describe('normaliser : le code traduit, ne devine jamais', () => {
     expect(se('beaucoup')).toEqual({ code: 'montant_illisible' })
     expect(se(12.5)).toEqual({ code: 'montant_illisible' })
   })
+  it('notes : « moyenne » vaut 3 ; « faible » et « forte » posent la question (H2, rejeu 19/12), jamais « illisible »', () => {
+    expect(valeur('initiative', 'urgence', 'moyenne')).toBe(3)
+    expect(valeur('initiative', 'urgence', 'Moyenne')).toBe(3)
+    expect(valeur('initiative', 'urgence', 'faible')).toMatchObject({ code: 'precision_requise', ambiguite: 'note_faible' })
+    expect(valeur('initiative', 'reductionRisque', 'forte')).toMatchObject({ code: 'precision_requise', ambiguite: 'note_forte' })
+    expect(valeur('initiative', 'urgence', 4)).toBe(4)
+  })
   it('sous-enveloppes : nature et source ne se devinent pas ; ajouter ou remplacer se demande sur un chiffrage existant', () => {
     expect(valeur('initiative', 'sousEnveloppes', [{ montant: '10 k' }])).toMatchObject({ code: 'precision_requise', ambiguite: 'nature_sous_enveloppe' })
     expect(valeur('initiative', 'sousEnveloppes', [{ montant: '10 k', nature: 'opex' }])).toMatchObject({ code: 'precision_requise', ambiguite: 'source_sous_enveloppe' })
@@ -59,7 +66,7 @@ describe('normaliser : le code traduit, ne devine jamais', () => {
   })
   it('run : valeurs par défaut signalées par une information', () => {
     const r = normaliserValeur(champ('initiative', 'run'), { annuel: '20 k' }, opt)
-    expect(r).toMatchObject({ ok: true, valeur: { valeur: { annuel: 20_000, nature: 'autre', debut: 'livraison' }, infos: [{ code: 'valeur_par_defaut', parametres: { champ: 'run' } }] } })
+    expect(r).toMatchObject({ ok: true, valeur: { valeur: { annuel: 20_000, nature: 'autre', debut: 'livraison' }, infos: [{ code: 'run_valeurs_par_defaut', parametres: { champ: 'run', nature: 'autre', debut: 'livraison' } }] } })
   })
 })
 

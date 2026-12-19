@@ -77,6 +77,17 @@ describe('conformité écrite au clic', () => {
     expect(bouton(w, 'REG-SEC-01', 'Non conforme')?.attributes('aria-pressed')).toBe('true')
   })
 
+  it('effacer le verdict : « Effacer » ou le reclic remet la règle à « non notée » sur le serveur (rejeu 19/12, B1)', async () => {
+    const w = await monter()
+    await bouton(w, 'REG-SEC-01', 'Non conforme')?.trigger('click')
+    await flushPromises()
+    ecrire.mockClear()
+    await w.findAll('.regle').find((r) => r.text().includes('REG-SEC-01'))?.find('button.lien')?.trigger('click')
+    await flushPromises()
+    expect(ecrire).toHaveBeenCalledWith('commandes/noterAdequationTechnique', 'POST', { id: 'APP-002', verdicts: [{ regle: 'REG-SEC-01', niveau: null }] })
+    expect(bouton(w, 'REG-SEC-01', 'Non conforme')?.attributes('aria-pressed')).toBe('false')
+  })
+
   it('N/A : fenêtre Raison, Valider grisé sans raison, Annuler n\'écrit rien, Valider écrit', async () => {
     const w = await monter()
     await bouton(w, 'REG-SEC-01', 'N/A')?.trigger('click')

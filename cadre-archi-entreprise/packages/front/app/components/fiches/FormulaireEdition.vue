@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useApiObjets } from '~/api/objets'
 import { lireErreurApi } from '~/utils/actions'
@@ -44,6 +45,13 @@ const optionsStatut = computed(() => (props.fiche.type === 'application' && (pro
 const statutSaisi = ref(props.fiche.statut)
 const statutChange = computed(() => optionsStatut.value.length > 0 && statutSaisi.value !== props.fiche.statut)
 const erreurs = ref<Record<string, string>>({})
+/** Saisie modifiée et non enregistrée : le navigateur prévient au rechargement, la navigation interne demande confirmation (rejeu 19/12, D2). */
+const modifiee = computed(() => statutChange.value || champs.value.some((c) => (saisie.value[c.cle] ?? '') !== valeurInitiale(props.fiche.brut, c.cle, c.kind)))
+const prevenirSiModifiee = (e: BeforeUnloadEvent): void => { if (modifiee.value && !envoi.value) { e.preventDefault(); e.returnValue = '' } }
+onMounted(() => { window.addEventListener('beforeunload', prevenirSiModifiee) })
+onBeforeUnmount(() => { window.removeEventListener('beforeunload', prevenirSiModifiee) })
+onBeforeRouteLeave(() => (modifiee.value && !enregistre.value ? window.confirm(t('edition.modifs_non_enregistrees')) : true))
+const enregistre = ref(false)
 const message = ref('')
 /** `auteur` et `date` seulement quand la détection par date les connaît (commandes dédiées) ; sinon message générique. */
 const conflit = ref<{ auteur?: string; date?: string } | undefined>(undefined)
@@ -115,6 +123,7 @@ const enregistrer = async (forcer = false): Promise<void> => {
     }
     if (!vide) await api.executerCommande(commandeEdition(props.fiche.type).commande, corps)
     if (statutChange.value) await api.changerStatut({ id: props.fiche.id, vers: statutSaisi.value })
+    enregistre.value = true
     emit('enregistre')
   } catch (e) {
     if (lireErreurApi(e).code === 'conflit_modification') {

@@ -14,6 +14,12 @@
   "cible": "→ {cible}",
   "progression_atteinte": "· {n} % atteint",
   "a_mesurer": "À mesurer",
+  "raison_a_mesurer": {
+    "cible": "Aucune cible n'est fixée.",
+    "depart": "La valeur de départ manque : sans elle, la progression ne se calcule pas.",
+    "actuel": "Aucune valeur actuelle n'est saisie.",
+    "calcul": "Le calcul n'a pas encore de valeur (aucune application concernée, ou valeur de départ manquante)."
+  },
   "mode": {
     "calcule": "Calculé par Cadre",
     "saisi": "Saisi",
@@ -108,6 +114,7 @@
     },
     "etiquette": "Étiquette",
     "critiques": "Applications critiques seulement",
+    "critiques_aide": "Ne compte que les applications de criticité haute.",
     "regle": "Identifiant de la règle (REG-…)",
     "note_calcule": "La valeur actuelle est calculée par Cadre à chaque lecture.",
     "valider_creation": "Créer le résultat clé",
@@ -202,6 +209,8 @@
     "message_retabli": "« {titre} » est rétabli.",
     "message_supprime": "L'enjeu est supprimé.",
     "pastille": "Déprécié",
+    "bandeau_titre": "Enjeu déprécié",
+    "bandeau_aide": "Rétablissez-le depuis « Autres actions » : il retrouve son statut d’avant.",
     "afficher": "Afficher les dépréciés ({n})",
     "masquer": "Masquer les dépréciés",
     "liste_titre": "Enjeux dépréciés",

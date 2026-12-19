@@ -7,13 +7,15 @@ import { useI18n } from 'vue-i18n'
  */
 definePageMeta({ layout: false })
 const { t } = useI18n()
+/** `motif=echec` : le retour de l'IdP a échoué (état perdu, code refusé) ; sinon l'IdP est injoignable. Aucun détail de configuration n'est montré : il est dans les journaux du serveur. */
+const echec = useRoute().query['motif'] === 'echec'
 useHead({ title: t('navigation.connexion_impossible') })
 </script>
 
 <template>
   <main class="impossible">
-    <h1>{{ t('navigation.connexion_impossible') }}</h1>
-    <p>{{ t('navigation.connexion_impossible_texte') }}</p>
+    <h1>{{ echec ? t('navigation.connexion_echouee') : t('navigation.connexion_impossible') }}</h1>
+    <p>{{ echec ? t('navigation.connexion_echouee_texte') : t('navigation.connexion_impossible_texte') }}</p>
     <p>
       <a href="/auth/connexion">{{ t('navigation.reessayer_connexion') }}</a>
     </p>

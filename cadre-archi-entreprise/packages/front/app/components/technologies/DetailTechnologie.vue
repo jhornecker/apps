@@ -60,6 +60,7 @@ const faire = async (appel: () => Promise<unknown>): Promise<void> => {
 }
 const confirmer = (cycle: string, position: string | null): Promise<void> => faire(() => api.positionnerVersion({ id: props.id, cycle, position }))
 const revenir = (cycle: string): Promise<void> => faire(() => api.enregistrerVersion({ id: props.id, cycle, suivreSource: true }))
+const mettreAJour = (): Promise<void> => faire(() => api.synchroniserTechnologies(props.id))
 const garder = (cycle: string): Promise<void> => faire(() => api.garderCorrection({ id: props.id, cycle }))
 const apres = async (): Promise<void> => {
   await charger()
@@ -128,6 +129,14 @@ const apres = async (): Promise<void> => {
           {{ t('technologie.ecran.detail.suivi_non_rattachee') }}
         </template>
       </p>
+      <button
+        v-if="lu.gesteMettreAJour.permis"
+        type="button"
+        class="bouton petit"
+        @click="mettreAJour"
+      >
+        {{ t('technologie.ecran.detail.mettre_a_jour') }}
+      </button>
       <h3>{{ t('technologie.ecran.detail.versions') }}</h3>
       <MessageErreur :message="erreur" />
       <p class="discret">

@@ -65,7 +65,7 @@ describe('tailleDepuisCharge (RG-INI-050)', () => {
 describe('codesEnjeux (RG-INI-063)', () => {
   const enjeu = (id: string, niveau: string, liens: unknown[] = [], etat = 'valide'): Enjeu =>
     Enjeu.parse({
-      id, type: 'enjeu', titre: id, statut: 'valide', niveau, depreciation: etat === 'deprecie' ? { le: '2026-11-01', par: 'a', motif: 'x' } : null, origine: niveau === 'strategique' ? 'sdsi' : 'initiative', tags: [], liens,
+      id, type: 'enjeu', titre: id, statut: etat === 'deprecie' ? 'deprecie' : 'valide', niveau, depreciation: etat === 'deprecie' ? { le: '2026-11-01', par: 'a', motif: 'x', avant: 'valide' } : null, origine: niveau === 'strategique' ? 'sdsi' : 'initiative', tags: [], liens,
       creeLe: '2026-11-01', creePar: 'a', modifieLe: '2026-11-01', modifiePar: 'a',
     })
   const parent = (id: string) => [{ type: 'repond_a', cible: id }]

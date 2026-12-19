@@ -197,7 +197,8 @@ const normaliserRun = (champ: ChampSaisie, brut: ValeurSaisie): Result<Normalise
     if (!d.ok) return d
     debut = d.valeur
   } else defauts.push('debut')
-  const infos: SignalSaisie[] = defauts.length === 0 ? [] : [{ code: 'valeur_par_defaut', parametres: { champ: champ.champ } }]
+  // A3 (rejeu 19/12) : le signal dit quelles valeurs ont été posées (nature « autre » = sans nature précise) et comment les changer.
+  const infos: SignalSaisie[] = defauts.length === 0 ? [] : [{ code: 'run_valeurs_par_defaut', parametres: { champ: champ.champ, nature: nature, debut: debut } }]
   const valeur = { annuel: m.valeur, nature: NatureRun.parse(nature), debut: DebutRun.parse(debut) }
   return ok({ valeur, infos })
 }
@@ -321,7 +322,19 @@ const normaliserMontant: Gestionnaire = (_champ, brut) => {
   return m.ok ? simple(m.valeur) : m
 }
 
+/** H2 (rejeu 19/12) : un libellé qualitatif sur 1-5 se traduit — moyenne = 3 ; faible (1-2) et forte (4-5) posent la question, jamais « illisible ». */
+const noteQualitative = (champ: ChampSaisie, brut: ValeurSaisie): Result<Normalisee, RefusValeur> | undefined => {
+  if (champ.genre !== 'note_valeur' || typeof brut !== 'string') return undefined
+  const mot = brut.normalize('NFD').replaceAll(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(/[^a-z]+/g, ' ').trim()
+  if (['moyenne', 'moyen', 'modere', 'moderee', 'normale', 'normal'].includes(mot)) return simple(3)
+  if (['faible', 'basse', 'bas', 'peu', 'limitee'].includes(mot)) return err(precision('note_faible'))
+  if (['forte', 'fort', 'haute', 'haut', 'elevee', 'eleve', 'importante'].includes(mot)) return err(precision('note_forte'))
+  return undefined
+}
+
 const normaliserNote: Gestionnaire = (champ, brut) => {
+  const q = noteQualitative(champ, brut)
+  if (q !== undefined) return q
   const n = entier(brut)
   if (n === undefined) return invalide()
   return (champ.genre === 'note_valeur' ? ECHELLE_VALEUR_NOTES : ECHELLE_TAILLE_NOTES).includes(n) ? simple(n) : err({ code: 'hors_echelle' })

@@ -252,7 +252,7 @@ const sortie = (e: FocusEvent): void => {
 </template>
 
 <style scoped>
-.choix-personne { display: grid; gap: 0.3rem; min-width: 0; }
+.choix-personne { display: grid; gap: 0.3rem; min-width: 0; position: relative; }
 @media (max-width: 56.25rem) { .choix-personne { grid-template-columns: minmax(0, 1fr); } }
 input { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); color: var(--texte); }
 input[aria-invalid='true'] { border-color: var(--statut-ecart); }
@@ -263,7 +263,7 @@ input:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 
 .retirer:hover { color: var(--texte); }
 .retirer:focus-visible { outline: 2px solid var(--couleur-accent); outline-offset: 1px; }
 /* Dans le flux (pas en position absolue) : un dialogue natif couperait une liste qui déborde. */
-.panneau { border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); max-height: 14rem; overflow-y: auto; }
+.panneau { position: absolute; top: 100%; inset-inline: 0; z-index: 5; margin-top: 0.15rem; box-shadow: 0 4px 12px color-mix(in srgb, var(--texte) 15%, transparent); border: 1px solid var(--bordure); border-radius: var(--rayon-petit); background: var(--surface); max-height: 14rem; overflow-y: auto; }
 .options { margin: 0; padding: 0; }
 .option { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.45rem 0.65rem; cursor: pointer; }
 .option.actif { background: var(--surface-douce); }

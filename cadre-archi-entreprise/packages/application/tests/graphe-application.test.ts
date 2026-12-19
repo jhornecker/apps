@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Application, Nc, ObjetId } from '@cadre/domaine'
 import {
-  exporterSchemaApplication, importerGrapheMarkdownApplication, modifierGrapheApplication, noterAdequationTechnique, ouvrirNcDepuisVerdict, trancherContradictionApplication,
+  exporterSchemaApplication, importerGrapheMarkdownApplication, lireFiche, modifierGrapheApplication, noterAdequationTechnique, ouvrirNcDepuisVerdict, trancherContradictionApplication,
   validerGrapheApplication,
 } from '../src/index.ts'
 import { monde, objets } from './outils.ts'
@@ -141,6 +141,17 @@ describe('NC depuis un verdict', () => {
     expect(nc?.corps).toContain('Échange par fichier plat')
     expect((await lire(m)).conformite.verdicts.find((v) => v.regle === 'REG-INT-01')?.nc).toBe(nc?.id)
     expect((await m.depot.versions('APP-001' as ObjetId)).at(-1)?.note?.action).toBe('ouvrirNcDepuisVerdict')
+  })
+
+  it('la fiche de la règle montre les applications qui la notent et la NC qui la viole (rejeu 19/12, B3)', async () => {
+    const m = await preparer()
+    await noter(m)
+    await ouvrirNcDepuisVerdict(m.deps)({ id: 'APP-001', gravite: 'majeure' })
+    const f = await lireFiche(m.deps)({ id: 'REG-INT-01' as ObjetId })
+    expect(f.ok).toBe(true)
+    if (!f.ok) return
+    expect(f.valeur.notations).toEqual([{ application: 'APP-001', titre: expect.any(String), niveau: 'non_conforme' }])
+    expect(f.valeur.entrants.filter((e) => e.lien.type === 'viole').map((e) => e.source.id)).toHaveLength(1)
   })
 
   it('relancer ne crée pas de doublon ; un verdict qui a sa NC ne peut plus être retiré ni changé de niveau', async () => {

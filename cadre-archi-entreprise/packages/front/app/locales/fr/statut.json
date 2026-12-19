@@ -2,7 +2,7 @@
   "regle": { "brouillon": "Brouillon", "active": "Active", "retiree": "Retirée" },
   "exercice": { "ouvert": "Ouvert", "clos": "Clos" },
   "capacite": { "active": "Active", "retiree": "Retirée" },
-  "enjeu": { "propose": "Proposé", "valide": "Validé" },
+  "enjeu": { "propose": "Proposé", "valide": "Validé", "deprecie": "Déprécié" },
   "gap": { "ouvert": "Ouvert", "couvert": "Couvert", "resorbe": "Résorbé", "abandonne": "Abandonné" },
   "application": {
     "actuelle": "Actuelle",
