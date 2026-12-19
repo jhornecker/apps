@@ -301,6 +301,7 @@
       "externe": "Externe",
       "total_realisation": "Total par réalisation",
       "accompagnement": "dont accompagnement ({pct} % de l'externe)",
+      "transverses": "dont transverses et architecture (en plus)",
       "note": "Deux découpages du même coût : par nature (capex, opex) et par réalisation (interne, externe) ; chacun retombe sur le coût total. L'accompagnement vaut {pct} % de l'externe, compté en interne et affiché à part."
     },
     "sans_budget": {
