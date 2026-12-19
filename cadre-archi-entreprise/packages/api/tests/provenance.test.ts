@@ -5,6 +5,7 @@ import { creerSecretsInternes, emettreJetonAssistant, ENTETE_INTERNE, lireReglag
 import { ErreurDemarrage } from '../src/configuration.ts'
 import { serveurPourCatalogue } from '../src/catalogue-serveur.ts'
 import { catalogueDe } from '../src/catalogue.ts'
+import { routeFermeeAuxModeles } from '../src/outils-catalogue.ts'
 import { estMigree } from '../src/chemins.ts'
 
 const jean: Utilisateur = { id: 'u-jean', roles: ['architecte'] }
@@ -74,10 +75,15 @@ describe('hook de provenance sur le serveur', () => {
     expect(refus.at(-1)).toMatchObject({ nature: 'commande' })
   })
 
-  it('jeton MCP : un export (POST de nature lecture) reste permis', async () => {
+  it('jeton MCP : les routes fermées aux modèles (chat, réglages, exports et documents en fichier) sont refusées aussi en REST direct', async () => {
     const serveur = await monter()
-    const r = await appel(serveur, 'POST', '/exports/liste', 'jeton-mcp')
-    expect(r.statusCode).not.toBe(403)
+    for (const [methode, url] of [['POST', '/exports/liste'], ['GET', '/chat/conversations'], ['GET', '/settings/people']] as const) {
+      const r = await appel(serveur, methode, url, 'jeton-mcp')
+      expect(r.statusCode, `${methode} ${url}`).toBe(403)
+      expect(r.json()).toEqual({ erreur: 'provenance_non_permise' })
+    }
+    // L'interface, elle, n'est pas concernée.
+    expect((await appel(serveur, 'GET', '/chat/conversations', 'jeton-interface')).json()).not.toEqual({ erreur: 'provenance_non_permise' })
   })
 
   it('l’interface garde ses droits d’écriture (le front ne change pas)', async () => {
@@ -131,8 +137,8 @@ describe('hook de provenance sur le serveur', () => {
     for (const e of migrees) {
       const url = e.chemin.replaceAll(/:([A-Za-z_]+)/g, 'X-1')
       for (const [provenance, entetes, permis] of [
-        ['assistant', { [ENTETE_INTERNE]: secrets.entete }, e.nature !== 'commande'],
-        ['autre', {}, e.nature === 'lecture'],
+        ['assistant', { [ENTETE_INTERNE]: secrets.entete }, e.nature !== 'commande' && !routeFermeeAuxModeles(e)],
+        ['autre', {}, e.nature === 'lecture' && !routeFermeeAuxModeles(e)],
       ] as const) {
         const j = provenance === 'assistant' ? jeton : 'jeton-mcp'
         for (const [methode, cible] of [[e.methode, url]] as const) {

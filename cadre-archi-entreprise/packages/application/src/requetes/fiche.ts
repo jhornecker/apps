@@ -11,6 +11,7 @@ import { budgetActif, capaciteActive, champsSansBudgetInactive, champsSansCapaci
 import { champsModifiablesPour } from '../commandes/modifier-objet.ts'
 import { peutModifierPriorisation } from '../commandes/priorite.ts'
 import { autoriser } from '../securite/autoriser.ts'
+import { voitArchivee } from './ideation.ts'
 import { resume, tous, tousVisibles, type DepsRequete } from './commun.ts'
 import { lectureMontants } from './budget-initiative.ts'
 import { exerciceCalcul } from './tjm-exercice.ts'
@@ -199,6 +200,8 @@ export const lireFiche =
     const extensions = extensionsActives(deps)
     const visibleAvecExtensions = (o: Objet): boolean => objetVisible(o as { type: string; typeDecision?: string; typeInstance?: string }, extensions)
     if (!visibleAvecExtensions(objet)) return err({ code: 'objet_introuvable', id: entree.id })
+    // Idée archivée : introuvable pour qui n'est ni l'architecte ni le demandeur (LLD idéation § 5 bis.1).
+    if (objet.type === 'idee' && objet.statut === 'archivee' && !voitArchivee(acces.valeur, objet)) return err({ code: 'objet_introuvable', id: entree.id })
     const sortants = await voisinsSortants(deps, objet, acces.valeur, visibleAvecExtensions)
     const entrants = await voisinsEntrants(deps, entree.id, acces.valeur, visibleAvecExtensions)
     const hierarchie = objet.type === 'capacite' ? await hierarchieDe(deps, objet) : null
